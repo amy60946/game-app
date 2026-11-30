@@ -42,5 +42,21 @@ namespace Pofi.Tests.Logic
             Onboarding.Done(s, Onboarding.TasksDone);
             Assert.IsTrue(Onboarding.Pending(s, Onboarding.Mark), "pencere ipucu ilk gün Yaptım ipucunu tamamlamaz");
         }
+
+        [Test]
+        public void Hareket_ipuclari_ikinci_seviyeden_sonra_gosterilmez()
+        {
+            var s = new GameState();
+            Assert.IsFalse(Onboarding.OutgrowMoveTips(s, 1));
+            Assert.IsFalse(Onboarding.OutgrowMoveTips(s, Onboarding.MoveTipsLastLevel));
+            Assert.IsTrue(Onboarding.Pending(s, Onboarding.Walk), "ilk iki seviyede yürüme ipucu sürer");
+            Assert.IsTrue(Onboarding.Pending(s, Onboarding.Look));
+
+            Assert.IsTrue(Onboarding.OutgrowMoveTips(s, 5), "5. seviyede bekleyen hareket ipuçları kapanır");
+            Assert.IsFalse(Onboarding.Pending(s, Onboarding.Walk));
+            Assert.IsFalse(Onboarding.Pending(s, Onboarding.Look));
+            Assert.IsTrue(Onboarding.Pending(s, Onboarding.Feed), "öteki ipuçlarına dokunulmaz");
+            Assert.IsFalse(Onboarding.OutgrowMoveTips(s, 5), "ikinci çağrıda değişiklik yok (kayıt gerekmez)");
+        }
     }
 }

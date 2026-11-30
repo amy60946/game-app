@@ -48,6 +48,7 @@ namespace Pofi.Screens
         private readonly List<CanvasGroup> _hudLabels = new List<CanvasGroup>();
         private readonly List<RectTransform> _hudShrink = new List<RectTransform>();
         private RectTransform _homeBadge;
+        private float _homeBump = 2f;
         private Text _homeNum;
 
         /// <summary>Bugün yapılmayı bekleyen ev görevi (ebeveynin verdiği, "Yaptım" denmemiş).</summary>
@@ -58,18 +59,36 @@ namespace Pofi.Screens
         }
 
         /// <summary>
-        /// Taş/coin şeridinin yeri (tasarım turu 24 Ekim 2026, iPad 4:3'te profile biniyordu): sol üst profil ayrıntısıyla sağ üst
-        /// Görev düğmesi arasında; ortada sığıyorsa ortada (profile değecekse sağa kayar), sığmıyorsa profil satırının altında ortada.
+        /// Taş / inci sayaçlarının yeri (tasarım turu 24 Ekim 2026; Moyo Oyun 2, 30 Kasım 2026): sol üst profil ayrıntısıyla sağ üst
+        /// Görev düğmesi arasında, HER ekranda üst kenarda. İkisi yan yana sığıyorsa yan yana (telefon), sığmıyorsa alt alta (iPad;
+        /// eskiden profil satırının altına, ekranın ortasına doğru iniyordu). Kural <see cref="HudLayout.Currency"/>. Tuval
+        /// genişliği kurulumdan sonra değişirse (ilk karede henüz ölçülmemiş olabilir) yeniden yerleşir.
         /// </summary>
-        private Vector2 CurrencyRowPos()
+        private void PlaceCurrencies()
         {
+            if (_curRow == null || _stoneText == null || _coinText == null) return;
             var w = Width;
+            _curW = w;
             var left = (20f + 116f + 12f + 340f) * G + 16f;          // profil ayrıntısının sağ kenarı (GoldProfile)
             var right = w - (22f + 100f + 22f + 84f) * G - 16f;      // Görev düğmesinin sol kenarı
-            var half = 340f * G * 0.5f;
-            if (right - left >= 2f * half) return new Vector2(Mathf.Clamp(w * 0.5f, left + half, right - half) - w * 0.5f, -(24f + 24f) * G);
-            return new Vector2(0f, -(12f + 116f + 18f + 24f) * G);   // profil halkasının altı (dar ekran)
+            var p = HudLayout.Currency(w, left, right, 340f * G, (150f + 22f) * G);
+            var stone = (RectTransform)_stoneText.transform.parent;
+            var coin = (RectTransform)_coinText.transform.parent;
+            if (p.Mode == HudLayout.CurrencyMode.Stack)
+            {
+                // simge hapın solundan 8 birim taşar: sütun o kadar sağa
+                _curRow.anchoredPosition = new Vector2(p.X + 8f * G, -(10f + 24f) * G);
+                stone.anchoredPosition = Vector2.zero;
+                coin.anchoredPosition = new Vector2(0f, -(48f + 8f) * G);
+                return;
+            }
+            stone.anchoredPosition = new Vector2(-91f * G, 0f);
+            coin.anchoredPosition = new Vector2(91f * G, 0f);
+            _curRow.anchoredPosition = p.Mode == HudLayout.CurrencyMode.Row
+                ? new Vector2(p.X, -(24f + 24f) * G)
+                : new Vector2(0f, -(12f + 116f + 18f + 24f) * G);   // profil halkasının altı (çok dar pencere)
         }
+        private float _curW = -1f;
 
         private void BuildHud()
         {
@@ -82,9 +101,10 @@ namespace Pofi.Screens
             BuildProfile(hud);
 
             // üst orta: Güneş Taşı ve coin (altın kenarlı mavi hap, soldan taşan 3B simge; coin'de parıltı)
-            _curRow = Ui.Rect(hud, "Currencies", new Vector2(0.5f, 1f), new Vector2(340f * G, 48f * G), CurrencyRowPos());
+            _curRow = Ui.Rect(hud, "Currencies", new Vector2(0.5f, 1f), new Vector2(340f * G, 48f * G));
             _stoneText = CurrencyPill(_curRow, "ui_sunstone", -91f * G);   // Güneş Taşı (yerleştirilebilir)
             _coinText = CurrencyPill(_curRow, "ui_coin", 91f * G);
+            PlaceCurrencies();
             GoldKit.Sparkle(_coinText.transform.parent, new Vector2(0f, 1f), new Vector2(-10f * G, -2f * G), 16f * G, 0f);
             GoldKit.Sparkle(_coinText.transform.parent, new Vector2(0f, 0f), new Vector2(38f * G, 6f * G), 11f * G, 0.8f);
             RewardFlight.Register("coin", (RectTransform)_coinText.transform.parent);    // O1: kazanılan coin buraya uçar
@@ -107,11 +127,19 @@ namespace Pofi.Screens
             _tasksBtn = (RectTransform)tasks.transform;
             Label(tasksLab);
             _questCount = GoldKit.Gem(tasks.transform);   // bugün açık oyun içi görev sayısı
-            // ailenden görev varken kırmızı sayı yerine altın pano rozeti + ev görevi sayısı (Ev Görevleri C+D, 24 Ekim 2026)
-            _homeBadge = Ui.Rect(tasks.transform, "HomeBadge", new Vector2(1f, 1f), new Vector2(76f * G * 0.82f, 40f * G * 0.82f), new Vector2(4f * G, -2f * G));
-            GoldKit.RimCapsule(_homeBadge, Theme.Hex("#FFE27A"), Theme.Hex("#F5A81C"), 3f * G);
-            Ui.IconImage(_homeBadge, "ui_board", new Vector2(0f, 0.5f), 32f * G * 0.82f, new Vector2(18f * G * 0.82f, 0f));
-            _homeNum = Ui.Label(_homeBadge, "", Mathf.RoundToInt(21f * G * 0.82f), Theme.Hex("#5A3000"), new Vector2(1f, 0.5f), new Vector2(34f * G * 0.82f, 40f * G * 0.82f), FontStyle.Bold, TextAnchor.MiddleCenter, new Vector2(-20f * G * 0.82f, 1f));
+            // ailenden macera varken kırmızı sayı yerine pano rozeti + macera sayısı (Ev Görevleri C+D, 24 Ekim 2026).
+            // Moyo Oyun 4 (kullanıcı 30 Kasım 2026: "daha göze gelir bir renk"): altın yıldızın üstünde altın rozet seçilmiyordu →
+            // beyaz kenarlı mercan kırmızısı, biraz daha iri, beyaz sayı; bekleyen macera varken birkaç saniyede bir zıplar.
+            var hb = 0.92f * G;
+            _homeBadge = Ui.Rect(tasks.transform, "HomeBadge", new Vector2(1f, 1f), new Vector2(80f * hb, 42f * hb), new Vector2(8f * G, 0f));
+            PanelKit.Flat(_homeBadge, Color.white, 21f * hb);
+            var hbs = _homeBadge.gameObject.AddComponent<Shadow>(); hbs.effectColor = new Color(0.35f, 0.05f, 0.03f, 0.45f); hbs.effectDistance = new Vector2(0f, -3f * G);
+            var hbIn = Ui.Fill(_homeBadge, "In");
+            hbIn.offsetMin = new Vector2(3.5f * hb, 3.5f * hb); hbIn.offsetMax = new Vector2(-3.5f * hb, -3.5f * hb);
+            PanelKit.Flat(hbIn, Theme.Hex("#F0483E"), 17.5f * hb);
+            Ui.IconImage(_homeBadge, "ui_board", new Vector2(0f, 0.5f), 32f * hb, new Vector2(20f * hb, 0f));
+            _homeNum = Ui.Label(_homeBadge, "", Mathf.RoundToInt(23f * hb), Color.white, new Vector2(1f, 0.5f), new Vector2(36f * hb, 42f * hb), FontStyle.Bold, TextAnchor.MiddleCenter, new Vector2(-22f * hb, 1f));
+            var hns = _homeNum.gameObject.AddComponent<Shadow>(); hns.effectColor = Theme.Hex("#8A1410"); hns.effectDistance = new Vector2(0f, -1.5f * G);
             _homeNum.raycastTarget = false;
             _homeBadge.gameObject.SetActive(false);
             LongPressInfo.Add(tasks.gameObject, T("info.tasks"));
@@ -349,6 +377,7 @@ namespace Pofi.Screens
             _lastCoins = coins; _lastStones = stones;
             _prof.SetName(st.PetName, st.Badges.Count);
             _coinText.text = coins.ToString();
+            if (!Mathf.Approximately(Width, _curW)) PlaceCurrencies();   // Moyo Oyun 2: tuval genişliği sonradan ölçüldüyse / değiştiyse
             _stoneText.text = stones.ToString();
             // XP: uçuştaki küreler henüz sayılmaz (geldikçe çubuk dolar)
             _prof.SetXp(App.Levels, Mathf.Max(0, st.Xp.TotalXp - RewardFlight.Pending("xp")), App.Level, T("hud.xp_max"));
@@ -362,6 +391,7 @@ namespace Pofi.Screens
                 if (home > 0) _questCount.transform.parent.gameObject.SetActive(false);
                 else SetCount(_questCount, OpenQuests());
                 _boardCount = home;
+                if (home > 0 && (_homeBump -= 1f) <= 0f) { Bump.Play(_homeBadge, 0.3f); _homeBump = 5f; }   // Moyo Oyun 4: rozet kendini belli eder
                 // K1 A: ödülü alınmayı bekleyen görev varken Görev düğmesi ara ara zıplar
                 if (Logic.Meta.DailyQuests.Ready(st.DailyQuests, App.Data, st.Counters).Count > 0 && (_readyBump -= 1f) <= 0f) { Bump.Play(_tasksBtn, 0.25f); _readyBump = 4f; }
             }
@@ -465,6 +495,7 @@ namespace Pofi.Screens
         private void UpdateTips()
         {
             if (_xpTipT > 0f) { _xpTipT -= Time.deltaTime; if (_xpTipT <= 0f) TipDone(Onboarding.Xp); }
+            if (Onboarding.OutgrowMoveTips(App.State, App.Level)) App.Save();   // Moyo Oyun 14: 2. seviyeden sonra yürüme ipucu yok
             var guide = Guide.Current(App.State, App.Level);
             var gBasics = !Onboarding.Pending(App.State, Onboarding.Walk) && !Onboarding.Pending(App.State, Onboarding.Look);
             var stage = gBasics && guide != null && !_overview ? GuideStageFor(guide) : null;

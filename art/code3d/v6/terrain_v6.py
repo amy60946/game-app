@@ -17,7 +17,7 @@ REGIONS = [
     # id, ad, x, z, şekil, boy, yön(°)
     ('region_home', 'Evim', 0.0, -30.0, 'house', 8.6, 0),
     ('region_shop', 'Dükkan', -22.0, -23.0, 'house', 8.0, 18),
-    ('region_task_board', 'Ev Görevleri', 17.0, -24.0, 'board', 5.5, -16),
+    ('region_task_board', 'Maceralar', 17.0, -24.0, 'board', 5.5, -16),
     ('region_festival', 'Festival Alanı', -15.0, -12.0, 'tent', 9.0, -72),   # GB20-7: kayak yolunun ağzından gölün güneydoğusuna, kapı meydana
     ('region_garden', 'Bahçe', 50.0, -17.0, 'garden', 8.6, 17),       # GB20-7: koy/iskele yolundan kampın güneyindeki düzlüğe
     ('region_pier', 'İskele', 40.0, -61.0, 'pier', 8.6, 0),

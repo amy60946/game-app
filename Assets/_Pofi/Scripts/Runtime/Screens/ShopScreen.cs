@@ -101,13 +101,7 @@ namespace Pofi.Screens
             var root = Modal(640f, out var box);
             ModalTitle(box, T("rewards.intro_title"));
             var rows = new[] { ("ui_board", "rewards.intro_1"), ("ui_gift", "rewards.intro_2"), ("ui_sunstone", "rewards.intro_3") };
-            for (var i = 0; i < rows.Length; i++)
-            {
-                var y = 0.72f - i * 0.19f;
-                Ui.Label(box, (i + 1).ToString(), Th.Font(56), Theme.Hex("#C26A08"), new Vector2(0.1f, y), new Vector2(80f, 90f), FontStyle.Bold);
-                Ui.IconImage(box, rows[i].Item1, new Vector2(0.21f, y), 96f);
-                Ui.Label(box, T(rows[i].Item2), Th.Font(38), Th.Text, new Vector2(0.62f, y), new Vector2(700f, 110f), FontStyle.Bold, TextAnchor.MiddleLeft);
-            }
+            InfoSteps(box, rows);
             var say = string.Join(" ", rows.Select(r => T(r.Item2)));
             Audio.Voice.Say(say);
             Ui.Button(box, Th, T("rewards.intro_ok"), new Vector2(0.5f, 0.1f), new Vector2(420f, 120f), () =>

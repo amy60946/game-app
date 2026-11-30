@@ -155,7 +155,7 @@ namespace Pofi.UI
             _shown = 0f; _typing = true; _sub.text = ""; _wait = 0f; _spoke = false;
             var c0 = _sub.color; c0.a = 0f; _sub.color = c0;
             _voice.SetText(_full);
-            Audio.Voice.Say(_full, true);
+            Audio.Voice.SayLine(_full);
             Audio.Sfx.Play(Audio.SfxKind.Tap);
         }
 

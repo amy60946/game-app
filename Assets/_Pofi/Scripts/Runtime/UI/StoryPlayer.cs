@@ -152,7 +152,7 @@ namespace Pofi.UI
             _full = StoryDirector.Text(l, _band).Replace("{pet}", _petName);
             _shown = 0f; _typing = true; _text.text = ""; _wait = 0f; _lineT = 0f; _queued = false; _spoke = false;
             _voice.SetText(_full);
-            Audio.Voice.Say(_full, true);   // önceden kaydedilmiş ses (anlatıcı / Okti / adalı); kaydı yoksa önceki satırın sesi de susar
+            Audio.Voice.SayLine(_full);   // önceden kaydedilmiş ses (anlatıcı / Okti / adalı); kaydı yoksa önceki satırın sesi de susar; başka cümleyi kesmez
             var narrator = l.Who == "narrator";
             _name.gameObject.SetActive(!narrator);
             _nameText.text = narrator ? "" : _book.NameOf(l.Who).Replace("{pet}", _petName);

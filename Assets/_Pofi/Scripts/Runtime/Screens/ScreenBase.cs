@@ -348,19 +348,34 @@ namespace Pofi.Screens
             Destroy(root.gameObject);
         }
 
+        /// <summary>
+        /// Üç adımlı bilgi kartının satırları (hoş geldin Güneş Taşı, gerçek ödül tanıtımı): sıra numarası + simge + cümle.
+        /// Moyo Oyun 3 (kullanıcı 30 Kasım 2026: "bilgilendirme panolarındaki yazı boyutlarını optimize et"): cümle kutusu simgeden
+        /// kartın sağ iç kenarına kadar; yazı kutuya sığacak boyu kendisi bulur (uzun cümle ya da "büyük yazı" ayarı taşmaz, satırlar
+        /// birbirine girmez), kısa cümlede en çok 36 punto. 960 genişlikte kutu içindir.
+        /// </summary>
+        protected void InfoSteps(RectTransform box, (string icon, string key)[] rows)
+        {
+            const float left = 262f, right = 58f;   // cümlenin sol kenarı (simgenin sağı) ve kartın sağ iç payı
+            var w = box.sizeDelta.x - left - right;
+            for (var i = 0; i < rows.Length; i++)
+            {
+                var y = 0.72f - i * 0.19f;
+                Ui.Label(box, (i + 1).ToString(), Th.Font(52), Theme.Hex("#C26A08"), new Vector2(0.09f, y), new Vector2(80f, 90f), FontStyle.Bold);
+                Ui.IconImage(box, rows[i].icon, new Vector2(0.2f, y), 92f);
+                var l = Ui.Label(box, T(rows[i].key), Th.Font(36), Th.Text, new Vector2(0f, y), new Vector2(w, 108f), FontStyle.Bold, TextAnchor.MiddleLeft,
+                    new Vector2(left + w * 0.5f, 0f));
+                l.lineSpacing = 0.92f;
+                l.resizeTextForBestFit = true; l.resizeTextMinSize = 22; l.resizeTextMaxSize = Mathf.Min(Th.Font(36), 42);
+            }
+        }
+
         /// <summary>Bilgi kartı (E dili; ödül tanıtımıyla aynı düzen): hoş geldin taşı · sisi dağıtır · sonrakiler gerçek görevden.</summary>
         protected void GiftCard(System.Action done)
         {
             var root = Modal(640f, out var box, false);
             ModalTitle(box, T("gift.title"));
-            var rows = new[] { ("ui_gift", "gift.l1"), ("ui_sunstone", "gift.l2"), ("ui_board", "gift.l3") };
-            for (var i = 0; i < rows.Length; i++)
-            {
-                var y = 0.72f - i * 0.19f;
-                Ui.Label(box, (i + 1).ToString(), Th.Font(56), Theme.Hex("#C26A08"), new Vector2(0.1f, y), new Vector2(80f, 90f), FontStyle.Bold);
-                Ui.IconImage(box, rows[i].Item1, new Vector2(0.21f, y), 96f);
-                Ui.Label(box, T(rows[i].Item2), Th.Font(38), Th.Text, new Vector2(0.62f, y), new Vector2(700f, 110f), FontStyle.Bold, TextAnchor.MiddleLeft);
-            }
+            InfoSteps(box, new[] { ("ui_gift", "gift.l1"), ("ui_sunstone", "gift.l2"), ("ui_board", "gift.l3") });
             var say = T("gift.l1") + " " + T("gift.l2") + " " + T("gift.l3");
             Audio.Voice.Say(say);
             Ui.Button(box, Th, T("gift.ok"), new Vector2(0.5f, 0.1f), new Vector2(420f, 120f), () =>

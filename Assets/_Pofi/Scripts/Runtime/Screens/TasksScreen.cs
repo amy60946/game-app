@@ -151,7 +151,10 @@ namespace Pofi.Screens
             Ui.IconImage(face, "ui_star", new Vector2(0f, 0.5f), 63f, new Vector2(9f + 31.5f, 0f));
             var title = Ui.Label(face, T("quests.tab_game"), 35, Color.white, new Vector2(0f, 0.5f), new Vector2(360f, 46f), FontStyle.Bold, TextAnchor.MiddleLeft, new Vector2(82f, 2f));
             title.rectTransform.pivot = new Vector2(0f, 0.5f);
-            title.rectTransform.sizeDelta = new Vector2(Mathf.Min(_oyContentW - 160f, title.preferredWidth + 4f), 46f);
+            // Moyo Oyun 2 (iPad 4:3): dar sütunda başlık iki satıra bölünüp üstten kırpılıyordu → simge ile sayı elması arasına
+            // tek satır sığacak kadar küçülür (kutu: simgenin sağından elmasın soluna)
+            title.rectTransform.sizeDelta = new Vector2(Mathf.Min(_oyContentW - 82f - 78f, title.preferredWidth + 4f), 46f);
+            Fit(title, 35);
             InkShadow(title, RibbonInk);
             _oyTitle = title.rectTransform;
             _gem = GoldKit.Gem(face, 51f);
@@ -238,29 +241,41 @@ namespace Pofi.Screens
             var st = App.State.SunStones;
             var next = App.Data.SunBook.Next(st);
             var have = SunStoneBook.Available(st);
-            // sol blok (başlık + alt yazı) ne kadar yer kaplıyor: sağdaki taş bilgisi onun üstüne binmesin
-            var room = _evContentW - (110f + Mathf.Max(_evTitle.sizeDelta.x, _evSub.preferredWidth) + 24f);
+            // Sol blok (başlık + alt yazı) ne kadar yer kaplıyor: sağdaki taş bilgisi onun üstüne binmesin. Moyo Oyun 2 (iPad 4:3'te
+            // sayaç "Maceralar"ın son harfini ve alt yazıyı örtüyordu): sağ blok bir yer bütçesiyle kurulur. Taş sayısı her zaman;
+            // "Adaya götür" sığmazsa yalnız simgeli düğme; ilerleme noktaları ve yer adı sığdıkça eklenir, sığmazsa düşer.
+            var room = _evContentW - (110f + Mathf.Max(_evTitle.sizeDelta.x, _evSub.preferredWidth) + 24f) - 14f;
             var x = -14f;   // sağ kenardan sola doğru dizilir
+
+            // elindeki taş sayısı (simge + sayı) her zaman; en son, en solda
+            var count = Ui.Label(_evRight, have.ToString(), 36, Theme.Hex("#8A3B00"), new Vector2(1f, 0.5f), new Vector2(80f, 50f), FontStyle.Bold, TextAnchor.MiddleRight);
+            count.rectTransform.pivot = new Vector2(1f, 0.5f);
+            var haveW = 60f + 6f + Mathf.Min(80f, count.preferredWidth);
+            var used = haveW;
 
             if (next != null && have > 0)
             {
                 // yerleştirme adada (kullanıcı, 20 Ekim 2026): çocuk taşı sisli yere (köprü, mağara yolu, fener…) götürür
                 var go = SoftBtn(_evRight, T("stones.go"), new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(0f, 64f), new Vector2(x, 2f),
                     () => App.Open(AppPage.Map), 27, "ui_sunstone");
+                if (used + 14f + ((RectTransform)go.transform).sizeDelta.x > room)
+                {
+                    Destroy(go.gameObject);
+                    go = SoftBtn(_evRight, "", new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(92f, 64f), new Vector2(x, 2f),
+                        () => App.Open(AppPage.Map), 27, "ui_sunstone");
+                }
                 _goBtn = (RectTransform)go.transform;
                 x -= _goBtn.sizeDelta.x + 14f;
+                used += _goBtn.sizeDelta.x + 14f;
             }
-
-            // elindeki taş sayısı (simge + sayı) her zaman; en son, en solda
-            var count = Ui.Label(_evRight, have.ToString(), 36, Theme.Hex("#8A3B00"), new Vector2(1f, 0.5f), new Vector2(80f, 50f), FontStyle.Bold, TextAnchor.MiddleRight);
-            count.rectTransform.pivot = new Vector2(1f, 0.5f);
-            var haveW = 60f + 6f + Mathf.Min(80f, count.preferredWidth);
 
             if (next == null)
             {
                 var done = Ui.Label(_evRight, T("stones.all_done"), 25, Theme.Hex("#5A3000"), new Vector2(1f, 0.5f), new Vector2(320f, 40f), FontStyle.Bold, TextAnchor.MiddleRight, new Vector2(x, 2f));
                 done.rectTransform.pivot = new Vector2(1f, 0.5f);
-                x -= Mathf.Min(320f, done.preferredWidth) + 12f;
+                var doneW = Mathf.Min(320f, done.preferredWidth) + 12f;
+                if (used + doneW > room) done.gameObject.SetActive(false);
+                else x -= doneW;
             }
             else
             {
@@ -269,13 +284,18 @@ namespace Pofi.Screens
                 var left = next.Cost - placed - have;
                 var pipW = Mathf.Min(30f, (170f - (next.Cost - 1) * 5f) / next.Cost);
                 var pips = PanelKit.Pips(_evRight, next.Cost, placed, soft, pipW, 18f, 5f, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(x, 2f));
-                x -= pips.sizeDelta.x + 14f;
-                var name = Ui.Label(_evRight, next.Name, 27, Theme.Hex("#5A3000"), new Vector2(1f, 0.5f), new Vector2(240f, 36f), FontStyle.Bold, TextAnchor.MiddleRight, new Vector2(x, 13f));
-                var more = Ui.Label(_evRight, left > 0 ? T("stones.more", left) : T("stones.enough"), 21, Theme.Hex("#8A5A22"), new Vector2(1f, 0.5f), new Vector2(240f, 30f), FontStyle.Bold, TextAnchor.MiddleRight, new Vector2(x, -17f));
-                name.rectTransform.pivot = more.rectTransform.pivot = new Vector2(1f, 0.5f);
-                var nameW = Mathf.Min(240f, Mathf.Max(name.preferredWidth, more.preferredWidth));
-                if (-x + nameW + 14f + haveW > room) { name.gameObject.SetActive(false); more.gameObject.SetActive(false); }   // dar ekran: yer adı düşer
-                else x -= nameW + 14f;
+                if (used + pips.sizeDelta.x + 14f > room) pips.gameObject.SetActive(false);   // dar ekran: noktalar düşer (ilerleme adada da görünür)
+                else
+                {
+                    x -= pips.sizeDelta.x + 14f;
+                    used += pips.sizeDelta.x + 14f;
+                    var name = Ui.Label(_evRight, next.Name, 27, Theme.Hex("#5A3000"), new Vector2(1f, 0.5f), new Vector2(240f, 36f), FontStyle.Bold, TextAnchor.MiddleRight, new Vector2(x, 13f));
+                    var more = Ui.Label(_evRight, left > 0 ? T("stones.more", left) : T("stones.enough"), 21, Theme.Hex("#8A5A22"), new Vector2(1f, 0.5f), new Vector2(240f, 30f), FontStyle.Bold, TextAnchor.MiddleRight, new Vector2(x, -17f));
+                    name.rectTransform.pivot = more.rectTransform.pivot = new Vector2(1f, 0.5f);
+                    var nameW = Mathf.Min(240f, Mathf.Max(name.preferredWidth, more.preferredWidth));
+                    if (used + nameW + 14f > room) { name.gameObject.SetActive(false); more.gameObject.SetActive(false); }   // dar ekran: yer adı düşer
+                    else x -= nameW + 14f;
+                }
             }
 
             count.rectTransform.anchoredPosition = new Vector2(x, 2f);

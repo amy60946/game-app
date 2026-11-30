@@ -26,6 +26,11 @@ namespace Pofi.Audio
         private static readonly Dictionary<string, AudioClip> Cache = new Dictionary<string, AudioClip>();
         private static readonly List<string> Order = new List<string>();
         private const int CacheSize = 8;
+        // Sıra (Moyo Oyun 3): okunan cümle kesilmez, yeni gelen sırasını bekler (Logic.Audio.VoiceQueue)
+        private static readonly VoiceQueue Queue = new VoiceQueue();
+        private static float _gap;
+        private static bool _line;   // okunan cümle hikâye / film satırı mı (yeni satır yalnız eski satırı keser)
+        private static string _lineKey;   // sırada bekleyen hikâye satırı (okunmaya başlayınca yine "satır" sayılır)
 
         public static int Count { get { EnsureIndex(); return _index.Count; } }
         public static bool Speaking => _src != null && _src.isPlaying;
@@ -48,32 +53,66 @@ namespace Pofi.Audio
 
         public static bool Has(string text) => KeyFor(text) != null;
 
-        public static bool IsSpeaking(string text) => Speaking && CurrentKey != null && CurrentKey == KeyFor(text);
+        /// <summary>Bu metin okunuyor ya da sırasını bekliyor mu (bekleyen cümlenin balonu erken kapanmasın, satır erken geçmesin).</summary>
+        public static bool IsSpeaking(string text)
+        {
+            var k = KeyFor(text);
+            return k != null && ((Speaking && CurrentKey == k) || Queue.Contains(k));
+        }
 
         /// <summary>
-        /// Metnin kaydı varsa okur (açıksa). <paramref name="interrupt"/>: kayıt yoksa da öncekini sustur (hikâye ve film satırları:
-        /// yeni satırın üstünde eski satır sürmesin). Balon ve ipuçları kaydı olmayan metinde öncekini kesmez.
+        /// Metnin kaydı varsa okur (açıksa). Başka bir cümle okunuyorsa onu KESMEZ: sıraya girer, okunan bitince başlar.
+        /// <paramref name="interrupt"/>: hemen oku, okunanı ve bekleyenleri sustur (çocuğun kendi isteği: hoparlöre dokunma, "i" penceresi);
+        /// kayıt yoksa da öncekini susturur.
         /// </summary>
         public static bool Say(string text, bool interrupt = false)
         {
             if (!Enabled) return false;
             var k = KeyFor(text);
             if (k == null) { if (interrupt) Stop(); return false; }
-            return Play(k);
+            if (interrupt) Queue.Clear();
+            else if (Speaking && CurrentKey != null && CurrentKey != k) { Queue.Add(k, Time.unscaledTime); return true; }
+            return Play(k, false);
         }
 
+        /// <summary>
+        /// Hikâye / film satırı: önceki SATIRI keser (çocuk satırı geçtiyse eski satır sürmesin; kaydı olmayan satırda da susar),
+        /// ama o sırada okunan başka bir cümleyi (ipucu, haber, bilgi kartı) kesmez: onun hemen ardından okunur.
+        /// </summary>
+        public static bool SayLine(string text)
+        {
+            if (!Enabled) return false;
+            var k = KeyFor(text);
+            var busy = Speaking && CurrentKey != null;
+            if (k == null) { if (busy && _line) StopCurrent(); return false; }
+            if (busy && !_line && CurrentKey != k) { Queue.Add(k, Time.unscaledTime, true); _lineKey = k; return true; }
+            return Play(k, true);
+        }
+
+        /// <summary>Okunanı ve sırada bekleyenleri susturur (ekran değişimi, sesli okumayı kapatma).</summary>
         public static void Stop()
+        {
+            Queue.Clear();
+            StopCurrent();
+        }
+
+        /// <summary>Yalnız okunanı susturur; sırada bekleyen varsa kısa nefesten sonra o okunur.</summary>
+        private static void StopCurrent()
         {
             if (_src != null && _src.isPlaying) _src.Stop();
             if (CurrentKey == null) return;
             CurrentKey = null;
-            Music.Duck(false);
+            _gap = VoiceQueue.Breath;
+            if (Queue.Count == 0) Music.Duck(false);
         }
 
-        /// <summary>Yalnız bu metin okunuyorsa sustur (kapanan balon sıradakinin sesini kesmesin).</summary>
+        /// <summary>Yalnız bu metin okunuyorsa sustur, sırada bekliyorsa sıradan çıkar (kapanan balon sıradakinin sesini kesmesin).</summary>
         public static void StopIf(string text)
         {
-            if (CurrentKey != null && CurrentKey == KeyFor(text)) Stop();
+            var k = KeyFor(text);
+            if (k == null) return;
+            Queue.Remove(k);
+            if (CurrentKey == k) StopCurrent();
         }
 
         /// <summary>Aç/kapa. Açılınca <paramref name="replay"/> metni baştan okunur.</summary>
@@ -92,7 +131,7 @@ namespace Pofi.Audio
             return $"kayıt={_index.Count} açık={Enabled} okuyor={Speaking} anahtar={CurrentKey ?? "-"} çalınan={Played} son={LastKey ?? "-"}";
         }
 
-        private static bool Play(string key)
+        private static bool Play(string key, bool line)
         {
             var clip = Load(key);
             if (clip == null) return false;
@@ -101,6 +140,8 @@ namespace Pofi.Audio
             _src.clip = clip;
             _src.Play();
             CurrentKey = LastKey = key;
+            _line = line;
+            Queue.Remove(key);
             Played++;
             Music.Duck(true);
             return true;
@@ -155,10 +196,24 @@ namespace Pofi.Audio
             go.AddComponent<VoiceWatch>();
         }
 
-        /// <summary>Kayıt kendiliğinden bitince müzik eski düzeyine döner (<see cref="VoiceWatch"/> her kare çağırır).</summary>
+        /// <summary>
+        /// Kayıt kendiliğinden bitince sıradaki cümle kısa nefesten sonra okunur; sıra boşsa müzik eski düzeyine döner
+        /// (<see cref="VoiceWatch"/> her kare çağırır).
+        /// </summary>
         internal static void Watch()
         {
-            if (CurrentKey != null && _src != null && !_src.isPlaying && Application.isFocused) { CurrentKey = null; Music.Duck(false); }
+            if (_src == null || !Application.isFocused) return;
+            if (CurrentKey != null && !_src.isPlaying)
+            {
+                CurrentKey = null;
+                _gap = VoiceQueue.Breath;
+                if (Queue.Count == 0) Music.Duck(false);
+            }
+            if (CurrentKey != null || Queue.Count == 0) return;
+            _gap -= Time.unscaledDeltaTime;
+            if (_gap > 0f) return;
+            var next = Queue.Take(Time.unscaledTime);
+            if (next == null || !Play(next, next == _lineKey)) { if (Queue.Count == 0) Music.Duck(false); }
         }
     }
 

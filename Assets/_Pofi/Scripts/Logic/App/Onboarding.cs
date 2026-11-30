@@ -73,5 +73,21 @@ namespace Pofi.Logic.App
         public static TipDef Get(string id) => All.FirstOrDefault(t => t.Id == id);
         public static bool Pending(GameState s, string id) => s != null && !s.SeenTips.Contains(id);
         public static void Done(GameState s, string id) { if (s != null) s.SeenTips.Add(id); }
+
+        /// <summary>Hareket ipuçlarının (yürü, dokun-yürü) gösterildiği son seviye.</summary>
+        public const int MoveTipsLastLevel = 2;
+
+        /// <summary>
+        /// Hareket ipuçları 2. seviyeden sonra gösterilmez (Moyo Oyun 14, kullanıcı 30 Kasım 2026: "5. seviyeye gelen biri zaten
+        /// hareket etmeyi anlamıştır"). Dokun-yürü ipucu yalnız yere dokununca kapanıyordu: hep joystick kullanan çocukta hiç kapanmıyor,
+        /// rehber elini de bekletiyordu. Dönen: bir şey değişti mi (kayıt gerekir).
+        /// </summary>
+        public static bool OutgrowMoveTips(GameState s, int level)
+        {
+            if (s == null || level <= MoveTipsLastLevel) return false;
+            var walk = s.SeenTips.Add(Walk);
+            var look = s.SeenTips.Add(Look);
+            return walk || look;
+        }
     }
 }

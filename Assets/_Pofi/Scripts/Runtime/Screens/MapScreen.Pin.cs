@@ -240,7 +240,10 @@ namespace Pofi.Screens
                         if (d.sqrMagnitude < 1f) d = Vector2.up;
                         float mx = c.x - 170f, my = d.y > 0f ? c.y - 250f : c.y - 140f;
                         var k = Mathf.Min(mx / Mathf.Max(0.001f, Mathf.Abs(d.x)), my / Mathf.Max(0.001f, Mathf.Abs(d.y)));
-                        _beacon.anchoredPosition = c + d * k;
+                        var bp = c + d * k;
+                        // Moyo Oyun 2: sol kenarın ortasındaki çantanın üstüne binmesin (çanta 51–177 birim, etiketiyle ±100 yükseklik)
+                        if (bp.x < 270f && Mathf.Abs(bp.y - (c.y - 40f)) < 170f) bp.x = 270f;
+                        _beacon.anchoredPosition = bp;
                         var a = Mathf.Atan2(d.y, d.x);
                         _beaconTip.anchoredPosition = new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * 64f;
                         _beaconBob.anchoredPosition = Theme.ReduceMotion ? Vector2.zero : new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * Mathf.Abs(Mathf.Sin(Time.unscaledTime * 3f)) * 10f;

@@ -556,7 +556,13 @@ namespace Pofi.Screens
                 if (h != null) _hearts.Add(h.GetComponent<Image>());
             }
             // üst orta: yol çubuğu → kapı
-            var barRt = Ui.Rect(_hud, "Way", new Vector2(0.5f, 1f), new Vector2(Mathf.Min(760f, Width * 0.42f), 44f), new Vector2(0f, -64f));
+            // Moyo Oyun 2 (iPad 4:3'te müzik düğmesi çubuğun üstündeydi): müzik kapat düğmesinin hemen soluna alındı; çubuk soldaki
+            // sayaç ile sağdaki düğmeler arasına sığacak genişlikte ve o aralıkta ortalanır (genişlik ekrana göre, tek cihaza göre değil)
+            var wayL = 40f + 150f * GoldKit.K + 28f;                                   // sayaç hapının sağı
+            var wayR = Width + MusicButton.NextToClose - 46f - 24f - 64f;             // müzik düğmesinin solu − yol sonu simgesinin taşması
+            var wayW = Mathf.Max(260f, Mathf.Min(Mathf.Min(760f, Width * 0.42f), wayR - wayL));
+            var wayX = Mathf.Clamp(Width * 0.5f, wayL + wayW * 0.5f, Mathf.Max(wayL + wayW * 0.5f, wayR - wayW * 0.5f)) - Width * 0.5f;
+            var barRt = Ui.Rect(_hud, "Way", new Vector2(0.5f, 1f), new Vector2(wayW, 44f), new Vector2(wayX, -64f));
             var inner = GoldKit.RimCapsule(barRt, Theme.Hex("#5B3A1A"), Theme.Hex("#3C250F"));
             _bar = Ui.Bar(inner, new Vector2(0.5f, 0.5f), Vector2.zero, new Color(0f, 0f, 0f, 0f), Theme.Hex("#FFC83D"), 18f);
             Ui.Stretch(_bar.transform.parent as RectTransform);
@@ -565,7 +571,7 @@ namespace Pofi.Screens
                 Ui.IconImage(barRt, "ui_trophy", new Vector2(1f, 0.5f), 78f, new Vector2(18f, 4f));
             BuildSpeedLines();
             CloseButton(_hud, () => App.Open(AppPage.Map));
-            MusicButton.Place(MusicButton.BesideClose);
+            MusicButton.Place(MusicButton.NextToClose);
             _bigText = Ui.Label(_hud, "", Th.Font(200), Color.white, new Vector2(0.5f, 0.58f), new Vector2(900f, 260f), FontStyle.Bold);
             var o = _bigText.gameObject.AddComponent<Outline>(); o.effectColor = GoldKit.RibbonBlueInk; o.effectDistance = new Vector2(5f, -5f);
             _bubble = Bubble(new Vector2(0.5f, 0.7f));

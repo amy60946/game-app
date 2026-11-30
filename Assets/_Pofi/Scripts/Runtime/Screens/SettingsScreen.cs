@@ -43,12 +43,7 @@ namespace Pofi.Screens
             Choice(T("settings.camera_look"), new[] { T("settings.on"), T("settings.off") }, st.CameraLook ? 0 : 1, i => st.CameraLook = i == 0);
             Choice(T("settings.camera_slow"), new[] { T("settings.on"), T("settings.off") }, st.SlowCamera ? 0 : 1, i => st.SlowCamera = i == 0);
 
-            Action(T("settings.change_pet"), T("settings.change_pet_hint"), () =>
-            {
-                PetChange.Begin(App.State);
-                App.Save();
-                App.Route();
-            });
+            // "Pet'i değiştir" kalktı (Moyo Oyun 5, 30 Kasım 2026): tek arkadaş Okti
             Action(T("settings.sign_out"), T("settings.sign_out_hint"), App.SignOut);
             // hukuk (ortak hukuk/50-uygulama-ici-metinler.md §10; taslak, avukat onayı bekler): çocuğa kısa not + veliye bilgi + belgeler
             Action(T("settings.info"), T("settings.info_hint"), ShowInfo);
@@ -66,13 +61,7 @@ namespace Pofi.Screens
                     Debug.Log(T("settings.test_done", App.Level, added));
                     Fill();
                 });
-
-            // sesli okuma atfı (Ahenk CC BY 4.0 zorunlu; seslerin yapay olduğu belirtilir)
-            var credits = Ui.Row(_list, "Credits", 190f);
-            Ui.Stretch(Ui.Label(credits, T("settings.voice_credits"), Th.Font(26), Color.white, new Vector2(0.5f, 0.5f), Vector2.zero).rectTransform);
-            var info = Ui.Row(_list, "Info", 140f);
-            Ui.Stretch(Ui.Label(info, App.BuildLabel + "\n" + T("settings.child", App.Session.DisplayName), Th.Font(30), Color.white,
-                new Vector2(0.5f, 0.5f), Vector2.zero).rectTransform);
+            // Alttaki beyaz yazılar kalktı (Moyo Oyun 5): sesli okuma atfı ve sürüm Bilgi penceresinin sonunda (ShowInfo).
         }
 
         // ------------------------------------------------------------------ Bilgi (ebeveyn kapısının arkası)
@@ -143,6 +132,11 @@ namespace Pofi.Screens
             Ui.Button(helpRow, Th, T("info.link.help"), new Vector2(0.84f, 0.5f), new Vector2(360f, 110f),
                 () => OpenLegal(SupportUrl), false, default, 28, false);
             Ui.Label(Ui.Row(list, "Version", 60f), T("info.version", App.BuildLabel), Th.Font(26), Th.SubtleText, new Vector2(0.5f, 0.5f), new Vector2(w, 56f));
+            // sesli okuma atfı (Ahenk CC BY 4.0 zorunlu; seslerin yapay olduğu belirtilir): Ayarlar'ın altından buraya taşındı
+            var credits = T("settings.voice_credits");
+            var crh = TextHeight(credits, Th.Font(24), w - 40f) + 16f;
+            Ui.Label(Ui.Row(list, "Credits", crh), credits, Th.Font(24), Th.SubtleText, new Vector2(0.5f, 0.5f), new Vector2(w - 40f, crh),
+                FontStyle.Normal, TextAnchor.UpperLeft);
         }
 
         /// <summary>Bağlantı tarayıcıda açılır; önce haber verilir (hukuk/50 §10).</summary>

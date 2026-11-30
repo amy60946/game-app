@@ -24,6 +24,8 @@ namespace Pofi.UI
 
         /// <summary>Varsayılan yer (adada: Ayarlar ile Harita arasında) ve pencerelerde coin rozetinin solu.</summary>
         public const float DefaultX = -386f, BesideClose = -466f;
+        /// <summary>Kapat düğmesinin hemen solu (coin rozeti olmayan ekranlar: Gezegen Koşusu; üst ortadaki çubuğa binmez).</summary>
+        public const float NextToClose = -186f;
 
         /// <summary>Düğmeyi sağ üstte yatayda taşır (ekran değişince <see cref="GameBootstrap.Route"/> varsayılana döndürür).</summary>
         public static void Place(float x)

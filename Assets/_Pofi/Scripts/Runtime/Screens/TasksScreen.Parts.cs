@@ -47,7 +47,7 @@ namespace Pofi.Screens
             PanelKit.Flat(body, face, CardR);
             if (faded) row.gameObject.AddComponent<CanvasGroup>().alpha = 0.72f;
 
-            // orta: başlık + çipler (beceri, zorluk) + yol
+            // orta: başlık + yol
             var mainW = MainW;
             var main = Ui.Rect(row, "Main", Vector2.zero, Vector2.zero);
             main.anchorMin = new Vector2(0f, 0.5f); main.anchorMax = new Vector2(1f, 0.5f); main.pivot = new Vector2(0f, 0.5f);
@@ -68,23 +68,10 @@ namespace Pofi.Screens
             var chips = Ui.Rect(main, "Chips", Vector2.zero, Vector2.zero);
             chips.anchorMin = new Vector2(0f, 1f); chips.anchorMax = new Vector2(1f, 1f); chips.pivot = new Vector2(0.5f, 1f);
             chips.sizeDelta = new Vector2(0f, ChipH); chips.anchoredPosition = new Vector2(0f, -(titleH + 10f));
-            var x = 0f;
-            var skill = SkillCatalog.Label(SkillCatalog.Map(task.Skill));
-            if (skill != null) x += Chip(chips, x, "ui_star", skill, Theme.Hex("#E7F0FF"), Theme.Hex("#24508F"), 0) + 10f;
-            var rank = RealTaskRewards.Rank(task.Difficulty);
-            x += Chip(chips, x, null, T("tasks.diff." + (rank == 3 ? "hard" : rank == 2 ? "medium" : "easy")), Theme.Hex("#F5E8C8"), Theme.Hex("#8A5A22"), rank) + 12f;
-            var stepsW = StepD * 3f + StepLine * 2f;
+            // Beceri ("Takım Çalışması") ve zorluk (kolay / orta / zor) çipleri kartta gösterilmez (Moyo Oyun 10.a, kullanıcı 30 Kasım 2026):
+            // çocuk için gereksiz bilgi; zorluk sağdaki Güneş Taşı sayısından okunur. Satırda yalnız üç adımlı yol kalır.
             var blockH = titleH + 10f + ChipH;
-            if (x + stepsW <= mainW) Steps(chips, x, step);
-            else
-            {
-                // dar kart: yol ikinci satırda
-                var path = Ui.Rect(main, "Path", Vector2.zero, Vector2.zero);
-                path.anchorMin = new Vector2(0f, 1f); path.anchorMax = new Vector2(1f, 1f); path.pivot = new Vector2(0.5f, 1f);
-                path.sizeDelta = new Vector2(0f, ChipH); path.anchoredPosition = new Vector2(0f, -(blockH + 8f));
-                Steps(path, 0f, step);
-                blockH += 8f + ChipH;
-            }
+            Steps(chips, 0f, step);
             // ebeveynin notu: "Tekrar dene" (görev yeniden açık) ya da onayla gelen söz (ParentApp İnceleme; ortak 20261027130000)
             var note = NoteLine(task, missed);
             if (note != null)
@@ -162,32 +149,6 @@ namespace Pofi.Screens
                 return string.IsNullOrEmpty(note) ? T("task.retry") : T("task.retry_note", note);
             if (task.Status == ChildTaskStatus.Approved && !string.IsNullOrEmpty(note)) return T("task.approved_note", note);
             return null;
-        }
-
-        /// <summary>Kart çipi (beceri / zorluk). Zorlukta <paramref name="dots"/> kadar dolu nokta (●●○ yazı tipinde yok: çizilir).</summary>
-        private float Chip(RectTransform row, float x, string icon, string text, Color bg, Color ink, int dots)
-        {
-            var chip = Ui.Rect(row, "Chip", new Vector2(0f, 0.5f), new Vector2(100f, ChipH));
-            chip.pivot = new Vector2(0f, 0.5f);
-            chip.anchoredPosition = new Vector2(x, 0f);
-            PanelKit.Flat(chip, bg, ChipH * 0.5f);
-            var t = Ui.Label(chip, text, F(22), ink, new Vector2(0f, 0.5f), new Vector2(300f, ChipH), FontStyle.Bold, TextAnchor.MiddleLeft);
-            var tw = Mathf.Min(300f, t.preferredWidth);
-            var left = icon != null ? 7f + 33f + 5f : 16f;
-            var right = dots > 0 ? 10f + 3f * 12f + 2f * 5f + 16f : 16f;
-            var w = left + tw + right;
-            chip.sizeDelta = new Vector2(w, ChipH);
-            if (icon != null) Ui.IconImage(chip, icon, new Vector2(0f, 0.5f), 33f, new Vector2(7f + 16.5f, 0f));
-            t.rectTransform.pivot = new Vector2(0f, 0.5f);
-            t.rectTransform.sizeDelta = new Vector2(tw + 4f, ChipH);
-            t.rectTransform.anchoredPosition = new Vector2(left, 1f);
-            if (dots > 0)
-                for (var i = 0; i < 3; i++)
-                {
-                    var d = Ui.Rect(chip, "Dot" + i, new Vector2(0f, 0.5f), new Vector2(12f, 12f), new Vector2(left + tw + 10f + 6f + i * 17f, 0f));
-                    PanelKit.Flat(d, i < dots ? ink : new Color(ink.r, ink.g, ink.b, 0.25f), 6f);
-                }
-            return w;
         }
 
         /// <summary>Üç adımlı yol: el (yap) → Mavi (ailene götürüyor) → Güneş Taşı (geldi). Şu anki adım parlar ve nabız atar.</summary>
