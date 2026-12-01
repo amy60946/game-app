@@ -80,7 +80,13 @@ SPOKEN_EXTRA = {"welcome.coins": "20", "rewards.pick": "", "rewards.first_sent":
                 # Moyo Oyun 8 ve 12 (30 Kasım 2026): 4. seviye tanıtımları (Gerçek ödüller, ilk süsleme)
                 "rewards.tour_tab": "", "rewards.tour_pick": "", "rewards.tour_ask": "", "rewards.tour_goal": "",
                 "decor.new_map": "", "decor.tour_open": "", "decor.tour_pick": "", "decor.tour_place": "", "decor.tour_done": "",
-                "decor.tour_none": ""}
+                "decor.tour_none": "",
+                # 1 Aralık listesi, Moyo Oyun 1, 2, 5: köprü (adada), bahçe rehberi 6 adım, sonra açılan yerler, yeni mektup
+                "bridge.tour_map": "", "garden.tour_shop": "", "garden.tour_tab": "", "garden.tour_buy": "", "garden.tour_go": "",
+                "garden.tour_close": "", "garden.tour_water": "", "garden.tour_water_map": "", "garden.tour_harvest_map": "",
+                "garden.tour_done": ""}
+# Tosbi Dede köprüde konuşur (adalı sesi; değişkenli olanların sesi .say eşinden)
+TOSBI = ("bridge.tour_place", "bridge.tour_need.say", "bridge.tour_first.say")
 
 
 # GB20: sabit (değişen bilgisi olmayan) konuşma ve yönlendirme cümleleri — kim söylüyorsa onun sesiyle
@@ -148,6 +154,8 @@ def catalog():
             add(fill_pet(v), "adali", "tr:" + k, k[len("res.hi_"):].split("_")[0])   # res.hi_mavi_mail → mavi (Mavi'nin yavaş temposu)
         elif k in SPOKEN_EXTRA:   # GB17: hoş geldin coin'i, gerçek ödüller tanıtımı, ceviz haberi (oyunda Voice.Say ile)
             add(v.replace("{0}", SPOKEN_EXTRA[k]) if "{0}" in v else v, "anlatici", "tr:" + k, "narrator")
+    for k in TOSBI:   # .say döngüsünden önce: anlatıcı değil Tosbi
+        if k in tr: add(tr[k], "adali", "tr:" + k, "tosbi")
     # 26 Ekim 2026: tanışma kartında Okti kendini tanıtır (Okti sesi), panodaki Mavi'nin hoş geldin görevi ipucu (anlatıcı)
     # 27 Ekim 2026: hukuk metinleri — ebeveyn kapısı › Bilgi'de çocuğa kısa not, dükkânda "Coin nedir?" (hukuk/50 §8, §10)
     for k, role, who in (("pet.meet_intro", "okti", "okti"), ("welcome_task.tip", "anlatici", "narrator"),

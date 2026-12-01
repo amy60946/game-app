@@ -1,0 +1,192 @@
+[
+ {
+  "key": "c25f11a010ddb4a1",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "diger",
+  "src": "tr:bridge.tour_map",
+  "text": "Tosbi Dede köprüde bekliyor. Oklar yolu gösteriyor!",
+  "tts": "Tosbi Dede köprüde bekliyor. Oklar yolu gösteriyor!",
+  "kaydi_var": false
+ },
+ {
+  "key": "f898bedf75eeed97",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:garden.tour_shop",
+  "text": "Bahçe açıldı! Önce dükkândan tohum al.",
+  "tts": "Bahçe açıldı! Önce dükkândan tohum al.",
+  "kaydi_var": false
+ },
+ {
+  "key": "4fb82843cc4dbb16",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:garden.tour_tab",
+  "text": "Tohumlar burada: dokun!",
+  "tts": "Tohumlar burada: dokun!",
+  "kaydi_var": false
+ },
+ {
+  "key": "fbb87029db45434e",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:garden.tour_buy",
+  "text": "Bir tohum seç, Al'a bas.",
+  "tts": "Bir tohum seç, Al'a bas.",
+  "kaydi_var": false
+ },
+ {
+  "key": "a9dea6873e5a74f8",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:garden.tour_go",
+  "text": "Tohumun hazır! Bahçeye git.",
+  "tts": "Tohumun hazır! Bahçeye git.",
+  "kaydi_var": false
+ },
+ {
+  "key": "1fab1df9b9ecbd7c",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:garden.tour_close",
+  "text": "Tohumun çantada! Şimdi bahçeye gidelim.",
+  "tts": "Tohumun çantada! Şimdi bahçeye gidelim.",
+  "kaydi_var": false
+ },
+ {
+  "key": "188036e73db1b57e",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:garden.tour_water",
+  "text": "Fideye su ver: Sula'ya dokun!",
+  "tts": "Fideye su ver: Sula'ya dokun!",
+  "kaydi_var": false
+ },
+ {
+  "key": "13b81b250066a6dd",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:garden.tour_water_map",
+  "text": "Fiden su bekliyor! Bahçeye git.",
+  "tts": "Fiden su bekliyor! Bahçeye git.",
+  "kaydi_var": false
+ },
+ {
+  "key": "ffd6875508214131",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:garden.tour_harvest_map",
+  "text": "Ürünün hazır! Bahçeye git, topla.",
+  "tts": "Ürünün hazır! Bahçeye git, topla.",
+  "kaydi_var": false
+ },
+ {
+  "key": "cc3a9909ee848fec",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:garden.tour_done",
+  "text": "Harika! İlk ürününü topladın. Okti'ye yedirebilirsin.",
+  "tts": "Harika! İlk ürününü topladın. Okti'ye yedirebilirsin.",
+  "kaydi_var": false
+ },
+ {
+  "key": "e2eea503460c05ee",
+  "role": "adali",
+  "who": "tosbi",
+  "kalip": "diger",
+  "src": "tr:bridge.tour_place",
+  "text": "Taşın var! Taşı koy'a bas, köprü onarılsın.",
+  "tts": "Taşın var! Taşı koy'a bas, köprü onarılsın.",
+  "kaydi_var": false
+ },
+ {
+  "key": "dad4f9d400571597",
+  "role": "adali",
+  "who": "tosbi",
+  "kalip": "genel_es",
+  "src": "tr:bridge.tour_need.say",
+  "text": "Köprüye Güneş Taşı lazım. Maceralarını yapınca taş kazanırsın!",
+  "tts": "Köprüye Güneş Taşı lazım. Maceralarını yapınca taş kazanırsın!",
+  "kaydi_var": false
+ },
+ {
+  "key": "620c1a5d241126f9",
+  "role": "adali",
+  "who": "tosbi",
+  "kalip": "genel_es",
+  "src": "tr:bridge.tour_first.say",
+  "text": "Önce sıradaki yer açılmalı. Sonra köprüye gel, evlat.",
+  "tts": "Önce sıradaki yer açılmalı. Sonra köprüye gel, evlat.",
+  "kaydi_var": false
+ },
+ {
+  "key": "02af2bcce8631dc1",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "genel_es",
+  "src": "tr:notice.mail_one.say",
+  "text": "Sana mektup geldi! Posta kutuna bak.",
+  "tts": "Sana mektup geldi! Posta kutuna bak.",
+  "kaydi_var": false
+ },
+ {
+  "key": "fc2069d7f33c445f",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "genel_es",
+  "src": "tr:notice.mail_many.say",
+  "text": "Yeni mektupların var! Posta kutuna bak.",
+  "tts": "Yeni mektupların var! Posta kutuna bak.",
+  "kaydi_var": false
+ },
+ {
+  "key": "0f554eefbb85cb65",
+  "role": "adali",
+  "who": "mavi",
+  "kalip": "mavi_haber",
+  "src": "tr:mavi.mail_one.say",
+  "text": "Sana mektup getirdim! Okumak için dokun.",
+  "tts": "Sana mektup getirdim! Okumak için dokun.",
+  "kaydi_var": false
+ },
+ {
+  "key": "1251dda0a879b782",
+  "role": "adali",
+  "who": "mavi",
+  "kalip": "mavi_haber",
+  "src": "tr:mavi.mail_many.say",
+  "text": "Mektupların var! Okumak için dokun.",
+  "tts": "Mektupların var! Okumak için dokun.",
+  "kaydi_var": false
+ },
+ {
+  "key": "a3268e164ab51e46",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "genel_es",
+  "src": "tr:garden.tour_wait.say",
+  "text": "Sulandı! Büyümesini bekle. Bu arada adada gez.",
+  "tts": "Sulandı! Büyümesini bekle. Bu arada adada gez.",
+  "kaydi_var": false
+ },
+ {
+  "key": "591acc5e367d0a52",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "genel_es",
+  "src": "tr:place.tour_map.say",
+  "text": "Yeni bir yer açıldı! Oklar yolu gösteriyor.",
+  "tts": "Yeni bir yer açıldı! Oklar yolu gösteriyor.",
+  "kaydi_var": false
+ }
+]
