@@ -419,6 +419,7 @@ namespace Pofi.Screens
             UpdateSmartHide(Time.deltaTime);
             UpdateStick(Time.deltaTime);
             UpdateQuestWhere(Time.deltaTime);
+            RefreshTour(Time.deltaTime);
             UpdatePathGuide(Time.deltaTime);
             UpdateNeed(Time.deltaTime);
             UpdateHomeBtn(Time.deltaTime);
@@ -492,12 +493,91 @@ namespace Pofi.Screens
 
         private static readonly HashSet<string> _toursTold = new HashSet<string>();   // oturumda bir kez
 
-        /// <summary>Adada bekleyen 4. seviye tanıtımı (ipuçları açıksa): Logic.App.FeatureTours.</summary>
-        private string MapTour => Hints.On(App.State) ? FeatureTours.MapTour(App.State, id => App.Levels.IsUnlocked(id, App.Level)) : null;
+        // ---- Sonradan açılan özelliklerin tanıtımı (Logic.App.FeatureTours): 4. seviye Gerçek ödüller ve süsleme (Moyo Oyun 8, 12),
+        // 6. seviye köprü ve bahçe (1 Aralık listesi, Moyo Oyun 1, 2), sonra açılan öteki yerler. Yarım saniyede bir hesaplanır.
+        private string _tourNow, _tourRegion;
+        private float _tourT;
+        private const string PlaceTour = "place:";
 
-        /// <summary>Tanıtımın gideceği kapı: Gerçek ödüller → dükkân, süsleme → Evim.</summary>
-        private Vector2? TourDoor(string tour) =>
-            tour == FeatureTours.Rewards ? DoorOf("region_shop") : tour == FeatureTours.Decor ? DoorOf("region_home") : null;
+        private void RefreshTour(float dt)
+        {
+            if ((_tourT -= dt) > 0f) return;
+            _tourT = 0.5f;
+            _tourNow = null; _tourRegion = null;
+            if (!Hints.On(App.State)) return;   // K6 A: ipuçları kapalıysa el ve oklar yok
+            var w = Tours;
+            _tourNow = FeatureTours.MapTour(App.State, w);
+            if (_tourNow != null) { _tourRegion = FeatureTours.TourRegion(_tourNow, App.State, w); if (_tourRegion == null) _tourNow = null; return; }
+            var place = FeatureTours.NewPlace(App.Map.View(App.Level, App.State.VisitedRegions, App.Data.SunBook, App.State.SunStones), App.Level);
+            if (place != null && _views.Any(v => v.Region.Id == place && v.Unlocked)) { _tourNow = PlaceTour + place; _tourRegion = place; }
+        }
+
+        /// <summary>Adada bekleyen tanıtım (ipuçları açıksa): Logic.App.FeatureTours ya da "place:&lt;bölge&gt;".</summary>
+        private string MapTour => _tourNow;
+
+        /// <summary>Tanıtımın gideceği kapı (dükkân, Evim, köprü, bahçe ya da yeni yer).</summary>
+        private Vector2? TourDoor(string tour) => tour != null && _tourRegion != null ? DoorOf(_tourRegion) : null;
+
+        /// <summary>Tanıtımın adadaki cümlesi ve el etiketi; aynı tanıtımın her adımı oturumda bir kez söylenir (anahtar).</summary>
+        private (string told, string text, string label) TourLine(string tour)
+        {
+            switch (tour)
+            {
+                case FeatureTours.Rewards: return (tour, T("rewards.new_map"), null);
+                case FeatureTours.Decor: return (tour, T("decor.new_map"), null);
+                case FeatureTours.Bridge: return (tour, T("bridge.tour_map"), null);
+                case FeatureTours.Garden:
+                    var g = FeatureTours.GardenNow(App.State, Tours);
+                    var key = g == FeatureTours.GardenStep.BuySeed ? "garden.tour_shop" : g == FeatureTours.GardenStep.Plant ? "garden.tour_go"
+                        : g == FeatureTours.GardenStep.Water ? "garden.tour_water_map" : "garden.tour_harvest_map";
+                    return (tour + ":" + g, T(key), FeatureTours.GardenLabel(g, false));
+                default:
+                    var name = App.Map.Find(_tourRegion)?.Name ?? "";
+                    return (tour, T("place.tour_map", name), null);
+            }
+        }
+
+        /// <summary>Okti tanıtımın hedefine vardı: köprüde Tosbi konuşur (rehber biter); öteki tanıtımlar içeri girince biter.</summary>
+        private void TourArrived(string tour)
+        {
+            if (tour != FeatureTours.Bridge) return;
+            FeatureTours.Mark(App.State, FeatureTours.BridgeDone);
+            App.Save();
+            _tourT = 0f;
+            if (_tosbi == null) SpawnStoryResidents();
+            if (_tosbi != null) _tosbi.React();
+            var st = App.State.SunStones; var book = App.Data.SunBook;
+            var bridge = book.Find(FeatureTours.BridgeSpot);
+            if (bridge == null) return;
+            var next = book.Next(st);
+            string text;
+            var canPlace = false;
+            if (next != null && next.Id != bridge.Id) text = T("bridge.tour_first", SpotName(next));
+            else if (SunStoneBook.Available(st) > 0) { text = T("bridge.tour_place"); canPlace = true; }
+            else text = T("bridge.tour_need", Mathf.Max(1, bridge.Cost - SunStoneBook.PlacedIn(st, bridge.Id)));
+            if (_coach != null) { _coach.Done(); _coach = null; }
+            _toast.Say(text);
+            var door = DoorOf(FeatureTours.BridgeRegion);
+            if (!canPlace || !door.HasValue) return;
+            // taş var: Okti köprünün başına yürür ("Taşı koy" orada açılır), el eylem düğmesine
+            _bridgeHint = text;
+            GoTo(door.Value.x, door.Value.y, () => { _bridgeHintT = 3f; });
+        }
+
+        private string _bridgeHint;
+        private float _bridgeHintT;
+
+        /// <summary>Köprünün başına varınca (3 sn içinde eylem düğmesi "Taşı koy" olursa) el düğmeyi gösterir.</summary>
+        private bool BridgePlaceTip()
+        {
+            if (_bridgeHintT <= 0f) return false;
+            _bridgeHintT -= Time.deltaTime;
+            if (_actionKey != "hud.place" || _bridgeHint == null) return false;
+            _bridgeHintT = 0f;
+            _coach = Coach.Show(Root, "bridge_place", _bridgeHint, TipGesture.Tap, () => UiScreen(_action), null, 4, null, null, _bridgeHint);
+            Spotlight.For(_coach, () => UiScreen(_action), 120f);
+            return true;
+        }
 
         private void UpdateTips()
         {
@@ -510,6 +590,7 @@ namespace Pofi.Screens
             if (_coach != null && _coach.Id.StartsWith("guide_") && (stage == null || _coach.Id != "guide_" + stage.Key)) { _coach.Done(); _coach = null; _tipGap = 2.5f; }
             if (_coach != null || _tray != null) return;
             if (StoryPlayer.Playing || _cine || LevelUpCelebration.Showing) { _tipGap = 0f; return; }   // hikâye, hediye kartı ya da seviye kutlaması sürerken yeni ipucu açılmaz (üst üste binmesin)
+            if (BridgePlaceTip()) return;   // 1 Aralık listesi, Moyo Oyun 1: köprüde el "Taşı koy"a
             _tipGap += Time.deltaTime;
             if (_tipGap < 2.5f) return;                                     // ipuçları arasında kısa nefes
             var st = App.State;
@@ -533,16 +614,20 @@ namespace Pofi.Screens
             if (MapFarTip(basicsDone)) return;
             // rehberli zincir: sıradaki adım, işaret eli hedefini gösterir; ilk gün pano/taş ipuçlarının yerine geçer
             if (basicsDone && guide != null && !_overview) { if (stage != null) GuideTip(stage); return; }
-            // 4. seviye tanıtımları (GB17-13; Moyo Oyun 8 ve 12, 30 Kasım 2026): önce Gerçek ödüller (dükkân), sonra ev süsleme
-            // (Evim). Oturumda birer kez el yeri gösterir; yerdeki oklar (UpdatePathGuide → TourDoor) oraya yürünebilir yoldan gider.
+            // Sonradan açılan özelliklerin tanıtımı (GB17-13; Moyo Oyun 8 ve 12, 30 Kasım 2026; 1 Aralık listesi 1 ve 2): Gerçek ödüller
+            // (dükkân), ev süsleme (Evim), köprü (Tosbi), bahçe (dükkân → bahçe), sonra açılan yerler. Her adımda oturumda bir kez el yeri
+            // gösterir; yerdeki oklar (UpdatePathGuide → TourDoor) oraya yürünebilir yoldan gider.
             var tour = basicsDone && guide == null && !_overview ? MapTour : null;
-            if (tour != null && !_toursTold.Contains(tour))
+            if (tour != null)
             {
-                _toursTold.Add(tour);
-                var key = tour == FeatureTours.Rewards ? "rewards.new_map" : "decor.new_map";
-                var region = tour == FeatureTours.Rewards ? "region_shop" : "region_home";
-                _coach = Coach.Show(Root, "tour_" + tour, T(key), TipGesture.Tap, () => RegionScreen(region), null, 3, null, null, T(key));
-                return;
+                var (told, text, label) = TourLine(tour);
+                if (!_toursTold.Contains(told))
+                {
+                    _toursTold.Add(told);
+                    var region = _tourRegion;
+                    _coach = Coach.Show(Root, "tour_" + told, text, TipGesture.Tap, () => RegionScreen(region), null, 3, label, null, text);
+                    return;
+                }
             }
             // ilk gün (Ö5): yürü → besle → Ev Görevleri panosu (görev işaretle / taşı yerleştir orada)
             var day = FirstDayNow;
@@ -803,15 +888,15 @@ namespace Pofi.Screens
             var tourGo = false;
             if (target == null && basicsDone && calm && !_overview && !_cine && Guide.Current(App.State, App.Level) == null)
             {
-                target = TourDoor(MapTour);   // Moyo Oyun 8 / 12: dükkâna ya da Evim'e oklar hemen
+                target = TourDoor(MapTour);   // Moyo Oyun 8 / 12, 1 Aralık listesi 1 / 2: dükkâna, Evim'e, köprüye, bahçeye ya da yeni yere oklar hemen
                 tourGo = target != null;
             }
-            var stepId = guide?.Id;
+            var stepId = guide?.Id ?? (tourGo ? MapTour + ":" + _tourRegion : null);   // tanıtımın hedefi değişince (dükkân → bahçe) oklar yeniden
             if (stepId != _pathStep) { _pathStep = stepId; _path.Hide(); }
             var pos = _world.Walker.Position;
             var arrived = target != null && Vector2.Distance(pos, target.Value) < 4f;
             if (target == null) _path.Hide();
-            else if (arrived) { _path.Hide(); _pinGo = false; if (questGo) _questGoT = 0f; }   // vardı
+            else if (arrived) { _path.Hide(); _pinGo = false; if (questGo) _questGoT = 0f; if (tourGo) TourArrived(MapTour); }   // vardı
             else if (_path.Active) _path.Show(target.Value);                   // hedef kayabilir (en yakın kütük)
             else if (guide != null || (hints && _idleFor > 8f) || _pinGo || questGo || tourGo) { _path.Show(target.Value); if (guide != null) _pinGo = false; }   // rehber adımında hemen (akış haritası yorumu, 25 Ekim 2026: "bekleme, oklar hemen görünsün")
             _path.Tick(pos, App.Stage.Camera, dt);

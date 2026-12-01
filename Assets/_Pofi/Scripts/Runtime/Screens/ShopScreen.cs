@@ -74,6 +74,7 @@ namespace Pofi.Screens
             if (_tab == RealTab) { _ = RefreshRewards(); if (!App.State.SeenTips.Contains(RewardsIntroFlag)) RewardsIntro(); else if (RewardsTourOn) { _rewardStep = 0; RewardsTour(); } }
             _guideVisit = Guide.Is(App.State, App.Level, "shop");
             if (_guideVisit) GuideFirstWear();
+            else if (_tab != RealTab && SeedTourOn) SeedTour();   // 1 Aralık listesi, Moyo Oyun 2: bahçe için tohum (2/6)
             else if (_tab != RealTab && RewardsOpen && Hints.On(App.State) && FeatureTours.RewardsPending(App.State, id => App.Levels.IsUnlocked(id, App.Level)))
             {
                 // Moyo Oyun 8: el "Gerçek ödüller" sekmesini gösterir
@@ -97,6 +98,7 @@ namespace Pofi.Screens
         {
             if (cat == RealTab && !RewardsOpen) { _bubble.Say(T("rewards.locked", App.Levels.UnlockLevel(RewardsUnlock))); return; }
             _tab = cat; _page = 0; _selected = 0; Fill();
+            if (cat == ItemCategory.Seed && SeedTourOn) { SeedTour(); return; }
             if (cat != RealTab) return;
             _ = RefreshRewards();
             if (_coach != null && _coach.Id == "rewards_tour_tab") { _coach.Done(); _coach = null; }
@@ -166,6 +168,48 @@ namespace Pofi.Screens
             if (list == null || list.Count == 0) return null;
             var i = _page * RewardsPerPage + _selected;
             return i >= 0 && i < list.Count ? list[i] : null;
+        }
+
+        // ---- Bahçe rehberinin dükkân adımı (1 Aralık listesi, Moyo Oyun 2; Logic.App.FeatureTours.GardenStep, 2/6) ----
+        // el "Tohumlar" sekmesine → en ucuz tohum seçili gelir, el "Al"a → alınınca el çarpıya ("şimdi bahçeye").
+        private FeatureTours.GardenStep GardenStepNow() => FeatureTours.GardenNow(App.State, Tours);
+
+        private bool SeedTourOn => Hints.On(App.State) && !_guideVisit && GardenStepNow() == FeatureTours.GardenStep.BuySeed;
+
+        private void SeedTour()
+        {
+            if (_coach != null && (_coach.Id.StartsWith("garden_") || _coach.Id == Onboarding.Shop)) { _coach.Done(); _coach = null; }
+            if (_coach != null) return;
+            var label = FeatureTours.GardenLabel(FeatureTours.GardenStep.BuySeed, true);
+            if (_tab != ItemCategory.Seed)
+            {
+                var tabBtn = (RectTransform)_tabButtons[System.Array.IndexOf(Tabs, ItemCategory.Seed)].transform;
+                var say = T("garden.tour_tab");
+                _coach = Coach.Show(Root, "garden_tab", say, TipGesture.Tap, () => ScreenOf(tabBtn), null, 99, label, null, say);
+                Spotlight.For(_coach, () => ScreenOf(tabBtn), 90f);
+                return;
+            }
+            // en ucuz alınabilir tohum seçili gelir (yoksa en ucuzu: "Al" inci yetmediğini kendisi söyler)
+            var views = Views();
+            var idx = views.FindIndex(v => v.State == BuyCheck.Ok);
+            if (idx < 0) idx = views.FindIndex(v => v.State != BuyCheck.LevelLocked);
+            if (idx < 0) return;
+            _page = idx / PerPage; _selected = idx % PerPage;
+            Fill();
+            var buy = T("garden.tour_buy");
+            _coach = Coach.Show(Root, "garden_buy", buy, TipGesture.Tap, () => ScreenOf(_buyBtn), null, 99, label, null, buy);
+            Spotlight.For(_coach, () => ScreenOf(_buyBtn), 140f);
+        }
+
+        /// <summary>Tohum alındı: el çarpıya, adada oklar bahçeye (3/6).</summary>
+        private void SeedTourBought()
+        {
+            if (_coach != null && _coach.Id.StartsWith("garden_")) { _coach.Done(); _coach = null; }
+            if (!Hints.On(App.State) || GardenStepNow() != FeatureTours.GardenStep.Plant || CloseRect == null || _coach != null) return;
+            var say = T("garden.tour_close");
+            var rt = CloseRect;
+            _coach = Coach.Show(Root, "garden_close", say, TipGesture.Tap, () => ScreenOf(rt), null, 99, FeatureTours.GardenLabel(FeatureTours.GardenStep.Plant, false), null, say);
+            Spotlight.For(_coach, () => ScreenOf(rt), 110f);
         }
 
         private void RewardsTourDone()
@@ -335,6 +379,7 @@ namespace Pofi.Screens
                 if (_coach != null && _coach.Id == "guide_shop") { _coach.Done(); _coach = null; }
                 App.RecordActivity("item_bought");
                 Fill();
+                if (v.Item.Category == ItemCategory.Seed) SeedTourBought();
                 _ = App.SyncNow();
             }
             else if (r == BuyCheck.NotEnoughCoins) NotEnough();

@@ -16,7 +16,11 @@ namespace Pofi.Screens
         private SpeechBubble _bubble;
         private float _refresh;
         private readonly System.Collections.Generic.List<RectTransform> _cells = new System.Collections.Generic.List<RectTransform>();
+        private readonly System.Collections.Generic.List<RectTransform> _plotBtns = new System.Collections.Generic.List<RectTransform>();
         private Coach _coach;
+
+        /// <summary>Bahçe rehberinin adımı (1 Aralık listesi, Moyo Oyun 2; ipuçları kapalıysa yok): ek 4/6, sula 5/6, topla 6/6.</summary>
+        private FeatureTours.GardenStep TourStep => Hints.On(App.State) ? FeatureTours.GardenNow(App.State, Tours) : FeatureTours.GardenStep.None;
         private int _dragDone;   // bu sürüklemede ekilen/toplanan tarla sayısı
 
         protected override void Build()
@@ -72,16 +76,30 @@ namespace Pofi.Screens
                 else if (seed == null && state == PlotState.Ready && g.Harvest(i, App.UtcNow, App.Data.Item, App.State.Inventory, out _) == GardenResult.Ok)
                 {
                     _dragDone++; Bump.Play(_cells[i], 0.2f); Audio.Sfx.Play(Audio.SfxKind.Coin); Audio.Haptics.Light();
+                    _tourHarvest |= TourStep == FeatureTours.GardenStep.Harvest;
                     App.RecordActivity("harvests");
                 }
                 return;
             }
         }
 
+        private bool _tourHarvest;   // bu toplama bahçe rehberinin son adımıydı
+
+        /// <summary>Rehberin son adımı (ilk hasat) bitti: kutlama cümlesi.</summary>
+        private bool TourHarvested()
+        {
+            if (!_tourHarvest) return false;
+            _tourHarvest = false;
+            FeatureTours.Mark(App.State, FeatureTours.GardenDone);
+            _bubble.Say(T("garden.tour_done"));
+            return true;
+        }
+
         private void EndSweep(ItemDef seed)
         {
             if (_dragDone == 0) return;
-            _bubble.Say(seed != null ? T("garden.planted") : T("garden.harvested", GardenState.HarvestYield * _dragDone, "ürün"));
+            if (!(seed == null && TourHarvested()))
+                _bubble.Say(seed != null ? T("garden.planted") : T("garden.harvested", GardenState.HarvestYield * _dragDone, "ürün"));
             Onboarding.Done(App.State, seed != null ? Onboarding.Plant : Onboarding.Harvest);
             if (_coach != null) { _coach.Done(); _coach = null; }
             _dragDone = 0;
@@ -105,18 +123,36 @@ namespace Pofi.Screens
             }
             var seedTool = _tools.childCount > 1 ? (RectTransform)_tools.GetChild(0) : null;
             var hand = (RectTransform)_tools.GetChild(_tools.childCount - 1);
-            if (ready >= 0 && Onboarding.Pending(App.State, Onboarding.Harvest))
+            // 1 Aralık listesi, Moyo Oyun 2: bahçe rehberi sırayla (dükkân → tohum → bahçe → ek 4/6 → sula 5/6 → topla 6/6)
+            var step = TourStep;
+            var label = FeatureTours.GardenLabel(step, true);
+            if (ready >= 0 && (Onboarding.Pending(App.State, Onboarding.Harvest) || step == FeatureTours.GardenStep.Harvest))
             {
                 var to = _cells[ready];
-                _coach = Coach.Show(Root, Onboarding.Harvest, T("tip.harvest"), TipGesture.Drag, () => ScreenOf(hand), () => ScreenOf(to), 99);
+                _coach = Coach.Show(Root, Onboarding.Harvest, T("tip.harvest"), TipGesture.Drag, () => ScreenOf(hand), () => ScreenOf(to), 99, label);
                 Spotlight.ForDrag(_coach, () => ScreenOf(hand), () => ScreenOf(to), 130f);   // GB21-8
             }
-            else if (empty >= 0 && seedTool != null && Onboarding.Pending(App.State, Onboarding.Plant))
+            else if (empty >= 0 && seedTool != null && (Onboarding.Pending(App.State, Onboarding.Plant) || step == FeatureTours.GardenStep.Plant))
             {
                 var to = _cells[empty];
                 var seed = seedTool.GetComponentsInChildren<Image>().Select(im => im.sprite).LastOrDefault(sp => sp != null);   // el tohumu taşır
-                _coach = Coach.Show(Root, Onboarding.Plant, T("tip.plant"), TipGesture.Drag, () => ScreenOf(seedTool), () => ScreenOf(to), 99, null, null, null, seed);
+                _coach = Coach.Show(Root, Onboarding.Plant, T("tip.plant"), TipGesture.Drag, () => ScreenOf(seedTool), () => ScreenOf(to), 99, label, null, null, seed);
                 Spotlight.ForDrag(_coach, () => ScreenOf(seedTool), () => ScreenOf(to), 130f);   // GB21-8
+            }
+            else if (step == FeatureTours.GardenStep.Water)
+            {
+                // el sulanmamış fidenin "Sula" düğmesine
+                var i = Enumerable.Range(0, Math.Min(g.Plots.Count, _plotBtns.Count)).Where(k =>
+                {
+                    var p = g.Plots[k];
+                    var cur = string.IsNullOrEmpty(p.SeedId) ? null : App.Data.Item(p.SeedId);
+                    return cur != null && p.StateAt(App.UtcNow, cur) == PlotState.NeedsWater;
+                }).DefaultIfEmpty(-1).First();
+                if (i < 0 || _plotBtns[i] == null) return;
+                var btn = _plotBtns[i];
+                var say = T("garden.tour_water");
+                _coach = Coach.Show(Root, "garden_water", say, TipGesture.Tap, () => ScreenOf(btn), null, 99, label, null, say);
+                Spotlight.For(_coach, () => ScreenOf(btn), 150f);
             }
         }
 
@@ -138,6 +174,7 @@ namespace Pofi.Screens
         {
             Ui.Clear(_grid);
             _cells.Clear();
+            _plotBtns.Clear();
             var g = App.State.Garden;
             g.EnsurePlots(App.Level);
             for (var i = 0; i < g.Plots.Count; i++)
@@ -199,6 +236,7 @@ namespace Pofi.Screens
                 }
                 var b = Ui.Button(cell, Th, label, new Vector2(0.5f, 0.15f), new Vector2(380f, 100f), () => Tap(idx), state != PlotState.Growing, default, 40, false);
                 b.interactable = state != PlotState.Growing;
+                _plotBtns.Add((RectTransform)b.transform);
             }
             BuildTools();
             if (_coach != null) { _coach.Done(); _coach = null; }   // tarlalar yeniden kuruldu: ipucu yeni hedefe
@@ -215,20 +253,24 @@ namespace Pofi.Screens
             {
                 case PlotState.Empty: PickSeed(i); break;
                 case PlotState.NeedsWater:
+                    var touring = TourStep == FeatureTours.GardenStep.Water;
                     if (g.Water(i, App.UtcNow) == GardenResult.Ok)
                     {
-                        _bubble.Say(T("garden.watered"));
+                        // rehberde: kaç dakikada büyüyeceği + "bu arada adada gez" (oklar ürün hazır olunca bahçeye döner)
+                        _bubble.Say(touring ? T("garden.tour_wait", Math.Max(1, seed.GrowMinutes)) : T("garden.watered"));
                         App.Save();
                         App.RecordActivity("plants_watered");
                     }
                     break;
                 case PlotState.Ready:
+                    _tourHarvest |= TourStep == FeatureTours.GardenStep.Harvest;
                     if (g.Harvest(i, App.UtcNow, App.Data.Item, App.State.Inventory, out var produce) == GardenResult.Ok)
                     {
-                        _bubble.Say(T("garden.harvested", GardenState.HarvestYield, produce.Name));
-                        App.Save();
                         App.RecordActivity("harvests");
+                        if (!TourHarvested()) _bubble.Say(T("garden.harvested", GardenState.HarvestYield, produce.Name));
+                        App.Save();
                     }
+                    else _tourHarvest = false;
                     break;
             }
             Fill();

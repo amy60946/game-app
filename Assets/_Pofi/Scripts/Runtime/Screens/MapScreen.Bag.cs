@@ -397,13 +397,23 @@ namespace Pofi.Screens
                 _pitir = PlaceResident("pitir", new Vector2(gx, gz) + side * 2.8f - d * 0.4f, 2.55f, yaw - 14f, ground, pet);
                 _hisir = PlaceResident("hisir", new Vector2(gx, gz) - side * 2.6f - d * 0.2f, 2.1f, yaw + 14f, ground, pet);
             }
-            var pier = _terrain.Regions.FirstOrDefault(r => r.Id == "region_pier");
-            if (pier != null && seen.Contains("ch4_open"))
-            {
-                var (px, pz) = _terrain.Door(pier);
-                var d = new Vector2(px - pier.X, pz - pier.Z); d = d.sqrMagnitude > 0.01f ? d.normalized : Vector2.up;
-                _tosbi = PlaceResident("tosbi", new Vector2(px, pz) + d * 1.6f + new Vector2(d.y, -d.x) * 1.4f, 1.15f, Mathf.Atan2(d.x, d.y) * Mathf.Rad2Deg, ground, pet);
-            }
+            SpawnStoryResidents();
+        }
+
+        /// <summary>
+        /// Bölümle gelen adalılar: Tosbi Dede 4. bölüm açılışından sonra kırık köprünün (iskele kapısı) yanında bekler. Harita kurulurken
+        /// ve bölüm sahnesi biter bitmez çağrılır (1 Aralık listesi, Moyo Oyun 1: sahne oynayınca Tosbi adada görünmüyordu, ancak
+        /// harita yeniden kurulunca geliyordu). Yer Logic.Island.ResidentSpots (pişmiş adada testli).
+        /// </summary>
+        private void SpawnStoryResidents()
+        {
+            if (_tosbi != null || _terrain == null || _world == null) return;
+            var pier = _terrain.Regions.FirstOrDefault(r => r.Id == Logic.App.FeatureTours.BridgeRegion);
+            if (pier == null || !App.State.Story.Seen.Contains(Logic.App.FeatureTours.BridgeStory)) return;
+            var pet = _world.Walker != null ? _world.Walker.transform : null;
+            System.Func<float, float, float> ground = (x, z) => _terrain.Height(x, z);
+            var (tx, tz, yaw) = Logic.Island.ResidentSpots.BesideDoor(_terrain, pier);
+            _tosbi = Resident3D.Create(_world.transform, "tosbi", "res_tosbi", new Vector3(tx, _terrain.Height(tx, tz), tz), 1.15f, yaw, ground, pet);
         }
 
         /// <summary>Yerde duran adalı (model Env/res_&lt;kim&gt;; yoksa kurulmaz). Yer yürünebilir en yakın noktaya çekilir.</summary>

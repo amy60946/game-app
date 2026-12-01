@@ -840,7 +840,7 @@ namespace Pofi.Screens
                 if (scene == null) yield break;
                 Logic.Story.StoryDirector.MarkSeen(st, scene);
                 App.Save();
-                if (!App.State.Settings.StoryOn) { _toast.Say(scene.Summary); yield break; }
+                if (!App.State.Settings.StoryOn) { _toast.Say(scene.Summary); SpawnStoryResidents(); yield break; }
                 var done = false;
                 if (_world.Walker != null) _world.Walker.Steer(Vector2.zero);
                 // bölüm açılışı (seviye, giriş ya da olayla gelen "_open") sinema; diğerleri adada konuşma
@@ -848,6 +848,7 @@ namespace Pofi.Screens
                 var mode = cinema ? StoryPlayer.Mode.Cinema : StoryPlayer.Mode.Island;
                 StoryPlayer.Play(App.Overlay.transform, Th, book, scene, mode, Th.Band, App.State.PetName, App.State.PetId, T("story.go"), T("story.skip"), () => done = true);
                 while (!done) yield return null;
+                SpawnStoryResidents();   // Moyo Oyun 1 (1 Aralık): Tosbi sahneden hemen sonra köprünün yanında
                 yield return new WaitForSeconds(0.6f);
             }
         }

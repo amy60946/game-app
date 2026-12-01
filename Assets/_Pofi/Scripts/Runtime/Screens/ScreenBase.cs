@@ -13,6 +13,25 @@ namespace Pofi.Screens
         protected Theme Th => App.Theme;
         protected RectTransform Root => (RectTransform)transform;
 
+        private FeatureTours.World _tours;
+
+        /// <summary>Sonradan açılan özelliklerin tanıtımı için dünya bilgisi (Logic.App.FeatureTours; saat her okumada güncel).</summary>
+        protected FeatureTours.World Tours
+        {
+            get
+            {
+                if (_tours == null)
+                    _tours = new FeatureTours.World
+                    {
+                        Unlocked = id => App.Levels.IsUnlocked(id, App.Level),
+                        Repaired = id => App.Data.SunBook.IsRepaired(App.State.SunStones, id),
+                        Item = App.Data.Item,
+                    };
+                _tours.Now = App.UtcNow;
+                return _tours;
+            }
+        }
+
         public void Init(GameBootstrap app)
         {
             App = app;
