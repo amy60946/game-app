@@ -242,7 +242,10 @@ namespace Pofi.Screens
                         var k = Mathf.Min(mx / Mathf.Max(0.001f, Mathf.Abs(d.x)), my / Mathf.Max(0.001f, Mathf.Abs(d.y)));
                         var bp = c + d * k;
                         // Moyo Oyun 2: sol kenarın ortasındaki çantanın üstüne binmesin (çanta 51–177 birim, etiketiyle ±100 yükseklik)
-                        if (bp.x < 270f && Mathf.Abs(bp.y - (c.y - 40f)) < 170f) bp.x = 270f;
+                        // iPad denetimi (1 Aralık): ok ucu "Çanta" yazısına değiyordu → 300
+                        if (bp.x < 300f && Mathf.Abs(bp.y - (c.y - 40f)) < 170f) bp.x = 300f;
+                        // telefon denetimi (1 Aralık): sis sol arkadayken rozet joystick'in dinlenme halkasına (StickRest, 250 px) iniyordu → sağına
+                        if (bp.x < StickRest.x + 125f + 70f && bp.y < StickRest.y + 125f + 70f) bp.x = StickRest.x + 125f + 70f;
                         _beacon.anchoredPosition = bp;
                         var a = Mathf.Atan2(d.y, d.x);
                         _beaconTip.anchoredPosition = new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * 64f;
