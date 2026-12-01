@@ -92,13 +92,18 @@ namespace Pofi.Screens
             var le = row.GetComponent<LayoutElement>(); le.preferredHeight = le.minHeight = h;
             row.sizeDelta = new Vector2(0f, h);
 
-            // sol: "Ailenden" mührü (hoş geldin görevinde Mavi: "Mavi'den")
+            // sol mühür: macerayı veren (Moyo Oyun 10, kullanıcı 30 Kasım 2026: "Ailenden değil, ebeveynin Moyo'daki adıyla; görsel ev
+            // değil, ebeveynin seçtiği profil görseli"). Ebeveynin Okti avatarı + adı; bilinmiyorsa ev + "Ailenden"; hoş geldin
+            // görevinde Mavi. Oyun ebeveyn fotoğrafı göstermez (durumlar.md §6a: fotoğraf seçen ebeveynde varsayılan Okti).
             var welcome = task.TaskId == WelcomeId;
+            var from = welcome ? null : task.FromLabel;
             var seal = Ui.Rect(row, "Seal", new Vector2(0f, 0.5f), new Vector2(SealD, SealD), new Vector2(CardPadL + SealD * 0.5f, 8f));
             GoldKit.RimDisc(seal, welcome ? Theme.Hex("#E7F0FF") : Theme.Hex("#FFF7DE"), welcome ? Theme.Hex("#BCD3F2") : Theme.Hex("#F6DFA4"), 6f);
             if (welcome && Mavi != null) Pic(seal, Mavi, "Mavi", new Vector2(0.5f, 0.5f), new Vector2(72f, 100f), new Vector2(0f, 12f));
-            else Ui.IconImage(seal, "ui_home", new Vector2(0.5f, 0.5f), 78f, new Vector2(0f, 10f));
-            GoldKit.Ribbon(seal, T(welcome ? "welcome_task.from" : "tasks.from_family"), welcome ? GoldKit.Tone.Blue : GoldKit.Tone.Red, 36f, 21, new Vector2(0.5f, 0f), new Vector2(0f, 3f));
+            else if (from == null || Ui.ParentAvatar(seal, task.FromAvatar, new Vector2(0.5f, 0.5f), SealD - 22f, new Vector2(0f, 6f)) == null)
+                Ui.IconImage(seal, "ui_home", new Vector2(0.5f, 0.5f), 78f, new Vector2(0f, 10f));
+            var ribbon = welcome ? T("welcome_task.from") : from ?? T("tasks.from_family");
+            GoldKit.Ribbon(seal, ribbon, welcome ? GoldKit.Tone.Blue : GoldKit.Tone.Red, 36f, from != null && from.Length > 8 ? 18 : 21, new Vector2(0.5f, 0f), new Vector2(0f, 3f));
 
             // sağda ödül: büyük Güneş Taşı × zorluk (kolay 1 / orta 2 / zor 3), altında küçük coin
             Reward(row, welcome ? 1 : RealTaskRewards.Stones(task.Difficulty), task.RewardCoins);

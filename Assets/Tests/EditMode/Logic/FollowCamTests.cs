@@ -20,17 +20,21 @@ namespace Pofi.Tests.Logic
         public void Yana_yururken_iki_saniyede_arkaya_gecer()
         {
             var c = new FollowCam();
-            Assert.AreEqual(0f, Run(c, 0f, 90f, 0.3f), 0.01f, "0,4 sn beklemeden dönmez");
+            Assert.AreEqual(0f, Run(c, 0f, 90f, FollowCam.SideDelay - 0.06f), 0.01f, "kısa beklemeden önce dönmez");
             Assert.Less(Off(Run(c, 0f, 90f, 2.2f), 90f), 3f);
+            // Moyo Oyun 6: 90° dönüşte kamera 1,4 sn'de Okti'nin arkasına 10°'den yakın, 1,9 sn'de tam arkasında
+            // (eskiden son 15° saniyede 12° ile kapanıyordu: ≈ 2,6 sn)
+            Assert.Less(Off(Run(new FollowCam(), 0f, 90f, 1.4f), 90f), 10f);
+            Assert.Less(Off(Run(new FollowCam(), 0f, 90f, 1.9f), 90f), 3f);
         }
 
         [Test]
         public void Kameraya_dogru_yururken_once_gorus_acilir_sonra_arkaya_doner()
         {
             var c = new FollowCam();
-            var cam = Run(c, 0f, 180f, 0.6f);
+            var cam = Run(c, 0f, 180f, FollowCam.BackDelay - 0.1f);
             Assert.IsTrue(c.Back, "kameraya doğru: görüş açılır");
-            Assert.AreEqual(0f, cam, 0.01f, "0,8 sn dolmadan dönmez");
+            Assert.AreEqual(0f, cam, 0.01f, "bekleme dolmadan dönmez");
             cam = Run(c, cam, 180f, 3.2f);
             Assert.Less(Off(cam, 180f), 3f);
         }

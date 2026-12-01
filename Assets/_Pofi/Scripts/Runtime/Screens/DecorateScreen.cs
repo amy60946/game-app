@@ -40,9 +40,32 @@ namespace Pofi.Screens
             Ui.Panel(trayArea, Th.Panel, Th.Radius);
             _tray = trayArea;
             NavBar(AppPage.Home);
-            _bubble.Say(T("decor.hint"), 4f);
+            _tour = Logic.App.Hints.On(App.State) && Logic.App.FeatureTours.DecorPending(App.State, id => App.Levels.IsUnlocked(id, App.Level));
+            if (!_tour) _bubble.Say(T("decor.hint"), 4f);
             Fill();
         }
+
+        // ---- İlk süsleme rehberi (Moyo Oyun 12; Logic.App.FeatureTours): el bir eşyaya → el boş bir kareye → "Harika!" ----
+        private bool _tour;
+        private Coach _coach;
+        private RectTransform _firstItem, _freeCell;
+
+        private void DecorTour()
+        {
+            if (_coach != null) { _coach.Done(); _coach = null; }
+            if (!_tour) return;
+            var free = HomeLayout.Unplaced(App.State, App.Data);
+            if (free.Count == 0) { _bubble.Say(T("decor.tour_none"), 6f); return; }
+            var picked = _selected != null && free.Any(i => i.Id == _selected);
+            var target = picked ? _freeCell : _firstItem;
+            if (target == null) return;
+            var say = T(picked ? "decor.tour_place" : "decor.tour_pick");
+            _coach = Coach.Show(Root, picked ? "tour_decor_place" : "tour_decor_pick", say, TipGesture.Tap,
+                () => RectTransformUtility.WorldToScreenPoint(null, target.position), null, 99, picked ? "2/2" : "1/2", null, say);
+            Spotlight.For(_coach, () => RectTransformUtility.WorldToScreenPoint(null, target.position), 120f);
+        }
+
+        private void OnDestroy() { if (_coach != null) _coach.Done(); }
 
         private void Done()
         {
@@ -58,6 +81,8 @@ namespace Pofi.Screens
             var (w, h) = HomeLayout.Size(expanded);
             var cell = Mathf.Min(960f / w, 720f / h);
             RectTransform petLabelCell = null;
+            _firstItem = null; _freeCell = null;
+            var bestFree = float.MaxValue;
             for (var y = 0; y < h; y++)
             for (var x = 0; x < w; x++)
             {
@@ -81,6 +106,8 @@ namespace Pofi.Screens
                         Ui.Label(rt, item != null ? item.Name : placed.ItemId, Th.Font(26), Color.white, new Vector2(0.5f, 0.5f), new Vector2(cell - 16f, cell - 16f), FontStyle.Bold);
                 }
                 if (pet) { img.raycastTarget = false; continue; }
+                // rehber eli için: ortaya en yakın boş kare (Okti'nin yanı)
+                if (placed == null && pos.sqrMagnitude < bestFree) { bestFree = pos.sqrMagnitude; _freeCell = rt; }
                 var b = rt.gameObject.AddComponent<Button>();
                 b.targetGraphic = img;
                 b.onClick.AddListener(() => TapCell(cx, cy));
@@ -97,10 +124,12 @@ namespace Pofi.Screens
                 var sel = it.Id == _selected;
                 var b = Ui.Button(_tray, Th, it.Name, new Vector2(i % 2 == 0 ? 0.27f : 0.73f, 0.82f - (i / 2) * 0.32f), new Vector2(300f, 160f), () => { _selected = it.Id; Fill(); }, sel, default, 30, false);
                 if (!sel) b.targetGraphic.color = ItemColor(it.Id);
+                if (i == 0) _firstItem = (RectTransform)b.transform;
             }
             var placedSel = _selected != null && App.State.Home.Any(p => p.ItemId == _selected);
             _rotate.interactable = placedSel;
             _remove.interactable = placedSel;
+            DecorTour();
         }
 
         private void TapCell(int x, int y)
@@ -121,6 +150,14 @@ namespace Pofi.Screens
             {
                 App.Stage.Hop();
                 if (!placed) App.RecordActivity("home_tidied");
+                if (!placed && _tour)
+                {
+                    // Moyo Oyun 12: ilk eşya yerleşti, rehber biter
+                    _tour = false;
+                    Logic.App.FeatureTours.Mark(App.State, Logic.App.FeatureTours.DecorDone);
+                    _bubble.Say(T("decor.tour_done"), 5f);
+                    Audio.Voice.Say(T("decor.tour_done"));
+                }
                 _selected = null;
                 Done();
             }

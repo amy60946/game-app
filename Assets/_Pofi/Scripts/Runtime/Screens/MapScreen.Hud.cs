@@ -490,7 +490,14 @@ namespace Pofi.Screens
         }
         private Vector2 PetScreen() => App.Stage.Camera.WorldToScreenPoint(_world.Walker.transform.position + Vector3.up * 1.0f);
 
-        private static bool _rewardsToldThisSession;
+        private static readonly HashSet<string> _toursTold = new HashSet<string>();   // oturumda bir kez
+
+        /// <summary>Adada bekleyen 4. seviye tanıtımı (ipuçları açıksa): Logic.App.FeatureTours.</summary>
+        private string MapTour => Hints.On(App.State) ? FeatureTours.MapTour(App.State, id => App.Levels.IsUnlocked(id, App.Level)) : null;
+
+        /// <summary>Tanıtımın gideceği kapı: Gerçek ödüller → dükkân, süsleme → Evim.</summary>
+        private Vector2? TourDoor(string tour) =>
+            tour == FeatureTours.Rewards ? DoorOf("region_shop") : tour == FeatureTours.Decor ? DoorOf("region_home") : null;
 
         private void UpdateTips()
         {
@@ -526,12 +533,15 @@ namespace Pofi.Screens
             if (MapFarTip(basicsDone)) return;
             // rehberli zincir: sıradaki adım, işaret eli hedefini gösterir; ilk gün pano/taş ipuçlarının yerine geçer
             if (basicsDone && guide != null && !_overview) { if (stage != null) GuideTip(stage); return; }
-            // Gerçek ödüller yeni açıldı (Sv4, GB17-13): oturumda bir kez el dükkânı gösterir; dükkân sekmesi tanıtımla açılır
-            if (basicsDone && guide == null && !_overview && !_rewardsToldThisSession && App.Levels.IsUnlocked(ShopScreen.RewardsUnlock, App.Level)
-                && !App.State.SeenTips.Contains(ShopScreen.RewardsIntroFlag))
+            // 4. seviye tanıtımları (GB17-13; Moyo Oyun 8 ve 12, 30 Kasım 2026): önce Gerçek ödüller (dükkân), sonra ev süsleme
+            // (Evim). Oturumda birer kez el yeri gösterir; yerdeki oklar (UpdatePathGuide → TourDoor) oraya yürünebilir yoldan gider.
+            var tour = basicsDone && guide == null && !_overview ? MapTour : null;
+            if (tour != null && !_toursTold.Contains(tour))
             {
-                _rewardsToldThisSession = true;
-                _coach = Coach.Show(Root, "rewards_new", T("rewards.new_map"), TipGesture.Tap, () => RegionScreen("region_shop"), null, 3, null, null, T("rewards.new_map"));
+                _toursTold.Add(tour);
+                var key = tour == FeatureTours.Rewards ? "rewards.new_map" : "decor.new_map";
+                var region = tour == FeatureTours.Rewards ? "region_shop" : "region_home";
+                _coach = Coach.Show(Root, "tour_" + tour, T(key), TipGesture.Tap, () => RegionScreen(region), null, 3, null, null, T(key));
                 return;
             }
             // ilk gün (Ö5): yürü → besle → Ev Görevleri panosu (görev işaretle / taşı yerleştir orada)
@@ -790,6 +800,12 @@ namespace Pofi.Screens
             if (target == null && basicsDone && !_overview && !_cine) target = PinChase();   // haritadaki ime dokunuldu (taş, pano)
             var questGo = false;
             if (target == null && !_overview && !_cine && _questGoT > 0f) { _questGoT -= dt; target = _questGoAt; questGo = true; }   // GB20-5 görev "Git"i
+            var tourGo = false;
+            if (target == null && basicsDone && calm && !_overview && !_cine && Guide.Current(App.State, App.Level) == null)
+            {
+                target = TourDoor(MapTour);   // Moyo Oyun 8 / 12: dükkâna ya da Evim'e oklar hemen
+                tourGo = target != null;
+            }
             var stepId = guide?.Id;
             if (stepId != _pathStep) { _pathStep = stepId; _path.Hide(); }
             var pos = _world.Walker.Position;
@@ -797,7 +813,7 @@ namespace Pofi.Screens
             if (target == null) _path.Hide();
             else if (arrived) { _path.Hide(); _pinGo = false; if (questGo) _questGoT = 0f; }   // vardı
             else if (_path.Active) _path.Show(target.Value);                   // hedef kayabilir (en yakın kütük)
-            else if (guide != null || (hints && _idleFor > 8f) || _pinGo || questGo) { _path.Show(target.Value); if (guide != null) _pinGo = false; }   // rehber adımında hemen (akış haritası yorumu, 25 Ekim 2026: "bekleme, oklar hemen görünsün")
+            else if (guide != null || (hints && _idleFor > 8f) || _pinGo || questGo || tourGo) { _path.Show(target.Value); if (guide != null) _pinGo = false; }   // rehber adımında hemen (akış haritası yorumu, 25 Ekim 2026: "bekleme, oklar hemen görünsün")
             _path.Tick(pos, App.Stage.Camera, dt);
             UpdateMaviGuide(_path.Active && target != null, target ?? Vector2.zero, arrived);   // N2: Mavi önden uçar
         }
@@ -1116,9 +1132,13 @@ namespace Pofi.Screens
         private static readonly Vector2 StickRest = new Vector2(215f, 225f);   // sol alt köşe (taban 250 px, kenar payı ≈ 90)
         private const float StickRestAlpha = 0.4f, StickHeldAlpha = 0.85f;
 
+        private Vector2 _stickLast;   // joystick parmağının son yeri (ekran pikseli)
+        private float StickRadius => Screen.height * 0.11f;
+
         private void HandleStick(Vector2 screen)
         {
-            var radius = Screen.height * 0.11f;
+            var radius = StickRadius;
+            _stickLast = screen;
             var delta = screen - _press;
             if (!_moved && delta.magnitude > Screen.height * 0.02f)
             {
@@ -1130,6 +1150,10 @@ namespace Pofi.Screens
             }
             if (!_moved) return;
             TipDone(Onboarding.Walk);
+            // Moyo Oyun 6: taban parmağı izler (parmak ekranın ortasına kaysa da taban dibinde; küçük ters hareket yönü değiştirir)
+            var fb = StickAnchor.Follow(_press.x, _press.y, screen.x, screen.y, radius);
+            _press = new Vector2(fb.x, fb.y);
+            delta = screen - _press;
             var dir = Vector2.ClampMagnitude(delta / radius, 1f);
             _stickKnob.anchoredPosition = dir * 70f;
             // yön dokunuş başındaki kamera yönüne göre (kamera arkaya dönerken Okti'nin yolu kaymaz, dönme döngüsü olmaz)
@@ -1151,6 +1175,19 @@ namespace Pofi.Screens
             var show = !_overview && !_cine && _world.Walker != null;
             if (_stickBase.gameObject.activeSelf != show) _stickBase.gameObject.SetActive(show);
             if (!show) return;
+            if (_stickHeld && _moved && _stickFinger != int.MinValue)
+            {
+                // Moyo Oyun 6: kamera Okti'nin arkasına yerleşince tutulan yön "yukarı = ileri" olur (Logic.Island.StickAnchor);
+                // taban parmağın altına süzülür, Okti'nin yolu değişmez
+                float bx = _press.x, by = _press.y;
+                if (StickAnchor.Realign(_camYaw, _world.Walker.Heading, ref _stickYaw, ref bx, ref by, _stickLast.x, _stickLast.y, StickRadius, StickRadius * 0.5f))
+                {
+                    _press = new Vector2(bx, by);
+                    HandleStick(_stickLast);
+                }
+                var k = Root.rect.width / Mathf.Max(1f, Screen.width);
+                _stickBase.anchoredPosition = Vector2.Lerp(_stickBase.anchoredPosition, _press * k, 1f - Mathf.Exp(-16f * dt));
+            }
             if (!_stickHeld) _stickBase.anchoredPosition = Vector2.Lerp(_stickBase.anchoredPosition, StickRest, 1f - Mathf.Exp(-10f * dt));
             _stickGroup.alpha = Mathf.MoveTowards(_stickGroup.alpha, _stickHeld ? StickHeldAlpha : StickRestAlpha, dt * 4f);
         }

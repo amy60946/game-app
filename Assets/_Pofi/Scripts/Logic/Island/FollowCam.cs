@@ -7,16 +7,21 @@ namespace Pofi.Logic.Island
     /// konumlansın, optimal uzaklığı korusun; parmağımı alt kenara çekince gittiğim yeri görmüyorum"). Benchmark (alt ajan raporu,
     /// 3 Kasım): Roblox Follow (~23° eşik), Unity Cinemachine FreeLook (1 sn bekle, 2 sn ortala), Roblox elle çevirmeden 2 sn sonra
     /// otomatik; Mario 3D World paralel kamera ve Xbox erişilebilirlik kılavuzu 117 (otomatik ortalama baş döndürebilir → hız/ivme sınırı).
-    /// Kural: Okti yürürken yana sapma (&gt;15°) 0,4 sn sürerse kamera en çok 120°/sn (dokun-yürü 60°/sn), 240°/sn² ivmeyle yumuşakça
+    /// Kural: Okti yürürken yana sapma (&gt;15°) 0,25 sn sürerse kamera en çok 140°/sn (dokun-yürü 60°/sn), 320°/sn² ivmeyle yumuşakça
     /// arkasına döner; küçük sapmayı yavaşça izler. Kameraya doğru yürürken (&gt;110°) önce görüş açılır (<see cref="Back"/>; çağıran
-    /// bakışı yükseltir, önden bakışı yürüme yönüne verir), 0,8 sn sürerse en çok 100°/sn ile kısa taraftan arkaya geçer. Yeni dokunuşun
-    /// ilk 0,3 sn'sinde dönmez; joystick yönü dokunuş başında kilitli (döngü olmaz). Okti dururken kamera yerinde kalır.
+    /// bakışı yükseltir, önden bakışı yürüme yönüne verir), 0,6 sn sürerse en çok 120°/sn ile kısa taraftan arkaya geçer. Yeni dokunuşun
+    /// ilk 0,3 sn'sinde dönmez; joystick yönü dokunuş başında kilitli (döngü olmaz), kamera arkaya yerleşince kilit yeniden kurulur
+    /// (<see cref="StickAnchor"/>). Okti dururken kamera yerinde kalır.
     /// </summary>
     public sealed class FollowCam
     {
         public const float SideAngle = 15f, BackAngle = 110f, DeadZone = 2f;
-        public const float SideDelay = 0.4f, BackDelay = 0.8f, TouchGrace = 0.3f, SmoothTime = 0.35f;
-        public const float SideSpeed = 120f, BackSpeed = 100f, TapWalkSpeed = 60f, DriftSpeed = 12f, Accel = 240f;
+        // Moyo Oyun 6 (kullanıcı 30 Kasım 2026: "kamera optimal hız ve açıyla takip edemiyor"): kamera Okti'nin arkasına daha
+        // erken ve biraz daha çabuk geçer (yana bekleme 0,4 → 0,25 sn, hız 120 → 140°/sn, ivme 240 → 320°/sn²; kameraya doğru
+        // yürüyüşte bekleme 0,8 → 0,6 sn, hız 100 → 120°/sn). 90° dönüş ≈ 1,4 sn yerine ≈ 1,1 sn. Hassas çocuk için Ayarlar ›
+        // Yavaş kamera (yarı hız) duruyor.
+        public const float SideDelay = 0.25f, BackDelay = 0.6f, TouchGrace = 0.3f, SmoothTime = 0.35f;
+        public const float SideSpeed = 140f, BackSpeed = 120f, TapWalkSpeed = 60f, DriftSpeed = 12f, Accel = 320f;
 
         private float _waited, _vel;
 
@@ -40,15 +45,17 @@ namespace Pofi.Logic.Island
             Back = ad >= BackAngle;
             if (ad <= DeadZone) { _waited = 0f; _vel = 0f; return heading; }
             if (byStick && touchAge < TouchGrace) { _vel = 0f; return camYaw; }
+            var k = Math.Max(0.1f, SpeedScale);
             float max;
-            if (ad <= SideAngle) { _waited = 0f; max = DriftSpeed; }             // küçük sapma: yavaşça izle
+            // küçük sapma: yavaşça izle. Dönüşün sonu ise (kamera zaten dönüyor) yavaşlayarak tamamlanır: eskiden son 15° birden
+            // 12°/sn'ye düşüyor, kamera bir saniyeden uzun süre Okti'nin tam arkasına geçemiyordu (Moyo Oyun 6: "optimal açı").
+            if (ad <= SideAngle) { _waited = 0f; max = Math.Max(DriftSpeed, Math.Abs(_vel) / k); }
             else
             {
                 _waited += dt;
                 if (_waited < (Back ? BackDelay : SideDelay)) { _vel = 0f; return camYaw; }
                 max = Back ? BackSpeed : byStick ? SideSpeed : TapWalkSpeed;
             }
-            var k = Math.Max(0.1f, SpeedScale);
             var want = Math.Sign(diff) * Math.Min(max * k, ad / SmoothTime);      // yaklaştıkça yavaşlar
             _vel = MoveTowards(_vel, want, Accel * k * dt);
             var step = _vel * dt;

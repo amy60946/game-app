@@ -33,6 +33,21 @@ namespace Pofi.Logic.Tasks
         public string RoutineTitle;
         public string RoutineIcon;
         public int RoutinePosition = -1;   // -1: sıra yok
+        // macerayı veren ebeveyn (Moyo Oyun 10; ortak veritabani.md 47, akislar.md 3): Moyo'daki adı ve Okti avatarı
+        // (durumlar.md §6a). Bilinmiyorsa / eski sunucuda null: kart "Ailenden" der.
+        public string FromName;
+        public string FromAvatar;
+
+        /// <summary>Kartın kurdelesindeki ad: ebeveynin adı (en çok 12 harf, uzunsa "…"); yoksa null.</summary>
+        public string FromLabel
+        {
+            get
+            {
+                var n = FromName?.Trim();
+                if (string.IsNullOrEmpty(n)) return null;
+                return n.Length <= 12 ? n : n.Substring(0, 11).TrimEnd() + "…";
+            }
+        }
 
         public string Key => TaskId + "|" + Date;
 

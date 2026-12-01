@@ -38,14 +38,14 @@ namespace Pofi.Logic.Services.Mock
         // ---------- "ebeveyn" tarafı (geliştirme) ----------
 
         public ChildTask ParentAssign(string taskId, string date, string title, int coins, Recurrence rec = Recurrence.Once,
-            string skill = null, string difficulty = "easy", string reminder = null)
+            string skill = null, string difficulty = "easy", string reminder = null, string fromName = null, string fromAvatar = null)
         {
             var d = DateTime.ParseExact(date, "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
             var t = new ChildTask
             {
                 TaskId = taskId, Date = date, Title = title, RewardCoins = Math.Max(1, Math.Min(50, coins)), Recurrence = rec,
                 DueLocalTicks = d.AddDays(1).AddTicks(-1).Ticks, Status = ChildTaskStatus.Assigned,
-                Skill = skill, Difficulty = difficulty ?? "easy", Reminder = reminder,
+                Skill = skill, Difficulty = difficulty ?? "easy", Reminder = reminder, FromName = fromName, FromAvatar = fromAvatar,
             };
             _tasks.Add(t);
             return t;
@@ -454,6 +454,7 @@ namespace Pofi.Logic.Services.Mock
             Recurrence = t.Recurrence, DueLocalTicks = t.DueLocalTicks, Status = t.Status, ParentNote = t.ParentNote, Retry = t.Retry,
             Skill = t.Skill, Difficulty = t.Difficulty, Reminder = t.Reminder,
             RoutineId = t.RoutineId, RoutineTitle = t.RoutineTitle, RoutineIcon = t.RoutineIcon, RoutinePosition = t.RoutinePosition,
+            FromName = t.FromName, FromAvatar = t.FromAvatar,
         };
     }
 }

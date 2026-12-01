@@ -51,7 +51,12 @@ namespace Pofi.Screens
             var row = new List<(string key, string icon, string ex, System.Action act)>
                 { ("home.daily", "ui_star", "#C26A08", () => QuestPanel()), ("album.button", "ui_album", "#7A4A12", () => App.Open(AppPage.Album)) };
             // hediye gelen ev eşyası seviyesi gelmeden de yerleştirilir (kullanıcı kararı 27 Ekim 2026: hediye hemen kullanılsın)
-            if (App.Levels.IsUnlocked("home_decor", App.Level) || Logic.Mail.GiftBook.HasPlaceable(App.State.Gifts, App.Data)) row.Add(("decor.button", "home_lamp", "#7A4A12", () => App.Open(AppPage.Decorate)));
+            if (App.Levels.IsUnlocked("home_decor", App.Level) || Logic.Mail.GiftBook.HasPlaceable(App.State.Gifts, App.Data)) row.Add(("decor.button", "home_lamp", "#7A4A12", () =>
+            {
+                Logic.App.FeatureTours.Mark(App.State, Logic.App.FeatureTours.DecorOpened);   // Moyo Oyun 12: adadaki el ve oklar artık Evim'i göstermez
+                App.Save();
+                App.Open(AppPage.Decorate);
+            }));
             row.Add(("settings.title", "ui_settings", "#4E5868", () => ParentGate(() => App.Open(AppPage.Settings), msg => _bubble.Say(msg))));
             for (var i = 0; i < row.Count; i++)
             {
@@ -60,6 +65,7 @@ namespace Pofi.Screens
                 var (rb, _, _) = GoldKit.Icon3D(Root, r.icon, 84f * GoldKit.K, new Vector2(0f, 1f), new Vector2((34f + 42f) * GoldKit.K, -(158f + 42f + i * 118f) * GoldKit.K),
                     Theme.Hex(r.ex), r.act, T(r.key), GoldKit.Tone.Blue, i * 0.4f);
                 if (i == 0) _questBtn = (RectTransform)rb.transform;   // K1 A: rehber "Görevler"i gösterir
+                if (r.key == "decor.button") _decorBtn = (RectTransform)rb.transform;
             }
 
             _bubble = Bubble(new Vector2(0.5f, 0.86f));
@@ -105,7 +111,7 @@ namespace Pofi.Screens
                 _coach = Coach.Show(Root, Onboarding.Home, T("tip.home"), TipGesture.Tap, () => RectTransformUtility.WorldToScreenPoint(null, _tidyBtn.position));
                 Spotlight.For(_coach, () => RectTransformUtility.WorldToScreenPoint(null, _tidyBtn.position), 130f);   // GB21-8
             }
-            else if (!GuideCoach()) _bubble.Say(T("pet.welcome", App.State.PetName), 4f);
+            else if (!GuideCoach() && !DecorCoach()) _bubble.Say(T("pet.welcome", App.State.PetName), 4f);
             ApplyNight(true);
         }
 
@@ -136,6 +142,25 @@ namespace Pofi.Screens
             });
         }
 
+        private RectTransform _decorBtn;
+
+        /// <summary>
+        /// Moyo Oyun 12 (kullanıcı 30 Kasım 2026: "evi süsleyebileceğimi şans eseri gördüm"): 4. seviyede süsleme açıldıysa ve evde
+        /// henüz eşya yoksa el "Süsle"yi gösterir (rehber, Evim tanıtımı ya da başka ipucu yokken). Gösteriliyorsa true.
+        /// </summary>
+        private bool DecorCoach()
+        {
+            if (_coach != null) return _coach.Id == "tour_decor";
+            if (_decorBtn == null || LevelUpCelebration.Showing || !Logic.App.Hints.On(App.State)) return false;
+            if (Guide.Current(App.State, App.Level) != null) return false;
+            if (!Logic.App.FeatureTours.DecorPending(App.State, id => App.Levels.IsUnlocked(id, App.Level))) return false;
+            var btn = _decorBtn;
+            _coach = Coach.Show(Root, "tour_decor", T("decor.tour_open"), TipGesture.Tap, () => RectTransformUtility.WorldToScreenPoint(null, btn.position),
+                null, 99, null, null, T("decor.tour_open"));
+            Spotlight.For(_coach, () => RectTransformUtility.WorldToScreenPoint(null, btn.position), 130f);
+            return true;
+        }
+
         private bool GuideCoach()
         {
             if (_coach != null)
@@ -162,7 +187,7 @@ namespace Pofi.Screens
             if (_tick >= 1f)
             {
                 _tick = 0f;
-                GuideCoach();
+                if (!GuideCoach()) DecorCoach();
                 App.State.Stats.Tick(App.UtcNow, App.Decay);
                 Refresh();
                 ApplyNight(false);

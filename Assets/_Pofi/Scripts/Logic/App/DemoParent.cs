@@ -53,7 +53,14 @@ namespace Pofi.Logic.App
         {
             var day = Day(local);
             if (backend.AllTasks.Any(t => t.Date == day)) return 0;
-            foreach (var s in Samples) backend.ParentAssign(s.Id, day, s.Title, s.Coins, Recurrence.Daily, s.Skill, s.Difficulty);
+            // önizlemede veren ebeveyn görünsün (Moyo Oyun 10): biri anne, biri baba, biri bilinmiyor ("Ailenden")
+            var i = 0;
+            foreach (var s in Samples)
+            {
+                var (name, avatar) = (i % 3) switch { 0 => ("Annen", "okti_anne_1"), 1 => ("Baban", "okti_baba_2"), _ => ((string)null, (string)null) };
+                backend.ParentAssign(s.Id, day, s.Title, s.Coins, Recurrence.Daily, s.Skill, s.Difficulty, null, name, avatar);
+                i++;
+            }
             return Samples.Length;
         }
 

@@ -76,7 +76,11 @@ def fill_pet(s):
 
 # tip./guide. dışında okunan metinler: anahtar → {0} yerine konacak sabit (yoksa boş)
 SPOKEN_EXTRA = {"welcome.coins": "20", "rewards.pick": "", "rewards.first_sent": "", "rewards.new_map": "", "gather.coconut_ready": "",
-                "gather.coconut_got": ""}
+                "gather.coconut_got": "",
+                # Moyo Oyun 8 ve 12 (30 Kasım 2026): 4. seviye tanıtımları (Gerçek ödüller, ilk süsleme)
+                "rewards.tour_tab": "", "rewards.tour_pick": "", "rewards.tour_ask": "", "rewards.tour_goal": "",
+                "decor.new_map": "", "decor.tour_open": "", "decor.tour_pick": "", "decor.tour_place": "", "decor.tour_done": "",
+                "decor.tour_none": ""}
 
 
 # GB20: sabit (değişen bilgisi olmayan) konuşma ve yönlendirme cümleleri — kim söylüyorsa onun sesiyle

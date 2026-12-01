@@ -13,7 +13,13 @@ namespace Pofi.World
     {
         // Akış haritası yorumu (25 Ekim 2026, kullanıcı: "oklar görünmüyor; daha geniş ve daha kalın olsun"): ok 1,7 kat büyük,
         // kollar kalın + koyu turuncu kenar (açık zeminde de seçilir), aralık 2,1 m
-        private const int MaxArrows = 10;
+        // Moyo Oyun 1 (kullanıcı 30 Kasım 2026): oklar kuşbakışı düz çizgide değil, Okti'nin yürüyebileceği en kısa yolda
+        // (Logic.Island.GuideRoute: dokun-yürü ile aynı yol bulucu). Dönüşler görünsün diye ok sayısı 10 → 14 (≈ 30 m).
+        private const int MaxArrows = 14;
+        private const float ReplanGap = 0.8f;   // yol bulma pahalı: en sık bu aralıkla yeniden aranır
+        private readonly Pofi.Logic.Island.GuideRoute _route = new Pofi.Logic.Island.GuideRoute();
+        private readonly List<Pofi.Logic.Island.GuideRoute.Spot> _spots = new List<Pofi.Logic.Island.GuideRoute.Spot>();
+        private float _planWait;
         private const float Step = 2.1f, StartAt = 1.8f, StopShort = 2.4f, ArrowSize = 1.65f;
         private readonly List<Transform> _arrows = new List<Transform>();
         private readonly List<Material> _mats = new List<Material>();
@@ -45,8 +51,11 @@ namespace Pofi.World
             return g;
         }
 
-        public void Show(Vector2 target) { _target = target; _on = true; }
+        public void Show(Vector2 target) { if (!_on) { _route.Clear(); _planWait = 0f; } _target = target; _on = true; }
         public void Hide() { _on = false; }
+
+        /// <summary>Okların izlediği rota (ayıklama: PofiDebug).</summary>
+        public Pofi.Logic.Island.GuideRoute Route => _route;
 
         /// <summary>Her karede: petin bulunduğu yerden hedefe dizilir (yol değişince oklar da kayar).</summary>
         public void Tick(Vector2 from, Camera cam, float dt)
@@ -61,9 +70,14 @@ namespace Pofi.World
                 if (_marker.gameObject.activeSelf) _marker.gameObject.SetActive(false);
                 return;
             }
-            var dir = d / len;
-            var yaw = Mathf.Atan2(dir.x, dir.y) * Mathf.Rad2Deg;
-            var n = Mathf.Clamp(Mathf.FloorToInt((len - StartAt - StopShort) / Step) + 1, 0, MaxArrows);
+            // rota: açıkken, yoksa / hedef kaydıysa / Okti rotadan ayrıldıysa yeniden aranır (en sık ReplanGap'te bir)
+            _planWait -= dt;
+            if (_on && _planWait <= 0f && _route.NeedsPlan(from.x, from.y, _target.x, _target.y))
+            {
+                _route.Plan(_world.Terrain, from.x, from.y, _target.x, _target.y);
+                _planWait = ReplanGap;
+            }
+            var n = _route.Sample(from.x, from.y, StartAt, Step, StopShort, MaxArrows, _spots);
             var gold = Color.white;   // renk dokuda (altın + kenar)
             for (var i = 0; i < _arrows.Count; i++)
             {
@@ -71,11 +85,11 @@ namespace Pofi.World
                 var show = i < n;
                 if (a.gameObject.activeSelf != show) a.gameObject.SetActive(show);
                 if (!show) continue;
-                var p = from + dir * (StartAt + i * Step);
-                var h = _world.Terrain.Height(p.x, p.y);
+                var sp = _spots[i];
+                var h = _world.Terrain.Height(sp.X, sp.Z);
                 if (h < -0.05f) { a.gameObject.SetActive(false); continue; }   // denizde ok yok
-                a.localPosition = new Vector3(p.x, h + 0.09f, p.y);
-                a.localRotation = Quaternion.Euler(90f, yaw, 0f);
+                a.localPosition = new Vector3(sp.X, h + 0.09f, sp.Z);
+                a.localRotation = Quaternion.Euler(90f, Mathf.Atan2(sp.Dx, sp.Dz) * Mathf.Rad2Deg, 0f);   // ok yürüme yönüne bakar
                 a.localScale = Vector3.one * ArrowSize;
                 // ışık dalgası: arkadan öne akar (1,4 sn)
                 var ph = Mathf.Repeat(_t / 1.4f - i * 0.11f, 1f);

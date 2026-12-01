@@ -159,6 +159,8 @@ namespace Pofi.Logic.Services.Supabase
                     RoutineTitle = (string)o["routine_title"],
                     RoutineIcon = (string)o["routine_icon"],
                     RoutinePosition = (int?)o["routine_position"] ?? -1,
+                    FromName = (string)o["from_name"],     // Moyo Oyun 10 (ortak 1 Aralık 2026); eski sunucuda alan yok: null
+                    FromAvatar = (string)o["from_avatar"],
                 });
             }
             return list;

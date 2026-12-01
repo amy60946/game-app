@@ -91,6 +91,27 @@ namespace Pofi.Tests.Logic
         }
 
         [Test]
+        public async Task Maceray_veren_ebeveyn_okunur_yoksa_bos()
+        {
+            // Moyo Oyun 10 (ortak veritabani.md 47): from_name + from_avatar; bilinmiyorsa null, eski sunucu alanı göndermez
+            var http = new FakeHttp
+            {
+                Handler = (fn, args) => R(200, @"[{""task_id"":""t1"",""date"":""2026-12-01"",""title"":""Oyuncakları topla"",""coins"":5,""status"":""assigned"",
+                                                   ""from_name"":""Zeynep Annesi Çok Uzun"",""from_avatar"":""okti_anne_2""},
+                                                {""task_id"":""t2"",""date"":""2026-12-01"",""title"":""Kitap"",""coins"":5,""status"":""assigned"",""from_name"":null,""from_avatar"":null},
+                                                {""task_id"":""t3"",""date"":""2026-12-01"",""title"":""Su iç"",""coins"":5,""status"":""assigned""}]"),
+            };
+            var list = await Svc(http).FetchAsync("2026-12-01", "2026-12-01");
+            Assert.AreEqual("Zeynep Annesi Çok Uzun", list[0].FromName);
+            Assert.AreEqual("okti_anne_2", list[0].FromAvatar);
+            Assert.AreEqual("Zeynep Anne…", list[0].FromLabel, "kurdeleye sığsın: en çok 12 harf");
+            Assert.IsNull(list[1].FromLabel, "bilinmiyor: kart \"Ailenden\" der");
+            Assert.IsNull(list[2].FromName, "eski sunucu");
+            Assert.IsNull(list[2].FromLabel);
+            Assert.AreEqual("Annen", new ChildTask { FromName = "  Annen " }.FromLabel);
+        }
+
+        [Test]
         public async Task Durum_gonderimi_ve_hata_eslemesi()
         {
             var http = new FakeHttp { Handler = (fn, a) => (string)a["p_status"] == "pending" ? R(200, "\"pending\"") : R(400, "{\"message\":\"Ebeveyn karar verdi\"}") };

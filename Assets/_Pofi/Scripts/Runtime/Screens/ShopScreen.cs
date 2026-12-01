@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using Pofi.Logic.App;
 using Pofi.Logic.Core;
@@ -22,6 +23,7 @@ namespace Pofi.Screens
         private static readonly string[] Tabs = { ItemCategory.Food, ItemCategory.Cleaning, ItemCategory.Clothes, ItemCategory.Accessory, ItemCategory.Seed, ItemCategory.Home, RealTab };
         private static readonly string[] TabIcons = { "food_apple", "clean_soap", "shirt_stripes", "glasses_round", "seed_carrot", "home_lamp", "ui_gift" };
         private const int PerPage = 10;   // E2a: 5 × 2 ızgara
+        private const int RewardsPerPage = 5;   // gerçek ödüller tek sırada (10'luk yay ekrandan taşıyor, düğmelere biniyordu)
 
         /// <summary>"Ev" sekmesi ev eşyalarıyla birlikte dekorları da gösterir.</summary>
         private static bool InTab(string category, string tab) => category == tab || (tab == ItemCategory.Home && category == ItemCategory.Decor);
@@ -61,6 +63,7 @@ namespace Pofi.Screens
                 _tabButtons[i] = Candy.Round(Root, Candy.White, TabIcons[i], 108f, new Vector2(0f, 1f), new Vector2(96f, -96f - i * 118f),
                     () => OpenTab(cat));
             }
+            _realTabBtn = (RectTransform)_tabButtons[Tabs.Length - 1].transform;
             // Gerçek ödüller birkaç seviye sonra açılır (kullanıcı GB17-13): kilitliyken sekme soluk, dokununca hangi seviyede açılacağı
             if (!RewardsOpen) foreach (var img in _tabButtons[Tabs.Length - 1].GetComponentsInChildren<Image>()) img.color *= new Color(1f, 1f, 1f, 0.45f);
             _shelf = Ui.Fill(Root, "Shelf");
@@ -68,9 +71,16 @@ namespace Pofi.Screens
             NavBar(AppPage.Shop);
             App.Synced += OnSynced;
             Fill();
-            if (_tab == RealTab) { _ = RefreshRewards(); if (!App.State.SeenTips.Contains(RewardsIntroFlag)) RewardsIntro(); }
+            if (_tab == RealTab) { _ = RefreshRewards(); if (!App.State.SeenTips.Contains(RewardsIntroFlag)) RewardsIntro(); else if (RewardsTourOn) { _rewardStep = 0; RewardsTour(); } }
             _guideVisit = Guide.Is(App.State, App.Level, "shop");
             if (_guideVisit) GuideFirstWear();
+            else if (_tab != RealTab && RewardsOpen && Hints.On(App.State) && FeatureTours.RewardsPending(App.State, id => App.Levels.IsUnlocked(id, App.Level)))
+            {
+                // Moyo Oyun 8: el "Gerçek ödüller" sekmesini gösterir
+                var say = T("rewards.tour_tab");
+                _coach = Coach.Show(Root, "rewards_tour_tab", say, TipGesture.Tap, () => ScreenOf(_realTabBtn), null, 99, null, null, say);
+                Spotlight.For(_coach, () => ScreenOf(_realTabBtn), 90f);
+            }
             else if (Onboarding.Pending(App.State, Onboarding.Shop))
             {
                 _coach = Coach.Show(Root, Onboarding.Shop, T("tip.shop"), TipGesture.Tap, () => new Vector2(Screen.width * 0.42f, Screen.height * 0.26f));   // ızgaranın ilk ürünü
@@ -89,7 +99,9 @@ namespace Pofi.Screens
             _tab = cat; _page = 0; _selected = 0; Fill();
             if (cat != RealTab) return;
             _ = RefreshRewards();
+            if (_coach != null && _coach.Id == "rewards_tour_tab") { _coach.Done(); _coach = null; }
             if (!App.State.SeenTips.Contains(RewardsIntroFlag)) RewardsIntro();
+            else if (RewardsTourOn) { _rewardStep = 0; RewardsTour(); }
         }
 
         /// <summary>
@@ -109,10 +121,61 @@ namespace Pofi.Screens
                 Audio.Voice.StopIf(say);
                 Destroy(root.gameObject);
                 App.State.SeenTips.Add(RewardsIntroFlag); App.Save();
-                if (_coach == null && (App.State.Rewards?.Rewards.Count ?? 0) > 0)
-                    _coach = Coach.Show(Root, "rewards_pick", T("rewards.pick"), TipGesture.Tap, () => new Vector2(Screen.width * 0.5f, Screen.height * 0.72f), null, 3, null, null, T("rewards.pick"));
+                _rewardStep = 0;
+                RewardsTour();
             });
         }
+        // ---- Gerçek ödüller el rehberi (Moyo Oyun 8, kullanıcı 30 Kasım 2026; Logic.App.FeatureTours) ----
+        // 1) el bir ödüle ("Bir ödüle dokun"), 2) el "İste"ye (taş yetmiyorsa "Hedefim olsun"a). Biri yapılınca biter.
+        private readonly List<RectTransform> _rewardBtns = new List<RectTransform>();
+        private RectTransform _askBtn, _realTabBtn;
+        private int _rewardStep = -1;   // -1 rehber yok, 0 ödül seç, 1 iste / hedef
+
+        private static Vector2 ScreenOf(RectTransform rt) => rt != null ? RectTransformUtility.WorldToScreenPoint(null, rt.position) : new Vector2(Screen.width * 0.5f, Screen.height * 0.5f);
+
+        private bool RewardsTourOn => Hints.On(App.State) && RewardsOpen && App.State.SeenTips.Contains(RewardsIntroFlag)
+            && FeatureTours.RewardsPending(App.State, id => App.Levels.IsUnlocked(id, App.Level));
+
+        /// <summary>Rehberin sıradaki eli. Ödül yoksa (aile henüz koymadı) el gösterilmez; kart "henüz ödül yok" der.</summary>
+        private void RewardsTour()
+        {
+            if (_coach != null && _coach.Id.StartsWith("rewards_tour")) { _coach.Done(); _coach = null; }
+            if (!RewardsTourOn || _tab != RealTab || _rewardStep < 0 || _coach != null) return;
+            var book = App.State.Rewards;
+            if (book == null || book.Rewards.Count == 0 || book.Pending != null) return;
+            if (_rewardStep == 0 && _rewardBtns.Count > 0)
+            {
+                var target = _rewardBtns[Mathf.Clamp(_selected, 0, _rewardBtns.Count - 1)];
+                var say = T("rewards.tour_pick");
+                _coach = Coach.Show(Root, "rewards_tour_pick", say, TipGesture.Tap, () => ScreenOf(target), null, 99, "1/2", null, say);
+                Spotlight.For(_coach, () => ScreenOf(target), 150f);
+            }
+            else if (_rewardStep == 1 && _askBtn != null)
+            {
+                var enough = book.Spendable >= CurrentReward()?.Cost;
+                var say = T(enough ? "rewards.tour_ask" : "rewards.tour_goal");
+                var btn = _askBtn;
+                _coach = Coach.Show(Root, "rewards_tour_ask", say, TipGesture.Tap, () => ScreenOf(btn), null, 99, "2/2", null, say);
+                Spotlight.For(_coach, () => ScreenOf(btn), 170f);
+            }
+        }
+
+        private Logic.Rewards.RealReward CurrentReward()
+        {
+            var list = App.State.Rewards?.Rewards;
+            if (list == null || list.Count == 0) return null;
+            var i = _page * RewardsPerPage + _selected;
+            return i >= 0 && i < list.Count ? list[i] : null;
+        }
+
+        private void RewardsTourDone()
+        {
+            _rewardStep = -1;
+            if (_coach != null && _coach.Id.StartsWith("rewards_tour")) { _coach.Done(); _coach = null; }
+            FeatureTours.Mark(App.State, FeatureTours.RewardsDone);
+            App.Save();
+        }
+
         /// <summary>
         /// Rehberin dükkân adımı (kullanıcı GB17-4): hoş geldin coin'ine yeten ilk aksesuar seçili gelir, Okti'de denenir; el "Al"
         /// düğmesine dokunur. Alınca takılır (giydir adımı da biter) ve dükkânı kullanma alışkanlığı başlar.
@@ -307,32 +370,55 @@ namespace Pofi.Screens
             await App.SyncNow();   // senkron ödülleri, istekleri ve taş bakiyesini getirir (OnSynced → Fill)
         }
 
+        /// <summary>
+        /// Gerçek ödüller sekmesi. Moyo Oyun 9 (kullanıcı 30 Kasım 2026: "seçim sürecinin arkasına bir parşömen koyarsak tasarımlar /
+        /// renkler iç içe geçmez"): bütün seçim (taş sayısı, ödüller, ad, İste / Hedefim, açıklama) dükkân sahnesinin önünde altın
+        /// kenarlı krem parşömen üstünde. Genişlik ekrana göre (iPad 4:3'te de kenarlara taşmaz); ödüller tek sırada, sığmazsa aralık daralır.
+        /// </summary>
         private void FillRewards()
         {
             Preview(null);
+            _rewardBtns.Clear(); _askBtn = null;
             var book = App.State.Rewards ?? new Logic.Rewards.RewardBook();
-            Candy.Badge(_shelf, "ui_sunstone", T("rewards.stones", book.Spendable), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -150f), 70f, 330f);
+            var pw = Mathf.Min(1400f, Width - 120f);
+            const float ph = 700f, pcy = 80f;   // parşömen: ekranın ortasından 80 yukarıda, 700 yüksek (başlığın altı → alt kenarın üstü)
+            var parch = Ui.Rect(_shelf, "Parchment", new Vector2(0.5f, 0.5f), new Vector2(pw, ph), new Vector2(0f, pcy));
+            PanelKit.GoldRim(parch, 44f);
+            var psh = parch.gameObject.AddComponent<Shadow>(); psh.effectColor = new Color(0.25f, 0.14f, 0.03f, 0.35f); psh.effectDistance = new Vector2(0f, -12f);
+            var paper = Ui.Fill(parch, "Paper");
+            paper.offsetMin = new Vector2(10f, 10f); paper.offsetMax = -paper.offsetMin;
+            PanelKit.Grad(paper, Theme.Hex("#FFF8E4"), Theme.Hex("#F1D9A2"), 36f);
+            Candy.Badge(_shelf, "ui_sunstone", T("rewards.stones", book.Spendable), new Vector2(0.5f, 0.5f), new Vector2(0f, 0.5f),
+                new Vector2(-pw * 0.5f + 70f, pcy + ph * 0.5f - 62f), 64f, 330f);
             if (App.Rewards == null || book.Rewards.Count == 0)
             {
-                Candy.Caption(_shelf, T("rewards.empty"), 44, new Vector2(0.5f, 0.5f), new Vector2(1100f, 200f), new Vector2(0f, 120f));
+                Candy.Caption(_shelf, T("rewards.empty"), 44, new Vector2(0.5f, 0.5f), new Vector2(pw - 160f, 200f), new Vector2(0f, 120f));
                 return;
             }
             var list = book.Rewards;
-            var pages = Mathf.Max(1, (list.Count + PerPage - 1) / PerPage);
+            var pages = Mathf.Max(1, (list.Count + RewardsPerPage - 1) / RewardsPerPage);
             _page = Mathf.Clamp(_page, 0, pages - 1);
-            var start = _page * PerPage;
-            var count = Mathf.Min(PerPage, list.Count - start);
+            var start = _page * RewardsPerPage;
+            var count = Mathf.Min(RewardsPerPage, list.Count - start);
             _selected = Mathf.Clamp(_selected, 0, count - 1);
             var pending = book.Pending;
+            var edge = pages > 1 ? 150f : 40f;   // sayfa okları parşömenin iki kenarında
+            var spacing = count > 1 ? Mathf.Min(270f, (pw - edge * 2f - 220f) / (count - 1)) : 0f;
             for (var k = 0; k < count; k++)
             {
                 var rw = list[start + k];
                 var sel = k == _selected;
                 var off = k - (count - 1) / 2f;
-                var pos = new Vector2(off * 270f, 250f - off * off * 34f);
+                var pos = new Vector2(off * spacing, 250f - off * off * 34f);
                 var idx = k;
                 var b = Candy.Round(_shelf, sel ? new Color(1f, 0.93f, 0.6f) : Candy.White, RewardIcon(rw.Icon), sel ? 210f : 160f, new Vector2(0.5f, 0.5f), pos,
-                    () => { _selected = idx; Fill(); });
+                    () =>
+                    {
+                        _selected = idx;
+                        if (_rewardStep == 0) _rewardStep = 1;   // Moyo Oyun 8: ödül seçildi → el İste'ye
+                        Fill();
+                    });
+                _rewardBtns.Add((RectTransform)b.transform);
                 var asked = pending != null && pending.RewardId == rw.Id;
                 var tag = asked ? T("rewards.asked_short") : rw.IsExchange ? Logic.Rewards.RewardText.Rate(rw) : rw.Cost.ToString();
                 Candy.Badge(b.transform, asked ? "ui_check" : "ui_sunstone", tag, new Vector2(0.5f, 0f), new Vector2(0.5f, 1f), new Vector2(0f, 6f), 56f, rw.IsExchange ? 260f : 170f);
@@ -340,20 +426,22 @@ namespace Pofi.Screens
             }
             if (pages > 1)
             {
-                Candy.Pill(_shelf, Candy.White, "<", new Vector2(0.5f, 0.5f), new Vector2(110f, 110f), new Vector2(-780f, 160f), () => { _page = (_page + pages - 1) % pages; _selected = 0; Fill(); }, null, 56);
-                Candy.Pill(_shelf, Candy.White, ">", new Vector2(0.5f, 0.5f), new Vector2(110f, 110f), new Vector2(780f, 160f), () => { _page = (_page + 1) % pages; _selected = 0; Fill(); }, null, 56);
+                var ax = pw * 0.5f - 80f;
+                Candy.Pill(_shelf, Candy.White, "<", new Vector2(0.5f, 0.5f), new Vector2(110f, 110f), new Vector2(-ax, 160f), () => { _page = (_page + pages - 1) % pages; _selected = 0; Fill(); }, null, 56);
+                Candy.Pill(_shelf, Candy.White, ">", new Vector2(0.5f, 0.5f), new Vector2(110f, 110f), new Vector2(ax, 160f), () => { _page = (_page + 1) % pages; _selected = 0; Fill(); }, null, 56);
             }
             var cur = list[start + _selected];
             if (_qtyFor != cur.Id) { _qtyFor = cur.Id; _qty = 1; }
             _qty = Mathf.Clamp(_qty, 1, cur.MaxQuantity);
             var total = cur.Cost * _qty;
             var title = cur.IsExchange ? Logic.Rewards.RewardText.Label(cur.Title, cur.Unit, cur.UnitAmount * _qty) : cur.Title;
-            Candy.Caption(_shelf, title, 48, new Vector2(0.5f, 0.5f), new Vector2(1000f, 70f), new Vector2(0f, 40f));
+            Candy.Caption(_shelf, title, 48, new Vector2(0.5f, 0.5f), new Vector2(pw - 160f, 70f), new Vector2(0f, 40f));
 
             if (pending != null && pending.RewardId == cur.Id)
             {
                 Candy.Pill(_shelf, Candy.White, T("rewards.cancel"), new Vector2(0.5f, 0.5f), new Vector2(420f, 110f), new Vector2(0f, -60f), () => _ = Cancel(pending), null, 44);
-                Candy.Caption(_shelf, T("rewards.waiting"), 30, new Vector2(0.5f, 0.5f), new Vector2(1100f, 60f), new Vector2(0f, -150f));
+                Candy.Caption(_shelf, T("rewards.waiting"), 30, new Vector2(0.5f, 0.5f), new Vector2(pw - 160f, 60f), new Vector2(0f, -150f));
+                RewardsTour();
                 return;
             }
             if (cur.IsExchange)
@@ -363,24 +451,28 @@ namespace Pofi.Screens
                 Candy.Pill(_shelf, Candy.White, "+", new Vector2(0.5f, 0.5f), new Vector2(100f, 100f), new Vector2(330f, -60f), () => { _qty = Mathf.Min(cur.MaxQuantity, _qty + 1); Fill(); }, null, 56);
             }
             var enough = book.Spendable >= total;
+            Button act;
             if (enough)
-                Candy.Pill(_shelf, pending == null ? Candy.Green : Candy.White, T("rewards.ask", total), new Vector2(0.5f, 0.5f), new Vector2(420f, 120f), new Vector2(0f, -60f),
+                act = Candy.Pill(_shelf, pending == null ? Candy.Green : Candy.White, T("rewards.ask", total), new Vector2(0.5f, 0.5f), new Vector2(420f, 120f), new Vector2(0f, -60f),
                     () => _ = Ask(cur, _qty), "ui_sunstone", 50);
             else
-                Candy.Pill(_shelf, book.GoalId == cur.Id ? new Color(1f, 0.93f, 0.6f) : Candy.White, T(book.GoalId == cur.Id ? "rewards.goal_set" : "rewards.make_goal"),
+                act = Candy.Pill(_shelf, book.GoalId == cur.Id ? new Color(1f, 0.93f, 0.6f) : Candy.White, T(book.GoalId == cur.Id ? "rewards.goal_set" : "rewards.make_goal"),
                     new Vector2(0.5f, 0.5f), new Vector2(420f, 120f), new Vector2(0f, -60f), () => ToggleGoal(cur), "ui_star", 44);
+            _askBtn = act != null ? (RectTransform)act.transform : null;
             var line = pending != null ? T("rewards.one_at_a_time", Logic.Rewards.RewardText.Label(pending))
                 : enough ? T("rewards.how") : T("rewards.left", book.StonesLeft(cur, _qty));
-            Candy.Caption(_shelf, line, 30, new Vector2(0.5f, 0.5f), new Vector2(1100f, 60f), new Vector2(0f, -150f));
+            Candy.Caption(_shelf, line, 30, new Vector2(0.5f, 0.5f), new Vector2(pw - 160f, 60f), new Vector2(0f, -150f));
             var goal = book.Goal;
             if (goal != null && goal.Id != cur.Id)
-                Candy.Caption(_shelf, T("rewards.goal_line", goal.Title, book.StonesLeft(goal)), 28, new Vector2(0.5f, 0.5f), new Vector2(1100f, 50f), new Vector2(0f, -200f));
+                Candy.Caption(_shelf, T("rewards.goal_line", goal.Title, book.StonesLeft(goal)), 28, new Vector2(0.5f, 0.5f), new Vector2(pw - 160f, 50f), new Vector2(0f, -200f));
+            RewardsTour();
         }
 
         private void ToggleGoal(Logic.Rewards.RealReward rw)
         {
             var book = App.State.Rewards;
             book.GoalId = book.GoalId == rw.Id ? null : rw.Id;
+            if (_rewardStep >= 0 && book.GoalId != null) RewardsTourDone();   // Moyo Oyun 8: taş yetmiyordu, hedef seçildi
             App.Save();
             _bubble.Say(book.GoalId == null ? T("rewards.goal_off") : T("rewards.goal_on", book.StonesLeft(rw)));
             Fill();
@@ -402,7 +494,8 @@ namespace Pofi.Screens
                 {
                     Audio.Sfx.Play(Audio.SfxKind.Coin);
                     App.Stage.Hop();
-                    if (_coach != null && _coach.Id == "rewards_pick") { _coach.Done(); _coach = null; }
+                    if (_coach != null && (_coach.Id == "rewards_pick" || _coach.Id.StartsWith("rewards_tour"))) { _coach.Done(); _coach = null; }
+                    if (FeatureTours.RewardsPending(App.State, id => App.Levels.IsUnlocked(id, App.Level))) RewardsTourDone();   // Moyo Oyun 8: ilk istek gitti
                     var first = r.First || !App.State.SeenTips.Contains("rewards_first_sent");
                     _bubble.Say(first ? T("rewards.first_sent") : T("rewards.asked", rw.Title));
                     if (first) { App.State.SeenTips.Add("rewards_first_sent"); StarSparkles.Around(Root, new Vector2(0.5f, 0.6f), new Vector2(0.2f, 0.15f), 12, 5); }
