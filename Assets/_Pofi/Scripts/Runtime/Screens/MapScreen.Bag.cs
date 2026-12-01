@@ -181,17 +181,21 @@ namespace Pofi.Screens
             _avatarMenu = Ui.Fill(Root, "AvatarMenu");
             var catcher = _avatarMenu.gameObject.AddComponent<Image>(); catcher.color = new Color(0f, 0f, 0f, 0f);
             var close = _avatarMenu.gameObject.AddComponent<Button>(); close.transition = Selectable.Transition.None; close.onClick.AddListener(CloseAvatarMenu);
-            var pop = Ui.Rect(_avatarMenu, "Pop", new Vector2(0f, 1f), new Vector2(740f, 230f), new Vector2(390f, -420f));
+            // 1 Aralık listesi, Moyo Oyun 5: menüde "Posta" da var (okunmamışta kırmızı sayı); beş düğme, kart sola yaslı aynı kenarda
+            var pop = Ui.Rect(_avatarMenu, "Pop", new Vector2(0f, 1f), new Vector2(920f, 230f), new Vector2(480f, -420f));
             CreamCard(pop, 230f);
             pop.gameObject.AddComponent<ClickSink>();
-            Item("ui_album", T("menu.diary"), -270f, () => { CloseAvatarMenu(); AlbumScreen.ShowBadges(); App.Open(AppPage.Album); });
-            Item("ui_settings", T("menu.settings"), -90f, () => { CloseAvatarMenu(); ParentGate(() => App.Open(AppPage.Settings), msg => _toast.Say(msg)); });
-            var music = Item("ui_music", T("menu.music"), 90f, null);
+            Item("ui_album", T("menu.diary"), -360f, () => { CloseAvatarMenu(); AlbumScreen.ShowBadges(); App.Open(AppPage.Album); });
+            var mail = Item("res_mavi_post", T("menu.mail"), -180f, () => { CloseAvatarMenu(); App.Open(AppPage.Mail); });
+            var unread = App.MailUnread + App.PendingGifts.Count;
+            if (unread > 0) Candy.Count(mail.transform).text = unread.ToString();
+            Item("ui_settings", T("menu.settings"), 0f, () => { CloseAvatarMenu(); ParentGate(() => App.Open(AppPage.Settings), msg => _toast.Say(msg)); });
+            var music = Item("ui_music", T("menu.music"), 180f, null);
             var musicOff = Slash(music);
             musicOff.SetActive(!Audio.Music.On);
             music.onClick.AddListener(() => { MusicButton.ToggleMusic(); if (musicOff != null) musicOff.SetActive(!Audio.Music.On); });
             // sesli okuma aç/kapa (kullanıcı, 23 Ekim 2026): Müzik'in yanında; balon köşesindeki hoparlörle aynı ayar
-            var voice = Item("ui_voice", T("menu.voice"), 270f, null);
+            var voice = Item("ui_voice", T("menu.voice"), 360f, null);
             var voiceOff = Slash(voice);
             voiceOff.SetActive(!Audio.Voice.Enabled);
             voice.onClick.AddListener(() =>
@@ -476,13 +480,16 @@ namespace Pofi.Screens
         private RectTransform _news;
         private float _newsT, _maviNewsT;
 
-        /// <summary>Haberi Mavi verir (adadaysa ve sakin bir andaysa). Olmazsa false: çağıran düz bildirim gösterir.</summary>
-        public bool MaviNews(string text)
+        /// <summary>Haberi Mavi verir (adadaysa ve sakin bir andaysa). Olmazsa false: çağıran düz bildirim gösterir.
+        /// Karta dokununca <paramref name="onTap"/> (mektup / hediye: Posta), yoksa Görevler penceresi.</summary>
+        public bool MaviNews(string text, System.Action onTap = null)
         {
             if (!_built || _world == null || _world.Walker == null || _cine || _overview || StoryPlayer.Playing || !gameObject.activeInHierarchy) return false;
             if (_news != null) Destroy(_news.gameObject);
             _news = Ui.Rect(Root, "MaviNews", new Vector2(1f, 1f), new Vector2(560f, 150f));
-            _news.pivot = new Vector2(1f, 1f); _news.anchoredPosition = new Vector2(-40f, -(146f + 60f) * GoldKit.K);
+            _news.pivot = new Vector2(1f, 1f);
+            var below = _mailWrap != null && _mailWrap.gameObject.activeSelf ? 116f : 0f;   // Moyo Oyun 5: Harita'nın altındaki martı açıkken onun altına
+            _news.anchoredPosition = new Vector2(-40f, -(146f + 60f + below) * GoldKit.K);
             var inner = GoldKit.RimCapsule(_news, Theme.Hex("#FFF8E4"), Theme.Hex("#F3DDA6"), 6f);
             // Mavi hikâyede henüz gelmediyse (ilk oyun, GB17) haberi pano simgesi verir; geldiyse Mavi'nin yüzü
             var face = _mavi != null ? StoryPlayer.ResidentPortrait("mavi") ?? Ui.Icon("res_seagull") : Ui.Icon("ui_board");
@@ -493,7 +500,7 @@ namespace Pofi.Screens
             t.raycastTarget = false;
             var hit = _news.gameObject.AddComponent<Image>(); hit.color = new Color(1f, 1f, 1f, 0f);
             var b = _news.gameObject.AddComponent<Button>(); b.targetGraphic = hit; b.transition = Selectable.Transition.None;
-            b.onClick.AddListener(() => { Audio.Sfx.Play(Audio.SfxKind.Tap); if (_news != null) Destroy(_news.gameObject); QuestPanel(); });
+            b.onClick.AddListener(() => { Audio.Sfx.Play(Audio.SfxKind.Tap); if (_news != null) Destroy(_news.gameObject); if (onTap != null) onTap(); else QuestPanel(); });
             _news.gameObject.AddComponent<PressBounce>();
             _news.gameObject.AddComponent<PopIn>();
             VoiceButton.Attach(inner, new Vector2(-24f, -24f)).SetText(text);

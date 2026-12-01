@@ -37,6 +37,7 @@ namespace Pofi.Logic.Mail
         public List<string> Opened = new List<string>();   // açılan hediye kimlikleri (eşya envantere girdi)
         public List<string> Told = new List<string>();     // haberi verilmiş hediye kimlikleri
         public List<string> Items = new List<string>();    // hediye gelen eşyalar (seviye kilidi yok; kullanıcı kararı 27 Ekim 2026)
+        public List<string> MailTold = new List<string>(); // haberi verilmiş ebeveyn mektupları (MailBox.Tell; Mavi bir kez getirir)
     }
 
     public static class GiftBook

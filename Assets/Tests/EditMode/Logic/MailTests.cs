@@ -1,3 +1,5 @@
+using System;
+using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
 using Pofi.Logic.Mail;
@@ -47,6 +49,21 @@ namespace Pofi.Tests.Logic
             Assert.IsTrue(b.SendAsync(MailBox.Sticker, "hug").Result.Ok);
             Assert.IsFalse(b.SendAsync(MailBox.Image, "x").Result.Ok, "çocuk dosya gönderemez");
             Assert.AreEqual(2, b.MessagesAsync().Result.Count);
+        }
+            [Test]
+        public void Yeni_mektubun_haberi_bir_kez_verilir()
+        {
+            var s = new GiftState();
+            MailMessage Parent(string id, bool read = false) => new MailMessage { Id = id, Sender = "parent", Kind = MailBox.Text, Body = "Merhaba", ReadAt = read ? DateTime.UtcNow : (DateTime?)null };
+            var list = new List<MailMessage> { Parent("m1"), Parent("m0", read: true), new MailMessage { Id = "c1", Sender = "child", Kind = MailBox.Sticker, Body = "heart" } };
+            var fresh = MailBox.Tell(s, list);
+            Assert.AreEqual(new[] { "m1" }, fresh.Select(m => m.Id).ToArray(), "yalnız okunmamış ebeveyn mektubu");
+            Assert.IsEmpty(MailBox.Tell(s, list), "aynı mektubun haberi ikinci kez verilmez");
+            list.Add(Parent("m2"));
+            Assert.AreEqual(new[] { "m2" }, MailBox.Tell(s, list).Select(m => m.Id).ToArray(), "sonra gelen yeni mektup");
+            list.RemoveAll(m => m.Id == "m1");
+            MailBox.Tell(s, list);
+            CollectionAssert.DoesNotContain(s.MailTold, "m1", "listeden düşen kimlik kayıttan da düşer");
         }
     }
 }

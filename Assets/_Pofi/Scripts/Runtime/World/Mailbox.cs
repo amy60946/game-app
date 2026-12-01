@@ -5,10 +5,11 @@ namespace Pofi.World
     /// <summary>
     /// Evim'in önündeki posta kutusu (H2, 23 Ekim 2026): kodla (kredisiz) ahşap direk, kırmızı oval kutu, kapak ve bayrak.
     /// Okunmamış ebeveyn mesajı varsa bayrak kalkık ve kutu ara sıra hafifçe zıplar; dokunma için "mailbox" collider.
+    /// 1 Aralık listesi, Moyo Oyun 5: okunmamışken kutunun üstünde krem zarf (kırmızı mühür) zıplayıp döner, uzaktan da görünür.
     /// </summary>
     public sealed class Mailbox : MonoBehaviour
     {
-        private Transform _flag, _box;
+        private Transform _flag, _box, _env;
         private bool _unread;
         private float _t, _flagA;
 
@@ -32,6 +33,18 @@ namespace Pofi.World
             Part(hinge, PrimitiveType.Cube, new Vector3(0f, 0.22f, 0f), new Vector3(0.04f, 0.44f, 0.04f), gold);
             Part(hinge, PrimitiveType.Cube, new Vector3(0f, 0.4f, 0.1f), new Vector3(0.04f, 0.16f, 0.2f), red);
             m._flag = hinge;
+            // zarf: krem gövde, iki eğik kapak çizgisi, kırmızı mühür (ön ve arka yüzde); okunmamışken görünür
+            m._env = new GameObject("envelope").transform; m._env.SetParent(root, false); m._env.localPosition = new Vector3(0f, 2.05f, 0f);
+            var paper = PetModels.NewMaterial(new Color(1f, 0.97f, 0.88f), 0.45f);
+            var fold = PetModels.NewMaterial(new Color(0.86f, 0.78f, 0.62f), 0.4f);
+            Part(m._env, PrimitiveType.Cube, Vector3.zero, new Vector3(0.62f, 0.42f, 0.05f), paper);
+            foreach (var side in new[] { -1f, 1f })
+            {
+                Part(m._env, PrimitiveType.Cube, new Vector3(side * 0.155f, 0.08f, 0.028f), new Vector3(0.36f, 0.025f, 0.012f), fold, Quaternion.Euler(0f, 0f, side * 33f));
+                Part(m._env, PrimitiveType.Cube, new Vector3(side * 0.155f, 0.08f, -0.028f), new Vector3(0.36f, 0.025f, 0.012f), fold, Quaternion.Euler(0f, 0f, side * 33f));
+                Part(m._env, PrimitiveType.Sphere, new Vector3(0f, -0.02f, side * 0.03f), new Vector3(0.11f, 0.11f, 0.03f), red);
+            }
+            m._env.gameObject.SetActive(false);
             var col = root.gameObject.AddComponent<CapsuleCollider>();
             col.center = new Vector3(0f, 0.9f, 0f); col.height = 1.8f; col.radius = 0.6f;
             return m;
@@ -57,6 +70,14 @@ namespace Pofi.World
             var hop = _unread ? Mathf.Max(0f, Mathf.Sin(_t * 3f)) * Mathf.Max(0f, Mathf.Sin(_t * 0.8f)) * 0.08f : 0f;
             _box.localPosition = new Vector3(0f, 1.18f + hop, 0f);
             _box.localRotation = Quaternion.Euler(0f, 0f, _unread ? Mathf.Sin(_t * 9f) * hop * 30f : 0f);
+            if (_env.gameObject.activeSelf != _unread) _env.gameObject.SetActive(_unread);
+            if (!_unread) return;
+            // zıplama: yere iner gibi kısa duraklı sekme + yavaş dönüş (her yönden görünsün) + hafif sallanma
+            var bounce = Mathf.Abs(Mathf.Sin(_t * 3.2f));
+            _env.localPosition = new Vector3(0f, 2.0f + bounce * 0.32f, 0f);
+            _env.localRotation = Quaternion.Euler(0f, _t * 70f, Mathf.Sin(_t * 6.4f) * 8f);
+            var squash = 1f + (1f - bounce) * 0.12f;   // aşağıdayken hafif yayvan
+            _env.localScale = new Vector3(squash, 2f - squash, 1f);
         }
     }
 }

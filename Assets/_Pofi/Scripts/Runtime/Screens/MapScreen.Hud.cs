@@ -111,6 +111,12 @@ namespace Pofi.Screens
             RewardFlight.Register("sunstone", (RectTransform)_stoneText.transform.parent);
             LongPressInfo.Add(_stoneText.transform.parent.gameObject, T("info.stones"));   // E4
             LongPressInfo.Add(_coinText.transform.parent.gameObject, T("info.coins"));
+            // 1 Aralık listesi, Moyo Oyun 6: Güneş Taşı sayacına dokununca Gerçek ödüller (uzun basış yine bilgi verir)
+            var stonePill = _stoneText.transform.parent.gameObject;
+            var stoneBtn = stonePill.AddComponent<Button>(); stoneBtn.transition = Selectable.Transition.None;
+            stoneBtn.targetGraphic = stonePill.GetComponent<Graphic>();
+            stoneBtn.onClick.AddListener(StoneTapped);
+            stonePill.AddComponent<PressBounce>();
 
             // sağ üst: Harita (kuşbakışı / yürü) ve solunda Görev; çerçeve yok, simgenin kendisi düğme (kullanıcı, 24 Ekim 2026)
             // G (23 Ekim 2026): Ayarlar ve müzik avatar menüsünde; Ev Görevleri adadaki panodan ve Görev penceresinin sekmesinden açılır.
@@ -122,6 +128,14 @@ namespace Pofi.Screens
             _mapBtn = (RectTransform)mapBtn.transform;
             Label(mapLab);
             LongPressInfo.Add(mapBtn.gameObject, T("info.map"));
+            // 1 Aralık listesi, Moyo Oyun 5: Harita'nın altında postacı Mavi — yalnız okunmamış mektup ya da açılmamış hediye varken;
+            // dokununca Posta. Kırmızı sayı okunmamış sayısı.
+            _mailWrap = Shrinkable(hud, new Vector2(1f, 1f), new Vector2(-(22f + 50f) * G, -(8f + 100f + 40f + 46f) * G), 92f * G);
+            var (mailBtn, _, mailLab) = GoldKit.Icon3D(_mailWrap, "res_mavi_post", 92f * G, new Vector2(0.5f, 0.5f), Vector2.zero, Theme.Hex("#1F5FB8"), OpenMail, T("menu.mail"), GoldKit.Tone.Blue, 0.6f);
+            Label(mailLab);
+            _mailCount = GoldKit.Gem(mailBtn.transform);
+            LongPressInfo.Add(mailBtn.gameObject, T("info.mail"));
+            _mailWrap.gameObject.SetActive(false);
             var tasksW = Shrinkable(hud, new Vector2(1f, 1f), new Vector2(-(22f + 100f + 22f + 42f) * G, -(8f + 46f) * G), 84f * G);
             var (tasks, _, tasksLab) = GoldKit.Icon3D(tasksW, "ui_star", 84f * G, new Vector2(0.5f, 0.5f), Vector2.zero, Theme.Hex("#C26A08"), GoTasks, T("hud.tasks"), GoldKit.Tone.Blue, 0.3f);
             _tasksBtn = (RectTransform)tasks.transform;
@@ -382,6 +396,14 @@ namespace Pofi.Screens
             // XP: uçuştaki küreler henüz sayılmaz (geldikçe çubuk dolar)
             _prof.SetXp(App.Levels, Mathf.Max(0, st.Xp.TotalXp - RewardFlight.Pending("xp")), App.Level, T("hud.xp_max"));
             RefreshBag();
+            var unread = App.MailUnread + App.PendingGifts.Count;   // Moyo Oyun 5: martı yalnız okunmamış varken
+            if (_mailbox != null) _mailbox.Unread = unread > 0;      // eşitlemede gelen mektup: kutunun bayrağı ve zarfı hemen
+            if (_mailWrap != null)
+            {
+                var show = unread > 0 && !_overview;
+                if (_mailWrap.gameObject.activeSelf != show) { _mailWrap.gameObject.SetActive(show); if (show) Bump.Play(_mailWrap, 0.3f); }
+                if (show) SetCount(_mailCount, unread);
+            }
             if ((_questT -= Time.deltaTime) <= 0f)
             {
                 _questT = 1f;
@@ -398,6 +420,31 @@ namespace Pofi.Screens
         }
 
         private float _readyBump;
+        private RectTransform _mailWrap;
+        private Text _mailCount;
+
+        /// <summary>Haritanın altındaki postacı Mavi (Moyo Oyun 5): Posta.</summary>
+        private void OpenMail()
+        {
+            Audio.Sfx.Play(Audio.SfxKind.Tap);
+            App.Open(AppPage.Mail);
+        }
+
+        /// <summary>
+        /// Güneş Taşı sayacı (Moyo Oyun 6): Gerçek ödüller açıksa dükkân o sekmeyle açılır; değilse hangi seviyede açılacağı söylenir.
+        /// Ödül sekmesinin kendi kapıları (aile üyeliği, deneme) değişmedi: sekme her zamanki gibi karar verir.
+        /// </summary>
+        private void StoneTapped()
+        {
+            Audio.Sfx.Play(Audio.SfxKind.Tap);
+            if (!App.Levels.IsUnlocked(FeatureTours.RewardsUnlock, App.Level))
+            {
+                _toast.Say(T("rewards.locked", App.Levels.UnlockLevel(FeatureTours.RewardsUnlock)));
+                return;
+            }
+            ShopScreen.ShowRewards();
+            App.Open(AppPage.Shop);
+        }
 
         private static void SetCount(Text t, int n)
         {

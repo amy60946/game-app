@@ -74,6 +74,22 @@ namespace Pofi.Core
             try { list = await svc.MessagesAsync(); }
             catch (Exception e) { Debug.LogException(e); return null; }
             if (list != null) MailUnread = Logic.Mail.MailBox.UnreadCount(list);
+            // 1 Aralık listesi, Moyo Oyun 5: yeni mektubun haberini adada Mavi getirir (her mektup bir kez). Posta açıkken haber verilmez.
+            if (list != null && State != null)
+            {
+                var fresh = Logic.Mail.MailBox.Tell(State.Gifts, list);
+                if (fresh.Count > 0)
+                {
+                    Save();
+                    if (Page != AppPage.Mail)
+                        Notices.Add(new[]
+                        {
+                            fresh.Count == 1
+                                ? new Logic.App.Notice { Key = "notice.mail_one", Args = new object[] { FromLabel(fresh[0].FromName) }, Happy = true }
+                                : new Logic.App.Notice { Key = "notice.mail_many", Args = new object[] { fresh.Count }, Happy = true },
+                        });
+                }
+            }
             return list;
         }
 
@@ -775,7 +791,9 @@ namespace Pofi.Core
                         if (mavi != null && Page == AppPage.Map)
                         {
                             var map = FindAnyObjectByType<Screens.MapScreen>();
-                            if (map != null && map.MaviNews(Loc.Get(mavi, n.Args))) continue;
+                            // mektup ve hediye haberine dokununca Posta açılır (Moyo Oyun 5); macera haberine dokununca Görevler
+                            var toMail = n.Key.StartsWith("notice.mail_") || n.Key.StartsWith("notice.gift_");
+                            if (map != null && map.MaviNews(Loc.Get(mavi, n.Args), toMail ? () => Open(AppPage.Mail) : (System.Action)null)) continue;
                         }
                         Toast.Post(Overlay.transform, Theme, Loc.Get(n.Key, n.Args));
                         if (n.Happy) Audio.Sfx.Play(Audio.SfxKind.Success);
@@ -795,6 +813,8 @@ namespace Pofi.Core
                 case "notice.retry_many": return "mavi.retry_many";
                 case "notice.gift_one": return "mavi.gift_one";
                 case "notice.gift_many": return "mavi.gift_many";
+                case "notice.mail_one": return "mavi.mail_one";
+                case "notice.mail_many": return "mavi.mail_many";
                 default: return null;
             }
         }

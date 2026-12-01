@@ -1396,7 +1396,6 @@ namespace Pofi.Screens
 
         private List<Logic.Story.SurpriseSpot> _surprises = new List<Logic.Story.SurpriseSpot>();
         private Mailbox _mailbox;
-        private static bool _mailToldThisSession;
 
         private async void RefreshMailFlag()
         {
@@ -1404,7 +1403,8 @@ namespace Pofi.Screens
             await App.RefreshGifts();
             if (this == null || _mailbox == null) return;
             _mailbox.Unread = App.MailUnread > 0 || App.PendingGifts.Count > 0;   // ebeveyn mesajı ya da hediye paketi
-            if (App.MailUnread > 0 && !_mailToldThisSession && _toast != null) { _mailToldThisSession = true; _toast.Say(T("mail.new", App.MailUnread)); }
+            // yeni mektubun haberini Mavi getirir (GameBootstrap.RefreshMail → MailBox.Tell, her mektup bir kez); okunmamış durdukça
+            // Harita'nın altında martı ve kutunun üstünde zarf görünür (Moyo Oyun 5). Eski "oturumda bir kez" baloncuğu bunlarla kalktı.
         }
 
         /// <summary>Sürpriz bulundu (O3): ödül günde bir kez (küçük XP), kısa söz; puan ya da seri yok.</summary>

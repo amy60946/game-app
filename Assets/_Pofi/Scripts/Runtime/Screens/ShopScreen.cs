@@ -29,6 +29,9 @@ namespace Pofi.Screens
         private static bool InTab(string category, string tab) => category == tab || (tab == ItemCategory.Home && category == ItemCategory.Decor);
         private static string _tab = ItemCategory.Food;   // sayfalar arası hatırlanır
 
+        /// <summary>Dükkân "Gerçek ödüller" sekmesiyle açılsın (adadaki Güneş Taşı sayacı, 1 Aralık listesi Moyo Oyun 6).</summary>
+        public static void ShowRewards() => _tab = RealTab;
+
         private RectTransform _shelf;
         private Text _coins;
         private Button[] _tabButtons;

@@ -65,6 +65,21 @@ namespace Pofi.Logic.Mail
 
         public static int UnreadCount(IEnumerable<MailMessage> all) => all?.Count(m => m.Unread) ?? 0;
 
+        /// <summary>
+        /// Haberi henüz verilmemiş okunmamış ebeveyn mektupları (1 Aralık listesi, Moyo Oyun 5: yeni mektubu adada Mavi haber verir).
+        /// Her mektubun haberi bir kez; listede artık olmayan kimlikler kayıttan düşer (kayıt büyümez).
+        /// </summary>
+        public static List<MailMessage> Tell(GiftState s, IList<MailMessage> all)
+        {
+            if (s == null || all == null) return new List<MailMessage>();
+            if (s.MailTold == null) s.MailTold = new List<string>();
+            var fresh = all.Where(m => m != null && m.Unread && !string.IsNullOrEmpty(m.Id) && !s.MailTold.Contains(m.Id)).ToList();
+            var ids = new HashSet<string>(all.Where(m => m != null && m.Id != null).Select(m => m.Id));
+            s.MailTold.RemoveAll(id => !ids.Contains(id));
+            s.MailTold.AddRange(fresh.Select(m => m.Id));
+            return fresh;
+        }
+
         /// <summary>Göndermeden önce yerel denetim (sunucu da aynısını denetler).</summary>
         public static string Check(string kind, string body, AgeBand band)
         {
