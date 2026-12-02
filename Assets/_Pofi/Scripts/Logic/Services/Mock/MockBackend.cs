@@ -260,6 +260,19 @@ namespace Pofi.Logic.Services.Mock
             return Task.FromResult(ServiceError.None);
         }
 
+        /// <summary>Sunucudaki completions.decline_reason (görev anahtarı → neden).</summary>
+        public readonly Dictionary<string, string> DeclineReasonLog = new Dictionary<string, string>();
+
+        public Task<ServiceError> SetDeclineReasonAsync(string taskKey, string reason, CancellationToken ct = default)
+        {
+            if (Offline) return Task.FromResult(ServiceError.Network);
+            var t = _tasks.FirstOrDefault(x => x.Key == taskKey);
+            // sunucu kuralı: yalnız "Yapamam" kaydına; geçersiz neden reddedilir
+            if (t == null || t.Status != ChildTaskStatus.DeclinedByChild || !DeclineReasons.Valid(reason)) return Task.FromResult(ServiceError.Rejected);
+            DeclineReasonLog[taskKey] = reason;
+            return Task.FromResult(ServiceError.None);
+        }
+
         // ---------- IMailService (H2 posta kutusu; sunucu kuralının kopyası: çocuk yazı ≤ 500, çıkartma, dosya yok) ----------
 
         public readonly List<Mail.MailMessage> Messages = new List<Mail.MailMessage>();

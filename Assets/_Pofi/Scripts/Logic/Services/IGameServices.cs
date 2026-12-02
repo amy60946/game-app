@@ -59,6 +59,9 @@ namespace Pofi.Logic.Services
         Task<List<ChildTask>> FetchAsync(string fromDate, string toDate, CancellationToken ct = default);
 
         Task<ServiceError> SetStatusAsync(string taskKey, ChildTaskStatus to, CancellationToken ct = default);
+
+        /// <summary>"Yapamam" nedeni (ortak child_set_decline_reason): yalnız çocuğun o günkü "Yapamam" kaydına; durumdan SONRA çağrılır.</summary>
+        Task<ServiceError> SetDeclineReasonAsync(string taskKey, string reason, CancellationToken ct = default);
     }
 
     /// <summary>Yerel kayıt (cihaz) + sunucu yedeği.</summary>

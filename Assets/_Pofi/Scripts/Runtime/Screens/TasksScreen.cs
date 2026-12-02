@@ -417,7 +417,7 @@ namespace Pofi.Screens
             TaskBoosts.MarkOffered(App.State.Boosts, App.LocalNow);
             App.Save();
             RectTransform root = null;
-            void Later() { if (root != null) Destroy(root.gameObject); _ = App.Goals?.RecordBoostAsync(task.Key, false); }
+            void Later() { if (root != null) Destroy(root.gameObject); _ = App.Goals?.RecordBoostAsync(task.Key, false); AskDeclineReason(task); }
             root = Modal(620f, out var box, true, Later);
             var badge = Ui.Rect(box, "Badge", new Vector2(0.5f, 0.76f), new Vector2(220f, 160f));
             Ui.Panel(badge, Theme.Hex("#FFC93C"), 70f);
@@ -463,8 +463,48 @@ namespace Pofi.Screens
             }
             if (to == ChildTaskStatus.ChildDone) AdvanceIfOn(Onboarding.TasksDone, Onboarding.Mark);
             _ = App.SyncNow();
-            if (to == ChildTaskStatus.DeclinedByChild && TaskBoosts.ShouldOffer(App.State.Boosts, App.State.Tasks.Find(task.Key), App.LocalNow))
-                BoostOffer(task);
+            if (to != ChildTaskStatus.DeclinedByChild) return;
+            // "Yapamam": zor görevde önce 2× teklifi (kabul ederse görev yeniden açılır, neden sorulmaz); yoksa / "Şimdi değil"de kısa neden sorusu
+            if (TaskBoosts.ShouldOffer(App.State.Boosts, App.State.Tasks.Find(task.Key), App.LocalNow)) BoostOffer(task);
+            else AskDeclineReason(task);
+        }
+
+        // ---- "Yapamam" nedeni (ortak rapor.md Karar 12; kullanıcı 2 Aralık 2026: "şimdi başla") ----
+        // Tek dokunuş, geçilebilir: Zordu · Vaktim yoktu · İstemedim · Başka. Puan, ceza ya da suçluluk dili yok; geçilirse neden boş kalır.
+        // Seçim önce kayda (TaskBoard.Reasons), sunucuya durumdan SONRA gider (SyncCoordinator 1b → child_set_decline_reason).
+        private static readonly (string Reason, string Key, string Color)[] DeclineChoices =
+        {
+            (DeclineReasons.Hard, "decline.hard", "#5B8DEF"), (DeclineReasons.NoTime, "decline.no_time", "#F2A33A"),
+            (DeclineReasons.DidNotWant, "decline.did_not_want", "#9B7BE0"), (DeclineReasons.Other, "decline.other", "#4FB8A8"),
+        };
+
+        private void AskDeclineReason(ChildTask task)
+        {
+            var t = App.State.Tasks.Find(task.Key);
+            if (t == null || t.Status != ChildTaskStatus.DeclinedByChild) return;
+            RectTransform root = null;
+            var say = T("decline.ask");
+            void Close() { Audio.Voice.StopIf(say); if (root != null) Destroy(root.gameObject); }
+            root = Modal(660f, out var box, true, Close);   // dışarı dokunuş = geç
+            ModalTitle(box, T("decline.title"));
+            ModalClose(box, Close);
+            Ui.Label(box, T("decline.sub"), Th.Font(34), Th.SubtleText, new Vector2(0.5f, 0.8f), new Vector2(860f, 90f), FontStyle.Bold);
+            for (var i = 0; i < DeclineChoices.Length; i++)
+            {
+                var c = DeclineChoices[i];
+                var pos = new Vector2(i % 2 == 0 ? 0.27f : 0.73f, i < 2 ? 0.58f : 0.37f);
+                Ui.Button(box, Th, T(c.Key), pos, new Vector2(400f, 116f), () =>
+                {
+                    Close();
+                    if (!App.State.Tasks.SetDeclineReason(task.Key, c.Reason)) return;
+                    App.Save();
+                    Audio.Sfx.Play(Audio.SfxKind.Tap);
+                    Toast.Post(App.Overlay.transform, Th, T("decline.thanks"));
+                    _ = App.SyncNow();
+                }, true, default, 40, false, Theme.Hex(c.Color));
+            }
+            Ui.Button(box, Th, T("decline.skip"), new Vector2(0.5f, 0.13f), new Vector2(300f, 96f), Close, false, default, 36, false);
+            Audio.Voice.Say(say);
         }
 
         // ------------------------------------------------------------------ bilgilendirme eli (ilk açılış)

@@ -63,6 +63,14 @@ namespace Pofi.Logic.State
                     s.Tasks.Acknowledge(change.Key); // kabul ya da kalıcı ret: tekrar gönderme; birleştirme düzeltir
                 }
 
+                // 1b) "Yapamam" nedenleri: durum sunucuya gittikten SONRA (ortak child_set_decline_reason yalnız 'declined' kaydına yazar)
+                foreach (var rc in s.Tasks.ReasonsToSend())
+                {
+                    var err = await _tasks.SetDeclineReasonAsync(rc.Key, rc.Reason, ct);
+                    if (err == ServiceError.Network || err == ServiceError.Unauthorized) { report.Offline = true; return report; }
+                    s.Tasks.DropReason(rc.Key);   // yazıldı ya da kalıcı ret (kayıt artık "Yapamam" değil, eski sunucu): yeniden denenmez
+                }
+
                 // 2) Bekleyen harcamalar. Sunucu seviye kilidini kayıttaki XP'den denetler: önce kayıt yedeklenir
                 //    (yeni seviyede açılan eşya, eski yedek yüzünden reddedilmesin).
                 if (s.Wallet.Pending.Count > 0)

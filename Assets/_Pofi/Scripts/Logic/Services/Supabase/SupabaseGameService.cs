@@ -179,6 +179,17 @@ namespace Pofi.Logic.Services.Supabase
             return Ok(r) ? ServiceError.None : ServiceError.Rejected;   // ör. "Ebeveyn karar verdi": birleştirme sunucu durumunu alır
         }
 
+        public async Task<ServiceError> SetDeclineReasonAsync(string taskKey, string reason, CancellationToken ct = default)
+        {
+            var sep = taskKey.IndexOf('|');
+            if (sep <= 0 || !DeclineReasons.Valid(reason)) return ServiceError.Rejected;
+            var r = await Rpc("child_set_decline_reason", new { p_task_id = taskKey.Substring(0, sep), p_date = taskKey.Substring(sep + 1), p_reason = reason }, ct);
+            if (r.Status == 0) return ServiceError.Network;
+            if (r.Status == 401) return ServiceError.Unauthorized;
+            if (r.Status >= 500) return ServiceError.Network;
+            return Ok(r) ? ServiceError.None : ServiceError.Rejected;   // ör. "Yapamam kaydı bulunamadı" (geri alındı / ebeveyn karar verdi): kuyruktan düşer
+        }
+
         // ------------------------------------------------------------ görev ekleri (ortak proposed/20261022210000, 20261022230000)
 
         public async Task<ServiceError> RecordBoostAsync(string taskKey, bool accepted, CancellationToken ct = default)

@@ -12,6 +12,25 @@ namespace Pofi.Logic.Tasks
         public long ClientUtcTicks;
     }
 
+    /// <summary>
+    /// "Yapamam" nedeni (ortak rapor.md Karar 12, veritabani.md completions.decline_reason; kullanıcı 2 Aralık 2026: "şimdi başla").
+    /// Çocuk "Yapamam" dedikten sonra tek dokunuşla seçer, geçebilir (geçilirse neden boş kalır). Değerler sunucudakiyle aynı.
+    /// </summary>
+    public static class DeclineReasons
+    {
+        public const string Hard = "hard", NoTime = "no_time", DidNotWant = "did_not_want", Other = "other";
+        public static readonly string[] All = { Hard, NoTime, DidNotWant, Other };
+        public static bool Valid(string reason) => reason != null && Array.IndexOf(All, reason) >= 0;
+    }
+
+    /// <summary>Sunucuya gidecek "Yapamam" nedeni (durum gittikten sonra gönderilir).</summary>
+    [Serializable]
+    public sealed class ReasonChange
+    {
+        public string Key;
+        public string Reason;
+    }
+
     public enum TaskEventKind { NewTask, Approved, Rejected, Removed, Retry }
 
     /// <summary>Senkron sonrası olaylar: oyun içi rozet + pet'ten sesli bildirim + onay sahnesi (FR-TASK-4/5).</summary>
@@ -30,6 +49,7 @@ namespace Pofi.Logic.Tasks
     {
         public List<ChildTask> Tasks = new List<ChildTask>();
         public List<OutboxChange> Outbox = new List<OutboxChange>();
+        public List<ReasonChange> Reasons = new List<ReasonChange>();   // bekleyen "Yapamam" nedenleri (durumdan SONRA gönderilir)
 
         public ChildTask Find(string key) => Tasks.FirstOrDefault(t => t.Key == key);
 
@@ -44,10 +64,32 @@ namespace Pofi.Logic.Tasks
             if (to == ChildTaskStatus.ChildDone) t.DoneLocalTicks = local.Ticks;
             else if (to == ChildTaskStatus.Assigned) t.DoneLocalTicks = 0;
             if (to != ChildTaskStatus.Assigned) t.Retry = false;   // yeniden "Yaptım"/"Yapamam": ebeveynin tekrar isteği karşılandı
+            t.DeclineReason = null;                                // her yeni "Yapamam" için neden yeniden sorulur; geri alınınca düşer
+            DropReason(key);
             Outbox.RemoveAll(o => o.Key == key); // aynı görev için yalnızca son niyet gönderilir
             Outbox.Add(new OutboxChange { Key = key, To = to, ClientUtcTicks = nowUtc.Ticks });
             return ChangeResult.Ok;
         }
+
+        /// <summary>
+        /// Çocuk "Yapamam" nedenini seçti. Yalnız o an "Yapamam" durumundaki göreve yazılır; neden değişirse kuyruktaki satır güncellenir.
+        /// </summary>
+        public bool SetDeclineReason(string key, string reason)
+        {
+            var t = Find(key);
+            if (t == null || t.Status != ChildTaskStatus.DeclinedByChild || !DeclineReasons.Valid(reason)) return false;
+            t.DeclineReason = reason;
+            DropReason(key);
+            (Reasons ?? (Reasons = new List<ReasonChange>())).Add(new ReasonChange { Key = key, Reason = reason });
+            return true;
+        }
+
+        /// <summary>Neden sunucuya gitti (ya da kalıcı olarak reddedildi).</summary>
+        public void DropReason(string key) => Reasons?.RemoveAll(r => r.Key == key);
+
+        /// <summary>Şimdi gönderilebilecek nedenler: durumu sunucuya gitmiş (kuyrukta beklemeyen) "Yapamam"lar.</summary>
+        public List<ReasonChange> ReasonsToSend() =>
+            (Reasons ?? (Reasons = new List<ReasonChange>())).Where(r => Outbox.All(o => o.Key != r.Key)).ToList();
 
         /// <summary>Sunucu gönderilen değişikliği kabul etti.</summary>
         public void Acknowledge(string key) => Outbox.RemoveAll(o => o.Key == key);
@@ -65,7 +107,7 @@ namespace Pofi.Logic.Tasks
             foreach (var s in incoming)
             {
                 old.TryGetValue(s.Key, out var local);
-                if (local != null) { s.DoneLocalTicks = local.DoneLocalTicks; s.Boosted = local.Boosted; }   // yalnız cihazdaki alanlar
+                if (local != null) { s.DoneLocalTicks = local.DoneLocalTicks; s.Boosted = local.Boosted; s.DeclineReason = local.DeclineReason; }   // yalnız cihazdaki alanlar
                 var pending = Outbox.FirstOrDefault(o => o.Key == s.Key);
                 if (s.IsFinal)
                 {
@@ -81,12 +123,14 @@ namespace Pofi.Logic.Tasks
                 if (s.Retry && pending == null && (local == null || !local.Retry))
                     events.Add(new TaskEvent { Kind = TaskEventKind.Retry, Task = s });   // ebeveyn "Tekrar dene" dedi
                 else if (local == null && !s.IsFinal) events.Add(new TaskEvent { Kind = TaskEventKind.NewTask, Task = s });
+                if (s.Status != ChildTaskStatus.DeclinedByChild) { s.DeclineReason = null; DropReason(s.Key); }   // artık "Yapamam" değil: neden gönderilmez
                 merged.Add(s);
             }
             foreach (var gone in old.Values.Where(o => incoming.All(s => s.Key != o.Key)))
             {
                 events.Add(new TaskEvent { Kind = TaskEventKind.Removed, Task = gone });
                 Outbox.RemoveAll(o => o.Key == gone.Key);
+                DropReason(gone.Key);
             }
             Tasks = merged;
             return events;

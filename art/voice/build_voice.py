@@ -84,7 +84,9 @@ SPOKEN_EXTRA = {"welcome.coins": "20", "rewards.pick": "", "rewards.first_sent":
                 # 1 Aralık listesi, Moyo Oyun 1, 2, 5: köprü (adada), bahçe rehberi 6 adım, sonra açılan yerler, yeni mektup
                 "bridge.tour_map": "", "garden.tour_shop": "", "garden.tour_tab": "", "garden.tour_buy": "", "garden.tour_go": "",
                 "garden.tour_close": "", "garden.tour_water": "", "garden.tour_water_map": "", "garden.tour_harvest_map": "",
-                "garden.tour_done": ""}
+                "garden.tour_done": "",
+                # "Yapamam" nedeni (rapor Karar 12, 2 Aralık 2026): soru sesli, teşekkür sesli; seçenek düğmeleri seslendirilmez
+                "decline.ask": "", "decline.thanks": ""}
 # Tosbi Dede köprüde konuşur (adalı sesi; değişkenli olanların sesi .say eşinden)
 TOSBI = ("bridge.tour_place", "bridge.tour_need.say", "bridge.tour_first.say")
 
