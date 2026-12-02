@@ -240,7 +240,10 @@ namespace Pofi.Screens
             _goBtn = null;
             var st = App.State.SunStones;
             var next = App.Data.SunBook.Next(st);
-            var have = SunStoneBook.Available(st);
+            // Moyo Oyun 4 A (2 Aralık 2026): başlıktaki sayı oyunun üst sayacı ve Moyo ile aynı (harcanabilir); adaya konabilecek taş
+            // "Adaya götür" düğmesinin köşesinde ayrı sayı
+            var place = SunStoneBook.Available(st);
+            var have = SunStoneBook.Counter(st, App.State.Rewards?.KnownSpendable);
             // Sol blok (başlık + alt yazı) ne kadar yer kaplıyor: sağdaki taş bilgisi onun üstüne binmesin. Moyo Oyun 2 (iPad 4:3'te
             // sayaç "Maceralar"ın son harfini ve alt yazıyı örtüyordu): sağ blok bir yer bütçesiyle kurulur. Taş sayısı her zaman;
             // "Adaya götür" sığmazsa yalnız simgeli düğme; ilerleme noktaları ve yer adı sığdıkça eklenir, sığmazsa düşer.
@@ -253,7 +256,7 @@ namespace Pofi.Screens
             var haveW = 60f + 6f + Mathf.Min(80f, count.preferredWidth);
             var used = haveW;
 
-            if (next != null && have > 0)
+            if (next != null && place > 0)
             {
                 // yerleştirme adada (kullanıcı, 20 Ekim 2026): çocuk taşı sisli yere (köprü, mağara yolu, fener…) götürür
                 var go = SoftBtn(_evRight, T("stones.go"), new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(0f, 64f), new Vector2(x, 2f),
@@ -265,6 +268,7 @@ namespace Pofi.Screens
                         () => App.Open(AppPage.Map), 27, "ui_sunstone");
                 }
                 _goBtn = (RectTransform)go.transform;
+                Candy.Count(_goBtn, 40f).text = place.ToString();
                 x -= _goBtn.sizeDelta.x + 14f;
                 used += _goBtn.sizeDelta.x + 14f;
             }
@@ -280,8 +284,8 @@ namespace Pofi.Screens
             else
             {
                 var placed = SunStoneBook.PlacedIn(st, next.Id);
-                var soft = Mathf.Min(have, Mathf.Max(0, next.Cost - placed));   // elde olup henüz konmamış: açık altın
-                var left = next.Cost - placed - have;
+                var soft = Mathf.Min(place, Mathf.Max(0, next.Cost - placed));   // adaya konabilecek, henüz konmamış: açık altın
+                var left = next.Cost - placed - place;
                 var pipW = Mathf.Min(30f, (170f - (next.Cost - 1) * 5f) / next.Cost);
                 var pips = PanelKit.Pips(_evRight, next.Cost, placed, soft, pipW, 18f, 5f, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(x, 2f));
                 if (used + pips.sizeDelta.x + 14f > room) pips.gameObject.SetActive(false);   // dar ekran: noktalar düşer (ilerleme adada da görünür)

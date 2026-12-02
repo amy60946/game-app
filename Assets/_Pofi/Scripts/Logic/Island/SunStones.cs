@@ -56,6 +56,19 @@ namespace Pofi.Logic.Island
         public static int PlacedTotal(SunStoneState st) => st.Placed.Values.Sum();
         public static int Available(SunStoneState st) => Math.Max(0, st.Earned + st.Gift - PlacedTotal(st));
 
+        /// <summary>Henüz adaya konmamış hediye taş (ilk oyunda 1, kulübe yerine konunca 0).</summary>
+        public static int GiftInHand(SunStoneState st) => st == null ? 0 : Math.Max(0, st.Gift - PlacedTotal(st));
+
+        /// <summary>
+        /// Oyunun Güneş Taşı sayacında görünen sayı (kullanıcı kararı 2 Aralık 2026, "Yeni liste, Moyo Oyun 4" A): Moyo'nun Ödüller
+        /// ekranı ve Gerçek ödüller sekmesiyle AYNI sayı, yani harcanabilir taş (<paramref name="spendable"/>, child_me
+        /// sun_stones_spendable); sunucudan henüz gelmediyse kazanılan toplam. Tek fark sözleşmedeki istisna (ekonomi.md 5A): hediye
+        /// taş adaya konana kadar 1 fazla görünür. Adaya konabilecek taş (<see cref="Available"/>) ayrı gösterilir: sisli yerdeki
+        /// rozette ve "Taşı koy" düğmesinde.
+        /// </summary>
+        public static int Counter(SunStoneState st, int? spendable) =>
+            st == null ? 0 : Math.Max(0, spendable ?? st.Earned) + GiftInHand(st);
+
         /// <summary>
         /// Kulübe yerindeki sis (GB19, kullanıcı 24 Ekim 2026): ilk sıradaki nokta; hediye taşla açılır. İlk oyunda Mavi bir
         /// Güneş Taşı hediye eder (hoş geldin coin'i gibi), çocuk onunla sisi dağıtmayı öğrenir; sonraki taşlar gerçek görevden.

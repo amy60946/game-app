@@ -110,6 +110,7 @@ namespace Pofi.Logic.State
                 var balances = await _wallet.GetBalancesAsync(ct);
                 report.CoinsEarned = s.Wallet.ApplyServerSnapshot(balances.Coins, Array.Empty<string>());
                 report.SunStonesEarned = Island.SunStoneBook.ApplyServerTotal(s.SunStones, balances.SunStones);
+                (s.Rewards ?? (s.Rewards = new Rewards.RewardBook())).SetSpendable(balances.SunStonesSpendable);   // üst sayaç (Moyo Oyun 4, karar A)
                 report.AgeBand = balances.AgeBand;   // yaş grubu her eşitlemede sunucudan (doğum günü / ebeveyn değişikliği)
 
                 // 4b) Gerçek ödüller (Güneş Taşı): liste, istekler, harcanabilir taş, taş düşürmeler

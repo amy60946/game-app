@@ -18,6 +18,7 @@ namespace Pofi.Logic.Services
     {
         public int Coins;
         public int? SunStones;
+        public int? SunStonesSpendable;   // child_me.sun_stones_spendable (ödüllere harcanabilir; sunucu bilmiyorsa null)
         public string AgeBand;   // child_me.age_band: K/A/B/C (ebeveyn seçimi ya da doğum gününden)
     }
 

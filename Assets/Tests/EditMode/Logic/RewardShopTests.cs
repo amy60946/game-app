@@ -4,6 +4,7 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using NUnit.Framework;
+using Pofi.Logic.Island;
 using Pofi.Logic.App;
 using Pofi.Logic.Economy;
 using Pofi.Logic.Rewards;
@@ -156,6 +157,59 @@ namespace Pofi.Tests.Logic
             await sync.SyncAsync(s, Local, Utc);
             Assert.AreEqual(0, s.Wallet.Pending.Count);
             Assert.AreEqual(100, s.Wallet.ServerCoins);
+        }
+            // ---- Güneş Taşı sayacı (kullanıcı kararı 2 Aralık 2026, "Yeni liste, Moyo Oyun 4" A): oyunun üst sayacı = Moyo'daki sayı ----
+
+        [Test]
+        public async Task Ust_sayac_harcanabilir_tasi_gosterir_adaya_koymak_onu_degistirmez()
+        {
+            var (server, sync, s) = Setup(6);
+            var book = TestData.Load().SunBook;
+            Assert.AreEqual(0, SunStoneBook.Counter(s.SunStones, s.Rewards.KnownSpendable), "eşitlemeden önce: kazanılan toplam (0)");
+            await sync.SyncAsync(s, Local, Utc);
+            Assert.AreEqual(6, SunStoneBook.Counter(s.SunStones, s.Rewards.KnownSpendable));
+            Assert.AreEqual(6, SunStoneBook.Available(s.SunStones), "adaya konabilecek taş ayrı sayılır");
+
+            // adaya iki taş koydu: sayaç (Moyo'daki sayı) değişmez, adaya konabilecek taş azalır
+            SunStoneBook.GiveGift(s.SunStones);
+            Assert.AreEqual(7, SunStoneBook.Counter(s.SunStones, s.Rewards.KnownSpendable), "hediye taş konana kadar 1 fazla (ekonomi.md 5A)");
+            book.PlaceOne(s.SunStones, SunStoneBook.HutSpot);   // hediye taş kulübe yerine
+            Assert.AreEqual(6, SunStoneBook.Counter(s.SunStones, s.Rewards.KnownSpendable));
+            book.PlaceOne(s.SunStones, book.Next(s.SunStones).Id);
+            Assert.AreEqual(6, SunStoneBook.Counter(s.SunStones, s.Rewards.KnownSpendable), "adaya koymak harcamak değildir");
+            Assert.AreEqual(5, SunStoneBook.Available(s.SunStones));
+
+            // ödül verildi: sayaç düşer (Moyo ve Gerçek ödüller sekmesiyle aynı), adaya konabilecek taş değişmez
+            Assert.IsTrue((await server.RequestAsync("demo_park", 1)).Ok);
+            DemoParent.GiveRewards(server);
+            await sync.SyncAsync(s, Local, Utc);
+            Assert.AreEqual(3, SunStoneBook.Counter(s.SunStones, s.Rewards.KnownSpendable));
+            Assert.AreEqual(s.Rewards.Spendable, SunStoneBook.Counter(s.SunStones, s.Rewards.KnownSpendable), "Gerçek ödüller sekmesiyle aynı sayı");
+            Assert.AreEqual(5, SunStoneBook.Available(s.SunStones));
+        }
+
+        [Test]
+        public async Task Odul_listesi_alinamasa_da_sayac_bakiyeden_guncellenir()
+        {
+            var data = TestData.Load();
+            var server = new MockBackend(data);
+            server.TestGrantStones(4);
+            var sync = new SyncCoordinator(server, server, server, data);   // ödül servisi yok (eski sunucu / liste alınamadı)
+            var s = GameState.NewFor("child_a", Utc);
+            s.PetId = "pet_13"; s.PetName = "Okti";
+            await sync.SyncAsync(s, Local, Utc);
+            Assert.IsFalse(s.Rewards.Synced);
+            Assert.AreEqual(4, s.Rewards.KnownSpendable, "harcanabilir taş bakiye yanıtından (child_me) gelir");
+            Assert.AreEqual(4, SunStoneBook.Counter(s.SunStones, s.Rewards.KnownSpendable));
+        }
+
+        [Test]
+        public void Sunucu_harcanabiliri_bilmiyorsa_sayac_kazanilani_gosterir()
+        {
+            var st = new SunStoneState { Earned = 5 };
+            Assert.AreEqual(5, SunStoneBook.Counter(st, null));
+            Assert.AreEqual(2, SunStoneBook.Counter(st, 2));
+            Assert.AreEqual(0, SunStoneBook.Counter(null, 3));
         }
     }
 }

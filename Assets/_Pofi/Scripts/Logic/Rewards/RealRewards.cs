@@ -126,6 +126,18 @@ namespace Pofi.Logic.Rewards
         public HashSet<string> Seen = new HashSet<string>();     // olayı gösterilmiş istek / düşürme kimlikleri
         public int Spendable;
         public bool Synced;
+        /// <summary>Harcanabilir sayı sunucudan en az bir kez geldi (bakiye ya da ödül listesiyle).</summary>
+        public bool SpendableKnown;
+        /// <summary>Sunucudan bilinen harcanabilir taş; henüz gelmediyse null (çağıran kazanılan toplamı gösterir).</summary>
+        [Newtonsoft.Json.JsonIgnore] public int? KnownSpendable => SpendableKnown || Synced ? Spendable : (int?)null;
+
+        /// <summary>Bakiye eşitlemesinden gelen harcanabilir taş (child_me; ödül listesi alınamasa da sayaç güncel kalır).</summary>
+        public void SetSpendable(int? value)
+        {
+            if (value == null) return;
+            Spendable = Math.Max(0, value.Value);
+            SpendableKnown = true;
+        }
         public string GoalId;                                   // çocuğun hedef seçtiği ödül ("N taş kaldı")
 
         public RewardRequest Pending => Requests.FirstOrDefault(r => r.Status == RewardStatus.Pending);
@@ -170,6 +182,7 @@ namespace Pofi.Logic.Rewards
             Rewards = (snap.Rewards ?? new List<RealReward>()).Where(x => x != null && !string.IsNullOrEmpty(x.Id)).ToList();
             Requests = requests;
             Spendable = Math.Max(0, snap.Spendable);
+            SpendableKnown = true;
             Synced = true;
             if (GoalId != null && Find(GoalId) == null) GoalId = null;   // ebeveyn kaldırdıysa hedef düşer
             if (Seen.Count > 400) Seen = new HashSet<string>(Seen.Skip(Seen.Count - 200));

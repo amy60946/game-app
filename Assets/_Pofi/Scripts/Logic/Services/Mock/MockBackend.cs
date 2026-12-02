@@ -111,7 +111,7 @@ namespace Pofi.Logic.Services.Mock
         public Task<BalanceSnapshot> GetBalancesAsync(CancellationToken ct = default)
         {
             if (Offline) throw new OperationCanceledException("çevrimdışı");
-            return Task.FromResult(new BalanceSnapshot { Coins = Coins, SunStones = SunStones, AgeBand = AgeBand });
+            return Task.FromResult(new BalanceSnapshot { Coins = Coins, SunStones = SunStones, SunStonesSpendable = SpendableStones, AgeBand = AgeBand });
         }
 
         public Task<SpendResponse> SpendAsync(string txId, string itemId, int quantity, CancellationToken ct = default)

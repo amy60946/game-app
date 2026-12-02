@@ -158,7 +158,7 @@ namespace Pofi.Screens
 
         // ------------------------------------------------------------------ sis işareti (GB18-5)
         // "Koydaki sisi aç" deniyor ama sis kadrajda değil: sıradaki Güneş Taşı noktasının sisi üstünde süzülen taş rozeti
-        // (kalan taş sayısıyla); sis ekran dışındaysa rozet ekran kenarına yaslanır ve ok sisin yönünü gösterir.
+        // (adaya konabilecek taş sayısıyla; Moyo Oyun 4 A, 2 Aralık 2026); sis ekran dışındaysa rozet ekran kenarına yaslanır ve ok sisin yönünü gösterir.
         // Dokununca kamera sise döner, yerde oklar yolu gösterir.
         private RectTransform _beacon, _beaconBob, _beaconTip;
         private Text _beaconNum;
@@ -223,7 +223,7 @@ namespace Pofi.Screens
                 on = !near && (inView || _beaconOff > 0.6f);
                 if (on)
                 {
-                    _beaconNum.text = Mathf.Max(1, spot.Cost - SunStoneBook.PlacedIn(App.State.SunStones, spot.Id)).ToString();
+                    _beaconNum.text = SunStoneBook.Available(App.State.SunStones).ToString();   // Moyo Oyun 4 A: adaya koyabileceğin taş (kalan gereksinim haritadaki yer etiketinde)
                     _beaconEdge = !inView;
                     if (inView)
                     {

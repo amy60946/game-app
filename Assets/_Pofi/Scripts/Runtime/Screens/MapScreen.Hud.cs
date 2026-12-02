@@ -102,7 +102,7 @@ namespace Pofi.Screens
 
             // üst orta: Güneş Taşı ve coin (altın kenarlı mavi hap, soldan taşan 3B simge; coin'de parıltı)
             _curRow = Ui.Rect(hud, "Currencies", new Vector2(0.5f, 1f), new Vector2(340f * G, 48f * G));
-            _stoneText = CurrencyPill(_curRow, "ui_sunstone", -91f * G);   // Güneş Taşı (yerleştirilebilir)
+            _stoneText = CurrencyPill(_curRow, "ui_sunstone", -91f * G);   // Güneş Taşı (harcanabilir: Moyo ile aynı sayı; Logic SunStoneBook.Counter)
             _coinText = CurrencyPill(_curRow, "ui_coin", 91f * G);
             PlaceCurrencies();
             GoldKit.Sparkle(_coinText.transform.parent, new Vector2(0f, 1f), new Vector2(-10f * G, -2f * G), 16f * G, 0f);
@@ -176,6 +176,9 @@ namespace Pofi.Screens
             _action = (RectTransform)act.transform;
             _actionText = actLab;
             _actionIcon = actIcon;
+            // Moyo Oyun 4 A: "Taşı koy"da adaya koyabileceğin taş sayısı (üst sayaçtan ayrı: o, ödüllere harcanabilir taşı gösterir)
+            _placeCount = GoldKit.Gem(act.transform, 44f * G);
+            _placeCount.transform.parent.gameObject.SetActive(false);
             BuildBag(hud);    // Ç: sağdaki malzeme paneli yerine sol kenarda çanta
             BuildHutChip(hud);
             BuildNeed(hud);   // İ1 + İ4
@@ -385,7 +388,7 @@ namespace Pofi.Screens
                 _prof.SetNeed(i, st.Stats[HudKinds[i]]);   // besleyince/yıkayınca yay zıplar
             }
             // uçuştaki ödül sayaçtan düşülür: parçalar geldikçe sayı tek tek artar (O1)
-            var coins = st.Wallet.Available - RewardFlight.Pending("coin"); var stones = Logic.Island.SunStoneBook.Available(st.SunStones) - RewardFlight.Pending("sunstone");
+            var coins = st.Wallet.Available - RewardFlight.Pending("coin"); var stones = Logic.Island.SunStoneBook.Counter(st.SunStones, st.Rewards?.KnownSpendable) - RewardFlight.Pending("sunstone");   // Moyo Oyun 4 A: Moyo ve Gerçek ödüllerle aynı sayı
             if (_lastCoins >= 0 && coins != _lastCoins) Bump.Play(_coinText.transform.parent);
             if (_lastStones >= 0 && stones != _lastStones) Bump.Play(_stoneText.transform.parent, 0.3f);
             _lastCoins = coins; _lastStones = stones;
@@ -1073,7 +1076,10 @@ namespace Pofi.Screens
                 _action.localScale = Vector3.one * 1.12f;   // değişince küçük "pop"
             }
             _action.localScale = Vector3.Lerp(_action.localScale, Vector3.one, Time.deltaTime * 8f);
+            if (_placeCount != null) SetCount(_placeCount, key == "hud.place" ? SunStoneBook.Available(App.State.SunStones) : 0);
         }
+
+        private Text _placeCount;
 
         /// <summary>
         /// Güneş Taşı onarım noktası (sisli kilitli bölge) yakınında mı (kullanıcı, 20 Ekim 2026: taş panoda değil, adada ilgili yere
