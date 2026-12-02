@@ -1,0 +1,156 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using Newtonsoft.Json.Linq;
+using NUnit.Framework;
+using Pofi.Logic.App;
+using Pofi.Logic.Services;
+using Pofi.Logic.Services.Supabase;
+using Pofi.Logic.State;
+
+namespace Pofi.Tests.Logic
+{
+    /// <summary>
+    /// Çocuğa anlık bildirim, oyun tarafı (K7 B; ortak akislar.md "Çocuğa push"): varsayılan kapalı; yalnız ebeveyn Moyo'da açtıysa ve
+    /// ilk macera onaylandıysa davet; ısrar yok; izin verildiyse cihaz anahtarı her oturumda yeniden kaydedilir.
+    /// </summary>
+    public class ChildPushTests
+    {
+        private static readonly DateTime Now = new DateTime(2026, 12, 2, 14, 0, 0, DateTimeKind.Utc);
+        private const string Token = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
+
+        [Test]
+        public void Ebeveyn_acmadiysa_ya_da_onayli_macera_yoksa_davet_yok()
+        {
+            var st = new ChildPushState();
+            Assert.IsFalse(ChildPush.ShouldOffer(st, false, 3, Now), "varsayılan kapalı: ebeveyn açmadıkça hiç sorulmaz");
+            Assert.IsFalse(ChildPush.ShouldOffer(st, true, 0, Now), "ilk macera onaylanmadan sorulmaz");
+            Assert.IsTrue(ChildPush.ShouldOffer(st, true, 1, Now));
+            Assert.IsFalse(ChildPush.ShouldOffer(null, true, 1, Now));
+        }
+
+        [Test]
+        public void Davet_israr_etmez_en_cok_uc_kez_aralari_en_az_20_saat()
+        {
+            var st = new ChildPushState();
+            ChildPush.MarkShown(st, Now);
+            Assert.IsFalse(ChildPush.ShouldOffer(st, true, 1, Now.AddHours(19)), "aynı gün yeniden çıkmaz");
+            Assert.IsTrue(ChildPush.ShouldOffer(st, true, 1, Now.AddHours(20)));
+            ChildPush.MarkShown(st, Now.AddHours(20));
+            ChildPush.MarkShown(st, Now.AddHours(45));
+            Assert.AreEqual(ChildPush.MaxOffers, st.Shown);
+            Assert.IsFalse(ChildPush.ShouldOffer(st, true, 1, Now.AddDays(30)), "üç kezden sonra kendiliğinden çıkmaz");
+        }
+
+        [Test]
+        public void Veli_istemezse_bir_daha_sorulmaz_kabul_ederse_anahtar_her_oturumda_kaydedilir()
+        {
+            var st = new ChildPushState();
+            ChildPush.Refuse(st);
+            Assert.IsFalse(ChildPush.ShouldOffer(st, true, 1, Now.AddDays(5)));
+            Assert.IsFalse(ChildPush.ShouldRegister(st, true), "istemeyen velinin cihazı kaydedilmez");
+
+            ChildPush.Accept(st);   // fikrini değiştirdi (Ayarlar › Çocuğa bildirim)
+            Assert.IsTrue(st.Allowed); Assert.IsFalse(st.Refused);
+            Assert.IsFalse(ChildPush.ShouldOffer(st, true, 1, Now.AddDays(5)), "izin verildiyse davet yok");
+            Assert.IsTrue(ChildPush.ShouldRegister(st, true));
+            Assert.IsFalse(ChildPush.ShouldRegister(st, false), "ebeveyn Moyo'da kapattıysa kayıt yapılmaz");
+            Assert.IsFalse(ChildPush.ShouldRegister(null, true));
+        }
+
+        [Test]
+        public void Cihaz_anahtari_onaltilik_ve_en_az_64_karakter()
+        {
+            Assert.IsTrue(ChildPush.ValidToken(Token));
+            Assert.IsFalse(ChildPush.ValidToken(null));
+            Assert.IsFalse(ChildPush.ValidToken(""));
+            Assert.IsFalse(ChildPush.ValidToken(Token.Substring(1)), "kısa");
+            Assert.IsFalse(ChildPush.ValidToken(Token.Substring(1) + "G"), "onaltılık değil");
+            Assert.IsFalse(ChildPush.ValidToken(Token.ToUpperInvariant()), "küçük harfe çevrilmiş olmalı (PushBridge)");
+        }
+
+        [Test]
+        public void Durum_kayitla_birlikte_saklanir()
+        {
+            var s = GameState.NewFor("child_a", Now);
+            ChildPush.MarkShown(s.Push, Now); ChildPush.Accept(s.Push); s.Push.Token = Token;
+            var back = SaveCodec.Deserialize(SaveCodec.Serialize(s, Now));
+            Assert.IsTrue(back.Push.Allowed);
+            Assert.AreEqual(1, back.Push.Shown);
+            Assert.AreEqual(Token, back.Push.Token);
+            var old = SaveCodec.Deserialize(SaveCodec.Serialize(s, Now).Replace("\"Push\":", "\"PushEski\":"));
+            Assert.IsNotNull(old.Push, "eski kayıtta alan yoksa boş durumla açılır");
+            Assert.IsFalse(old.Push.Allowed);
+        }
+
+        [Test]
+        public void Bildirim_derlemesi_varsayilan_kapali()
+        {
+            Assert.IsFalse(ServerConfig.Parse("{\"url\":\"https://p.supabase.co\",\"publishableKey\":\"k\"}").Push, "işaretsiz derlemede bildirim akışı yok");
+            Assert.IsTrue(ServerConfig.Parse("{\"url\":\"https://p.supabase.co\",\"publishableKey\":\"k\",\"push\":true}").Push);
+            Assert.IsFalse(ServerConfig.Parse(TestDataText("server.json")).Push, "depodaki ayar kapalı kalır (yalnız ios.yml \"push\" girdisi açar)");
+        }
+
+        private static string TestDataText(string name) => System.IO.File.ReadAllText(System.IO.Path.Combine(TestData.PathOfData(), name));
+
+        // ---- gerçek sunucu çağrıları (ortak veritabani.md: child_push_settings_me, register_push_token, unregister_push_token) ----
+
+        private sealed class FakeHttp : IHttp
+        {
+            public Func<string, JObject, HttpReply> Handler;
+            public readonly List<(string fn, JObject args)> Calls = new List<(string, JObject)>();
+            public Task<HttpReply> SendAsync(string method, string url, IDictionary<string, string> headers, string body, CancellationToken ct)
+            {
+                var fn = url.Substring(url.LastIndexOf('/') + 1);
+                var args = string.IsNullOrEmpty(body) ? new JObject() : JObject.Parse(body);
+                Calls.Add((fn, args));
+                return Task.FromResult(Handler(fn, args));
+            }
+        }
+
+        private static SupabaseGameService Svc(FakeHttp http) =>
+            new SupabaseGameService("https://p.supabase.co/", "ANON", http, () => "TOKEN", new MemorySecureStore());
+
+        private static HttpReply R(int status, string body) => new HttpReply { Status = status, Body = body };
+
+        [Test]
+        public async Task Ebeveynin_ayari_okunur_bilinmiyorsa_null()
+        {
+            var http = new FakeHttp { Handler = (fn, a) => R(200, @"{""enabled"":true,""quiet_from"":""20:30"",""quiet_to"":""08:00"",""school_quiet"":true}") };
+            Assert.AreEqual(true, await Svc(http).ChildPushEnabledAsync());
+            Assert.AreEqual("child_push_settings_me", http.Calls.Single().fn);
+            http.Handler = (fn, a) => R(200, @"{""enabled"":false}");
+            Assert.AreEqual(false, await Svc(http).ChildPushEnabledAsync());
+            http.Handler = (fn, a) => R(200, "null");
+            Assert.AreEqual(false, await Svc(http).ChildPushEnabledAsync(), "satır yoksa kapalı");
+            http.Handler = (fn, a) => R(404, "");
+            Assert.IsNull(await Svc(http).ChildPushEnabledAsync(), "eski sunucu: bilinmiyor, akış başlamaz");
+            http.Handler = (fn, a) => R(0, null);
+            Assert.IsNull(await Svc(http).ChildPushEnabledAsync(), "ağ yok: bilinmiyor");
+        }
+
+        [Test]
+        public async Task Cihaz_anahtari_cocuk_ve_ios_olarak_kaydedilir_cikista_silinir()
+        {
+            var http = new FakeHttp { Handler = (fn, a) => R(204, "") };
+            Assert.AreEqual(ServiceError.None, await Svc(http).RegisterPushTokenAsync(Token));
+            var reg = http.Calls.Single();
+            Assert.AreEqual("register_push_token", reg.fn);
+            Assert.AreEqual(Token, (string)reg.args["p_token"]);
+            Assert.AreEqual("child", (string)reg.args["p_app"]);
+            Assert.AreEqual("ios", (string)reg.args["p_platform"]);
+
+            Assert.AreEqual(ServiceError.None, await Svc(http).UnregisterPushTokenAsync(Token));
+            Assert.AreEqual("unregister_push_token", http.Calls.Last().fn);
+            Assert.AreEqual(Token, (string)http.Calls.Last().args["p_token"]);
+
+            var n = http.Calls.Count;
+            Assert.AreEqual(ServiceError.Rejected, await Svc(http).RegisterPushTokenAsync("bozuk"), "geçersiz anahtar sunucuya gitmez");
+            Assert.AreEqual(n, http.Calls.Count);
+            http.Handler = (fn, a) => R(503, "");
+            Assert.AreEqual(ServiceError.Network, await Svc(http).RegisterPushTokenAsync(Token), "geçici hata: sonraki oturumda yeniden");
+        }
+    }
+}

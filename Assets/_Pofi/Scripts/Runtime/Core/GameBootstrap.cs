@@ -97,6 +97,98 @@ namespace Pofi.Core
 
         public Logic.Mail.IGiftService Gifts => (Logic.Mail.IGiftService)_remote ?? Backend;
 
+        // ------------------------------------------------------------------ çocuğa anlık bildirim (K7 B; Logic.App.ChildPush)
+        // Yalnız gerçek sunucu oturumunda, iOS uygulamasında ve derleme "push" işaretiyle yapıldıysa (server.json push: bildirim
+        // yetkisi o zaman eklenir). Ebeveynin Moyo'daki anahtarı oturumda en çok 10 dakikada bir okunur.
+
+        /// <summary>Bu derlemede ve bu oturumda çocuğa bildirim akışı çalışabilir mi.</summary>
+        public bool PushAvailable => Server != null && Server.Push && OnServer && _remote != null && PushBridge.Native;
+        /// <summary>Ebeveyn Moyo'da "Çocuğa bildirim"i açtı (son okunan değer).</summary>
+        public bool PushEnabledByParent { get; private set; }
+        private DateTime _pushReadAt = DateTime.MinValue;
+        private bool _pushRegistered;   // bu oturumda cihaz anahtarı kaydedildi
+
+        /// <summary>Davet kartı şimdi gösterilebilir mi (ada sakin bir andayken MapScreen sorar).</summary>
+        public bool PushOfferDue => PushAvailable && State != null
+            && Logic.App.ChildPush.ShouldOffer(State.Push ?? (State.Push = new Logic.App.ChildPushState()), PushEnabledByParent,
+                State.Counters.Total(Logic.App.ChildPush.ApprovedCounter), UtcNow);
+
+        private async Task RefreshChildPush()
+        {
+            if (!PushAvailable || State == null || UtcNow - _pushReadAt < TimeSpan.FromMinutes(10)) return;
+            _pushReadAt = UtcNow;
+            bool? on;
+            try { on = await _remote.ChildPushEnabledAsync(); }
+            catch (Exception e) { Debug.LogException(e); return; }
+            if (on == null || State == null) return;
+            PushEnabledByParent = on.Value;
+            if (!on.Value) { _pushRegistered = false; return; }   // ebeveyn kapattı: sunucu anahtarları sildi, yeniden açarsa yeniden kaydedilir
+            var st = State.Push ?? (State.Push = new Logic.App.ChildPushState());
+            if (!_pushRegistered && Logic.App.ChildPush.ShouldRegister(st, true))
+                PushBridge.Request(false, (token, why) => { _ = RegisterPush(token, why, null); });
+        }
+
+        /// <summary>
+        /// Veli kapının arkasında "İzin ver" dedi: iOS sorusu açılır, izin verilirse cihaz anahtarı kaydedilir.
+        /// <paramref name="done"/>: "ok" | "denied" (iOS izni yok) | "later" (izin var, anahtar şimdi alınamadı: sonraki açılışta yeniden).
+        /// </summary>
+        public void AcceptChildPush(Action<string> done)
+        {
+            if (!PushAvailable || State == null) { done?.Invoke("later"); return; }
+            PushBridge.Request(true, (token, why) => { _ = RegisterPush(token, why, done); });
+        }
+
+        /// <summary>Veli kapının arkasında "İstemiyorum" dedi: kart kendiliğinden bir daha çıkmaz.</summary>
+        public void RefuseChildPush()
+        {
+            if (State == null) return;
+            var st = State.Push ?? (State.Push = new Logic.App.ChildPushState());
+            var had = st.Token;
+            Logic.App.ChildPush.Refuse(st);
+            st.Token = null;
+            _pushRegistered = false;
+            Save();
+            var remote = _remote;   // daha önce kaydedilmiş anahtar varsa sunucudan silinir (veli fikrini değiştirdi)
+            if (remote != null && !string.IsNullOrEmpty(had)) _ = remote.UnregisterPushTokenAsync(had);
+        }
+
+        private async Task RegisterPush(string token, string why, Action<string> done)
+        {
+            if (State == null) { done?.Invoke("later"); return; }
+            var st = State.Push ?? (State.Push = new Logic.App.ChildPushState());
+            if (token == null)
+            {
+                if (why == "denied") { Logic.App.ChildPush.Refuse(st); Save(); done?.Invoke("denied"); return; }
+                if (why == "off") { done?.Invoke("denied"); return; }   // sessiz yenilemede izin kapatılmış: dokunma
+                if (done != null) { Logic.App.ChildPush.Accept(st); Save(); }   // izin verildi, anahtar gelmedi (ağ): sonraki oturumda yeniden
+                done?.Invoke("later");
+                return;
+            }
+            Logic.App.ChildPush.Accept(st);
+            var remote = _remote;
+            var err = Logic.Services.ServiceError.Network;
+            if (remote != null && Logic.App.ChildPush.ValidToken(token))
+            {
+                try { err = await remote.RegisterPushTokenAsync(token); }
+                catch (Exception e) { Debug.LogException(e); }
+            }
+            if (State == null) { done?.Invoke("later"); return; }
+            if (err == Logic.Services.ServiceError.None) { st.Token = token; _pushRegistered = true; }
+            Save();
+            done?.Invoke(err == Logic.Services.ServiceError.None ? "ok" : "later");
+        }
+
+        /// <summary>Çıkışta / bağlantı kapanınca: bu cihazın anahtarı sunucudan silinir (en iyi çaba), cihazdaki durum sıfırlanır.</summary>
+        private async Task DropPushToken()
+        {
+            var token = State?.Push?.Token;
+            var remote = _remote;
+            _pushRegistered = false; PushEnabledByParent = false; _pushReadAt = DateTime.MinValue;
+            if (remote == null || string.IsNullOrEmpty(token)) return;
+            try { await remote.UnregisterPushTokenAsync(token); }
+            catch (Exception e) { Debug.LogException(e); }
+        }
+
         /// <summary>Posta kutusunda açılmayı bekleyen ebeveyn hediyeleri (adadaki kutunun bayrağı da kalkar). <see cref="RefreshGifts"/> günceller.</summary>
         public System.Collections.Generic.List<Logic.Mail.ParentGift> PendingGifts { get; private set; } = new System.Collections.Generic.List<Logic.Mail.ParentGift>();
 
@@ -433,6 +525,8 @@ namespace Pofi.Core
         private async void ForgetDevice()
         {
             var id = Session?.ChildId;
+            var pushToken = State?.Push?.Token; var pushRemote = _remote;
+            _pushRegistered = false; PushEnabledByParent = false; _pushReadAt = DateTime.MinValue;
             ClearSession();            // önce: otomatik kayıt silinen kaydı yeniden yazmasın
             Telemetry.Restart();       // oturum kapandı: bekleyen olaylar gönderilemez
             if (id != null) { Store.Delete(SaveKey(id)); Store.Delete(ServerKey(id)); }
@@ -441,6 +535,12 @@ namespace Pofi.Core
             PlayerPrefs.DeleteKey(LoadChapterKey);
             PlayerPrefs.Save();
             Route();
+            if (pushRemote != null && !string.IsNullOrEmpty(pushToken))
+            {
+                // bu cihaza artık bildirim gelmesin (en iyi çaba: oturum iptal edildiyse sunucu reddeder; anahtarı sunucu da siler)
+                try { await pushRemote.UnregisterPushTokenAsync(pushToken); }
+                catch (Exception e) { Debug.LogException(e); }
+            }
             try { await Auth.SignOutAsync(); }   // oturum belirteci ve çocuk kaydı (Keychain)
             catch (Exception e) { Debug.LogException(e); }
         }
@@ -465,6 +565,7 @@ namespace Pofi.Core
             Save();
             _ = RefreshMail();   // posta kutusu bayrağı (H2)
             _ = RefreshGifts();  // ebeveyn hediyeleri (ParentApp, 27 Ekim 2026)
+            if (!report.Offline) _ = RefreshChildPush();   // çocuğa bildirim: ebeveynin anahtarı + cihaz anahtarı (K7 B)
             if (report.CoinsEarned > 0) CoinBurst.Play(Overlay.transform, Theme, Loc.Get("tasks.earned", report.CoinsEarned), report.CoinsEarned);
             if (report.SunStonesEarned > 0)
             {
@@ -691,6 +792,7 @@ namespace Pofi.Core
         {
             Save();
             await FlushTelemetry();
+            await DropPushToken();   // bu cihaza artık bildirim gelmesin (oturum kapanmadan önce: çağrı oturum ister)
             Telemetry.Restart();
             await Auth.SignOutAsync();
             ClearSession();

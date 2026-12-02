@@ -1,0 +1,77 @@
+using System;
+using System.Threading;
+using System.Threading.Tasks;
+using Pofi.Logic.Services;
+
+namespace Pofi.Logic.App
+{
+    /// <summary>Çocuğa anlık bildirimin bu cihazdaki durumu (kayıtta tutulur).</summary>
+    [Serializable]
+    public sealed class ChildPushState
+    {
+        public bool Allowed;            // veli kapının arkasında kabul etti ve iOS izni verildi
+        public bool Refused;            // veli "İstemiyorum" dedi ya da iOS izni reddedildi: kendiliğinden yeniden sorulmaz
+        public int Shown;               // davet kartı kaç kez gösterildi
+        public long LastShownUtcTicks;
+        public string Token;            // sunucuya en son kaydedilen cihaz anahtarı (çıkışta silmek için)
+    }
+
+    /// <summary>Sunucu çağrıları (ortak veritabani.md: child_push_settings_me, register_push_token, unregister_push_token).</summary>
+    public interface IChildPushService
+    {
+        /// <summary>Ebeveyn Moyo'da "Çocuğa bildirim"i açtı mı; bilinmiyorsa (ağ yok, eski sunucu) null.</summary>
+        Task<bool?> ChildPushEnabledAsync(CancellationToken ct = default);
+        Task<ServiceError> RegisterPushTokenAsync(string token, CancellationToken ct = default);
+        Task<ServiceError> UnregisterPushTokenAsync(string token, CancellationToken ct = default);
+    }
+
+    /// <summary>
+    /// Çocuğa anlık bildirim, oyun tarafı (K7 B, kullanıcı kararı 2 Kasım 2026; "bildirim fonksiyonunu da yaz" 2 Aralık 2026;
+    /// ortak akislar.md "Çocuğa push"). Varsayılan KAPALI: yalnız ebeveyn Moyo'da açtıysa ve çocuğun ilk macerası onaylandıktan
+    /// sonra, ebeveyn kapısının arkasında kısa açıklama gösterilir; veli kabul ederse iOS izni istenir ve cihaz anahtarı kaydedilir.
+    /// Gönderim kuralları (günde en çok 1, sessiz saatler, genel metin) sunucudadır; oyun yalnız izin ve kayıt işini yapar.
+    /// Kart ısrar etmez: en çok <see cref="MaxOffers"/> kez, aralarında en az <see cref="OfferGap"/>; veli "İstemiyorum" derse ya da
+    /// iOS izni reddedilirse kendiliğinden bir daha çıkmaz (Ayarlar'dan açılabilir).
+    /// </summary>
+    public static class ChildPush
+    {
+        public const int MaxOffers = 3;
+        public static readonly TimeSpan OfferGap = TimeSpan.FromHours(20);
+        public const string ApprovedCounter = "tasks_approved";
+
+        /// <summary>Davet kartı şimdi gösterilsin mi.</summary>
+        public static bool ShouldOffer(ChildPushState st, bool enabledByParent, int approvedTasks, DateTime nowUtc)
+        {
+            if (st == null || !enabledByParent || approvedTasks <= 0) return false;
+            if (st.Allowed || st.Refused || st.Shown >= MaxOffers) return false;
+            return st.LastShownUtcTicks == 0 || nowUtc - new DateTime(st.LastShownUtcTicks, DateTimeKind.Utc) >= OfferGap;
+        }
+
+        public static void MarkShown(ChildPushState st, DateTime nowUtc)
+        {
+            st.Shown++;
+            st.LastShownUtcTicks = nowUtc.Ticks;
+        }
+
+        /// <summary>Veli kabul etti ve iOS izni verildi.</summary>
+        public static void Accept(ChildPushState st) { st.Allowed = true; st.Refused = false; }
+
+        /// <summary>Veli istemedi ya da iOS izni reddedildi.</summary>
+        public static void Refuse(ChildPushState st) { st.Allowed = false; st.Refused = true; }
+
+        /// <summary>
+        /// Cihaz anahtarı (yeniden) kaydedilsin mi: izin verildiyse ve ebeveynin anahtarı açıksa her oturumda bir kez. Ebeveyn kapatıp
+        /// yeniden açınca sunucu anahtarları silmiş olur; anahtar da zamanla değişebilir. Kayıt sunucuda tekrarlanabilir (upsert).
+        /// </summary>
+        public static bool ShouldRegister(ChildPushState st, bool enabledByParent) => st != null && st.Allowed && enabledByParent;
+
+        /// <summary>APNs cihaz anahtarı: onaltılık, en az 64 karakter (32 bayt).</summary>
+        public static bool ValidToken(string token)
+        {
+            if (string.IsNullOrEmpty(token) || token.Length < 64 || token.Length > 400) return false;
+            foreach (var c in token)
+                if (!((c >= '0' && c <= '9') || (c >= 'a' && c <= 'f'))) return false;
+            return true;
+        }
+    }
+}

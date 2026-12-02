@@ -83,6 +83,7 @@ namespace Pofi.Logic.State
         public Pofi.Logic.Story.StoryState Story = new Pofi.Logic.Story.StoryState();                 // hikâye, günlük, adalı istekleri, sürprizler
         public Pofi.Logic.Mail.GiftState Gifts = new Pofi.Logic.Mail.GiftState();                      // ebeveynin hediyeleri (açılanlar, haberi verilenler)
         public long FirstLaunchUtcTicks;  // ilk açılış: ilk gün akışı (App/FirstDay) en geç 24 saat sürer
+        public Pofi.Logic.App.ChildPushState Push = new Pofi.Logic.App.ChildPushState();               // çocuğa anlık bildirim (K7 B): bu cihazdaki izin durumu
 
         public bool HasPet => !string.IsNullOrEmpty(PetId) && !string.IsNullOrEmpty(PetName);
 

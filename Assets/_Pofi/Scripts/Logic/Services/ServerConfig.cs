@@ -18,6 +18,13 @@ namespace Pofi.Logic.Services
         /// <summary>Deneme kodları (K4K4K4, A1A1A1, B2B2B2, C3C3C3) sahte arka uçla açılsın mı (önizleme ve "Test: her şeyi aç").</summary>
         public bool DemoCodes = true;
 
+        /// <summary>
+        /// Çocuğa anlık bildirim bu derlemede var mı (K7 B). Yalnız iOS derlemesi "push" işaretiyle yapıldıysa true: o zaman uygulamaya
+        /// bildirim yetkisi (aps-environment) eklenir. Apple'da uygulama kimliğinde Push Notifications açık değilse bu işaretle derleme
+        /// imzada durur; bu yüzden varsayılan kapalı (ios.yml girdi "push", tools/ci/server-config.sh).
+        /// </summary>
+        public bool Push;
+
         public bool IsConfigured =>
             !string.IsNullOrWhiteSpace(Url) && Url.Trim().StartsWith("https://", StringComparison.OrdinalIgnoreCase)
             && !string.IsNullOrWhiteSpace(PublishableKey) && !LooksSecret(PublishableKey);

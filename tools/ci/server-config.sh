@@ -6,6 +6,7 @@ set -euo pipefail
 f=Assets/_Pofi/Resources/Data/server.json
 key="${SUPABASE_PUBLISHABLE_KEY:-}"
 store="${STORE_BUILD:-false}"   # mağaza derlemesi (ios.yml store): deneme kodları ve deneme paneli kapalı
+push="${PUSH_BUILD:-false}"     # çocuğa bildirim (ios.yml push): server.json push → IosPostBuild bildirim yetkisini ekler, oyunda akış açılır
 if [ -z "$key" ]; then
   if [ "$store" = "true" ]; then
     echo "::error::Mağaza derlemesi gerçek sunucu ister: SUPABASE_PUBLISHABLE_KEY secret'ı yok."; exit 1
@@ -32,4 +33,9 @@ else
   jq --arg k "$key" '.publishableKey = $k' "$f" > "$f.tmp"
   mv "$f.tmp" "$f"
   echo "Gerçek sunucu açık: $(jq -r .url "$f") (deneme kodları sahte arka uçta kalır)."
+fi
+if [ "$push" = "true" ]; then
+  jq '.push = true' "$f" > "$f.tmp"
+  mv "$f.tmp" "$f"
+  echo "Çocuğa bildirim açık: uygulamaya bildirim yetkisi (aps-environment) eklenecek."
 fi

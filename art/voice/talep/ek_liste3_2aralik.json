@@ -1,0 +1,32 @@
+[
+ {
+  "key": "8b1d19ad3caa4b85",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "diger",
+  "src": "tr:decline.ask",
+  "text": "Sorun değil! Bugün neden olmadı? İstersen seç, istemezsen geç.",
+  "tts": "Sorun değil! Bugün neden olmadı? İstersen seç, istemezsen geç.",
+  "kaydi_var": false
+ },
+ {
+  "key": "c0110de66e3ae0cf",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "diger",
+  "src": "tr:decline.thanks",
+  "text": "Söylediğin için teşekkürler!",
+  "tts": "Söylediğin için teşekkürler!",
+  "kaydi_var": false
+ },
+ {
+  "key": "413027793e3943ca",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "diger",
+  "src": "tr:push.invite_text",
+  "text": "Okti sana haber gönderebilir! İzin için bu ekranı ebeveynine göster.",
+  "tts": "Okti sana haber gönderebilir! İzin için bu ekranı ebeveynine göster.",
+  "kaydi_var": false
+ }
+]

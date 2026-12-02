@@ -15,7 +15,7 @@ namespace Pofi.Logic.Services.Supabase
     /// fonksiyonlarını çağırır (child_me, child_tasks, child_set_status, spend_coins, game_save_get/put).
     /// Ağ yoksa <see cref="OperationCanceledException"/> (SyncCoordinator bunu "çevrimdışı" sayar) ya da ServiceError.Network.
     /// </summary>
-    public sealed class SupabaseGameService : IWalletService, IWelcomeService, ITaskService, ISaveService, Rewards.IRewardService, IGoalService, Mail.IMailService, Mail.IGiftService, Analytics.ITelemetrySink
+    public sealed class SupabaseGameService : IWalletService, IWelcomeService, ITaskService, ISaveService, Rewards.IRewardService, App.IChildPushService, IGoalService, Mail.IMailService, Mail.IGiftService, Analytics.ITelemetrySink
     {
         public const string LocalSaveKey = "pofi.save.local";
 
@@ -188,6 +188,37 @@ namespace Pofi.Logic.Services.Supabase
             if (r.Status == 401) return ServiceError.Unauthorized;
             if (r.Status >= 500) return ServiceError.Network;
             return Ok(r) ? ServiceError.None : ServiceError.Rejected;   // ör. "Yapamam kaydı bulunamadı" (geri alındı / ebeveyn karar verdi): kuyruktan düşer
+        }
+
+        // ------------------------------------------------------------ çocuğa anlık bildirim (K7 B; ortak migrations/20261102200000_child_push.sql)
+
+        public async Task<bool?> ChildPushEnabledAsync(CancellationToken ct = default)
+        {
+            var r = await Rpc("child_push_settings_me", null, ct);
+            if (!Ok(r)) return null;   // ağ yok / işlev yok (eski sunucu): bilinmiyor, akış başlamaz
+            try
+            {
+                var tok = JToken.Parse(string.IsNullOrWhiteSpace(r.Body) ? "null" : r.Body);
+                return tok.Type == JTokenType.Object && ((bool?)tok["enabled"] ?? false);
+            }
+            catch (JsonException) { return null; }
+        }
+
+        public async Task<ServiceError> RegisterPushTokenAsync(string token, CancellationToken ct = default)
+        {
+            if (!App.ChildPush.ValidToken(token)) return ServiceError.Rejected;
+            var r = await Rpc("register_push_token", new { p_token = token, p_app = "child", p_platform = "ios" }, ct);
+            if (r.Status == 0 || r.Status >= 500) return ServiceError.Network;
+            if (r.Status == 401) return ServiceError.Unauthorized;
+            return Ok(r) ? ServiceError.None : ServiceError.Rejected;
+        }
+
+        public async Task<ServiceError> UnregisterPushTokenAsync(string token, CancellationToken ct = default)
+        {
+            if (!App.ChildPush.ValidToken(token)) return ServiceError.Rejected;
+            var r = await Rpc("unregister_push_token", new { p_token = token }, ct);
+            if (r.Status == 0 || r.Status >= 500) return ServiceError.Network;
+            return Ok(r) ? ServiceError.None : ServiceError.Rejected;
         }
 
         // ------------------------------------------------------------ görev ekleri (ortak proposed/20261022210000, 20261022230000)

@@ -47,3 +47,18 @@ Secret'lar yoksa Xcode projesi yine üretilir (Actions → Artifacts → `pofi-i
 - iOS yerel: titreşim (UIImpactFeedbackGenerator) ve ses oturumu "playback" — `Plugins/iOS/PofiNative.mm`.
 - Çentik/ev çubuğu: `UI/SafeArea.cs` (ekran kökleri ve köşe düğmeleri güvenli alanda).
 - Not: Apple **Kids Category** için yaş bandı ve gizlilik metinleri mağaza yayınından önce (TestFlight için gerekmez) — `docs/PLAN.md`.
+
+## Çocuğa bildirim (K7 B) — "push" işaretli derleme
+
+Normal TestFlight derlemesinde bildirim yetkisi yoktur ve oyunda bildirim akışı hiç açılmaz. Çocuğa bildirimi denemek için:
+
+1. **Apple'da yetki (bir kez):** developer.apple.com → Account → Certificates, Identifiers & Profiles → **Identifiers** →
+   `com.gameapp.ios` → **Push Notifications** kutusunu işaretle → Save. (Xcode'un otomatik imzası bunu kendisi de açabilir;
+   açamazsa derleme imza adımında "aps-environment" hatasıyla durur, bu adım yapılınca geçer.)
+2. **Derleme:** GitHub → game-app → Actions → "iOS (TestFlight)" → Run workflow → **push** kutusunu işaretle.
+   (`tools/ci/server-config.sh` `server.json`'a `push: true` yazar; `IosPostBuild` bildirim yetkisini ekler.)
+3. **Moyo'da:** ebeveyn çocuk kartında "Çocuğa bildirim"i açar (Moyo penceresinin işi; yoksa oyunda kart hiç çıkmaz).
+4. **Oyunda:** çocuğun bir macerası onaylandıktan sonra adada "Ebeveynine göster" kartı çıkar → ebeveyn kapısı → "İzin ver".
+
+Sunucu tarafı (`push-apns`, APNs anahtarı) ortak `DURUM.md` "ÇOCUĞA ANLIK BİLDİRİM — K7 B" maddesinde.
+

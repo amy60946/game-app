@@ -33,7 +33,28 @@ namespace Pofi.EditorTools
             proj.ReadFromFile(projPath);
             proj.AddFrameworkToProject(proj.GetUnityFrameworkTargetGuid(), "Security.framework", false);
             AddPrivacyManifest(proj, path);
+            var mainTarget = proj.GetUnityMainTargetGuid();
             proj.WriteToFile(projPath);
+
+            // Çocuğa anlık bildirim (K7 B): yalnız "push" işaretli derlemede (server.json push: true; ios.yml girdi "push") bildirim
+            // yetkisi (aps-environment) eklenir. İşaretsiz derlemede yetki yok: Apple'da uygulama kimliğinde Push Notifications açık
+            // olmasa da imza sorunsuz geçer, oyunda bildirim akışı hiç başlamaz (GameBootstrap.PushAvailable).
+            // Değer "development": arşiv geliştirme imzasıyla alınır; App Store / TestFlight dışa aktarımında Xcode "production" yapar.
+            if (PushBuild())
+            {
+                var caps = new ProjectCapabilityManager(projPath, "Pofi.entitlements", null, mainTarget);
+                caps.AddPushNotifications(true);
+                caps.WriteToFile();
+                UnityEngine.Debug.Log("IosPostBuild: bildirim yetkisi eklendi (aps-environment).");
+            }
+        }
+
+        /// <summary>Derleme "push" işaretli mi (tools/ci/server-config.sh PUSH_BUILD=true → server.json push: true).</summary>
+        private static bool PushBuild()
+        {
+            var file = Path.Combine(UnityEngine.Application.dataPath, "_Pofi/Resources/Data/server.json");
+            if (!File.Exists(file)) return false;
+            return System.Text.RegularExpressions.Regex.IsMatch(File.ReadAllText(file), "\"push\"\\s*:\\s*true");
         }
 
         /// <summary>

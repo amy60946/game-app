@@ -44,6 +44,9 @@ namespace Pofi.Screens
             Choice(T("settings.camera_slow"), new[] { T("settings.on"), T("settings.off") }, st.SlowCamera ? 0 : 1, i => st.SlowCamera = i == 0);
 
             // "Pet'i değiştir" kalktı (Moyo Oyun 5, 30 Kasım 2026): tek arkadaş Okti
+            // çocuğa anlık bildirim (K7 B): yalnız ebeveyn Moyo'da açtıysa ve bu derlemede bildirim varsa; bu ekran zaten kapının arkasında
+            if (App.PushAvailable && App.PushEnabledByParent)
+                Action(T("settings.push"), T(App.State.Push != null && App.State.Push.Allowed ? "settings.push_on" : "settings.push_hint"), ChildPushExplain);
             Action(T("settings.sign_out"), T("settings.sign_out_hint"), App.SignOut);
             // hukuk (ortak hukuk/50-uygulama-ici-metinler.md §10; taslak, avukat onayı bekler): çocuğa kısa not + veliye bilgi + belgeler
             Action(T("settings.info"), T("settings.info_hint"), ShowInfo);

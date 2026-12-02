@@ -86,7 +86,9 @@ SPOKEN_EXTRA = {"welcome.coins": "20", "rewards.pick": "", "rewards.first_sent":
                 "garden.tour_close": "", "garden.tour_water": "", "garden.tour_water_map": "", "garden.tour_harvest_map": "",
                 "garden.tour_done": "",
                 # "Yapamam" nedeni (rapor Karar 12, 2 Aralık 2026): soru sesli, teşekkür sesli; seçenek düğmeleri seslendirilmez
-                "decline.ask": "", "decline.thanks": ""}
+                "decline.ask": "", "decline.thanks": "",
+                # çocuğa bildirim daveti (K7 B): çocuğun gördüğü tek cümle; veliye yazılan açıklama seslendirilmez
+                "push.invite_text": ""}
 # Tosbi Dede köprüde konuşur (adalı sesi; değişkenli olanların sesi .say eşinden)
 TOSBI = ("bridge.tour_place", "bridge.tour_need.say", "bridge.tour_first.say")
 

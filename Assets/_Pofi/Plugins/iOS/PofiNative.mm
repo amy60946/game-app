@@ -258,3 +258,84 @@ extern "C" void PofiQrScan(const char *receiver, const char *title, const char *
         else UnitySendMessage([recv UTF8String], "OnQrCancel", "denied");
     });
 }
+
+// ---------------------------------------------------------------------------------------------------------------------
+// PofiPush*: çocuğa anlık bildirim (K7 B, kullanıcı kararı 2 Kasım 2026; oyun tarafı 2 Aralık 2026). Varsayılan kapalı: yalnız
+// ebeveyn Moyo'da açtıysa ve veli oyunda ebeveyn kapısının arkasında kabul ettiyse çağrılır (Core/PushBridge.cs).
+//   PofiPushRequest(alıcı, ask): ask = 1 → izin sorulmadıysa iOS sorusu açılır; ask = 0 → soru açılmaz, izin varsa anahtar yenilenir.
+//   Sonuç UnitySendMessage ile: <alıcı>.OnPushToken("<onaltılık cihaz anahtarı>") ya da <alıcı>.OnPushFail("denied" | "off" | "failed").
+// Cihaz anahtarı uygulama temsilcisine gelir: UnityAppController alt sınıfı (IMPL_APP_CONTROLLER_SUBCLASS; projede başka alt sınıf yok).
+// Bildirim içeriği sunucudadır (push-apns: günde en çok 1, sessiz saatler, genel metin); uygulama açıkken gelen bildirim gösterilmez
+// (haber zaten oyunda görünür). Derlemede bildirim yetkisi (aps-environment) yoksa iOS "failed" döndürür: akış sessizce bekler.
+#import <UserNotifications/UserNotifications.h>
+#include "UnityAppController.h"
+
+static NSString *gPofiPushReceiver = nil;
+
+static void PofiPushSend(NSString *method, NSString *arg)
+{
+    NSString *recv = gPofiPushReceiver;
+    if (recv == nil) return;
+    NSString *value = arg != nil ? arg : @"";
+    void (^send)(void) = ^{ UnitySendMessage([recv UTF8String], [method UTF8String], [value UTF8String]); };
+    if ([NSThread isMainThread]) send();
+    else dispatch_async(dispatch_get_main_queue(), send);
+}
+
+@interface PofiAppController : UnityAppController
+@end
+
+@implementation PofiAppController
+
+- (void)application:(UIApplication *)application didRegisterForRemoteNotificationsWithDeviceToken:(NSData *)deviceToken
+{
+    const unsigned char *bytes = (const unsigned char *)[deviceToken bytes];
+    NSUInteger n = [deviceToken length];
+    NSMutableString *hex = [NSMutableString stringWithCapacity:n * 2];
+    for (NSUInteger i = 0; i < n; i++) [hex appendFormat:@"%02x", bytes[i]];
+    PofiPushSend(@"OnPushToken", hex);
+}
+
+- (void)application:(UIApplication *)application didFailToRegisterForRemoteNotificationsWithError:(NSError *)error
+{
+    NSLog(@"PofiPush: cihaz anahtarı alınamadı: %@", error);
+    PofiPushSend(@"OnPushFail", @"failed");
+}
+
+@end
+
+IMPL_APP_CONTROLLER_SUBCLASS(PofiAppController)
+
+extern "C" int PofiPushAvailable()
+{
+    return 1;
+}
+
+extern "C" void PofiPushRequest(const char *receiver, int ask)
+{
+    gPofiPushReceiver = [NSString stringWithUTF8String:receiver ? receiver : "PofiPush"];
+    BOOL mayAsk = ask != 0;
+    UNUserNotificationCenter *center = [UNUserNotificationCenter currentNotificationCenter];
+    void (^registerNow)(void) = ^{
+        dispatch_async(dispatch_get_main_queue(), ^{
+            [[UIApplication sharedApplication] registerForRemoteNotifications];
+        });
+    };
+    [center getNotificationSettingsWithCompletionHandler:^(UNNotificationSettings *settings) {
+        UNAuthorizationStatus st = settings.authorizationStatus;
+        if (st == UNAuthorizationStatusNotDetermined)
+        {
+            if (!mayAsk) { PofiPushSend(@"OnPushFail", @"off"); return; }
+            [center requestAuthorizationWithOptions:(UNAuthorizationOptionAlert | UNAuthorizationOptionSound)
+                                  completionHandler:^(BOOL granted, NSError *error) {
+                if (granted) registerNow();
+                else PofiPushSend(@"OnPushFail", @"denied");
+            }];
+        }
+        else if (st == UNAuthorizationStatusDenied)
+        {
+            PofiPushSend(@"OnPushFail", mayAsk ? @"denied" : @"off");
+        }
+        else registerNow();   // izin verilmiş (ya da geçici izin): anahtarı al / yenile
+    }];
+}

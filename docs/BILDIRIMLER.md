@@ -47,3 +47,25 @@ Kural kodda: `Assets/_Pofi/Scripts/Logic/App/Notices.cs`, testi `NoticeTests`.
 
 - **Kullanıcı:** Push'u açmak isterse karar verir. Önerimiz, önce oyun içi haberlerin bir süre denenmesidir.
 - **ParentApp penceresi (push açılırsa):** çocuk başına "telefona haber" ayarı.
+
+## Güncelleme — çocuğa anlık bildirim, oyun tarafı (2 Aralık 2026)
+
+Kullanıcı kararı K7 B (2 Kasım 2026) ve "bildirim fonksiyonunu da yaz" (2 Aralık 2026). Yukarıdaki "KOD HAZIR, KAPALI" bölümünün
+yerine geçer. Kurallar sunucuda (ortak `akislar.md` "Çocuğa push"): varsayılan kapalı, yalnız ebeveyn Moyo'da açarsa, günde en çok
+bir, sessiz saatlerde hiç, metin genel ("Adada yeni bir haber var!").
+
+Oyunun yaptığı (yalnız iOS uygulaması, yalnız "push" işaretli derleme):
+
+1. Her eşitlemede (en çok 10 dakikada bir) `child_push_settings_me()` okunur.
+2. Ebeveyn açtıysa ve çocuğun en az bir macerası onaylandıysa adada sakin bir anda kart: "Ebeveynine göster". En çok 3 kez,
+   aralarında en az 20 saat.
+3. "Ebeveynim burada" → ebeveyn kapısı → kısa açıklama → "İzin ver" (iOS'un bildirim sorusu) ya da "İstemiyorum".
+4. İzin verilince cihaz anahtarı `register_push_token(anahtar, 'child', 'ios')` ile kaydedilir; her oturumda yenilenir.
+5. Veli fikrini değiştirirse: ebeveyn kapısı › Ayarlar › "Çocuğa bildirim". Çıkışta anahtar `unregister_push_token` ile silinir.
+
+Kod: `Logic/App/ChildPush.cs` (kurallar, testli), `Runtime/Core/PushBridge.cs` + `Plugins/iOS/PofiNative.mm` `PofiPush*` (iOS),
+`GameBootstrap` (ayar okuma, kayıt), `MapScreen.Push.cs` (davet kartı), `ScreenBase.ChildPushExplain` (veli açıklaması).
+
+Henüz denenmedi: yerel (iOS) kod ve bildirim yetkisi ilk kez "push" işaretli TestFlight derlemesinde doğrulanır
+(`docs/TESTFLIGHT.md` "Çocuğa bildirim"). Bildirimin çalışması için ayrıca Moyo'daki ebeveyn anahtarı gerekir.
+

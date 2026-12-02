@@ -113,9 +113,9 @@ namespace Pofi.Logic.App
     }
 
     /// <summary>
-    /// Cihaz bildirimi (push, oyun kapalıyken) kuralları. Kod hazır ama KAPALI: <see cref="Enabled"/> = false, oyun cihaz
-    /// anahtarını sunucuya kaydetmez (register_push_token çağrılmaz). Açılacaksa: ebeveyn ParentApp'ten açar, sessiz saatler
-    /// ve günlük sınır sunucuda da uygulanır (ortak öneri gerekir). Ayrıntı: docs/BILDIRIMLER.md.
+    /// Cihaz bildirimi (push, oyun kapalıyken) için 22 Ekim 2026 taslak kuralları. ARTIK KULLANILMIYOR: gönderim kuralları
+    /// (günde en çok 1, sessiz saatler, tür süzgeci) sunucudadır (ortak migrations/20261102200000_child_push.sql, push-apns);
+    /// oyunun izin ve cihaz kaydı akışı <see cref="ChildPush"/> (K7 B, 2 Aralık 2026). Ayrıntı: docs/BILDIRIMLER.md.
     /// </summary>
     public static class PushPolicy
     {
