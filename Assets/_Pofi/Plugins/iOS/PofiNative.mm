@@ -270,11 +270,13 @@ extern "C" void PofiQrScan(const char *receiver, const char *title, const char *
 #import <UserNotifications/UserNotifications.h>
 #include "UnityAppController.h"
 
-static NSString *gPofiPushReceiver = nil;
+// Alıcı adı düz C dizisinde tutulur: derleme ARC'li de olsa ARC'siz de olsa güvenli (kalıcı nesne tutulmaz).
+static char gPofiPushReceiver[64] = "";
 
 static void PofiPushSend(NSString *method, NSString *arg)
 {
-    NSString *recv = gPofiPushReceiver;
+    if (gPofiPushReceiver[0] == 0) return;
+    NSString *recv = [NSString stringWithUTF8String:gPofiPushReceiver];
     if (recv == nil) return;
     NSString *value = arg != nil ? arg : @"";
     void (^send)(void) = ^{ UnitySendMessage([recv UTF8String], [method UTF8String], [value UTF8String]); };
@@ -313,7 +315,7 @@ extern "C" int PofiPushAvailable()
 
 extern "C" void PofiPushRequest(const char *receiver, int ask)
 {
-    gPofiPushReceiver = [NSString stringWithUTF8String:receiver ? receiver : "PofiPush"];
+    strlcpy(gPofiPushReceiver, (receiver != NULL && receiver[0] != 0) ? receiver : "PofiPush", sizeof(gPofiPushReceiver));
     BOOL mayAsk = ask != 0;
     UNUserNotificationCenter *center = [UNUserNotificationCenter currentNotificationCenter];
     void (^registerNow)(void) = ^{
