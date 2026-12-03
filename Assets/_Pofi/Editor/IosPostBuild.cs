@@ -32,6 +32,9 @@ namespace Pofi.EditorTools
             var proj = new PBXProject();
             proj.ReadFromFile(projPath);
             proj.AddFrameworkToProject(proj.GetUnityFrameworkTargetGuid(), "Security.framework", false);
+            // Çocuğa bildirim köprüsü (PofiNative.mm PofiPush*, UNUserNotificationCenter) her derlemede derlenir: kitaplık bağlanmazsa
+            // bağlayıcı "_OBJC_CLASS_$_UNUserNotificationCenter" hatasıyla durur (TestFlight iş 42, 3 Aralık 2026).
+            proj.AddFrameworkToProject(proj.GetUnityFrameworkTargetGuid(), "UserNotifications.framework", false);
             AddPrivacyManifest(proj, path);
             var mainTarget = proj.GetUnityMainTargetGuid();
             proj.WriteToFile(projPath);
