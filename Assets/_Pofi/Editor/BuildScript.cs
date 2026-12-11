@@ -38,7 +38,7 @@ namespace Pofi.EditorTools
 
             if (target == BuildTarget.Android)
             {
-                // Google Play (11 Aralık 2026 hazırlık, docs/ANDROID.md). GameCI imza değerlerini argümanla verir
+                // Google Play (11 Aralık 2026 hazırlık, docs/android/README.md). GameCI imza değerlerini argümanla verir
                 // (-androidKeystoreName/-androidKeystorePass/-androidKeyaliasName/-androidKeyaliasPass, anahtar dosyası
                 // ANDROID_KEYSTORE_BASE64'ten proje köküne yazılır). İmza varsa Play'e yüklenecek AAB, yoksa telefona
                 // kurulup denenecek APK (Unity'nin deneme anahtarıyla).

@@ -160,7 +160,7 @@ jobs:
           buildMethod: Pofi.EditorTools.BuildScript.Build
           buildName: PofiAdasi
           allowDirtyBuild: true   # server.json / build_number.txt derleme öncesi yazılıyor (gerçek sunucu anahtarı gelince "kirli dal" hatası)
-          # Google Play (docs/ANDROID.md): secret'lar varsa imzalı AAB, yoksa deneme APK'sı (BuildScript karar verir)
+          # Google Play (docs/android/README.md): secret'lar varsa imzalı AAB, yoksa deneme APK'sı (BuildScript karar verir)
           androidVersionCode: ${{ github.run_number }}
           androidKeystoreName: pofi-upload.keystore
           androidKeystoreBase64: ${{ secrets.ANDROID_KEYSTORE_B64 }}

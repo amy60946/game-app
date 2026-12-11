@@ -19,7 +19,7 @@ namespace Pofi.EditorTools
     public static class ProjectSetup
     {
         public const string BundleId = "com.gameapp.ios";
-        /// <summary>Google Play paket adı (karar bekliyor, docs/ANDROID.md): Play'de ilk yayından sonra değişmez; iOS adı "…ios" ile bitiyor.</summary>
+        /// <summary>Google Play paket adı (karar bekliyor, docs/android/README.md): Play'de ilk yayından sonra değişmez; iOS adı "…ios" ile bitiyor.</summary>
         public const string AndroidBundleId = "com.moyoapp.oyun";
         private const string Root = "Assets/_Pofi";
         private const string SettingsDir = Root + "/Settings";
@@ -62,7 +62,7 @@ namespace Pofi.EditorTools
             PlayerSettings.WebGL.decompressionFallback = true;
             PlayerSettings.WebGL.dataCaching = true;
             PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel26;
-            // Google Play (11 Aralık 2026 hazırlık, docs/ANDROID.md): 64 bit zorunlu → IL2CPP + ARM64; hedef API kurulu en yüksek
+            // Google Play (11 Aralık 2026 hazırlık, docs/android/README.md): 64 bit zorunlu → IL2CPP + ARM64; hedef API kurulu en yüksek
             // sürüm (Play her yıl yükseltir); ARMv7 eklenmez (minSdk 26 cihazların çok büyük kısmı 64 bit, boyut yarıya iner).
             PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android, ScriptingImplementation.IL2CPP);
             PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;

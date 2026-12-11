@@ -36,6 +36,6 @@ Aynı Unity projesi. `.github/workflows/ci.yml` › `build-android` (GameCI, Lin
 
 ## Senin yapacakların
 
-Moyo'daki hesap adımlarının aynısı (parent-app `docs/ANDROID.md`), bu depo için: yükleme anahtarı
+Moyo'daki hesap adımlarının aynısı (parent-app `docs/android/README.md`), bu depo için: yükleme anahtarı
 (`keytool -genkeypair -v -keystore pofi-upload.jks -alias pofi -keyalg RSA -keysize 2048 -validity 10000`) ve dört
 secret. Firebase gerekmez (oyunda bildirim yok).
