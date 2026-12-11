@@ -12,13 +12,17 @@ concurrency:
   group: ios-${{ github.ref }}
   cancel-in-progress: false
 
+# En az yetki (ISO/IEC 27001 A.8.9, güvenlik incelemesi 10 Aralık 2026): iş akışı depoya yazmaz.
+permissions:
+  contents: read
+
 jobs:
   xcode-project:
     if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[ios]')
     runs-on: ubuntu-latest
     steps:
       - name: Diskte yer aç (Unity imajı ~15 GB)
-        uses: jlumbroso/free-disk-space@v1.3.1
+        uses: jlumbroso/free-disk-space@54081f138730dfa15788a46383842cd2f914a1be # v1.3.1
         with:
           tool-cache: false
           android: true
@@ -46,7 +50,7 @@ jobs:
         env:
           IOS_BUNDLE_ID: ${{ secrets.IOS_BUNDLE_ID }}
         run: echo "id=${IOS_BUNDLE_ID:-com.gameapp.ios}" >> "$GITHUB_OUTPUT"
-      - uses: game-ci/unity-builder@v4
+      - uses: game-ci/unity-builder@4423ee75828dff56037d1d1cfdac6b68e3a6ba00 # v4
         env:
           UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
