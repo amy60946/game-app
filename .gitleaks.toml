@@ -1,0 +1,14 @@
+# Gitleaks ayarı (ISO/IEC 27001 Ek A 8.25, 8.29; 11 Aralık 2026): varsayılan kurallar + bilinen yanlış alarmlar.
+# CI (.github/workflows/guvenlik.yml) her push'ta çalışır. Gerçek anahtar burada izinli sayılmaz; yeni bir yanlış alarm
+# için en dar kuralı ekle (dosya yolu ya da satır kalıbı), anahtarın kendisini asla yazma.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "CI: App Store Connect anahtarı GitHub Secrets'tan PEM olarak kuruluyor (echo satırı)"
+regexTarget = "line"
+regexes = ['''echo "-----BEGIN PRIVATE KEY-----"; printf''']
+
+[[allowlists]]
+description = "Meshy varlık kütüphanesi (görev kimlikleri)"
+paths = ['''^art/meshy/library\.json$''']

@@ -1,0 +1,41 @@
+# Semgrep kuralları (ISO/IEC 27001 Ek A 8.25, 8.28, 8.29; 11 Aralık 2026). Yalnız bu dosya kullanılır (registry yok);
+# CI'da .github/workflows/guvenlik.yml çalıştırır. Kural bilerek az ve yüksek sinyallidir: her bulgu derlemeyi kırar.
+# Aynı dosya dört depoda (clinic-app, parent-app, game-app, ortak); birini değiştirirsen hepsini değiştir.
+rules:
+  - id: istemcide-hizmet-anahtari
+    message: "Uygulama koduna gizli (service_role / sb_secret_) anahtar girmez; yalnız publishable anahtar kullanılır."
+    severity: ERROR
+    languages: [generic]
+    paths:
+      include: ["/src/**", "/App.tsx", "/app.config.js", "/site/**", "/preview/**", "/Assets/**"]
+      exclude: ["/Assets/Tests/**"]
+    pattern-regex: sb_secret_[A-Za-z0-9_-]{8,}|["']service_role["']
+  - id: eval-kullanimi
+    message: "eval / new Function çalışma anında kod üretir; kullanılmaz."
+    severity: ERROR
+    languages: [javascript, typescript]
+    paths:
+      include: ["/src/**", "/App.tsx", "/site/**", "/web/**", "/supabase/functions/**"]
+    pattern-either:
+      - pattern: eval(...)
+      - pattern: new Function(...)
+  - id: react-ham-html
+    message: "dangerouslySetInnerHTML yerine metin ya da güvenli bileşen kullanılır (XSS)."
+    severity: ERROR
+    languages: [javascript, typescript]
+    pattern: <$EL dangerouslySetInnerHTML={...} />
+  - id: cors-joker
+    message: "Edge Function'da 'Access-Control-Allow-Origin: *' kullanılmaz; CORS-BAŞ bloğundaki izin listesi kullanılır."
+    severity: ERROR
+    languages: [generic]
+    paths:
+      include: ["/supabase/functions/**"]
+      exclude: ["*.test.ts"]
+    pattern-regex: "['\"]Access-Control-Allow-Origin['\"]\\s*:\\s*['\"]\\*['\"]"
+  - id: is-akisi-betik-enjeksiyonu
+    message: "Kullanıcının yazabildiği GitHub olay alanı (başlık, gövde, dal adı) run içine doğrudan konmaz; önce env'e alınır."
+    severity: ERROR
+    languages: [generic]
+    paths:
+      include: ["/.github/workflows/*.yml", "/.github/workflows/*.yaml"]
+    pattern-regex: \$\{\{\s*github\.(event\.(issue|pull_request|comment|review|review_comment|discussion|head_commit|pages|commits)[a-zA-Z0-9_.\[\]*]*\.(title|body|message|name|label|ref|email)|head_ref)\s*\}\}
