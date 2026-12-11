@@ -9,6 +9,7 @@ namespace Pofi.Audio
     /// Aksiyonlarda telefonun kısa, hafif titreşimi (kullanıcı isteği 15 Ekim 2026). WebGL: Plugins/WebGL/PofiHaptics.jslib
     /// (Android: vibrate; iPhone: iOS 18+ sistem dokunsal hissi). Çok sık tetiklenmez (60 ms aralık).
     /// iOS (TestFlight) derlemesi: Plugins/iOS/PofiNative.mm (UIImpactFeedbackGenerator).
+    /// Android derlemesi: Plugins/Android/PofiNative.androidlib (performHapticFeedback; izin istemez).
     /// </summary>
     public static class Haptics
     {
@@ -24,6 +25,19 @@ namespace Pofi.Audio
         [DllImport("__Internal")] private static extern void PofiAudioPlayback();
         /// <summary>iOS: ses oturumunu "playback" yap (sessiz düğmesine rağmen ses duyulsun). Açılışta bir kez.</summary>
         public static void InitAudioSession() { try { PofiAudioPlayback(); } catch { } }
+#elif UNITY_ANDROID && !UNITY_EDITOR
+        private static UnityEngine.AndroidJavaClass _android;
+        private static void PofiHapticAndroid(int ms)
+        {
+            try
+            {
+                if (_android == null) _android = new UnityEngine.AndroidJavaClass("com.moyoapp.pofi.PofiNative");
+                using (var player = new UnityEngine.AndroidJavaClass("com.unity3d.player.UnityPlayer"))
+                using (var activity = player.GetStatic<UnityEngine.AndroidJavaObject>("currentActivity"))
+                    _android.CallStatic("haptic", activity, ms >= 20);
+            }
+            catch { Enabled = false; }   // yerel parça yoksa sessizce kapanır
+        }
 #endif
 #if !(UNITY_IOS && !UNITY_EDITOR)
         public static void InitAudioSession() { }
@@ -41,6 +55,8 @@ namespace Pofi.Audio
             PofiHaptic(ms);
 #elif UNITY_IOS && !UNITY_EDITOR
             PofiHapticIOS(ms);
+#elif UNITY_ANDROID && !UNITY_EDITOR
+            PofiHapticAndroid(ms);
 #endif
         }
     }

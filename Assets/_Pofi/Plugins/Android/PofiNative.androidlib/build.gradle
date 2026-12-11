@@ -1,0 +1,20 @@
+// Pofi Android yerel parçası (Unity 6 .androidlib). Unity bu klasörü kendi Gradle projesine kitaplık olarak ekler.
+apply plugin: 'com.android.library'
+
+android {
+    namespace "com.moyoapp.pofi"
+    compileSdk getProperty("unity.compileSdkVersion") as int
+    buildToolsVersion = getProperty("unity.buildToolsVersion")
+
+    defaultConfig {
+        minSdk getProperty("unity.minSdkVersion") as int
+        targetSdk getProperty("unity.targetSdkVersion") as int
+        // Küçültme açılırsa C#'ın JNI ile çağırdığı sınıf silinmesin
+        consumerProguardFiles "proguard-rules.pro"
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}

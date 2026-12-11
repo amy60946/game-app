@@ -38,9 +38,26 @@ namespace Pofi.EditorTools
 
             if (target == BuildTarget.Android)
             {
-                // M0: imzasız/debug APK yeterli (kullanıcı şimdilik yalnızca iPhone kullanıyor).
-                EditorUserBuildSettings.buildAppBundle = false;
-                if (!path.EndsWith(".apk")) path += "/pofi-adasi.apk";
+                // Google Play (11 Aralık 2026 hazırlık, docs/ANDROID.md). GameCI imza değerlerini argümanla verir
+                // (-androidKeystoreName/-androidKeystorePass/-androidKeyaliasName/-androidKeyaliasPass, anahtar dosyası
+                // ANDROID_KEYSTORE_BASE64'ten proje köküne yazılır). İmza varsa Play'e yüklenecek AAB, yoksa telefona
+                // kurulup denenecek APK (Unity'nin deneme anahtarıyla).
+                var keystore = Arg("-androidKeystoreName", "");
+                var signed = !string.IsNullOrWhiteSpace(keystore) && System.IO.File.Exists(keystore);
+                PlayerSettings.Android.useCustomKeystore = signed;
+                if (signed)
+                {
+                    PlayerSettings.Android.keystoreName = keystore;
+                    PlayerSettings.Android.keystorePass = Arg("-androidKeystorePass", "");
+                    PlayerSettings.Android.keyaliasName = Arg("-androidKeyaliasName", "");
+                    PlayerSettings.Android.keyaliasPass = Arg("-androidKeyaliasPass", "");
+                }
+                EditorUserBuildSettings.buildAppBundle = signed;
+                var buildNo = System.IO.File.Exists("Assets/_Pofi/Resources/build_number.txt") ? System.IO.File.ReadAllText("Assets/_Pofi/Resources/build_number.txt").Trim() : "1";
+                PlayerSettings.Android.bundleVersionCode = int.TryParse(Arg("-androidVersionCode", buildNo), out var code) && code > 0 ? code : 1;
+                var ext = signed ? ".aab" : ".apk";
+                if (!path.EndsWith(ext)) path += "/pofi-adasi" + ext;
+                Debug.Log($"[Pofi] Android: {PlayerSettings.GetApplicationIdentifier(UnityEditor.Build.NamedBuildTarget.Android)} {PlayerSettings.bundleVersion} ({PlayerSettings.Android.bundleVersionCode}) {(signed ? "imzalı AAB" : "deneme APK")}");
             }
 
             var options = new BuildPlayerOptions

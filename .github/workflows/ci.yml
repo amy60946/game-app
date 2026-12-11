@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
     inputs:
       android:
-        description: "Android APK da üretilsin mi?"
+        description: "Android de derlensin mi? (imza secret'ları varsa Play için AAB, yoksa deneme APK'sı)"
         type: boolean
         default: false
 
@@ -160,6 +160,13 @@ jobs:
           buildMethod: Pofi.EditorTools.BuildScript.Build
           buildName: PofiAdasi
           allowDirtyBuild: true   # server.json / build_number.txt derleme öncesi yazılıyor (gerçek sunucu anahtarı gelince "kirli dal" hatası)
+          # Google Play (docs/ANDROID.md): secret'lar varsa imzalı AAB, yoksa deneme APK'sı (BuildScript karar verir)
+          androidVersionCode: ${{ github.run_number }}
+          androidKeystoreName: pofi-upload.keystore
+          androidKeystoreBase64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          androidKeystorePass: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          androidKeyaliasName: ${{ secrets.ANDROID_KEY_ALIAS }}
+          androidKeyaliasPass: ${{ secrets.ANDROID_KEY_PASSWORD }}
       - uses: actions/upload-artifact@v4
         with:
           name: pofi-adasi-android

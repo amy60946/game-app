@@ -19,6 +19,8 @@ namespace Pofi.EditorTools
     public static class ProjectSetup
     {
         public const string BundleId = "com.gameapp.ios";
+        /// <summary>Google Play paket adı (karar bekliyor, docs/ANDROID.md): Play'de ilk yayından sonra değişmez; iOS adı "…ios" ile bitiyor.</summary>
+        public const string AndroidBundleId = "com.moyoapp.oyun";
         private const string Root = "Assets/_Pofi";
         private const string SettingsDir = Root + "/Settings";
         private const string ResourcesDir = Root + "/Resources";
@@ -46,7 +48,7 @@ namespace Pofi.EditorTools
         {
             PlayerSettings.companyName = "GameApp";
             PlayerSettings.productName = "Pofi Adası";
-            PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, BundleId);
+            PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, AndroidBundleId);
             PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.iOS, BundleId);
             // Yatay oyun (14 Ekim 2026 kararı): iki yatay yöne döner, dikeye dönmez
             PlayerSettings.defaultInterfaceOrientation = UIOrientation.AutoRotation;
@@ -60,6 +62,11 @@ namespace Pofi.EditorTools
             PlayerSettings.WebGL.decompressionFallback = true;
             PlayerSettings.WebGL.dataCaching = true;
             PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel26;
+            // Google Play (11 Aralık 2026 hazırlık, docs/ANDROID.md): 64 bit zorunlu → IL2CPP + ARM64; hedef API kurulu en yüksek
+            // sürüm (Play her yıl yükseltir); ARMv7 eklenmez (minSdk 26 cihazların çok büyük kısmı 64 bit, boyut yarıya iner).
+            PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android, ScriptingImplementation.IL2CPP);
+            PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
+            PlayerSettings.Android.targetSdkVersion = AndroidSdkVersions.AndroidApiLevelAuto;
             PlayerSettings.iOS.targetOSVersionString = "15.0";
             // iOS / TestFlight (15 Ekim 2026): tam ekran, durum çubuğu gizli, sürüm; imza Xcode'da otomatik (CI: tools/ci/ios-testflight.sh)
             PlayerSettings.bundleVersion = AppVersion;
