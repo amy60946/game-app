@@ -1,1 +1,1 @@
--keep class com.moyoapp.pofi.** { *; }
+-keep class com.gameapp.pofi.** { *; }

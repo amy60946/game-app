@@ -13,7 +13,7 @@ Aynı Unity projesi. `.github/workflows/ci.yml` › `build-android` (GameCI, Lin
 
 | Yer | Ne |
 | --- | --- |
-| `Editor/ProjectSetup.cs` | Android paket adı `com.moyoapp.oyun` (**karar bekliyor**), IL2CPP + ARM64 (Play 64 bit ister), hedef API kurulu en yüksek, minSdk 26 (vardı), yatay ekran (vardı) |
+| `Editor/ProjectSetup.cs` | Android paket adı `com.gameapp.oyun` (kullanıcı kararı 11 Aralık 2026), IL2CPP + ARM64 (Play 64 bit ister), hedef API kurulu en yüksek, minSdk 26 (vardı), yatay ekran (vardı) |
 | `Editor/BuildScript.cs` | GameCI'ın imza argümanları gelirse AAB + `bundleVersionCode` = iş numarası; gelmezse deneme APK'sı |
 | `ci.yml` › `build-android` | `ANDROID_KEYSTORE_B64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` secret'larını GameCI'a verir |
 | `Plugins/Android/PofiNative.androidlib` | Java: kısa titreşim (izinsiz, `performHapticFeedback`) ve Android Keystore AES-GCM ile şifreli saklama |

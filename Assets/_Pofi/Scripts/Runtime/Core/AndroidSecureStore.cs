@@ -12,7 +12,7 @@ namespace Pofi.Core
     public sealed class AndroidSecureStore : ISecureStore
     {
 #if UNITY_ANDROID && !UNITY_EDITOR
-        private readonly AndroidJavaClass _native = new AndroidJavaClass("com.moyoapp.pofi.PofiNative");
+        private readonly AndroidJavaClass _native = new AndroidJavaClass("com.gameapp.pofi.PofiNative");
         private static AndroidJavaObject Context
         {
             get

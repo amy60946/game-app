@@ -31,7 +31,7 @@ namespace Pofi.Audio
         {
             try
             {
-                if (_android == null) _android = new UnityEngine.AndroidJavaClass("com.moyoapp.pofi.PofiNative");
+                if (_android == null) _android = new UnityEngine.AndroidJavaClass("com.gameapp.pofi.PofiNative");
                 using (var player = new UnityEngine.AndroidJavaClass("com.unity3d.player.UnityPlayer"))
                 using (var activity = player.GetStatic<UnityEngine.AndroidJavaObject>("currentActivity"))
                     _android.CallStatic("haptic", activity, ms >= 20);

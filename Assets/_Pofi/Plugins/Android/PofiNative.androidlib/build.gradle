@@ -2,7 +2,7 @@
 apply plugin: 'com.android.library'
 
 android {
-    namespace "com.moyoapp.pofi"
+    namespace "com.gameapp.pofi"
     compileSdk getProperty("unity.compileSdkVersion") as int
     buildToolsVersion = getProperty("unity.buildToolsVersion")
 

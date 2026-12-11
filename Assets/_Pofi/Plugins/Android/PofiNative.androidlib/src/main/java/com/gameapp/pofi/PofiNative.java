@@ -1,4 +1,4 @@
-package com.moyoapp.pofi;
+package com.gameapp.pofi;
 
 import android.app.Activity;
 import android.content.Context;

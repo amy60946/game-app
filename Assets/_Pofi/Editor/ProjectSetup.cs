@@ -19,8 +19,8 @@ namespace Pofi.EditorTools
     public static class ProjectSetup
     {
         public const string BundleId = "com.gameapp.ios";
-        /// <summary>Google Play paket adı (karar bekliyor, docs/android/README.md): Play'de ilk yayından sonra değişmez; iOS adı "…ios" ile bitiyor.</summary>
-        public const string AndroidBundleId = "com.moyoapp.oyun";
+        /// <summary>Google Play paket adı (kullanıcı kararı 11 Aralık 2026, docs/android/README.md): Play'de ilk yayından sonra değişmez; iOS adı "…ios" ile bitiyor.</summary>
+        public const string AndroidBundleId = "com.gameapp.oyun";
         private const string Root = "Assets/_Pofi";
         private const string SettingsDir = Root + "/Settings";
         private const string ResourcesDir = Root + "/Resources";
