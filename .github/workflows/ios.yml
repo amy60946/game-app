@@ -12,6 +12,10 @@ concurrency:
   group: ios-${{ github.ref }}
   cancel-in-progress: false
 
+# En az yetki (ISO/IEC 27001 A.8.9, güvenlik incelemesi 10 Aralık 2026): iş akışı depoya yazmaz.
+permissions:
+  contents: read
+
 jobs:
   xcode-project:
     if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[ios]')
