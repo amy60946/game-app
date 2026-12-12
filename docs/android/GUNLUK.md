@@ -2,5 +2,6 @@
 
 Yalnız Android. En yeni üstte.
 
+- 2026-12-12 · İlk Android derlemesi (CI 48953589223) C# derlemesinde düştü: `AndroidJavaClass` için `com.unity.modules.androidjni` paketi eksikti; `Packages/manifest.json`'a eklendi. Not: bu daldaki her CI çalışması WebGL önizlemesini (`webgl-preview` dalı) bu daldan yeniden yazıyor; WebGL davranışı aynı (Android kodu `#if UNITY_ANDROID` içinde).
 - 2026-12-11 · Paket adları kullanıcı kararıyla: `com.parentapp.ebeveyn` (Moyo), `com.clinicapp.uzman` (Moyo Mercek, iOS ile aynı), `com.gameapp.oyun` (Moyo Oyun; Java paketi de `com.gameapp.pofi`). Play'de ilk yüklemeden sonra değişmez.
 - 2026-12-11 · Başlangıç kodu: imzalı AAB, IL2CPP + ARM64, titreşim, şifreli saklama.
