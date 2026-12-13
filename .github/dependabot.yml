@@ -1,0 +1,12 @@
+# GitHub eylemleri commit kimliğiyle sabit (ISO/IEC 27001 Ek A 5.21, 8.30; 11 Aralık 2026).
+# Dependabot ayda bir yeni sürüm için tek PR açar; birleştirmek kullanıcı onayıyla.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 1
+    groups:
+      actions:
+        patterns: ["*"]

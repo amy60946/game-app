@@ -1,0 +1,33 @@
+# Güvenlik taraması (ISO/IEC 27001 Ek A 8.25, 8.29; 11 Aralık 2026): her push'ta gizli anahtar (Gitleaks) ve
+# yüksek sinyalli kod kuralları (Semgrep, yalnız .semgrep/guvenlik.yml). Yanlış alarmlar .gitleaks.toml'da.
+# Aynı dosya dört depoda (clinic-app, parent-app, game-app, ortak).
+name: Güvenlik taraması
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  tara:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Gizli anahtar taraması (Gitleaks 8.30.0)
+        run: |
+          set -euo pipefail
+          V=8.30.0
+          SUM=79a3ab579b53f71efd634f3aaf7e04a0fa0cf206b7ed434638d1547a2470a66e
+          curl -sSfL -o /tmp/gl.tgz "https://github.com/gitleaks/gitleaks/releases/download/v${V}/gitleaks_${V}_linux_x64.tar.gz"
+          echo "${SUM}  /tmp/gl.tgz" | sha256sum -c -
+          tar -xzf /tmp/gl.tgz -C /tmp gitleaks
+          /tmp/gitleaks dir . --redact --no-banner -c .gitleaks.toml
+      - name: Kod kuralları (Semgrep 1.189.0)
+        run: |
+          set -euo pipefail
+          python3 -m venv /tmp/sg
+          /tmp/sg/bin/pip install -q semgrep==1.189.0
+          /tmp/sg/bin/semgrep scan --metrics=off --disable-version-check --config .semgrep/guvenlik.yml --error .
