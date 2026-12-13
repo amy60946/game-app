@@ -101,5 +101,16 @@ namespace Pofi.Tests.Logic
             };
             foreach (var k in keys) Assert.IsTrue(loc.Has(k), k);
         }
+
+        [Test]
+        public void Geri_evin_alt_sayfasi_eve_digerleri_adaya_adada_yok()
+        {
+            Assert.IsNull(AppFlow.BackTarget(AppPage.Map));
+            Assert.AreEqual(AppPage.Home, AppFlow.BackTarget(AppPage.Settings));
+            Assert.AreEqual(AppPage.Home, AppFlow.BackTarget(AppPage.Album));
+            Assert.AreEqual(AppPage.Home, AppFlow.BackTarget(AppPage.Decorate));
+            Assert.AreEqual(AppPage.Map, AppFlow.BackTarget(AppPage.Home));
+            Assert.AreEqual(AppPage.Map, AppFlow.BackTarget(AppPage.Shop));
+        }
     }
 }

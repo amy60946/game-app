@@ -74,6 +74,7 @@ namespace Pofi.Core
         {
             Application.targetFrameRate = 60;
             Events = new EventBus();
+            gameObject.AddComponent<AndroidBack>().Init(this);   // yalnız Android'de çalışır
 
             Data = GameData.Load(ReadData);
             Loc = new Localization(ReadData("tr.json"));
@@ -282,6 +283,17 @@ namespace Pofi.Core
         }
 
         /// <summary>Alt menüden sayfa aç (yalnızca pet hazırsa).</summary>
+        /// <summary>Açık ekranda karartmalı kutu (onay, ebeveyn kapısı) var mı: Android geri tuşu onu kendi düğmesine bırakır.</summary>
+        public bool HasModal
+        {
+            get
+            {
+                if (_screen == null) return false;
+                var m = _screen.transform.Find("Modal");
+                return m != null && m.gameObject.activeInHierarchy;
+            }
+        }
+
         public void Open(AppPage page)
         {
             Page = page;
