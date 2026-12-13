@@ -111,9 +111,9 @@ namespace Pofi.Screens
         /// </summary>
         protected void NavBar(AppPage current)
         {
-            if (App.Page == AppPage.Map) return;
-            var home = App.Page == AppPage.Settings || App.Page == AppPage.Album || App.Page == AppPage.Decorate;
-            var target = home ? AppPage.Home : AppPage.Map;
+            var back = AppFlow.BackTarget(App.Page);   // Android geri tuşuyla aynı kural (Core/AndroidBack.cs)
+            if (back == null) return;
+            var target = back.Value;
             CloseRect = (RectTransform)CloseButton(Root, () => { if (_grow != null) _grow.Close(() => App.Open(target)); else App.Open(target); }).transform;
             MusicButton.Place(MusicButton.BesideClose);
         }
