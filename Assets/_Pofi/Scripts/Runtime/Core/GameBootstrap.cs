@@ -326,6 +326,7 @@ namespace Pofi.Core
         {
             Application.targetFrameRate = 60;
             Events = new EventBus();
+            gameObject.AddComponent<AndroidBack>().Init(this);   // yalnız Android'de çalışır
 
             Data = GameData.Load(ReadData);
             Loc = new Localization(ReadData("tr.json"));
@@ -340,7 +341,7 @@ namespace Pofi.Core
                 try { Island = BakedIsland.Load(field.bytes, layout.text); }
                 catch (Exception e) { Debug.LogException(e); Island = null; }
             }
-            Store = new SecureStore();   // iOS: oturum belirteci Keychain (güvenlik M4)
+            Store = SecureStoreFactory.Create();   // iOS: Keychain (SecureStore), Android: Android Keystore (AndroidSecureStore)
             Server = ServerConfig.Parse(ReadOptional("server.json"));
             _http = new UnityHttp();
             var server = Server.IsConfigured ? new SupabaseAuthService(Server.Url, Server.PublishableKey, _http, Store) : null;
@@ -782,6 +783,17 @@ namespace Pofi.Core
         }
 
         /// <summary>Alt menüden sayfa aç (yalnızca pet hazırsa).</summary>
+        /// <summary>Açık ekranda karartmalı kutu (onay, ebeveyn kapısı) var mı: Android geri tuşu onu kendi düğmesine bırakır.</summary>
+        public bool HasModal
+        {
+            get
+            {
+                if (_screen == null) return false;
+                var m = _screen.transform.Find("Modal");
+                return m != null && m.gameObject.activeInHierarchy;
+            }
+        }
+
         public void Open(AppPage page)
         {
             Page = page;
