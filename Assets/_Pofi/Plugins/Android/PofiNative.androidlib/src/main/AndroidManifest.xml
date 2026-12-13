@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- İzin gerekmez: titreşim görünümün kendi dokunsal geri bildirimiyle (performHapticFeedback), saklama uygulamanın kendi alanında. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" />

@@ -26,5 +26,15 @@ namespace Pofi.Logic.App
         /// <summary>Kayıt başka bir çocuğa aitse (cihazda kod değişti) yeni kayıt açılır.</summary>
         public static bool BelongsTo(GameState state, ChildSession session) =>
             state != null && session != null && state.ChildId == session.ChildId;
+
+        /// <summary>
+        /// Geri (ekrandaki geri düğmesi ve Android geri tuşu): evin alt sayfaları (defter, ayarlar, süsle) Evim'e, diğerleri
+        /// adaya döner. Adanın kendisinde geri yok (null): Android'de uygulama arka plana alınır.
+        /// </summary>
+        public static AppPage? BackTarget(AppPage page)
+        {
+            if (page == AppPage.Map) return null;
+            return page == AppPage.Settings || page == AppPage.Album || page == AppPage.Decorate ? AppPage.Home : AppPage.Map;
+        }
     }
 }
