@@ -64,8 +64,11 @@ namespace Pofi.EditorTools
                 EditorUserBuildSettings.buildAppBundle = signed;
                 var buildNo = System.IO.File.Exists("Assets/_Pofi/Resources/build_number.txt") ? System.IO.File.ReadAllText("Assets/_Pofi/Resources/build_number.txt").Trim() : "1";
                 PlayerSettings.Android.bundleVersionCode = int.TryParse(Arg("-androidVersionCode", buildNo), out var code) && code > 0 ? code : 1;
+                // GameCI -customBuildPath'i ".apk" ile verir: imzalıda uzantı ".aab" olur (önce klasör adı sanılıp
+                // "PofiAdasi.apk/pofi-adasi.aab" oluşuyordu, 14 Aralık 2026)
                 var ext = signed ? ".aab" : ".apk";
-                if (!path.EndsWith(ext)) path += "/pofi-adasi" + ext;
+                if (path.EndsWith(".apk") || path.EndsWith(".aab")) path = path.Substring(0, path.Length - 4) + ext;
+                else path += "/pofi-adasi" + ext;
                 Debug.Log($"[Pofi] Android: {PlayerSettings.GetApplicationIdentifier(UnityEditor.Build.NamedBuildTarget.Android)} {PlayerSettings.bundleVersion} ({PlayerSettings.Android.bundleVersionCode}) {(signed ? "imzalı AAB" : "deneme APK")}");
             }
 
