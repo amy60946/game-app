@@ -175,6 +175,26 @@ jobs:
           androidKeystorePass: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           androidKeyaliasName: ${{ secrets.ANDROID_KEY_ALIAS }}
           androidKeyaliasPass: ${{ secrets.ANDROID_KEY_PASSWORD }}
+      - name: AAB'den emülatöre kurulacak APK (aynı anahtarla)
+        # İmzalı derlemede Unity yalnız AAB üretir; emülatöre ve telefona doğrudan kurulamaz. bundletool aynı yükleme
+        # anahtarıyla tek parça (universal) APK çıkarır; Play'e yine AAB yüklenir.
+        env:
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          sudo chown -R "$(id -u)" build
+          aab=$(ls build/Android/*.aab 2>/dev/null | head -1 || true)
+          [ -n "$aab" ] || { echo "AAB yok (deneme APK'sı derlendi)"; exit 0; }
+          ks="$RUNNER_TEMP/upload.jks"; printf '%s' "$KS_B64" | base64 -d > "$ks"
+          curl -sSL -o "$RUNNER_TEMP/bundletool.jar" https://github.com/google/bundletool/releases/download/1.17.2/bundletool-all-1.17.2.jar
+          printf '%s' "$KS_PASS" > "$RUNNER_TEMP/ks.pass"; printf '%s' "${KEY_PASS:-$KS_PASS}" > "$RUNNER_TEMP/key.pass"
+          java -jar "$RUNNER_TEMP/bundletool.jar" build-apks --bundle="$aab" --output="$RUNNER_TEMP/out.apks" --mode=universal \
+            --ks="$ks" --ks-key-alias="$KEY_ALIAS" --ks-pass="file:$RUNNER_TEMP/ks.pass" --key-pass="file:$RUNNER_TEMP/key.pass"
+          unzip -o -q "$RUNNER_TEMP/out.apks" universal.apk -d "$RUNNER_TEMP"
+          cp "$RUNNER_TEMP/universal.apk" build/Android/pofi-adasi-emulator.apk
+          rm -f "$ks" "$RUNNER_TEMP/ks.pass" "$RUNNER_TEMP/key.pass"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02   # v4
         with:
           name: pofi-adasi-android
