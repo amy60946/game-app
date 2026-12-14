@@ -185,7 +185,7 @@ jobs:
           KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           sudo chown -R "$(id -u)" build
-          aab=$(ls build/Android/*.aab 2>/dev/null | head -1 || true)
+          aab=$(find build/Android -name '*.aab' | head -1)
           [ -n "$aab" ] || { echo "AAB yok (deneme APK'sı derlendi)"; exit 0; }
           ks="$RUNNER_TEMP/upload.jks"; printf '%s' "$KS_B64" | base64 -d > "$ks"
           curl -sSL -o "$RUNNER_TEMP/bundletool.jar" https://github.com/google/bundletool/releases/download/1.17.2/bundletool-all-1.17.2.jar
