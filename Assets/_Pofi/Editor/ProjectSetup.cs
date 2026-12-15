@@ -80,7 +80,7 @@ namespace Pofi.EditorTools
         }
 
         /// <summary>Mağaza sürümü (CFBundleShortVersionString); derleme numarası CI çalışma numarasıdır.</summary>
-        public const string AppVersion = "0.9.0";
+        public const string AppVersion = "1.0.0";
 
         private static void ConfigureUrp()
         {
