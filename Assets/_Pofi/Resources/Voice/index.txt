@@ -247,6 +247,9 @@ fd1d46ca86e25f39	anlatici	Kova şapka: dokun, tak!
 ab8033af8ee445fc	anlatici	Sorumluluğunu yapınca Yaptım'a bas!
 970acf480b821ac6	anlatici	Güneş Taşını yerleştir, sis kalksın!
 9095eb9334346648	anlatici	Sisli yere git, taşı koy!
+8b1d19ad3caa4b85	anlatici	Sorun değil! Bugün neden olmadı? İstersen seç, istemezsen geç.
+c0110de66e3ae0cf	anlatici	Söylediğin için teşekkürler!
+413027793e3943ca	anlatici	Okti sana haber gönderebilir! İzin için bu ekranı ebeveynine göster.
 681a93e2f3ea820a	anlatici	Ailenden gelen maceralar burada. Yapınca Güneş Taşı kazanırsın!
 40b82e9dfbd24345	anlatici	Yaptın mı? Yaptım'a bas, Mavi ailene götürsün.
 4bd33d627fcc39b5	anlatici	Oyun görevleri yıldız verir. Hepsini bitir, sandığı aç!
@@ -270,6 +273,26 @@ d0d374892a320aeb	anlatici	Bir hindistan cevizi buldun!
 79972de144eb410f	anlatici	Bir ödüle dokun, sonra İste'ye bas!
 bc46eaf845ecadc7	anlatici	İlk isteğin ailene gitti! Onaylayınca sana haber gelir.
 313d92e501a0422f	anlatici	Yeni: Gerçek ödüller! Dükkâna git.
+092814850a7a3f39	anlatici	Gerçek ödüller burada: dokun!
+15bd05b2ee832d3c	anlatici	Ailenin koyduğu bir ödüle dokun.
+4ac8df9b4861940c	anlatici	İste'ye bas: ailene haber gider. Onaylayınca taş düşer.
+6a9e14cb2201dd4e	anlatici	Taşın biraz eksik: hedef yap, kaç taş kaldığını hep gör.
+75c47815e9ea93a9	anlatici	Yeni: Evini süsleyebilirsin! Evim'e git.
+135467deca2bafde	anlatici	Süsle'ye dokun: evini istediğin gibi döşe!
+b25a309f8460c2d2	anlatici	Önce sağdan bir eşya seç.
+59fe4463e380da76	anlatici	Şimdi boş bir kareye dokun: eşya oraya yerleşir.
+296767f0fbee75bd	anlatici	Harika! Eşyaya dokunup taşıyabilir ya da döndürebilirsin.
+72d53adea33a27d9	anlatici	Yerleştirecek eşyan yok. Seviye hediyeleri ve dükkândaki ev eşyaları buraya gelir.
+c25f11a010ddb4a1	anlatici	Tosbi Dede köprüde bekliyor. Oklar yolu gösteriyor!
+f898bedf75eeed97	anlatici	Bahçe açıldı! Önce dükkândan tohum al.
+4fb82843cc4dbb16	anlatici	Tohumlar burada: dokun!
+fbb87029db45434e	anlatici	Bir tohum seç, Al'a bas.
+a9dea6873e5a74f8	anlatici	Tohumun hazır! Bahçeye git.
+1fab1df9b9ecbd7c	anlatici	Tohumun çantada! Şimdi bahçeye gidelim.
+188036e73db1b57e	anlatici	Fideye su ver: Sula'ya dokun!
+13b81b250066a6dd	anlatici	Fiden su bekliyor! Bahçeye git.
+ffd6875508214131	anlatici	Ürünün hazır! Bahçeye git, topla.
+cc3a9909ee848fec	anlatici	Harika! İlk ürününü topladın. Okti'ye yedirebilirsin.
 29ea2b984e312fa0	anlatici	Kamp ateşine git, 2 odun at!
 7c8eb6d20a94bc82	anlatici	Kocaman kütük! Baltayla birkaç kez vur, çok odun verir.
 3fe00c763f29306f	anlatici	Nereye gideceğini bulamadın mı? Haritaya bak!
@@ -279,9 +302,12 @@ f51a4cf15e01efd6	adali	Merhaba Okti! Bugün cevizlerimiz çok tatlı!
 9a657605eb7a798d	adali	Çok tatlı... Merhaba.
 1f1175a1af23e87e	anlatici	Mavi panoya sana bir macera bıraktı: panoya git!
 33b4de6a39fafe56	anlatici	Hediye Güneş Taşı'nı kullanarak sisi dağıt, kulübe açığa çıksın!
+e2eea503460c05ee	adali	Taşın var! Taşı koy'a bas, köprü onarılsın.
+dad4f9d400571597	adali	Köprüye Güneş Taşı lazım. Maceralarını yapınca taş kazanırsın!
+620c1a5d241126f9	adali	Önce sıradaki yer açılmalı. Sonra köprüye gel, evlat.
 78719aeee332a8e4	okti	Ben meraklı ve şakacı bir ahtapotum. Seninle adayı keşfetmek istiyorum.
 8fc8679cd084dfec	anlatici	Mavi'nin macerasını yaptın! Yaptım'a bas.
-ba2703246bdf0646	anlatici	Merhaba! Moyo Pofi Adası'nda oynarken oyun bazı şeyleri hatırlar: seviyeni, eşyalarını ve ailenin verdiği sorumlulukları. Bunları sadece oyun çalışsın diye saklarız; kimseye satmayız. Bu oyunda sadece ailen seninle konuşabilir; başka kimse sana yazamaz. Oyunda reklam yok ve oyun senden hiç para istemez. Kamerayı sadece ailenin gösterdiği kodu okutmak için açarız; fotoğrafını çekmeyiz. Merak ettiğin ya da canını sıkan bir şey olursa ailene söyle.
+a59765c7ae4619ff	anlatici	Merhaba! Moyo Oyun'da oynarken oyun bazı şeyleri hatırlar: seviyeni, eşyalarını ve ailenin verdiği sorumlulukları. Bunları sadece oyun çalışsın diye saklarız; kimseye satmayız. Bu oyunda sadece ailen seninle konuşabilir; başka kimse sana yazamaz. Oyunda reklam yok ve oyun senden hiç para istemez. Kamerayı sadece ailenin gösterdiği kodu okutmak için açarız; fotoğrafını çekmeyiz. Merak ettiğin ya da canını sıkan bir şey olursa ailene söyle.
 afa56a1b87440779	anlatici	İnciler adanın hazinesidir. Sorumluluklarını tamamlayınca kazanırsın, adadaki eşyalara harcarsın. Gerçek para değildir. Güneş Taşları ailenin ödülleri içindir. Taşın yetince ödül isteyebilirsin. Kararı ailen verir.
 3a1c2b938a577e99	anlatici	Bu, daha sonraki bir seviyede açılır.
 219ebf3e07ac395b	anlatici	Yeni bir şey buldun! Deftere eklendi.
@@ -317,6 +343,10 @@ f283d97e410052f3	anlatici	Hediyeler geldi! Posta kutuna bak.
 4ed40128b67bbdf9	adali	Ailenden not getirdim! Bazı maceraları bir daha dener misin?
 c7009212ef88d21d	adali	Sana bir paket getirdim! Posta kutusunda seni bekliyor.
 1b6577b69c0e8cad	adali	Sana paketler getirdim! Posta kutusunda seni bekliyor.
+02af2bcce8631dc1	anlatici	Sana mektup geldi! Posta kutuna bak.
+fc2069d7f33c445f	anlatici	Yeni mektupların var! Posta kutuna bak.
+0f554eefbb85cb65	adali	Sana mektup getirdim! Okumak için dokun.
+1251dda0a879b782	adali	Mektupların var! Okumak için dokun.
 c39c6f89879418a7	anlatici	Bu sefer olmadı, sorun değil.
 92e9b666b3a57895	anlatici	Kulübe için biraz daha malzeme lazım.
 4f1160f017f65852	anlatici	Bu eşya daha sonraki bir seviyede açılır.
@@ -330,6 +360,8 @@ c39c6f89879418a7	anlatici	Bu sefer olmadı, sorun değil.
 9ca486015a2b90f2	adali	Teşekkürler! Sana bir hediyem var.
 dba8b0add57d60dd	anlatici	Kıskaç'tan hoş geldin hediyesi! İlk aksesuarını alabilirsin.
 9a624a77a668a721	anlatici	Gerçek ödüller birkaç seviye sonra açılır!
+a3268e164ab51e46	anlatici	Sulandı! Büyümesini bekle. Bu arada adada gez.
+591acc5e367d0a52	anlatici	Yeni bir yer açıldı! Oklar yolu gösteriyor.
 d33c855685d33a6b	anlatici	Ateş için odun getir!
 9f997bc2d968a951	anlatici	Ateş harlandı!
 870b98222d7a0e42	anlatici	Bir daha vur!
