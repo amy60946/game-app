@@ -1,0 +1,332 @@
+[
+ {
+  "key": "8b1d19ad3caa4b85",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "diger",
+  "src": "tr:decline.ask",
+  "text": "Sorun değil! Bugün neden olmadı? İstersen seç, istemezsen geç.",
+  "tts": "Sorun değil! Bugün neden olmadı? İstersen seç, istemezsen geç.",
+  "kaydi_var": false
+ },
+ {
+  "key": "c0110de66e3ae0cf",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "diger",
+  "src": "tr:decline.thanks",
+  "text": "Söylediğin için teşekkürler!",
+  "tts": "Söylediğin için teşekkürler!",
+  "kaydi_var": false
+ },
+ {
+  "key": "413027793e3943ca",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "diger",
+  "src": "tr:push.invite_text",
+  "text": "Okti sana haber gönderebilir! İzin için bu ekranı ebeveynine göster.",
+  "tts": "Okti sana haber gönderebilir! İzin için bu ekranı ebeveynine göster.",
+  "kaydi_var": false
+ },
+ {
+  "key": "092814850a7a3f39",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "tanitim_karti",
+  "src": "tr:rewards.tour_tab",
+  "text": "Gerçek ödüller burada: dokun!",
+  "tts": "Gerçek ödüller burada: dokun!",
+  "kaydi_var": false
+ },
+ {
+  "key": "15bd05b2ee832d3c",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "tanitim_karti",
+  "src": "tr:rewards.tour_pick",
+  "text": "Ailenin koyduğu bir ödüle dokun.",
+  "tts": "Ailenin koyduğu bir ödüle dokun.",
+  "kaydi_var": false
+ },
+ {
+  "key": "4ac8df9b4861940c",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "tanitim_karti",
+  "src": "tr:rewards.tour_ask",
+  "text": "İste'ye bas: ailene haber gider. Onaylayınca taş düşer.",
+  "tts": "İste'ye bas: ailene haber gider. Onaylayınca taş düşer.",
+  "kaydi_var": false
+ },
+ {
+  "key": "6a9e14cb2201dd4e",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "tanitim_karti",
+  "src": "tr:rewards.tour_goal",
+  "text": "Taşın biraz eksik: hedef yap, kaç taş kaldığını hep gör.",
+  "tts": "Taşın biraz eksik: hedef yap, kaç taş kaldığını hep gör.",
+  "kaydi_var": false
+ },
+ {
+  "key": "75c47815e9ea93a9",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:decor.new_map",
+  "text": "Yeni: Evini süsleyebilirsin! Evim'e git.",
+  "tts": "Yeni: Evini süsleyebilirsin! Evim'e git.",
+  "kaydi_var": false
+ },
+ {
+  "key": "135467deca2bafde",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:decor.tour_open",
+  "text": "Süsle'ye dokun: evini istediğin gibi döşe!",
+  "tts": "Süsle'ye dokun: evini istediğin gibi döşe!",
+  "kaydi_var": false
+ },
+ {
+  "key": "b25a309f8460c2d2",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:decor.tour_pick",
+  "text": "Önce sağdan bir eşya seç.",
+  "tts": "Önce sağdan bir eşya seç.",
+  "kaydi_var": false
+ },
+ {
+  "key": "59fe4463e380da76",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:decor.tour_place",
+  "text": "Şimdi boş bir kareye dokun: eşya oraya yerleşir.",
+  "tts": "Şimdi boş bir kareye dokun: eşya oraya yerleşir.",
+  "kaydi_var": false
+ },
+ {
+  "key": "296767f0fbee75bd",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:decor.tour_done",
+  "text": "Harika! Eşyaya dokunup taşıyabilir ya da döndürebilirsin.",
+  "tts": "Harika! Eşyaya dokunup taşıyabilir ya da döndürebilirsin.",
+  "kaydi_var": false
+ },
+ {
+  "key": "72d53adea33a27d9",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:decor.tour_none",
+  "text": "Yerleştirecek eşyan yok. Seviye hediyeleri ve dükkândaki ev eşyaları buraya gelir.",
+  "tts": "Yerleştirecek eşyan yok. Seviye hediyeleri ve dükkândaki ev eşyaları buraya gelir.",
+  "kaydi_var": false
+ },
+ {
+  "key": "c25f11a010ddb4a1",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "diger",
+  "src": "tr:bridge.tour_map",
+  "text": "Tosbi Dede köprüde bekliyor. Oklar yolu gösteriyor!",
+  "tts": "Tosbi Dede köprüde bekliyor. Oklar yolu gösteriyor!",
+  "kaydi_var": false
+ },
+ {
+  "key": "f898bedf75eeed97",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:garden.tour_shop",
+  "text": "Bahçe açıldı! Önce dükkândan tohum al.",
+  "tts": "Bahçe açıldı! Önce dükkândan tohum al.",
+  "kaydi_var": false
+ },
+ {
+  "key": "4fb82843cc4dbb16",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:garden.tour_tab",
+  "text": "Tohumlar burada: dokun!",
+  "tts": "Tohumlar burada: dokun!",
+  "kaydi_var": false
+ },
+ {
+  "key": "fbb87029db45434e",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:garden.tour_buy",
+  "text": "Bir tohum seç, Al'a bas.",
+  "tts": "Bir tohum seç, Al'a bas.",
+  "kaydi_var": false
+ },
+ {
+  "key": "a9dea6873e5a74f8",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:garden.tour_go",
+  "text": "Tohumun hazır! Bahçeye git.",
+  "tts": "Tohumun hazır! Bahçeye git.",
+  "kaydi_var": false
+ },
+ {
+  "key": "1fab1df9b9ecbd7c",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:garden.tour_close",
+  "text": "Tohumun çantada! Şimdi bahçeye gidelim.",
+  "tts": "Tohumun çantada! Şimdi bahçeye gidelim.",
+  "kaydi_var": false
+ },
+ {
+  "key": "188036e73db1b57e",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:garden.tour_water",
+  "text": "Fideye su ver: Sula'ya dokun!",
+  "tts": "Fideye su ver: Sula'ya dokun!",
+  "kaydi_var": false
+ },
+ {
+  "key": "13b81b250066a6dd",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:garden.tour_water_map",
+  "text": "Fiden su bekliyor! Bahçeye git.",
+  "tts": "Fiden su bekliyor! Bahçeye git.",
+  "kaydi_var": false
+ },
+ {
+  "key": "ffd6875508214131",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:garden.tour_harvest_map",
+  "text": "Ürünün hazır! Bahçeye git, topla.",
+  "tts": "Ürünün hazır! Bahçeye git, topla.",
+  "kaydi_var": false
+ },
+ {
+  "key": "cc3a9909ee848fec",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:garden.tour_done",
+  "text": "Harika! İlk ürününü topladın. Okti'ye yedirebilirsin.",
+  "tts": "Harika! İlk ürününü topladın. Okti'ye yedirebilirsin.",
+  "kaydi_var": false
+ },
+ {
+  "key": "e2eea503460c05ee",
+  "role": "adali",
+  "who": "tosbi",
+  "kalip": "diger",
+  "src": "tr:bridge.tour_place",
+  "text": "Taşın var! Taşı koy'a bas, köprü onarılsın.",
+  "tts": "Taşın var! Taşı koy'a bas, köprü onarılsın.",
+  "kaydi_var": false
+ },
+ {
+  "key": "dad4f9d400571597",
+  "role": "adali",
+  "who": "tosbi",
+  "kalip": "genel_es",
+  "src": "tr:bridge.tour_need.say",
+  "text": "Köprüye Güneş Taşı lazım. Maceralarını yapınca taş kazanırsın!",
+  "tts": "Köprüye Güneş Taşı lazım. Maceralarını yapınca taş kazanırsın!",
+  "kaydi_var": false
+ },
+ {
+  "key": "620c1a5d241126f9",
+  "role": "adali",
+  "who": "tosbi",
+  "kalip": "genel_es",
+  "src": "tr:bridge.tour_first.say",
+  "text": "Önce sıradaki yer açılmalı. Sonra köprüye gel, evlat.",
+  "tts": "Önce sıradaki yer açılmalı. Sonra köprüye gel, evlat.",
+  "kaydi_var": false
+ },
+ {
+  "key": "a59765c7ae4619ff",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "tanitim_karti",
+  "src": "tr:info.child",
+  "text": "Merhaba! Moyo Oyun'da oynarken oyun bazı şeyleri hatırlar: seviyeni, eşyalarını ve ailenin verdiği sorumlulukları. Bunları sadece oyun çalışsın diye saklarız; kimseye satmayız. Bu oyunda sadece ailen seninle konuşabilir; başka kimse sana yazamaz. Oyunda reklam yok ve oyun senden hiç para istemez. Kamerayı sadece ailenin gösterdiği kodu okutmak için açarız; fotoğrafını çekmeyiz. Merak ettiğin ya da canını sıkan bir şey olursa ailene söyle.",
+  "tts": "Merhaba! Moyo Oyun'da oynarken oyun bazı şeyleri hatırlar: seviyeni, eşyalarını ve ailenin verdiği sorumlulukları. Bunları sadece oyun çalışsın diye saklarız; kimseye satmayız. Bu oyunda sadece ailen seninle konuşabilir; başka kimse sana yazamaz. Oyunda reklam yok ve oyun senden hiç para istemez. Kamerayı sadece ailenin gösterdiği kodu okutmak için açarız; fotoğrafını çekmeyiz. Merak ettiğin ya da canını sıkan bir şey olursa ailene söyle.",
+  "kaydi_var": false
+ },
+ {
+  "key": "02af2bcce8631dc1",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "genel_es",
+  "src": "tr:notice.mail_one.say",
+  "text": "Sana mektup geldi! Posta kutuna bak.",
+  "tts": "Sana mektup geldi! Posta kutuna bak.",
+  "kaydi_var": false
+ },
+ {
+  "key": "fc2069d7f33c445f",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "genel_es",
+  "src": "tr:notice.mail_many.say",
+  "text": "Yeni mektupların var! Posta kutuna bak.",
+  "tts": "Yeni mektupların var! Posta kutuna bak.",
+  "kaydi_var": false
+ },
+ {
+  "key": "0f554eefbb85cb65",
+  "role": "adali",
+  "who": "mavi",
+  "kalip": "mavi_haber",
+  "src": "tr:mavi.mail_one.say",
+  "text": "Sana mektup getirdim! Okumak için dokun.",
+  "tts": "Sana mektup getirdim! Okumak için dokun.",
+  "kaydi_var": false
+ },
+ {
+  "key": "1251dda0a879b782",
+  "role": "adali",
+  "who": "mavi",
+  "kalip": "mavi_haber",
+  "src": "tr:mavi.mail_many.say",
+  "text": "Mektupların var! Okumak için dokun.",
+  "tts": "Mektupların var! Okumak için dokun.",
+  "kaydi_var": false
+ },
+ {
+  "key": "a3268e164ab51e46",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "genel_es",
+  "src": "tr:garden.tour_wait.say",
+  "text": "Sulandı! Büyümesini bekle. Bu arada adada gez.",
+  "tts": "Sulandı! Büyümesini bekle. Bu arada adada gez.",
+  "kaydi_var": false
+ },
+ {
+  "key": "591acc5e367d0a52",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "genel_es",
+  "src": "tr:place.tour_map.say",
+  "text": "Yeni bir yer açıldı! Oklar yolu gösteriyor.",
+  "tts": "Yeni bir yer açıldı! Oklar yolu gösteriyor.",
+  "kaydi_var": false
+ }
+]
