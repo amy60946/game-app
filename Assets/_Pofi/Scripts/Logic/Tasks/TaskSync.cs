@@ -91,8 +91,10 @@ namespace Pofi.Logic.Tasks
         public List<ReasonChange> ReasonsToSend() =>
             (Reasons ?? (Reasons = new List<ReasonChange>())).Where(r => Outbox.All(o => o.Key != r.Key)).ToList();
 
-        /// <summary>Sunucu gönderilen değişikliği kabul etti.</summary>
-        public void Acknowledge(string key) => Outbox.RemoveAll(o => o.Key == key);
+        public bool IsUnsent(string key) => Outbox.Any(o => o.Key == key);
+
+        /// <summary>Mark her niyet için yeni nesne oluşturur. Yalnız gönderilen nesneyi kaldır.</summary>
+        public void Acknowledge(OutboxChange sent) => Outbox.Remove(sent);
 
         /// <summary>
         /// Sunucudan gelen listeyle birleştir. Kural: nihai durum (Approved/RejectedByParent) her zaman sunucudan gelir;

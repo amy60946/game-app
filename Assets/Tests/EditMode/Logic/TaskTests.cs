@@ -17,6 +17,33 @@ namespace Pofi.Tests.Logic
         };
 
         [Test]
+        public void IsUnsent_yalniz_kuyruktaki_gorev_icin_dogru()
+        {
+            var board = new TaskBoard { Tasks = { T("a"), T("b") } };
+            const string key = "a|2026-10-13";
+            Assert.IsFalse(board.IsUnsent(key));
+            board.Mark(key, ChildTaskStatus.ChildDone, Morning, Utc);
+            Assert.IsTrue(board.IsUnsent(key));
+            Assert.IsFalse(board.IsUnsent("b|2026-10-13"));
+            board.Acknowledge(board.Outbox.Single());
+            Assert.IsFalse(board.IsUnsent(key));
+            Assert.AreEqual(ChildTaskStatus.ChildDone, board.Find(key).Status);
+        }
+
+        [Test]
+        public void Eski_yanit_ayni_zamandaki_geri_alma_istegini_silmez()
+        {
+            var board = new TaskBoard { Tasks = { T("a") } };
+            const string key = "a|2026-10-13";
+            board.Mark(key, ChildTaskStatus.ChildDone, Morning, Utc);
+            var sent = board.Outbox.Single();
+            Assert.AreEqual(ChangeResult.Ok, board.Mark(key, ChildTaskStatus.Assigned, Morning, Utc));
+            board.Acknowledge(sent);
+            Assert.IsTrue(board.IsUnsent(key));
+            Assert.AreEqual(ChildTaskStatus.Assigned, board.Outbox.Single().To);
+        }
+
+        [Test]
         public void Child_transitions()
         {
             var t = T("a");
