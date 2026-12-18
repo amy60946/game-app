@@ -60,7 +60,7 @@ namespace Pofi.Logic.State
                     var err = await _tasks.SetStatusAsync(change.Key, change.To, ct);
                     // Oturum süresi dolmuşsa (401) niyet silinmez: ağ yokmuş gibi bekler, oturum yenilenince gider
                     if (err == ServiceError.Network || err == ServiceError.Unauthorized) { report.Offline = true; return report; }
-                    s.Tasks.Acknowledge(change.Key); // kabul ya da kalıcı ret: tekrar gönderme; birleştirme düzeltir
+                    s.Tasks.Acknowledge(change); // kabul ya da kalıcı ret: tekrar gönderme; birleştirme düzeltir
                 }
 
                 // 1b) "Yapamam" nedenleri: durum sunucuya gittikten SONRA (ortak child_set_decline_reason yalnız 'declined' kaydına yazar)

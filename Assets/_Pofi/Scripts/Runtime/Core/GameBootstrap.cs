@@ -261,6 +261,7 @@ namespace Pofi.Core
         private bool CalmMoment => Page == AppPage.Map || Page == AppPage.Home || Page == AppPage.Tasks || Page == AppPage.Shop
                                    || Page == AppPage.Wardrobe || Page == AppPage.Garden || Page == AppPage.Album;
         private bool _syncing;
+        private bool _syncAgain;   // senkron sürerken yeni istek geldi (ör. "Yaptım"): bitince bir tur daha
         private SupabaseGameService _remote;      // gerçek sunucu oturumunda
         private bool _remoteChecked;              // sunucu yedeğine bakıldı mı (bakılmadan senkron/yedekleme yok)
         private IHttp _http;
@@ -548,7 +549,9 @@ namespace Pofi.Core
         /// <summary>Görevleri, harcamaları ve bakiyeyi sunucuyla eşitler. Aynı anda tek senkron.</summary>
         public async Task<SyncReport> SyncNow()
         {
-            if (Sync == null || State == null || _syncing) return null;
+            if (Sync == null || State == null) return null;
+            if (_syncing) { _syncAgain = true; return null; }
+            _syncAgain = false;
             _syncing = true;
             SyncReport report;
             try
@@ -557,6 +560,8 @@ namespace Pofi.Core
             }
             catch (Exception e) { Debug.LogException(e); report = null; }
             finally { _syncing = false; }
+            var again = _syncAgain;
+            _syncAgain = false;
             _autosync = 0f;
             if (report == null || State == null) return report;
             if (report.Offline && await CheckRevoked()) return report;
@@ -590,6 +595,8 @@ namespace Pofi.Core
             foreach (var ev in report.TaskEvents) if (ev.Kind == Logic.Tasks.TaskEventKind.Approved) approved++;
             if (approved > 0) RecordActivity("tasks_approved", approved);
             Synced?.Invoke(report);
+            // Senkron sürerken gelen istek (yeni "Yaptım" kuyrukta kalmış olabilir): bir tur daha
+            if (again) _ = SyncNow();
             return report;
         }
 

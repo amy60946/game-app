@@ -126,7 +126,7 @@ namespace Pofi.Screens
                         SoftBtn(act, T("task.decline"), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(180f, 54f), Vector2.zero, () => Mark(task, ChildTaskStatus.DeclinedByChild), 24);
                         break;
                     case ChildTaskStatus.ChildDone:
-                        WaitChip(act);
+                        WaitChip(act, task);
                         SoftBtn(act, T("task.undo"), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(180f, 54f), Vector2.zero, () => Mark(task, ChildTaskStatus.Assigned), 24);
                         // B'nin sevimliliği: Mavi mektubu ailene götürüyor (kartın üstünde kanat çırpar)
                         var fly = Pic(row, Mavi, "MaviFly", new Vector2(1f, 1f), new Vector2(72f, 100f), new Vector2(-(CardPadR + ActW + 32f), -44f));
@@ -201,14 +201,17 @@ namespace Pofi.Screens
             Ui.IconImage(rew, "ui_coin", new Vector2(0.5f, 0f), 39f, new Vector2(-cw * 0.5f + 19.5f, 20f));
         }
 
+        private string WaitingText(ChildTask task) =>
+            T(App.State.Tasks.IsUnsent(task.Key) ? "shop.pending" : "tasks.waiting_mavi");
+
         /// <summary>Onay bekliyor (B'nin dili): mavi çip, solda postacı Mavi, "Ailen bakıyor".</summary>
-        private void WaitChip(RectTransform act)
+        private void WaitChip(RectTransform act, ChildTask task)
         {
             var chip = Ui.Rect(act, "Wait", new Vector2(0.5f, 1f), new Vector2(ActW, 69f));
             chip.pivot = new Vector2(0.5f, 1f);
             PanelKit.Lipped(chip, Theme.Hex("#5E9BFF"), Theme.Hex("#2B62D9"), Theme.Hex("#1B47A8"), 34f, 4.5f);
             Pic(chip, Mavi, "Mavi", new Vector2(0f, 0.5f), new Vector2(54f, 64f), new Vector2(8f + 27f, 4f));
-            var t = Ui.Label(chip, T("tasks.waiting_mavi"), F(25), Color.white, new Vector2(0f, 0.5f), new Vector2(ActW - 82f, 56f), FontStyle.Bold, TextAnchor.MiddleCenter, new Vector2(70f, 3f));
+            var t = Ui.Label(chip, WaitingText(task), F(25), Color.white, new Vector2(0f, 0.5f), new Vector2(ActW - 82f, 56f), FontStyle.Bold, TextAnchor.MiddleCenter, new Vector2(70f, 3f));
             t.rectTransform.pivot = new Vector2(0f, 0.5f);
             InkShadow(t, RibbonInk);
             Fit(t, F(25));

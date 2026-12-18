@@ -175,7 +175,7 @@ namespace Pofi.Logic.Services.Supabase
             var r = await Rpc("child_set_status", new { p_task_id = taskKey.Substring(0, sep), p_date = taskKey.Substring(sep + 1), p_status = status }, ct);
             if (r.Status == 0) return ServiceError.Network;
             if (r.Status == 401 || r.Status == 403) return ServiceError.Unauthorized;
-            if (r.Status >= 500) return ServiceError.Network;
+            if (r.Status >= 500 || r.Status == 408 || r.Status == 429) return ServiceError.Network;
             return Ok(r) ? ServiceError.None : ServiceError.Rejected;   // ör. "Ebeveyn karar verdi": birleştirme sunucu durumunu alır
         }
 
@@ -186,7 +186,7 @@ namespace Pofi.Logic.Services.Supabase
             var r = await Rpc("child_set_decline_reason", new { p_task_id = taskKey.Substring(0, sep), p_date = taskKey.Substring(sep + 1), p_reason = reason }, ct);
             if (r.Status == 0) return ServiceError.Network;
             if (r.Status == 401) return ServiceError.Unauthorized;
-            if (r.Status >= 500) return ServiceError.Network;
+            if (r.Status >= 500 || r.Status == 408 || r.Status == 429) return ServiceError.Network;
             return Ok(r) ? ServiceError.None : ServiceError.Rejected;   // ör. "Yapamam kaydı bulunamadı" (geri alındı / ebeveyn karar verdi): kuyruktan düşer
         }
 

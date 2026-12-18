@@ -133,7 +133,7 @@ namespace Pofi.Screens
             switch (s.Status)
             {
                 case ChildTaskStatus.ChildDone when !s.IsMissed(local):
-                    var w = Ui.Label(act, T("tasks.waiting_mavi"), F(22), Theme.Hex("#2B62D9"), new Vector2(0f, 0.5f), new Vector2(110f, 50f), FontStyle.Bold, TextAnchor.MiddleLeft);
+                    var w = Ui.Label(act, WaitingText(s), F(22), Theme.Hex("#2B62D9"), new Vector2(0f, 0.5f), new Vector2(110f, 50f), FontStyle.Bold, TextAnchor.MiddleLeft);
                     w.rectTransform.pivot = new Vector2(0f, 0.5f);
                     Fit(w, F(22));
                     SoftBtn(act, T("task.undo"), new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(116f, 48f), Vector2.zero, () => Mark(s, ChildTaskStatus.Assigned), 22);

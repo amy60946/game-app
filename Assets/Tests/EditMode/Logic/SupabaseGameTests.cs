@@ -126,6 +126,16 @@ namespace Pofi.Tests.Logic
             Assert.AreEqual(ServiceError.Network, await offline.SetStatusAsync("t1|2026-10-14", ChildTaskStatus.ChildDone));
         }
 
+        [TestCase(408)]
+        [TestCase(429)]
+        public async Task Gecici_hatalarda_durum_ve_neden_yeniden_denenir(int status)
+        {
+            var svc = Svc(new FakeHttp { Handler = (fn, a) => R(status, "{}") });
+            const string key = "t1|2026-10-14";
+            Assert.AreEqual(ServiceError.Network, await svc.SetStatusAsync(key, ChildTaskStatus.ChildDone));
+            Assert.AreEqual(ServiceError.Network, await svc.SetDeclineReasonAsync(key, DeclineReasons.Hard));
+        }
+
         [Test]
         public async Task Harcama_yanitlari()
         {
