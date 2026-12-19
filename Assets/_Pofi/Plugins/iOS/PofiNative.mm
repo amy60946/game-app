@@ -284,8 +284,23 @@ static void PofiPushSend(NSString *method, NSString *arg)
     else dispatch_async(dispatch_get_main_queue(), send);
 }
 
-// Bildirime dokunulunca türü ("task_reminder" …) burada bekler; oyun PofiPushTakeTap ile alır (hatırlatma → Maceralar).
-static char gPofiPushTapped[48] = "";
+// Açılış verisi ve iOS yanıtı aynı dokunmayı bildirebilir. Unity hazır olana dek yalnız türü tut.
+static bool gPofiReminderPending = false;
+static long long gPofiLastReminderId = 0;
+
+static void PofiRecordPushTap(NSDictionary *info)
+{
+    if (![info isKindOfClass:[NSDictionary class]]) return;
+    NSDictionary *body = [info[@"body"] isKindOfClass:[NSDictionary class]] ? info[@"body"] : nil;
+    if (![@"task_reminder" isEqual:(info[@"kind"] ?: body[@"kind"])]) return;
+    id value = info[@"notification_id"] ?: body[@"notification_id"];
+    long long nid = [value isKindOfClass:[NSNumber class]] ? [value longLongValue] : 0;
+    @synchronized ([UNUserNotificationCenter class]) {
+        if (nid > 0 && nid == gPofiLastReminderId) return;
+        gPofiLastReminderId = nid;
+        gPofiReminderPending = true;
+    }
+}
 
 @interface PofiAppController : UnityAppController <UNUserNotificationCenterDelegate>
 @end
@@ -296,7 +311,11 @@ static char gPofiPushTapped[48] = "";
 {
     // Temsilci açılışta kurulur: uygulama kapalıyken bildirime dokunulunca da yanıt buraya gelir.
     [UNUserNotificationCenter currentNotificationCenter].delegate = self;
-    return [super application:application didFinishLaunchingWithOptions:launchOptions];
+    BOOL started = [super application:application didFinishLaunchingWithOptions:launchOptions];
+    [UNUserNotificationCenter currentNotificationCenter].delegate = self;
+    if (started && application.applicationState != UIApplicationStateBackground)
+        PofiRecordPushTap(launchOptions[UIApplicationLaunchOptionsRemoteNotificationKey]);
+    return started;
 }
 
 // Uygulama açıkken gelen bildirim gösterilmez (haber ve maceralar zaten oyunda görünür).
@@ -309,8 +328,8 @@ static char gPofiPushTapped[48] = "";
 - (void)userNotificationCenter:(UNUserNotificationCenter *)center didReceiveNotificationResponse:(UNNotificationResponse *)response
          withCompletionHandler:(void (^)(void))completionHandler
 {
-    id kind = response.notification.request.content.userInfo[@"kind"];
-    if ([kind isKindOfClass:[NSString class]]) strlcpy(gPofiPushTapped, [(NSString *)kind UTF8String], sizeof(gPofiPushTapped));
+    if ([response.actionIdentifier isEqualToString:UNNotificationDefaultActionIdentifier])
+        PofiRecordPushTap(response.notification.request.content.userInfo);
     completionHandler();
 }
 
@@ -341,10 +360,11 @@ extern "C" int PofiPushAvailable()
 // Son dokunulan bildirimin türü (yoksa NULL) ve sıfırlar. Unity dönen diziyi free ile bırakır: strdup.
 extern "C" char *PofiPushTakeTap()
 {
-    if (gPofiPushTapped[0] == 0) return NULL;
-    char *out = strdup(gPofiPushTapped);
-    gPofiPushTapped[0] = 0;
-    return out;
+    @synchronized ([UNUserNotificationCenter class]) {
+        if (!gPofiReminderPending) return NULL;
+        gPofiReminderPending = false;
+        return strdup("task_reminder");
+    }
 }
 
 extern "C" void PofiPushRequest(const char *receiver, int ask)
