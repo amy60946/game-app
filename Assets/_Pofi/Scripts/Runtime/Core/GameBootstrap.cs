@@ -182,7 +182,6 @@ namespace Pofi.Core
         }
 
         private float _tapPoll;
-        private string _tapKind;
         /// <summary>
         /// Hatırlatma bildirimine dokunulduysa (kullanıcı kararı 19 Aralık 2026) Maceralar açılır. Yerel taraf türü saklar; saniyede bir
         /// okunur (uygulama kapalıyken dokunulduysa açılış bitene, pet hazır olana ve sakin bir ana kadar bekler).
@@ -193,9 +192,8 @@ namespace Pofi.Core
             _tapPoll += Time.unscaledDeltaTime;
             if (_tapPoll < 1f) return;
             _tapPoll = 0f;
-            _tapKind = PushBridge.TakeTap() ?? _tapKind;
-            if (_tapKind == null || State == null || !State.HasPet || !CalmMoment) return;
-            var kind = _tapKind; _tapKind = null;
+            if (AppFlow.Decide(Session, State) != AppScreen.Home || !CalmMoment) return;
+            var kind = PushBridge.TakeTap();
             if (kind == "task_reminder" && Page != AppPage.Tasks) Open(AppPage.Tasks);
         }
 
@@ -204,6 +202,7 @@ namespace Pofi.Core
         {
             var token = State?.Push?.Token;
             var remote = _remote;
+            if (PushBridge.Native) PushBridge.TakeTap();   // Bekleyen dokunma başka hesaba taşınmasın.
             _pushRegistered = false; PushEnabledByParent = false; _pushReadAt = DateTime.MinValue;
             if (remote == null || string.IsNullOrEmpty(token)) return;
             try { await remote.UnregisterPushTokenAsync(token); }
@@ -548,6 +547,7 @@ namespace Pofi.Core
         {
             var id = Session?.ChildId;
             var pushToken = State?.Push?.Token; var pushRemote = _remote;
+            if (PushBridge.Native) PushBridge.TakeTap();   // Bekleyen dokunma başka hesaba taşınmasın.
             _pushRegistered = false; PushEnabledByParent = false; _pushReadAt = DateTime.MinValue;
             ClearSession();            // önce: otomatik kayıt silinen kaydı yeniden yazmasın
             Telemetry.Restart();       // oturum kapandı: bekleyen olaylar gönderilemez
