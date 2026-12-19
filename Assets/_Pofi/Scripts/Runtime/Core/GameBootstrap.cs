@@ -109,9 +109,9 @@ namespace Pofi.Core
         private bool _pushRegistered;   // bu oturumda cihaz anahtarı kaydedildi
 
         /// <summary>Davet kartı şimdi gösterilebilir mi (ada sakin bir andayken MapScreen sorar).</summary>
+        /// İzin ilk açılışta istenir (kullanıcı kararı 19 Aralık 2026); ebeveynin anahtarını beklemez, anahtar kaydı bekler (RegisterPush).
         public bool PushOfferDue => PushAvailable && State != null
-            && Logic.App.ChildPush.ShouldOffer(State.Push ?? (State.Push = new Logic.App.ChildPushState()), PushEnabledByParent,
-                State.Counters.Total(Logic.App.ChildPush.ApprovedCounter), UtcNow);
+            && Logic.App.ChildPush.ShouldOffer(State.Push ?? (State.Push = new Logic.App.ChildPushState()), UtcNow);
 
         private async Task RefreshChildPush()
         {
@@ -165,6 +165,9 @@ namespace Pofi.Core
                 return;
             }
             Logic.App.ChildPush.Accept(st);
+            // Cihaz anahtarı yalnız ebeveyn Moyo'da "Çocuğa bildirim"i açtıysa sunucuya gider (veli izni olmadan veri işlenmez;
+            // hukuk_notlari 32 Ek 19 Aralık). Açınca RefreshChildPush (en çok 10 dakikada bir) kaydeder.
+            if (!PushEnabledByParent) { Save(); done?.Invoke("wait"); return; }
             var remote = _remote;
             var err = Logic.Services.ServiceError.Network;
             if (remote != null && Logic.App.ChildPush.ValidToken(token))
@@ -176,6 +179,24 @@ namespace Pofi.Core
             if (err == Logic.Services.ServiceError.None) { st.Token = token; _pushRegistered = true; }
             Save();
             done?.Invoke(err == Logic.Services.ServiceError.None ? "ok" : "later");
+        }
+
+        private float _tapPoll;
+        private string _tapKind;
+        /// <summary>
+        /// Hatırlatma bildirimine dokunulduysa (kullanıcı kararı 19 Aralık 2026) Maceralar açılır. Yerel taraf türü saklar; saniyede bir
+        /// okunur (uygulama kapalıyken dokunulduysa açılış bitene, pet hazır olana ve sakin bir ana kadar bekler).
+        /// </summary>
+        private void CheckPushTap()
+        {
+            if (!PushBridge.Native) return;
+            _tapPoll += Time.unscaledDeltaTime;
+            if (_tapPoll < 1f) return;
+            _tapPoll = 0f;
+            _tapKind = PushBridge.TakeTap() ?? _tapKind;
+            if (_tapKind == null || State == null || !State.HasPet || !CalmMoment) return;
+            var kind = _tapKind; _tapKind = null;
+            if (kind == "task_reminder" && Page != AppPage.Tasks) Open(AppPage.Tasks);
         }
 
         /// <summary>Çıkışta / bağlantı kapanınca: bu cihazın anahtarı sunucudan silinir (en iyi çaba), cihazdaki durum sıfırlanır.</summary>
@@ -888,6 +909,7 @@ namespace Pofi.Core
             }
             _autosave += Time.unscaledDeltaTime;
             if (_autosave > 30f) Save();
+            CheckPushTap();
             if (State != null && State.HasPet)
             {
                 _autosync += Time.unscaledDeltaTime;

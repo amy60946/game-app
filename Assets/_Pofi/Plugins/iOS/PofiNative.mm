@@ -265,8 +265,8 @@ extern "C" void PofiQrScan(const char *receiver, const char *title, const char *
 //   PofiPushRequest(alıcı, ask): ask = 1 → izin sorulmadıysa iOS sorusu açılır; ask = 0 → soru açılmaz, izin varsa anahtar yenilenir.
 //   Sonuç UnitySendMessage ile: <alıcı>.OnPushToken("<onaltılık cihaz anahtarı>") ya da <alıcı>.OnPushFail("denied" | "off" | "failed").
 // Cihaz anahtarı uygulama temsilcisine gelir: UnityAppController alt sınıfı (IMPL_APP_CONTROLLER_SUBCLASS; projede başka alt sınıf yok).
-// Bildirim içeriği sunucudadır (push-apns: günde en çok 1, sessiz saatler, genel metin); uygulama açıkken gelen bildirim gösterilmez
-// (haber zaten oyunda görünür). Derlemede bildirim yetkisi (aps-environment) yoksa iOS "failed" döndürür: akış sessizce bekler.
+// Bildirim içeriği sunucudadır (push-apns: günde en çok 1 haber + veli seçimiyle en çok 3 hatırlatma, sessiz saatler, genel metin);
+// uygulama açıkken gelen bildirim gösterilmez (haber zaten oyunda görünür); dokunulan bildirimin türü PofiPushTakeTap ile alınır. Derlemede bildirim yetkisi (aps-environment) yoksa iOS "failed" döndürür: akış sessizce bekler.
 #import <UserNotifications/UserNotifications.h>
 #include "UnityAppController.h"
 
@@ -284,10 +284,35 @@ static void PofiPushSend(NSString *method, NSString *arg)
     else dispatch_async(dispatch_get_main_queue(), send);
 }
 
-@interface PofiAppController : UnityAppController
+// Bildirime dokunulunca türü ("task_reminder" …) burada bekler; oyun PofiPushTakeTap ile alır (hatırlatma → Maceralar).
+static char gPofiPushTapped[48] = "";
+
+@interface PofiAppController : UnityAppController <UNUserNotificationCenterDelegate>
 @end
 
 @implementation PofiAppController
+
+- (BOOL)application:(UIApplication *)application didFinishLaunchingWithOptions:(NSDictionary *)launchOptions
+{
+    // Temsilci açılışta kurulur: uygulama kapalıyken bildirime dokunulunca da yanıt buraya gelir.
+    [UNUserNotificationCenter currentNotificationCenter].delegate = self;
+    return [super application:application didFinishLaunchingWithOptions:launchOptions];
+}
+
+// Uygulama açıkken gelen bildirim gösterilmez (haber ve maceralar zaten oyunda görünür).
+- (void)userNotificationCenter:(UNUserNotificationCenter *)center willPresentNotification:(UNNotification *)notification
+         withCompletionHandler:(void (^)(UNNotificationPresentationOptions))completionHandler
+{
+    completionHandler(UNNotificationPresentationOptionNone);
+}
+
+- (void)userNotificationCenter:(UNUserNotificationCenter *)center didReceiveNotificationResponse:(UNNotificationResponse *)response
+         withCompletionHandler:(void (^)(void))completionHandler
+{
+    id kind = response.notification.request.content.userInfo[@"kind"];
+    if ([kind isKindOfClass:[NSString class]]) strlcpy(gPofiPushTapped, [(NSString *)kind UTF8String], sizeof(gPofiPushTapped));
+    completionHandler();
+}
 
 - (void)application:(UIApplication *)application didRegisterForRemoteNotificationsWithDeviceToken:(NSData *)deviceToken
 {
@@ -311,6 +336,15 @@ IMPL_APP_CONTROLLER_SUBCLASS(PofiAppController)
 extern "C" int PofiPushAvailable()
 {
     return 1;
+}
+
+// Son dokunulan bildirimin türü (yoksa NULL) ve sıfırlar. Unity dönen diziyi free ile bırakır: strdup.
+extern "C" char *PofiPushTakeTap()
+{
+    if (gPofiPushTapped[0] == 0) return NULL;
+    char *out = strdup(gPofiPushTapped);
+    gPofiPushTapped[0] = 0;
+    return out;
 }
 
 extern "C" void PofiPushRequest(const char *receiver, int ask)
