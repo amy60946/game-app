@@ -224,7 +224,8 @@ namespace Pofi.Screens
 
         /// <summary>
         /// Çocuğa anlık bildirim açıklaması (K7 B). YALNIZ ebeveyn kapısının arkasında çağrılır (adadaki davet kartı ya da Ayarlar).
-        /// "İzin ver" → iOS'un bildirim sorusu → cihaz anahtarı sunucuya; "İstemiyorum" → davet bir daha kendiliğinden çıkmaz.
+        /// "İzin ver" → iOS'un bildirim sorusu → cihaz anahtarı (ebeveyn Moyo'da açtıysa) sunucuya; "İstemiyorum" → davet bir daha
+        /// kendiliğinden çıkmaz. Kart ilk açılışta çıkar (kullanıcı kararı 19 Aralık 2026).
         /// Metinler veliye yazılmıştır (taslak; ortak hukuk_notlari 31), seslendirilmez.
         /// </summary>
         protected void ChildPushExplain()
@@ -236,11 +237,11 @@ namespace Pofi.Screens
             ModalTitle(box, T("push.title"));
             ModalClose(box, Close);
             Ui.Label(box, T("push.text"), Th.Font(31), Th.Text, new Vector2(0.5f, 0.56f), new Vector2(860f, 400f));
-            var on = T("push.on"); var denied = T("push.denied"); var later = T("push.later"); var off = T("push.off");
+            var on = T("push.on"); var wait = T("push.on_wait"); var denied = T("push.denied"); var later = T("push.later"); var off = T("push.off");
             Ui.Button(box, Th, T("push.allow"), new Vector2(0.3f, 0.12f), new Vector2(400f, 116f), () =>
             {
                 Close();
-                app.AcceptChildPush(r => { if (app != null && app.Overlay != null) Toast.Post(app.Overlay.transform, th, r == "ok" ? on : r == "denied" ? denied : later); });
+                app.AcceptChildPush(r => { if (app != null && app.Overlay != null) Toast.Post(app.Overlay.transform, th, r == "ok" ? on : r == "wait" ? wait : r == "denied" ? denied : later); });
             }, true, default, 40, false, Candy.Green);
             Ui.Button(box, Th, T("push.refuse"), new Vector2(0.72f, 0.12f), new Vector2(360f, 116f), () =>
             {

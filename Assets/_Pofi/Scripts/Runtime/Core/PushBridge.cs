@@ -22,9 +22,13 @@ namespace Pofi.Core
 #if UNITY_IOS && !UNITY_EDITOR
         [DllImport("__Internal")] private static extern int PofiPushAvailable();
         [DllImport("__Internal")] private static extern void PofiPushRequest(string receiver, int ask);
+        [DllImport("__Internal")] private static extern string PofiPushTakeTap();
         public static bool Native { get { try { return PofiPushAvailable() == 1; } catch { return false; } } }
+        /// <summary>Son dokunulan bildirimin türü ("task_reminder" …); yoksa null. Okuyunca sıfırlanır.</summary>
+        public static string TakeTap() { try { return PofiPushTakeTap(); } catch { return null; } }
 #else
         public static bool Native => false;
+        public static string TakeTap() => null;
 #endif
 
         /// <summary>

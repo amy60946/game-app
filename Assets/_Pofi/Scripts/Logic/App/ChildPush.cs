@@ -27,9 +27,9 @@ namespace Pofi.Logic.App
 
     /// <summary>
     /// Çocuğa anlık bildirim, oyun tarafı (K7 B, kullanıcı kararı 2 Kasım 2026; "bildirim fonksiyonunu da yaz" 2 Aralık 2026;
-    /// ortak akislar.md "Çocuğa push"). Varsayılan KAPALI: yalnız ebeveyn Moyo'da açtıysa ve çocuğun ilk macerası onaylandıktan
-    /// sonra, ebeveyn kapısının arkasında kısa açıklama gösterilir; veli kabul ederse iOS izni istenir ve cihaz anahtarı kaydedilir.
-    /// Gönderim kuralları (günde en çok 1, sessiz saatler, genel metin) sunucudadır; oyun yalnız izin ve kayıt işini yapar.
+    /// ortak akislar.md "Çocuğa push" ve "Çocuğa hatırlatma"). İlk açılışta ebeveyn kapısının arkasında kısa açıklama gösterilir; veli
+    /// kabul ederse iOS izni istenir. Cihaz anahtarı yalnız ebeveyn Moyo'da "Çocuğa bildirim"i açtıysa kaydedilir (varsayılan KAPALI).
+    /// Gönderim kuralları (günde en çok 1 haber + veli seçimiyle en çok 3 hatırlatma, sessiz saatler, genel metin) sunucudadır.
     /// Kart ısrar etmez: en çok <see cref="MaxOffers"/> kez, aralarında en az <see cref="OfferGap"/>; veli "İstemiyorum" derse ya da
     /// iOS izni reddedilirse kendiliğinden bir daha çıkmaz (Ayarlar'dan açılabilir).
     /// </summary>
@@ -39,10 +39,13 @@ namespace Pofi.Logic.App
         public static readonly TimeSpan OfferGap = TimeSpan.FromHours(20);
         public const string ApprovedCounter = "tasks_approved";
 
-        /// <summary>Davet kartı şimdi gösterilsin mi.</summary>
-        public static bool ShouldOffer(ChildPushState st, bool enabledByParent, int approvedTasks, DateTime nowUtc)
+        /// <summary>
+        /// Davet kartı şimdi gösterilsin mi. İlk açılıştan itibaren (kullanıcı kararı 19 Aralık 2026; önceden ebeveyn açtıktan ve ilk
+        /// macera onaylandıktan sonraydı): iOS izni önceden alınır, cihaz anahtarı ise yalnız ebeveyn açınca kaydedilir.
+        /// </summary>
+        public static bool ShouldOffer(ChildPushState st, DateTime nowUtc)
         {
-            if (st == null || !enabledByParent || approvedTasks <= 0) return false;
+            if (st == null) return false;
             if (st.Allowed || st.Refused || st.Shown >= MaxOffers) return false;
             return st.LastShownUtcTicks == 0 || nowUtc - new DateTime(st.LastShownUtcTicks, DateTimeKind.Utc) >= OfferGap;
         }
