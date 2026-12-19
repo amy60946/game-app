@@ -528,7 +528,7 @@
     "push.invite_go": "Ebeveynim burada",
     "push.invite_later": "Sonra",
     "push.title": "Çocuğa bildirim",
-    "push.text": "Okti'nin bu cihaza haber verebilmesi için izin gerekir. Bildirim yalnız siz Moyo'da “Çocuğa bildirim”i açarsanız gelir: günde en çok bir sakin haber ve adım saatinde kısa bir hatırlatma (günde en çok 3, sayısını siz seçersiniz). Macera adı ya da ayrıntısı yazmaz. Moyo'dan ayarlar ya da kapatırsınız.",
+    "push.text": "Okti'nin bu cihaza haber verebilmesi için izin gerekir. Bildirim yalnız siz Moyo'da “Çocuğa bildirim”i açarsanız gelir: ara sıra sakin bir haber ve adımlara saat seçtiyseniz o saatte kısa bir hatırlatma. Sıklığı sınırlıdır ve Moyo'dan ayarlarsınız; macera adı ya da ayrıntısı yazmaz. İstediğiniz zaman Moyo'dan kapatırsınız.",
     "push.allow": "İzin ver",
     "push.refuse": "İstemiyorum",
     "push.on": "Bildirimler açıldı.",
