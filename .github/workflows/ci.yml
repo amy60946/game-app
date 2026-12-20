@@ -157,7 +157,12 @@ jobs:
       - name: Sunucu ayarını yaz (SUPABASE_PUBLISHABLE_KEY varsa gerçek sunucu açılır)
         env:
           SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
+          PUSH_BUILD: 'true'   # Android'de çocuğa bildirim: Firebase ayarı yoksa oyun kendisi kapalı tutar (PushBridge.Native)
         run: bash tools/ci/server-config.sh
+      - name: Firebase ayarı (çocuğa bildirim; secret ANDROID_GOOGLE_SERVICES_JSON, Firebase'de com.gameapp.oyun)
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.ANDROID_GOOGLE_SERVICES_JSON }}
+        run: python3 -I tools/android/firebase_res.py
       - uses: game-ci/unity-builder@4423ee75828dff56037d1d1cfdac6b68e3a6ba00   # v4
         env:
           UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}

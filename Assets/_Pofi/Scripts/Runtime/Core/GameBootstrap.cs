@@ -170,7 +170,7 @@ namespace Pofi.Core
             if (!PushEnabledByParent) { Save(); done?.Invoke("wait"); return; }
             var remote = _remote;
             var err = Logic.Services.ServiceError.Network;
-            if (remote != null && Logic.App.ChildPush.ValidToken(token))
+            if (remote != null && Logic.App.ChildPush.PlatformOf(token) != null)
             {
                 try { err = await remote.RegisterPushTokenAsync(token); }
                 catch (Exception e) { Debug.LogException(e); }

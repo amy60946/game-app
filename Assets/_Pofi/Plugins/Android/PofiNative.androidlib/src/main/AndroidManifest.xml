@@ -1,3 +1,32 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- İzin gerekmez: titreşim görünümün kendi dokunsal geri bildirimiyle (performHapticFeedback), saklama uygulamanın kendi alanında. -->
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" />
+<!-- Titreşim ve güvenli saklama izin istemez. QR okuyucu Google Play hizmetlerinin hazır okuyucusu: kamera izni gerekmez.
+     Bildirim izni (Android 13+) yalnız veli izin verince sorulur (C#: PushBridge). -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <application>
+        <!-- pofiadasi://baglan?kod=… → oyunun ana etkinliği (PofiLinkActivity) -->
+        <activity
+            android:name="com.gameapp.pofi.PofiLinkActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="pofiadasi" android:host="baglan" />
+            </intent-filter>
+        </activity>
+
+        <!-- QR okuyucu modülü kurulumda indirilsin (ilk okutmada beklemesin) -->
+        <meta-data android:name="com.google.mlkit.vision.DEPENDENCIES" android:value="barcode_ui" />
+
+        <!-- Bildirim: anahtar yalnız veli izniyle istenir; Firebase ölçüm ve teslim istatistiği kapalı (çocuk uygulamasında analitik yok) -->
+        <meta-data android:name="firebase_messaging_auto_init_enabled" android:value="false" />
+        <meta-data android:name="firebase_analytics_collection_deactivated" android:value="true" />
+        <meta-data android:name="delivery_metrics_exported_to_big_query_enabled" android:value="false" />
+        <meta-data android:name="com.google.firebase.messaging.default_notification_channel_id" android:value="default" />
+    </application>
+</manifest>

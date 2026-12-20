@@ -76,5 +76,20 @@ namespace Pofi.Logic.App
                 if (!((c >= '0' && c <= '9') || (c >= 'a' && c <= 'f'))) return false;
             return true;
         }
+
+        /// <summary>
+        /// Android (FCM) cihaz anahtarı: büyük/küçük harf, rakam, ":", "_", "-"; en az bir ":" (proje önekiyle gelir). Sunucu
+        /// (register_push_token) en çok 300 karakter alır.
+        /// </summary>
+        public static bool ValidFcmToken(string token)
+        {
+            if (string.IsNullOrEmpty(token) || token.Length < 100 || token.Length > 300 || token.IndexOf(':') < 0) return false;
+            foreach (var c in token)
+                if (!((c >= '0' && c <= '9') || (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || c == ':' || c == '_' || c == '-')) return false;
+            return true;
+        }
+
+        /// <summary>Anahtarın platformu: "ios" (APNs, onaltılık), "android" (FCM) ya da null (geçersiz).</summary>
+        public static string PlatformOf(string token) => ValidToken(token) ? "ios" : ValidFcmToken(token) ? "android" : null;
     }
 }

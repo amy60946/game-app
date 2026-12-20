@@ -20,6 +20,9 @@ Aynı Unity projesi. `.github/workflows/ci.yml` › `build-android` (GameCI, Lin
 | `Runtime/Audio/Haptics.cs` | Android'de yerel titreşimi çağırır (yerel parça yoksa sessizce kapanır) |
 | `Runtime/Core/AndroidSecureStore.cs` | oturum belirteci Android'de şifreli; eski PlayerPrefs değeri ilk okumada taşınır. `GameBootstrap` artık `SecureStoreFactory.Create()` kullanır (iOS ve web'de yine PlayerPrefs) |
 
+- **QR ile bağlanma (20 Aralık 2026):** Google Play hizmetlerinin QR okuyucusu (`Plugins/Android/…/PofiQr.java`); uygulama kamera izni istemez, görüntü Play hizmetlerinde kalır. Telefonun kendi kamerasıyla okutulan `pofiadasi://baglan?kod=…` bağlantısını `PofiLinkActivity` oyuna iletir (kod yalnız kutuya yazılır).
+- **Çocuğa bildirim (20 Aralık 2026):** Firebase Cloud Messaging (`PofiPush.java`, `Core/PushBridge.cs`). Firebase'de **Android uygulaması `com.gameapp.oyun`** eklenmeli ve indirilen `google-services.json` game-app'te secret `ANDROID_GOOGLE_SERVICES_JSON` olmalı; yoksa bildirim kapalı. Anahtar yalnız veli izniyle istenir (`firebase_messaging_auto_init_enabled` false); Firebase ölçümü ve teslim istatistiği kapalı.
+
 ## Google Play'e özel
 
 - **Aileler programı:** hedef kitle çocuk olduğu için Play Console › Uygulama içeriği › Hedef kitle ve içerik: yaş grupları,

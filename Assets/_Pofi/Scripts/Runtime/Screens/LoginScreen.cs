@@ -203,6 +203,7 @@ namespace Pofi.Screens
                 {
                     if (reason == "denied") Note(T("auth.qr_denied"), true);
                     else if (reason == "nocamera") Note(T("auth.qr_nocamera"), true);
+                    else if (reason == "failed") Note(T("auth.qr_failed"), true);
                     return;
                 }
                 var code = ChildCode.FromScan(text);

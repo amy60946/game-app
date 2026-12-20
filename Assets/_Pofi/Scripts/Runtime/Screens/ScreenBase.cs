@@ -237,7 +237,7 @@ namespace Pofi.Screens
             ModalTitle(box, T("push.title"));
             ModalClose(box, Close);
             Ui.Label(box, T("push.text"), Th.Font(31), Th.Text, new Vector2(0.5f, 0.56f), new Vector2(860f, 400f));
-            var on = T("push.on"); var wait = T("push.on_wait"); var denied = T("push.denied"); var later = T("push.later"); var off = T("push.off");
+            var on = T("push.on"); var wait = T("push.on_wait"); var denied = T(Application.platform == RuntimePlatform.Android ? "push.denied_android" : "push.denied"); var later = T("push.later"); var off = T("push.off");
             Ui.Button(box, Th, T("push.allow"), new Vector2(0.3f, 0.12f), new Vector2(400f, 116f), () =>
             {
                 Close();

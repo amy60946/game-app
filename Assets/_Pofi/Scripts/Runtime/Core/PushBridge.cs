@@ -6,7 +6,7 @@ using UnityEngine;
 namespace Pofi.Core
 {
     /// <summary>
-    /// Çocuğa anlık bildirim için iOS köprüsü (K7 B; Plugins/iOS/PofiNative.mm PofiPush*). Yalnız iOS uygulamasında; tarayıcı /
+    /// Çocuğa anlık bildirim için iOS köprüsü (K7 B; Plugins/iOS/PofiNative.mm PofiPush*) ve Android karşılığı (Plugins/Android PofiPush.java). Yalnız iOS ve Android uygulamasında; tarayıcı /
     /// bilgisayar / düzenleyicide <see cref="Native"/> false (akış hiç başlamaz). Yerel taraf iki iş yapar: (1) istenirse iOS'un
     /// "Bildirimlere izin ver?" sorusunu açar, (2) izin varsa cihaz anahtarını (APNs) alır. Anahtar onaltılık metin olarak döner;
     /// sunucuya kaydı çağıran yapar (register_push_token). Yanıt gelmezse (ağ yok) <see cref="Timeout"/> sonra "failed".
@@ -26,6 +26,67 @@ namespace Pofi.Core
         public static bool Native { get { try { return PofiPushAvailable() == 1; } catch { return false; } } }
         /// <summary>Son dokunulan bildirimin türü ("task_reminder" …); yoksa null. Okuyunca sıfırlanır.</summary>
         public static string TakeTap() { try { return PofiPushTakeTap(); } catch { return null; } }
+#elif UNITY_ANDROID && !UNITY_EDITOR
+        // Android (docs/android/README.md, ortak akislar.md 29): Firebase Cloud Messaging (Plugins/Android PofiPush.java). Firebase ayarı
+        // derlemede yoksa (secret ANDROID_GOOGLE_SERVICES_JSON) ya da Play hizmetleri yoksa false: akış hiç başlamaz.
+        private static bool? _android;
+        public static bool Native
+        {
+            get
+            {
+                if (_android == null)
+                {
+                    try { using (var c = Java()) using (var a = AndroidActivity.Current()) _android = c.CallStatic<bool>("available", a); }
+                    catch { _android = false; }
+                }
+                return _android.Value;
+            }
+        }
+        public static string TakeTap()
+        {
+            try { using (var c = Java()) using (var a = AndroidActivity.Current()) return c.CallStatic<string>("takeTap", a); }
+            catch { return null; }
+        }
+        private static AndroidJavaClass Java() => new AndroidJavaClass("com.gameapp.pofi.PofiPush");
+        private const string NotifyPermission = "android.permission.POST_NOTIFICATIONS";
+        private readonly System.Collections.Concurrent.ConcurrentQueue<Action> _main = new System.Collections.Concurrent.ConcurrentQueue<Action>();
+        private void Update() { while (_main.TryDequeue(out var a)) a(); }
+        private sealed class AndroidToken : AndroidJavaProxy
+        {
+            private readonly PushBridge _owner;
+            public AndroidToken(PushBridge owner) : base("com.gameapp.pofi.PofiPush$Callback") { _owner = owner; }
+            // Java imzası: void onToken(String token, String reason). FCM anahtarı büyük/küçük harf duyarlı: olduğu gibi kalır.
+            public void onToken(string token, string reason) => _owner._main.Enqueue(() => _owner.Finish(token, token == null ? (reason ?? "failed") : null));
+        }
+
+        private void BeginAndroid(bool ask)
+        {
+            try
+            {
+                using (var c = Java())
+                using (var a = AndroidActivity.Current())
+                {
+                    if (c.CallStatic<bool>("needsPermission", a))
+                    {
+                        if (!ask) { Finish(null, "off"); return; }
+                        var cb = new UnityEngine.Android.PermissionCallbacks();
+                        cb.PermissionGranted += _ => _main.Enqueue(Token);
+                        cb.PermissionDenied += _ => _main.Enqueue(() => Finish(null, "denied"));
+                        UnityEngine.Android.Permission.RequestUserPermission(NotifyPermission, cb);
+                        return;
+                    }
+                    if (!c.CallStatic<bool>("enabled", a)) { Finish(null, ask ? "denied" : "off"); return; }
+                }
+                Token();
+            }
+            catch { Finish(null, "failed"); }
+        }
+
+        private void Token()
+        {
+            try { using (var c = Java()) using (var a = AndroidActivity.Current()) c.CallStatic("token", a, new AndroidToken(this)); }
+            catch { Finish(null, "failed"); }
+        }
 #else
         public static bool Native => false;
         public static string TakeTap() => null;
@@ -54,6 +115,8 @@ namespace Pofi.Core
             _wait = StartCoroutine(WaitTimeout(ask ? 120f : Timeout));   // izin sorusu ekrandayken veli düşünebilir
 #if UNITY_IOS && !UNITY_EDITOR
             PofiPushRequest(Receiver, ask ? 1 : 0);
+#elif UNITY_ANDROID && !UNITY_EDITOR
+            BeginAndroid(ask);
 #endif
         }
 

@@ -20,6 +20,8 @@ namespace Pofi.Tests.Logic
     {
         private static readonly DateTime Now = new DateTime(2026, 12, 2, 14, 0, 0, DateTimeKind.Utc);
         private const string Token = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
+        // FCM biçiminde uydurma anahtar (Android): proje öneki + ":" + harf, rakam, "_", "-"
+        private static readonly string FcmToken = "dQw4w9WgXcQ:APA91b" + string.Concat(Enumerable.Repeat("Hk-9_zQ2xLm", 13));
 
         [Test]
         public void Davet_ilk_acilista_cikar_ebeveyni_ve_onayli_macerayi_beklemez()
@@ -151,6 +153,29 @@ namespace Pofi.Tests.Logic
             Assert.AreEqual(n, http.Calls.Count);
             http.Handler = (fn, a) => R(503, "");
             Assert.AreEqual(ServiceError.Network, await Svc(http).RegisterPushTokenAsync(Token), "geçici hata: sonraki oturumda yeniden");
+        }
+
+        [Test]
+        public void Android_anahtari_FCM_bicimi_ve_platformu()
+        {
+            Assert.IsTrue(ChildPush.ValidFcmToken(FcmToken));
+            Assert.AreEqual("android", ChildPush.PlatformOf(FcmToken));
+            Assert.AreEqual("ios", ChildPush.PlatformOf(Token));
+            Assert.IsNull(ChildPush.PlatformOf("bozuk"));
+            Assert.IsFalse(ChildPush.ValidToken(FcmToken), "iOS denetimi FCM anahtarını almaz");
+            Assert.IsFalse(ChildPush.ValidFcmToken(FcmToken.Replace(":", "")), "öneksiz");
+            Assert.IsFalse(ChildPush.ValidFcmToken(FcmToken + " "), "boşluk");
+            Assert.IsFalse(ChildPush.ValidFcmToken(FcmToken + new string('a', 200)), "sunucu 300 karakterden uzununu almaz");
+        }
+
+        [Test]
+        public async Task Android_anahtari_android_olarak_ve_harfleri_degismeden_kaydedilir()
+        {
+            var http = new FakeHttp { Handler = (fn, a) => R(204, "") };
+            Assert.AreEqual(ServiceError.None, await Svc(http).RegisterPushTokenAsync(FcmToken));
+            var reg = http.Calls.Single();
+            Assert.AreEqual(FcmToken, (string)reg.args["p_token"]);
+            Assert.AreEqual("android", (string)reg.args["p_platform"]);
         }
     }
 }

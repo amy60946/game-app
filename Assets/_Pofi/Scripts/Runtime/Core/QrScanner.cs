@@ -15,12 +15,44 @@ namespace Pofi.Core
     {
         private const string Receiver = "PofiQr";
         private static QrScanner _inst;
-        private Action<string, string> _done;   // (okunan metin, iptal nedeni: "cancel" | "denied" | "nocamera")
+        private Action<string, string> _done;   // (okunan metin, iptal nedeni: "cancel" | "denied" | "nocamera" | "failed")
 
 #if UNITY_IOS && !UNITY_EDITOR
         [DllImport("__Internal")] private static extern int PofiQrAvailable();
         [DllImport("__Internal")] private static extern void PofiQrScan(string receiver, string title, string cancel);
         public static bool Available { get { try { return PofiQrAvailable() == 1; } catch { return false; } } }
+#elif UNITY_ANDROID && !UNITY_EDITOR
+        // Android (docs/android/README.md): Google Play hizmetlerinin hazır QR okuyucusu (Plugins/Android PofiQr.java); kamera izni
+        // istenmez. Play hizmetleri yoksa false. Sonuç Java iş parçacığından gelir, Update'te ana iş parçacığına alınır.
+        private static bool? _android;
+        public static bool Available
+        {
+            get
+            {
+                if (_android == null)
+                {
+                    try { using (var c = new AndroidJavaClass("com.gameapp.pofi.PofiQr")) using (var a = AndroidActivity.Current()) _android = c.CallStatic<bool>("available", a); }
+                    catch { _android = false; }
+                }
+                return _android.Value;
+            }
+        }
+        private readonly System.Collections.Concurrent.ConcurrentQueue<(string text, string reason)> _results = new System.Collections.Concurrent.ConcurrentQueue<(string, string)>();
+        private sealed class AndroidResult : AndroidJavaProxy
+        {
+            private readonly QrScanner _owner;
+            public AndroidResult(QrScanner owner) : base("com.gameapp.pofi.PofiQr$Callback") { _owner = owner; }
+            // Java imzası: void onResult(String text, String reason)
+            public void onResult(string text, string reason) => _owner._results.Enqueue((text, reason));
+        }
+        private void Update()
+        {
+            while (_results.TryDequeue(out var r))
+            {
+                if (r.text != null) OnQrScanned(r.text);
+                else OnQrCancel(r.reason == "failed" ? "failed" : "cancel");
+            }
+        }
 #else
         public static bool Available => false;
 #endif
@@ -38,6 +70,9 @@ namespace Pofi.Core
             _inst._done = done;
 #if UNITY_IOS && !UNITY_EDITOR
             PofiQrScan(Receiver, title, cancel);
+#elif UNITY_ANDROID && !UNITY_EDITOR
+            try { using (var c = new AndroidJavaClass("com.gameapp.pofi.PofiQr")) using (var a = AndroidActivity.Current()) c.CallStatic("scan", a, new AndroidResult(_inst)); }
+            catch { _inst.OnQrCancel("failed"); }
 #endif
         }
 

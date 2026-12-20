@@ -206,8 +206,9 @@ namespace Pofi.Logic.Services.Supabase
 
         public async Task<ServiceError> RegisterPushTokenAsync(string token, CancellationToken ct = default)
         {
-            if (!App.ChildPush.ValidToken(token)) return ServiceError.Rejected;
-            var r = await Rpc("register_push_token", new { p_token = token, p_app = "child", p_platform = "ios" }, ct);
+            var platform = App.ChildPush.PlatformOf(token);
+            if (platform == null) return ServiceError.Rejected;
+            var r = await Rpc("register_push_token", new { p_token = token, p_app = "child", p_platform = platform }, ct);
             if (r.Status == 0 || r.Status >= 500) return ServiceError.Network;
             if (r.Status == 401) return ServiceError.Unauthorized;
             return Ok(r) ? ServiceError.None : ServiceError.Rejected;
