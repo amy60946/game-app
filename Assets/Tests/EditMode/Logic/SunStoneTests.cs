@@ -90,7 +90,7 @@ namespace Pofi.Tests.Logic
             Book.PlaceOne(st, cove.Id);
             v = map.View(1, new HashSet<string>(), Book, st).First(x => x.Region.Id == cove.Region);
             Assert.AreEqual(0, v.StonesLeft, "Sv 1'de de onarılır");
-            Assert.IsTrue(v.OnHold, "yüzme oyunu beklemede (kullanıcı, 24 Ekim 2026): bölge görünür, oyun yakında");
+            Assert.IsTrue(v.Unlocked && !v.OnHold, "Mercan Koyu taşla açılır (22 Aralık 2026)");
             Assert.IsTrue(Book.IsOpen("minigame_swim", 1, levels, st));
         }
 

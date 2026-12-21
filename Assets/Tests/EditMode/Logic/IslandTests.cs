@@ -49,10 +49,11 @@ namespace Pofi.Tests.Logic
             Assert.IsTrue(v1.First(v => v.Region.Id == "region_home").Unlocked);
             Assert.IsFalse(v1.First(v => v.Region.Id == "region_home").IsNew);   // başlangıç bölgeleri "yeni" sayılmaz
             Assert.IsFalse(v1.First(v => v.Region.Id == "region_swim_cove").Unlocked);
-            Assert.IsTrue(map.View(2, visited).First(v => v.Region.Id == "region_swim_cove").OnHold, "mini oyun beklemede (kullanıcı, 24 Ekim 2026)");
-            Assert.IsFalse(map.View(2, visited).First(v => v.Region.Id == "region_swim_cove").Unlocked);
-            // beklemedeki bölgeler (Sv2 koy, Sv3 sörf) sıradaki hedef olmaz; Oyun Kulübesi (Sv3) Gezegen Koşusu'yla açık (25 Ekim 2026)
-            Assert.AreEqual("region_game_hut", map.NextToUnlock(1, visited).Region.Id, "beklemedeki bölgeler sıradaki hedef olmaz");
+            Assert.IsTrue(map.View(3, visited).First(v => v.Region.Id == "region_surf_beach").OnHold, "mini oyun beklemede (kullanıcı, 24 Ekim 2026)");
+            Assert.IsFalse(map.View(3, visited).First(v => v.Region.Id == "region_surf_beach").Unlocked);
+            Assert.IsTrue(map.View(2, visited).First(v => v.Region.Id == "region_swim_cove").Unlocked, "Mercan Koyu açık (22 Aralık 2026)");
+            // beklemedeki bölge (Sv3 sörf) sıradaki hedef olmaz; Oyun Kulübesi (Sv3) Gezegen Koşusu'yla açık (25 Ekim 2026)
+            Assert.AreEqual("region_game_hut", map.NextToUnlock(2, visited).Region.Id, "beklemedeki bölgeler sıradaki hedef olmaz");
             var v6 = map.View(6, visited);
             Assert.IsTrue(v6.First(v => v.Region.Id == "region_garden").IsNew);
             visited.Add("region_garden");
