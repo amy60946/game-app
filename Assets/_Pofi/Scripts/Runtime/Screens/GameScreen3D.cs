@@ -288,8 +288,8 @@ namespace Pofi.Screens
             VoiceButton.Attach((RectTransform)lab.transform, new Vector2(30f, 0f)).SetText(how);
             Audio.Voice.Say(how);
             IntroArt(box);
-            Ui.Button(box, Th, StartText, new Vector2(0.62f, 0.14f), new Vector2(430f, 112f), () => { Destroy(root.gameObject); Begin(); }, true, default, 48, true, GoldKit.RibbonGreenBot);
-            Ui.Button(box, Th, T("mg.exit"), new Vector2(0.24f, 0.14f), new Vector2(280f, 88f), Leave, false, default, 34);
+            Ui.Button(box, Th, StartText, new Vector2(0.5f, 0.14f), new Vector2(430f, 112f), () => { Destroy(root.gameObject); Begin(); }, true, new Vector2(155f, 0f), 48, false, GoldKit.RibbonGreenBot);
+            Ui.Button(box, Th, T("mg.exit"), new Vector2(0.5f, 0.14f), new Vector2(280f, 88f), Leave, false, new Vector2(-220f, 0f), 34, false);
         }
 
         protected void Leave() => App.Open(AppPage.Map);
@@ -358,10 +358,11 @@ namespace Pofi.Screens
             var icon = !string.IsNullOrEmpty(factIcon) && Ui.IconImage(card, factIcon, new Vector2(0.11f, 0.5f), 150f) != null;
             var fx = icon ? 0.58f : 0.5f; var fw = icon ? 630f : 780f;
             Ui.Label(card, factTitle, Th.Font(34), GoldKit.CreamInk, new Vector2(fx, 0.8f), new Vector2(fw, 50f), FontStyle.Bold);
-            Ui.Label(card, fact, Th.Font(34), GoldKit.CreamInk, new Vector2(fx, 0.38f), new Vector2(fw, 140f));
+            var ft = Ui.Label(card, fact, Th.Font(34), GoldKit.CreamInk, new Vector2(fx, 0.38f), new Vector2(fw, 140f));
+            ft.resizeTextForBestFit = true; ft.resizeTextMinSize = 20; ft.resizeTextMaxSize = ft.fontSize; ft.verticalOverflow = VerticalWrapMode.Truncate;   // üç satırlık bilgi başlığın üstüne binmesin
             VoiceButton.Attach(card, new Vector2(-10f, -6f)).SetText(fact);
-            Ui.Button(box, Th, nextText ?? T("mg.again"), new Vector2(0.62f, 0.12f), new Vector2(430f, 112f), () => { Destroy(root.gameObject); Restart(); Begin(); }, true, default, 44, true, GoldKit.RibbonGreenBot);
-            Ui.Button(box, Th, T("mg.exit"), new Vector2(0.24f, 0.12f), new Vector2(280f, 88f), Leave, false, default, 34);
+            Ui.Button(box, Th, nextText ?? T("mg.again"), new Vector2(0.5f, 0.12f), new Vector2(430f, 112f), () => { Destroy(root.gameObject); Restart(); Begin(); }, true, new Vector2(155f, 0f), 44, false, GoldKit.RibbonGreenBot);
+            Ui.Button(box, Th, T("mg.exit"), new Vector2(0.5f, 0.12f), new Vector2(280f, 88f), Leave, false, new Vector2(-220f, 0f), 34, false);
             _reveal = StartCoroutine(Reveal(pops, card, fact));
         }
 
