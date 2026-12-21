@@ -20,7 +20,7 @@ Aynı Unity projesi. `.github/workflows/ci.yml` › `build-android` (GameCI, Lin
 | `Runtime/Audio/Haptics.cs` | Android'de yerel titreşimi çağırır (yerel parça yoksa sessizce kapanır) |
 | `Runtime/Core/AndroidSecureStore.cs` | oturum belirteci Android'de şifreli; eski PlayerPrefs değeri ilk okumada taşınır. `GameBootstrap` artık `SecureStoreFactory.Create()` kullanır (iOS ve web'de yine PlayerPrefs) |
 
-- **QR ile bağlanma (20 Aralık 2026):** Google Play hizmetlerinin QR okuyucusu (`Plugins/Android/…/PofiQr.java`); uygulama kamera izni istemez, görüntü Play hizmetlerinde kalır. Telefonun kendi kamerasıyla okutulan `pofiadasi://baglan?kod=…` bağlantısını `PofiLinkActivity` oyuna iletir (kod yalnız kutuya yazılır).
+- **QR ile bağlanma (20 Aralık 2026):** uygulama içi ZXing okuyucusu (`Plugins/Android/…/PofiQr.java` + `PofiQrActivity.java`, `com.journeyapps:zxing-android-embedded`; 22 Aralık 2026'dan beri, eski Google Play hizmetleri okuyucusunun yerine): okuma cihazda, ağa çıkmaz, görüntü kaydedilmez; kamera izni yalnız giriş ekranında ebeveyn kapısından sonra okuyucu açılınca istenir (ortak `hukuk/11` §7.1). Telefonun kendi kamerasıyla okutulan `pofiadasi://baglan?kod=…` bağlantısını `PofiLinkActivity` oyuna iletir (kod yalnız kutuya yazılır).
 - **Çocuğa bildirim (20 Aralık 2026):** Firebase Cloud Messaging (`PofiPush.java`, `Core/PushBridge.cs`). Firebase'de **Android uygulaması `com.gameapp.oyun`** eklenmeli ve indirilen `google-services.json` game-app'te secret `ANDROID_GOOGLE_SERVICES_JSON` olmalı; yoksa bildirim kapalı. Anahtar yalnız veli izniyle istenir (`firebase_messaging_auto_init_enabled` false); Firebase ölçümü ve teslim istatistiği kapalı.
 
 ## Google Play'e özel

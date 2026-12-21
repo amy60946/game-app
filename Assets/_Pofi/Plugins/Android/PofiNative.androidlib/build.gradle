@@ -19,8 +19,18 @@ android {
     }
 }
 
-// QR okuyucu (Google Play hizmetleri, kamera izni gerekmez) ve bildirim (Firebase Cloud Messaging; analitik yok).
+// QR okuyucu: ZXing (açık kaynak, cihaz içi; ağa çıkmaz, görüntü kaydetmez; ortak hukuk/11 §7.1, 22 Aralık 2026).
+// Bildirim: yalnız Firebase Cloud Messaging; Firebase Analytics ve ölçüm modülleri hiçbir yoldan pakete girmez.
 dependencies {
-    implementation 'com.google.android.gms:play-services-code-scanner:16.1.0'
+    implementation 'com.journeyapps:zxing-android-embedded:4.3.0'
+    implementation 'com.google.zxing:core:3.5.3'
     implementation 'com.google.firebase:firebase-messaging:24.1.0'
+}
+
+configurations.all {
+    exclude group: 'com.google.firebase', module: 'firebase-analytics'
+    exclude group: 'com.google.firebase', module: 'firebase-analytics-ktx'
+    exclude group: 'com.google.android.gms', module: 'play-services-measurement'
+    exclude group: 'com.google.android.gms', module: 'play-services-measurement-api'
+    exclude group: 'com.google.android.gms', module: 'play-services-measurement-sdk'
 }

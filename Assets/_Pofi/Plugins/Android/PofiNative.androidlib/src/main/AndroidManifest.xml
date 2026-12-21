@@ -1,8 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Titreşim ve güvenli saklama izin istemez. QR okuyucu Google Play hizmetlerinin hazır okuyucusu: kamera izni gerekmez.
+<!-- Titreşim ve güvenli saklama izin istemez. QR okuyucu uygulamanın içinde (ZXing, ağa çıkmaz): kamera izni yalnız giriş
+     ekranında, ebeveyn kapısından sonra okuyucu açılınca istenir; görüntü kaydedilmez, gönderilmez (ortak hukuk/11 §7.1).
      Bildirim izni (Android 13+) yalnız veli izin verince sorulur (C#: PushBridge). -->
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.CAMERA" />
+    <!-- kamerasız cihazlar mağazada elenmesin: QR isteğe bağlı, kod kutusu her zaman var -->
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <uses-feature android:name="android.hardware.camera.any" android:required="false" />
 
     <application>
         <!-- pofiadasi://baglan?kod=… → oyunun ana etkinliği (PofiLinkActivity) -->
@@ -20,12 +26,24 @@
             </intent-filter>
         </activity>
 
-        <!-- QR okuyucu modülü kurulumda indirilsin (ilk okutmada beklemesin) -->
-        <meta-data android:name="com.google.mlkit.vision.DEPENDENCIES" android:value="barcode_ui" />
+        <!-- QR: görünmez ara etkinlik (izin + sonuç) ve ZXing okuyucusu; oyun yatay olduğu için okuyucu yönü serbest -->
+        <activity
+            android:name="com.gameapp.pofi.PofiQrActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+        <activity
+            android:name="com.journeyapps.barcodescanner.CaptureActivity"
+            android:screenOrientation="fullSensor"
+            android:exported="false"
+            tools:replace="android:screenOrientation" />
 
         <!-- Bildirim: anahtar yalnız veli izniyle istenir; Firebase ölçüm ve teslim istatistiği kapalı (çocuk uygulamasında analitik yok) -->
         <meta-data android:name="firebase_messaging_auto_init_enabled" android:value="false" />
         <meta-data android:name="firebase_analytics_collection_deactivated" android:value="true" />
+        <meta-data android:name="firebase_analytics_collection_enabled" android:value="false" />
+        <meta-data android:name="google_analytics_adid_collection_enabled" android:value="false" />
+        <meta-data android:name="google_analytics_default_allow_ad_personalization_signals" android:value="false" />
         <meta-data android:name="delivery_metrics_exported_to_big_query_enabled" android:value="false" />
         <meta-data android:name="com.google.firebase.messaging.default_notification_channel_id" android:value="default" />
     </application>
