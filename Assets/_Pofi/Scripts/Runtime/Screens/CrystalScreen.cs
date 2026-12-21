@@ -119,7 +119,7 @@ namespace Pofi.Screens
         {
             const float pitch = 50f, fov = 36f;
             var tan = Mathf.Tan(fov * 0.5f * Mathf.Deg2Rad);
-            var dist = Mathf.Max((_room.W + 2.6f) * 0.5f / (tan * Aspect), (_room.H + 2.4f) * 0.5f * Mathf.Sin(pitch * Mathf.Deg2Rad) / tan + 1.6f);
+            var dist = Mathf.Max((_room.W + 3.6f) * 0.5f / (tan * Aspect), (_room.H + 2.4f) * 0.5f * Mathf.Sin(pitch * Mathf.Deg2Rad) / tan + 1.6f);
             var dir = Quaternion.Euler(pitch, 0f, 0f) * Vector3.forward;
             Cam.transform.SetPositionAndRotation(Root3.position + new Vector3(0f, 0.3f, 0.35f) - dir * dist, Quaternion.Euler(pitch, 0f, 0f));
             Cam.fieldOfView = fov;
