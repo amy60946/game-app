@@ -45,6 +45,7 @@ namespace Pofi.Screens
         private Vector2 _light = new Vector2(0f, 14f), _aim = new Vector2(0f, 14f);
         private float _power, _dawn, _endTimer, _friendT, _shown;
         private bool _ending, _moved, _saidBump;
+        private float _wait; private int _hudHome = -1, _hudSpark = -1;
         private Text _homeText, _sparkText; private Image _night;
         private HandHint _hand;
         private int Night => Played + 1;
@@ -138,7 +139,7 @@ namespace Pofi.Screens
             _friendHint = GainFx.Glow(_set, Theme.Hex("#9FD8FF"), 0.55f, true);
             _friendHint.localPosition = new Vector3(_watch.Map.FriendX, 0.08f, _watch.Map.FriendZ); _friendHint.localRotation = Quaternion.Euler(90f, 0f, 0f);
             _friend = null; _friendT = 0f;
-            _light = _aim = new Vector2(0f, 14f); _dawn = 0f; _shown = 0f; _ending = false; _moved = false; _saidBump = false;
+            _light = _aim = new Vector2(0f, 14f); _dawn = 0f; _shown = 0f; _ending = false; _moved = false; _saidBump = false; _wait = 0f;
             _power = FirstLight ? 0f : 0.35f;
             Tones(0f); PlaceCamera(); Draw(0f);
         }
@@ -166,6 +167,7 @@ namespace Pofi.Screens
         private void UpdateHud()
         {
             if (_homeText != null) _homeText.text = _watch.HomeCount + "/" + _watch.Config.Boats;
+            _hudHome = _watch.HomeCount; _hudSpark = _watch.Sparks;
             if (_sparkText != null) _sparkText.text = _watch.Sparks.ToString();
             if (_night != null) Ui.SetBar(_night, _watch.Progress);
         }
@@ -189,13 +191,15 @@ namespace Pofi.Screens
             {
                 _power = Mathf.MoveTowards(_power, 1f, dt * 0.55f);
                 if (DebugAuto) { var p = _watch.Bot(dt); _aim = new Vector2(p.X, p.Z); _moved = true; }
-                else if (Pointer(out var pos, out _) && OnPlane(pos, 0f, out var at)) { _aim = new Vector2(at.x, at.z); _moved = true; }
+                else if (Pointer(out var pos, out _) && OnPlane(pos, 0f, out var at)) { _aim = new Vector2(Mathf.Clamp(at.x, -SeaMap.HalfW, SeaMap.HalfW), Mathf.Clamp(at.z, 3f, SeaMap.Far)); _moved = true; }
                 _light = Vector2.Lerp(_light, _aim, 1f - Mathf.Exp(-dt * 11f));
                 _events.Clear();
-                if (_moved || _watch.Time < 3f) _watch.Step(dt, _light.x, _light.y, _events);   // çocuk ışığı ilk kez oynatana kadar gece beklemede
+                _wait += dt;
+                if (_moved || _watch.Time < 3f || _wait > 14f) _watch.Step(dt, _light.x, _light.y, _events);   // çocuk ışığı ilk kez oynatana kadar gece en çok ~10 sn beklemede
                 foreach (var e in _events) On(e);
                 if (_hand != null && _watch.HomeCount > 0) { Destroy(_hand.gameObject); _hand = null; }
-                UpdateHud();
+                if (_hudHome != _watch.HomeCount || _hudSpark != _watch.Sparks) UpdateHud();   // metin yalnız değişince (her kare çöp üretmesin)
+                else if (_night != null) Ui.SetBar(_night, _watch.Progress);
             }
             else if (_ending)
             {
@@ -233,7 +237,7 @@ namespace Pofi.Screens
                     Say.Say(T("sea.hello", T("sea." + SeaFriends.Ids[_watch.Map.Friend])), 2.4f);
                     break;
                 case WatchEvent.Dawn:
-                    _ending = true; _endTimer = 4.2f;
+                    _ending = true; _endTimer = 4.2f; Reward();
                     if (_hand != null) { Destroy(_hand.gameObject); _hand = null; }
                     if (_watch.AllHome) Confetti.Burst(App.Overlay.transform, 60, 2.4f);
                     Audio.Sfx.Play(Audio.SfxKind.Success);
@@ -313,7 +317,8 @@ namespace Pofi.Screens
             }
         }
 
-        private void Finish()
+        /// <summary>Gece bittiği an (kutlama sürerken çıkılsa da kaybolmaz): fener finali + bu nöbetin ödülü.</summary>
+        private void Reward()
         {
             var res = _watch.Result(); var app = App;
             // ilk nöbet = adanın finali: eski ekranın ödülü ve hikâye sayfası aynen
@@ -327,6 +332,12 @@ namespace Pofi.Screens
                     Toast.Post(app.Overlay.transform, Th, T("lore.found"));
             }
             app.State.Counters.SetMax("beam_night", Night);
+            Earn(res.Stars, res.SuggestedXp);
+        }
+
+        private void Finish()
+        {
+            var res = _watch.Result();
             string title, fact, icon;
             if (res.Friend) { var id = SeaFriends.Ids[_watch.Map.Friend]; title = T("sea." + id); fact = T("sea." + id + ".fact"); icon = SeaFriends.Icon(_watch.Map.Friend); }
             else { title = T("runner.fact_title"); fact = T("beam.fact." + (1 + Played % 6)); icon = "ui_boat"; }

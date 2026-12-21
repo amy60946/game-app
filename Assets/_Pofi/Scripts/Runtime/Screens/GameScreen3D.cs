@@ -48,7 +48,10 @@ namespace Pofi.Screens
         private bool _musicLow;
         private float _lastTouch = -9f;
         private int _finger = -1;
-        private bool _mouse;
+        private bool _mouse, _restored;
+        private readonly Dictionary<Color, Material> _fallbacks = new Dictionary<Color, Material>();
+        private Coroutine _reveal;
+        private XpResult _earned;
 
         protected override void Build()
         {
@@ -65,11 +68,12 @@ namespace Pofi.Screens
             Intro();
         }
 
-        protected virtual void OnDestroy()
+        /// <summary>Ortak sahne (ışık, gök, sürükleme, müzik) ekran kapandığı anda geri verilir: OnDestroy kare sonunda, yeni ekran kurulduktan
+        /// SONRA çalışır ve yeni ekranın ayarını ezerdi.</summary>
+        protected virtual void OnDisable()
         {
-            if (Current == this) Current = null;
-            if (Root3 != null) Destroy(Root3.gameObject);
-            foreach (var o in _owned) if (o != null) Destroy(o);
+            if (_restored) return;
+            _restored = true; Playing = false;
             if (App != null && App.Stage != null)
             {
                 App.Stage.SetSky(App.Theme.Sky);
@@ -78,6 +82,13 @@ namespace Pofi.Screens
                 App.Stage.AllowDrag = true;
             }
             if (_musicLow) { _musicLow = false; Audio.Music.Scene(false); }
+        }
+
+        protected virtual void OnDestroy()
+        {
+            if (Current == this) Current = null;
+            if (Root3 != null) Destroy(Root3.gameObject);
+            foreach (var o in _owned) if (o != null) Destroy(o);
         }
 
         private void Update()
@@ -119,7 +130,9 @@ namespace Pofi.Screens
                 t = new GameObject(name).transform; t.SetParent(parent, false);
                 var b = GameObject.CreatePrimitive(PrimitiveType.Sphere).transform; Destroy(b.GetComponent<Collider>());
                 b.SetParent(t, false); b.localScale = Vector3.one * fallbackSize * scale; b.localPosition = new Vector3(0f, fallbackSize * scale * 0.5f, 0f);
-                b.GetComponent<Renderer>().sharedMaterial = Mat(fallback ?? new Color(0.7f, 0.7f, 0.8f));
+                var fc = fallback ?? new Color(0.7f, 0.7f, 0.8f);
+                if (!_fallbacks.TryGetValue(fc, out var fm)) _fallbacks[fc] = fm = Mat(fc);
+                b.GetComponent<Renderer>().sharedMaterial = fm;
             }
             t.localPosition = pos;
             if (!shadow) foreach (var r in t.GetComponentsInChildren<Renderer>()) r.shadowCastingMode = ShadowCastingMode.Off;
@@ -283,6 +296,8 @@ namespace Pofi.Screens
 
         protected virtual void Begin()
         {
+            if (_reveal != null) { StopCoroutine(_reveal); _reveal = null; }
+            _earned = null;
             Ui.Clear(Root);
             Hud = Ui.Fill(Root, "Hud");
             CloseButton(Hud, Leave);
@@ -298,17 +313,25 @@ namespace Pofi.Screens
         protected Text Pill(string icon, int index = 0) =>
             GoldKit.CurrencyPill(Hud, icon, new Vector2(0f, 1f), new Vector2(150f * GoldKit.K * 0.5f + 40f + index * (150f * GoldKit.K + 22f), -70f));
 
+        /// <summary>Ödül oyunun bittiği AN verilir (kutlama sürerken çıkan çocuk emeğini yitirmez); sonuç penceresi yalnız gösterir. Tur başına bir kez.</summary>
+        protected XpResult Earn(int stars, int xpWanted)
+        {
+            if (_earned != null) return _earned;
+            var xp = App.GrantXp(xpWanted, XpSource.MiniGame); _earned = xp;
+            App.RecordActivity(Id + "_played");
+            App.RecordActivity("minigames_played");
+            App.State.Counters.SetMax(Id + "_best", stars);
+            App.Save();
+            return xp;
+        }
+
         /// <summary>
         /// Sonuç: üç yıldız sırayla patlar, toplananlar, XP ve bilgi kartı (çevrilerek açılır, sesli). Kaybetme sözü yok.
         /// </summary>
         protected void Results(string title, int stars, IReadOnlyList<(string Icon, string Text)> row, int xpWanted, string factTitle, string fact, string factIcon, string nextText = null)
         {
             Playing = false;
-            var xp = App.GrantXp(xpWanted, XpSource.MiniGame);
-            App.RecordActivity(Id + "_played");
-            App.RecordActivity("minigames_played");
-            App.State.Counters.SetMax(Id + "_best", stars);
-            App.Save();
+            var xp = Earn(stars, xpWanted);
 
             Ui.Clear(Root);
             var root = Modal(900f, out var box, closeOutside: false);
@@ -339,7 +362,7 @@ namespace Pofi.Screens
             VoiceButton.Attach(card, new Vector2(-10f, -6f)).SetText(fact);
             Ui.Button(box, Th, nextText ?? T("mg.again"), new Vector2(0.62f, 0.12f), new Vector2(430f, 112f), () => { Destroy(root.gameObject); Restart(); Begin(); }, true, default, 44, true, GoldKit.RibbonGreenBot);
             Ui.Button(box, Th, T("mg.exit"), new Vector2(0.24f, 0.12f), new Vector2(280f, 88f), Leave, false, default, 34);
-            StartCoroutine(Reveal(pops, card, fact));
+            _reveal = StartCoroutine(Reveal(pops, card, fact));
         }
 
         private System.Collections.IEnumerator Reveal(List<RectTransform> stars, RectTransform card, string fact)
@@ -359,13 +382,16 @@ namespace Pofi.Screens
                     s.localRotation = Quaternion.Euler(0f, 0f, (1f - t) * 70f);
                     yield return null;
                 }
+                if (s == null) yield break;
                 s.localScale = Vector3.one; s.localRotation = Quaternion.identity;
             }
             if (card == null) yield break;
             Audio.Sfx.Play(Audio.SfxKind.Chime);
             for (var t = 0f; t < 1f; t += Time.unscaledDeltaTime / 0.16f) { if (card == null) yield break; card.localScale = new Vector3(1f - t, 1f, 1f); yield return null; }
+            if (card == null || cover == null) yield break;
             cover.gameObject.SetActive(false);
             for (var t = 0f; t < 1f; t += Time.unscaledDeltaTime / 0.24f) { if (card == null) yield break; card.localScale = new Vector3(Mathf.Lerp(0f, 1f, t), 1f, 1f); yield return null; }
+            if (card == null) yield break;
             card.localScale = Vector3.one;
             Audio.Voice.Say(fact);
         }

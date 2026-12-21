@@ -118,8 +118,11 @@ namespace Pofi.Screens
             UpdateHud();
         }
 
+        private int _hudLitter = -1, _hudShell = -1; private bool? _swimAnim;
+
         private void UpdateHud()
         {
+            _hudLitter = _dive.LitterCount; _hudShell = _dive.ShellCount;
             if (_litterText != null) _litterText.text = _dive.LitterCount + "/" + _dive.Litters.Count;
             if (_shellText != null) _shellText.text = _dive.ShellCount.ToString();
         }
@@ -144,7 +147,7 @@ namespace Pofi.Screens
                 _events.Clear(); _dive.Step(dt, tx, tz, _events);
                 foreach (var e in _events) On(e);
                 if (_hand != null && _moved && _dive.LitterCount > 0) { Destroy(_hand.gameObject); _hand = null; }
-                UpdateHud();
+                if (_hudLitter != _dive.LitterCount || _hudShell != _dive.ShellCount) UpdateHud();   // metin yalnız değişince
             }
             else if (_ending) { _endTimer -= dt; if (_endTimer <= 0f && Playing) Finish(); }
             Draw(dt); PlaceCamera(1f - Mathf.Exp(-dt * 3.2f));
@@ -172,6 +175,8 @@ namespace Pofi.Screens
                     break;
                 case ReefEvent.AllDone:
                     _ending = true; _endTimer = 4.4f;
+                    App.RecordActivity("swim_runs");      // günlük görev sayacı (eski yüzme oyunuyla aynı)
+                    Earn(_dive.Stars, _dive.SuggestedXp);
                     Confetti.Burst(App.Overlay.transform, 60, 2.6f); RealAssets.Play(_pet, "happy", false);
                     Say.Say(T("reef.all"), 3.4f);
                     break;
@@ -188,7 +193,8 @@ namespace Pofi.Screens
             _okti.localPosition = new Vector3(_dive.X, 0.55f + Mathf.Sin(t * 1.6f) * 0.10f + k * 0.35f, _dive.Z);
             _okti.localRotation = Quaternion.Euler(k * 62f, _heading, 0f);
             _tilt.localRotation = Quaternion.Euler(0f, 180f + Mathf.Sin(t * 7f) * 9f * k, Mathf.Sin(t * 3.5f) * 6f * k);
-            if (!_ending && _pet != null) RealAssets.Play(_pet, k > 0.12f ? "walk" : "idle", false);
+            var swim = k > 0.12f;
+            if (!_ending && _pet != null && _swimAnim != swim) { _swimAnim = swim; RealAssets.Play(_pet, swim ? "walk" : "idle"); }
             Air(dt, k);
 
             for (var i = 0; i < _bedData.Length; i++) _bedData[i] = i < _beds.Count ? new Vector4(_beds[i].G.X, _beds[i].G.Z, Garden.R, _beds[i].Alive) : Vector4.zero;
@@ -256,7 +262,6 @@ namespace Pofi.Screens
         private void Finish()
         {
             var id = SeaFriends.Ids[_dive.Gardens[Mathf.Max(0, _dive.LastGarden)].Friend];
-            App.RecordActivity("swim_runs");      // günlük görev sayacı (eski yüzme oyunuyla aynı)
             Results(T("reef.done"), _dive.Stars, new[] { ("ui_litter", "× " + _dive.LitterCount), ("ui_star", _dive.ShellCount + "/" + _dive.Shells.Count) }, _dive.SuggestedXp, T("sea." + id), T("sea." + id + ".fact"), "sea_" + id, T("reef.next"));
         }
 
