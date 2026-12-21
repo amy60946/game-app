@@ -391,6 +391,31 @@ def kr_lantern():
     hi.append(EK.lathe_grid('body', [(0.13, 0.0), (0.17, 0.1), (0.2, 0.16), (0.17, 0.15), (0.0, 0.1)], 20, [BR], uv=False)); hi[-1].rotation_euler = (math.radians(-90), 0, 0); hi[-1].location = (0, 0.26, 0.42)
     bpy.ops.mesh.primitive_torus_add(major_radius=0.15, minor_radius=0.022, major_segments=22, minor_segments=6, location=(0, 0, 1.06), rotation=(math.radians(90), 0, 0)); t = bpy.context.object; t.name = 'ring'; t.data.materials.append(BR); hi.append(t); return hi
 
+def _cluster(c0, c1, seed):
+    """Zeminden çıkan altıgen kristal öbeği (oda çevresi)."""
+    R = random.Random(seed); CM = UK.m_crystal('kc%d' % seed, c0, c1, 0.0, 1.5); hi = []
+    for q in range(8):
+        L = R.uniform(0.6, 1.1) * (1.75 if q == 0 else 1.15 if q < 3 else 0.7); w = 0.17 * (0.7 + L * 0.35); a = q * 2.4 + seed; d = 0 if q == 0 else 0.2 + 0.07 * q
+        prof = [(0.0, 0.0), (w * 0.86, 0.02), (w, L * 0.7), (0.0, L)]
+        o = EK.lathe_grid('c%d' % q, prof, 6, [CM], uv=False, loc=(math.cos(a) * d, math.sin(a) * d, -0.06)); tilt = 0.0 if q == 0 else 0.28 + 0.05 * q
+        o.rotation_euler = (-math.sin(a) * tilt, math.cos(a) * tilt, R.uniform(0, 1)); [setattr(p, 'use_smooth', False) for p in o.data.polygons]; hi.append(o)
+    rock('r0', (0.5, 0.46, 0.2), m_cave('kr%d' % seed), seed + 3, sub=3); hi.append(bpy.data.objects['r0']); return hi
+
+@model(700, ao=0.4, decim=[(r'^r', 160)])
+def kr_cluster_a(): return _cluster('#3a5fb8', '#8ff2ff', 4)
+
+@model(700, ao=0.4, decim=[(r'^r', 160)])
+def kr_cluster_b(): return _cluster('#8a3f9c', '#ffb0e0', 9)
+
+@model(900, ao=0.4)
+def kr_shroom():
+    """Parlayan mağara mantarları."""
+    ST = A.m_flat('#cfe6e0', 0.08, 8, 'mst'); CP = UK.m_crystal('mcap', '#1f8f8a', '#8dffd2', 0.0, 0.6); hi = []
+    for q, (x, y, h, r) in enumerate(((0, 0, 0.55, 0.3), (0.34, 0.12, 0.34, 0.2), (-0.28, 0.2, 0.28, 0.17), (0.1, -0.3, 0.2, 0.13))):
+        hi.append(EK.lathe_grid('s%d' % q, [(0.0, 0.0), (r * 0.34, 0.0), (r * 0.22, h * 0.5), (r * 0.24, h)], 10, [ST], uv=False, loc=(x, y, 0)))
+        hi.append(EK.lathe_grid('k%d' % q, [(0.0, h * 0.94), (r * 0.9, h * 0.9), (r, h * 0.98), (r * 0.82, h + r * 0.35), (r * 0.42, h + r * 0.62), (0.0, h + r * 0.7)], 18, [CP], uv=False, loc=(x, y, 0)))
+    return hi
+
 @model(5200, tex=1024, ao=0.9, decim=[(r'^wall', 1500), (r'^st', 60), (r'^c\d', 40), (r'^fl', 700)])
 def kr_cavern():
     """Mağara salonu: arka duvar + yanlar (yarım çanak), sarkıt ve dikitler, duvarda kristal öbekleri. Orijin zemin ortası, arka +Y."""

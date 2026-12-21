@@ -60,6 +60,14 @@ namespace Pofi.Screens
             _core = ShaderMat("Pofi/Beam", Theme.Hex("#FFF6D8")); _core.SetColor("_Color", new Color(1f, 0.95f, 0.78f)); _core.SetFloat("_Intensity", 1.3f); _core.SetFloat("_Soft", 1f); _core.SetFloat("_Fade", 0f); _core.SetFloat("_Dust", 0f);
             _tube = Cone(1f, 1f, 12);
             _okti = Okti(Root3, out _pet);
+            // salonun kenarları: parlayan kristal öbekleri ve mantarlar (tahtanın dışında; ışıkları yerde havuz yapar)
+            string[] edge = { "kr_cluster_a", "kr_shroom", "kr_cluster_b", "kr_shroom" }; string[] edgeHex = { "#5FD8F2", "#5FF2C0", "#E68AE0", "#5FF2C0" };
+            float[] ex = { -6.6f, -5.6f, 6.5f, 5.7f, -7.6f, 7.7f, -3.4f, 3.6f, 0.2f }, ez = { 2.6f, 4.3f, 1.4f, 3.9f, -0.6f, -1.6f, 5.4f, 5.6f, 6.2f };
+            for (var i = 0; i < ex.Length; i++)
+            {
+                var k = i % 4; Model(edge[k], Root3, new Vector3(ex[i], -0.5f, ez[i]), (k % 2 == 0 ? 1.15f : 1.35f) * (1f + 0.12f * (i % 3)), i * 67f, true, Theme.Hex(edgeHex[k]), 1f);
+                var pool = GainFx.Glow(Root3, Theme.Hex(edgeHex[k]), 0.42f, false); pool.localPosition = new Vector3(ex[i], 0.35f, ez[i] - 0.1f); pool.localScale = Vector3.one * 3.4f;
+            }
             // havada süzülen kristal tozu
             var rng = new System.Random(3);
             string[] tint = { "#7FE8F2", "#E6A8FF", "#FFE2A0" };

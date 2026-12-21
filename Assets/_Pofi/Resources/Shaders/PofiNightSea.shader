@@ -60,6 +60,13 @@ Shader "Pofi/NightSea"
                 return d;
             }
 
+            float hash21(float2 p) { p = frac(p * float2(123.34, 456.21)); p += dot(p, p + 45.32); return frac(p.x * p.y); }
+            float noise(float2 p)
+            {
+                float2 c = floor(p), f = frac(p); f = f * f * (3.0 - 2.0 * f);
+                return lerp(lerp(hash21(c), hash21(c + float2(1, 0)), f.x), lerp(hash21(c + float2(0, 1)), hash21(c + 1.0), f.x), f.y);
+            }
+
             half4 frag(Varyings i) : SV_Target
             {
                 float t = _Time.y; float2 p = i.p.xz;
@@ -77,7 +84,9 @@ Shader "Pofi/NightSea"
 
                 // ay yolu: ufka doğru uzanan titrek parıltı
                 float lane = exp(-pow((i.p.x - 16.0 * saturate(i.p.z / 60.0)) / (2.0 + i.p.z * 0.10), 2.0));
-                float tw = smoothstep(0.35, 0.95, sin(p.y * 3.4 + t * 1.7 + sin(p.x * 2.1 + t) * 1.6) * 0.5 + 0.5);
+                float ph = p.y * 1.5 + t * 1.3 + noise(p * float2(0.9, 0.5) + t * 0.25) * 7.0;
+                float aa = saturate(1.0 - fwidth(ph) * 0.45);      // uzakta çizgiler hare yapmasın: düz parıltıya döner
+                float tw = lerp(0.32, smoothstep(0.55, 1.0, sin(ph) * 0.5 + 0.5) * noise(p * float2(1.7, 0.9) - t * 0.3) * 1.7, aa);
                 col += lerp(float3(0.75, 0.82, 1.0), float3(1.0, 0.72, 0.42), _Dawn) * lane * tw * 0.30 * saturate(i.p.z / 18.0);
 
                 // fenerin ışık gölü
