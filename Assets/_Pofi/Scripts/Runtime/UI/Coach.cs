@@ -51,7 +51,7 @@ namespace Pofi.UI
             var rt = Ui.Fill(root, "Coach " + id);
             var c = rt.gameObject.AddComponent<Coach>();
             var cg = rt.gameObject.AddComponent<CanvasGroup>(); cg.blocksRaycasts = false; cg.interactable = false;
-            c._root = root; c.Id = id; c._gesture = gesture; c._from = from; c._to = to; c._loops = loops;
+            c._root = rt; c.Id = id; c._gesture = gesture; c._from = from; c._to = to; c._loops = loops;
             c._cg = cg;
             var quiet = Quiet != null && Quiet();
 
@@ -266,11 +266,7 @@ namespace Pofi.UI
             return Vector2.Lerp(d, HandBody.normalized, 0.25f).normalized;
         }
 
-        private Vector2 ToCanvas(Vector2 screen)
-        {
-            var k = _root.rect.width / Mathf.Max(1f, Screen.width);
-            return screen * k;
-        }
+        private Vector2 ToCanvas(Vector2 screen) => SafeArea.FromBottomLeft(_root, screen);
 
         // ---- K5 B (kullanıcı, 3 Kasım 2026): hafif ipucu basamakları (benchmark Andersen vd. CHI 2012, Apple "etkileşimle öğret") ----
         // Çocuk ekrana dokunurken el çekilir (kendisi deniyor); 7 sn hareketsizlikte el geri gelir. 2. gelişte el + parıltı,
@@ -303,8 +299,9 @@ namespace Pofi.UI
                 if (_attempt == 2)
                 {
                     // parıltı: hedefin çevresinde yıldızlar + daha parlak ışık
-                    var sp = _from();
-                    StarSparkles.Around(transform, new Vector2(sp.x / Mathf.Max(1f, Screen.width), sp.y / Mathf.Max(1f, Screen.height)), new Vector2(0.06f, 0.08f), 8, Id.Length * 13, 1.6f);
+                    var point = ToCanvas(_from());
+                    var size = _root.rect.size;
+                    StarSparkles.Around(transform, new Vector2(point.x / Mathf.Max(1f, size.x), point.y / Mathf.Max(1f, size.y)), new Vector2(0.06f, 0.08f), 8, Id.Length * 13, 1.6f);
                     _glowImg.color = new Color(HintYellow.r, HintYellow.g, HintYellow.b, 0.5f);
                 }
                 else if (_collapsible && _collapsed) Expand();
