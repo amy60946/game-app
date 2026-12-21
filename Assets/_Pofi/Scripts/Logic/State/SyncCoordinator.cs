@@ -107,7 +107,9 @@ namespace Pofi.Logic.State
                     {
                         var back = s.Wallet.Reject(p.TxId, r.Balance);
                         var item = _data.Item(back.ItemId);
-                        if (item != null) s.Inventory.Remove(item, back.Quantity);
+                        // Ebeveyn hediyesiyle de gelmiş kalıcı eşya geri alınmaz (yalnız satın alınan adet düşer)
+                        var gifted = item != null && !item.IsConsumable && (s.Gifts?.Items?.Contains(item.Id) ?? false);
+                        if (item != null && !gifted) s.Inventory.Remove(item, back.Quantity);
                         report.RejectedSpends.Add(back);
                     }
                 }
@@ -190,8 +192,10 @@ namespace Pofi.Logic.State
                 report.BackupTooLarge = true;
                 return report.BackupError = ServiceError.Rejected;
             }
+            var unsaved = s.Gifts?.Unsaved?.ToList();   // bu yedeğe giren açılmış hediyeler
             var r = await _save.SaveRemoteAsync(json, ct);
             report.BackupError = r;
+            if (r == ServiceError.None && unsaved != null) foreach (var id in unsaved) s.Gifts.Unsaved.Remove(id);   // artık sunucuda kapatılabilir
             return r;
         }
 

@@ -22,15 +22,27 @@ namespace Pofi.Logic.State
     public static class SaveRestore
     {
         /// <summary>Sunucu yedeği yerelin yerine geçmeli mi? (yerel bilgiler giriş anındaki haliyle verilir)</summary>
-        public static bool PreferRemote(GameState remote, string childId, bool localHasPet, long localSavedUtcTicks)
+        /// <summary>Saat farkı payı: bundan ileri tarihli kayıt zamanına güvenilmez (cihaz saati ileri alınmış olabilir).</summary>
+        public static readonly TimeSpan ClockSlack = TimeSpan.FromMinutes(10);
+
+        public static bool PreferRemote(GameState remote, string childId, bool localHasPet, long localSavedUtcTicks,
+            long nowUtcTicks = 0, long localTotalXp = -1)
         {
             if (remote == null || remote.ChildId != childId || !remote.HasPet) return false;
             if (!localHasPet) return true;                                // yeni cihaz / boş kayıt
+            if (nowUtcTicks > 0)
+            {
+                // Kayıt zamanı cihaz saatinden gelir: ileri tarihli zaman (saat ileri alınmış) tek başına kazanamaz,
+                // o durumda daha çok ilerlemiş (XP) kayıt seçilir.
+                var limit = nowUtcTicks + ClockSlack.Ticks;
+                if (remote.LastSavedUtcTicks > limit || localSavedUtcTicks > limit)
+                    return localTotalXp >= 0 && remote.Xp != null && remote.Xp.TotalXp > localTotalXp;
+            }
             return remote.LastSavedUtcTicks > localSavedUtcTicks;          // başka cihazda daha yeni oynanmış
         }
 
         public static async Task<RemoteRestoreResult> CheckAsync(ISaveService save, string childId, bool localHasPet,
-            long localSavedUtcTicks, CancellationToken ct = default)
+            long localSavedUtcTicks, CancellationToken ct = default, long nowUtcTicks = 0, long localTotalXp = -1)
         {
             string json;
             try { json = await save.LoadRemoteAsync(ct); }
@@ -40,7 +52,7 @@ namespace Pofi.Logic.State
             {
                 Reached = true,
                 Unreadable = remote == null && !string.IsNullOrWhiteSpace(json),   // "yedek yok" ile "okunamadı" ayrı
-                Adopt = PreferRemote(remote, childId, localHasPet, localSavedUtcTicks) ? remote : null,
+                Adopt = PreferRemote(remote, childId, localHasPet, localSavedUtcTicks, nowUtcTicks, localTotalXp) ? remote : null,
             };
         }
     }

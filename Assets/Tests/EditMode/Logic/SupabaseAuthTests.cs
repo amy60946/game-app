@@ -96,5 +96,72 @@ namespace Pofi.Tests.Logic
             online.SignOutAsync().Wait();
             Assert.IsNull(store.Get(SupabaseAuthService.RefreshKey));
         }
-    }
+    
+        // ---- Denetim: geçici hata oturumu kapatmaz, kod denemesi sayılmaz, kalıcı ret giriş ekranına döner
+
+        private const string Redeem = "{\"child_id\":\"c1\",\"family_id\":\"f\",\"name\":\"N\",\"avatar\":\"kedi\",\"age_band\":\"B\"}";
+
+        private static MemorySecureStore SignedInStore()
+        {
+            var http = new FakeHttp
+            {
+                Handler = (m, u) => u.EndsWith("/signup") ? new HttpReply { Status = 200, Body = Session }
+                    : u.EndsWith("/rpc/redeem_child_code") ? new HttpReply { Status = 200, Body = Redeem }
+                    : new HttpReply { Status = 404 }
+            };
+            var store = new MemorySecureStore();
+            Assert.IsTrue(new SupabaseAuthService("https://x", "K", http, store).SignInWithCodeAsync("ABCDEF").Result.Ok);
+            return store;
+        }
+
+        [TestCase(408, true)]
+        [TestCase(429, true)]
+        [TestCase(503, true)]
+        [TestCase(400, false)]
+        [TestCase(401, false)]
+        [TestCase(403, false)]
+        public void Restore_only_ends_session_on_400_401_403(int status, bool keeps)
+        {
+            var store = SignedInStore();
+            var http = new FakeHttp { Handler = (m, u) => new HttpReply { Status = status, Body = "{}" } };
+            var s = new SupabaseAuthService("https://x", "K", http, store).RestoreAsync().Result;
+            Assert.AreEqual(keeps, s != null);
+        }
+
+        [TestCase(500)]
+        [TestCase(503)]
+        [TestCase(401)]
+        public void Server_or_token_error_on_code_is_network_and_not_counted(int status)
+        {
+            var http = new FakeHttp
+            {
+                Handler = (m, u) => u.EndsWith("/signup") ? new HttpReply { Status = 200, Body = Session }
+                    : new HttpReply { Status = status, Body = "{}" }
+            };
+            var auth = new SupabaseAuthService("https://x", "K", http, new MemorySecureStore());
+            for (var i = 0; i < 15; i++)
+                Assert.AreEqual(AuthErrorKind.Network, auth.SignInWithCodeAsync("ABCDEF").Result.Error, "deneme sayılmaz, kilitlenmez");
+        }
+
+        [Test]
+        public void Permanently_rejected_refresh_ends_session_for_login()
+        {
+            var store = SignedInStore();
+            var refreshOk = true;
+            var http = new FakeHttp
+            {
+                Handler = (m, u) => u.Contains("grant_type=refresh_token")
+                    ? (refreshOk ? new HttpReply { Status = 200, Body = Session } : new HttpReply { Status = 400, Body = "{\"error\":\"invalid_grant\"}" })
+                    : new HttpReply { Status = 401, Body = "{}" }
+            };
+            var now = DateTime.UtcNow;
+            var auth = new SupabaseAuthService("https://x", "K", http, store, () => now);
+            Assert.IsNotNull(auth.RestoreAsync().Result);
+            refreshOk = false;
+            now = now.AddHours(2);   // erişim anahtarı eskidi
+            Assert.IsFalse(auth.EnsureFreshAsync().Result);
+            Assert.IsTrue(auth.RefreshRejected);
+            Assert.AreEqual(AuthErrorKind.SessionEnded, auth.ValidateAsync().Result);
+        }
+}
 }

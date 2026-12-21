@@ -259,5 +259,99 @@ namespace Pofi.Tests.Logic
             var down = new SupabaseGameService("https://p", "ANON", new Http { Handler = (f, a) => R(503, "") }, () => "A", new MemorySecureStore());
             Assert.IsNull(await down.MarkReadAsync(), "hata: null (sayaç sıfırlanmaz)");
         }
-    }
+    
+        // ------------------------------------------------------------ 17) cihaz saati
+
+        [Test]
+        public void Ileri_tarihli_yedek_tek_basina_kazanamaz()
+        {
+            var remote = GameState.NewFor("child-a", Utc);
+            remote.PetId = "pet_13"; remote.PetName = "Okti";
+            remote.LastSavedUtcTicks = Utc.AddDays(30).Ticks;   // saati ileri alınmış cihaz
+            remote.Xp.TotalXp = 10;
+            Assert.IsTrue(SaveRestore.PreferRemote(remote, "child-a", true, Utc.Ticks), "eski davranış: saat denetimi yoksa");
+            Assert.IsFalse(SaveRestore.PreferRemote(remote, "child-a", true, Utc.Ticks, Utc.Ticks, 500), "daha az ilerlemiş, ileri tarihli yedek kazanmaz");
+            remote.Xp.TotalXp = 900;
+            Assert.IsTrue(SaveRestore.PreferRemote(remote, "child-a", true, Utc.Ticks, Utc.Ticks, 500), "daha çok ilerlemişse alınır");
+            remote.LastSavedUtcTicks = Utc.AddMinutes(-5).Ticks;
+            Assert.IsFalse(SaveRestore.PreferRemote(remote, "child-a", true, Utc.Ticks, Utc.Ticks, 500), "normal saatte zaman karşılaştırılır");
+        }
+
+        // ------------------------------------------------------------ 7) açılan hediye: önce yedek, sonra kapatma
+
+        [Test]
+        public async Task Acilan_hediye_yedek_gitmeden_kapatilmaz_ve_bir_kez_teslim_edilir()
+        {
+            var data = TestData.Load();
+            var gift = new Pofi.Logic.Mail.ParentGift { Id = "g1", ItemId = "hat_cap" };
+            string remote = null; var saveOk = false;
+            var http = new Http
+            {
+                Handler = Basic((fn, a) =>
+                {
+                    if (fn == "game_save_put") { if (!saveOk) return R(503, ""); remote = a["p_data"].ToString(); return R(204, ""); }
+                    if (fn == "game_save_get") return R(200, remote ?? "null");
+                    return null;
+                }),
+            };
+            var svc = new SupabaseGameService("https://p", "ANON", http, () => "A", new MemorySecureStore());
+            var sync = new SyncCoordinator(svc, svc, svc, data);
+
+            // Eski cihaz: hediye açılır, yedek gitmez (kesinti)
+            var a = GameState.NewFor("child-a", Utc); a.PetId = "pet_13"; a.PetName = "Okti";
+            Assert.IsTrue(Pofi.Logic.Mail.GiftBook.Open(a, data, gift));
+            await sync.SyncAsync(a, Local, Utc);
+            Assert.AreEqual(0, Pofi.Logic.Mail.GiftBook.NeedsClaim(a.Gifts, new[] { gift }).Count, "yedek yokken sunucuda kapatılmaz");
+
+            // Yeni cihaz: yedekte hediye yok, hediye sunucuda hâlâ bekliyor → bir kez açılır
+            var b = GameState.NewFor("child-a", Utc); b.PetId = "pet_13"; b.PetName = "Okti";
+            Assert.IsTrue(Pofi.Logic.Mail.GiftBook.Open(b, data, gift));
+            Assert.IsFalse(Pofi.Logic.Mail.GiftBook.Open(b, data, gift), "ikinci kez eklenmez");
+            saveOk = true;
+            await sync.SyncAsync(b, Local, Utc);
+            Assert.AreEqual(1, Pofi.Logic.Mail.GiftBook.NeedsClaim(b.Gifts, new[] { gift }).Count, "yedek gidince kapatılabilir");
+            var restored = SaveCodec.Deserialize(remote);
+            Assert.IsTrue(restored.Inventory.Owns("hat_cap"), "eşya yedekte");
+        }
+
+        // ------------------------------------------------------------ 8, 9) reddedilen satın alma
+
+        [Test]
+        public async Task Reddedilen_satin_alma_haber_olur_hediye_esya_kalir()
+        {
+            var data = TestData.Load();
+            var http = new Http { Handler = Basic((fn, a) => fn == "spend_coins" ? R(200, "{\"ok\":false,\"error\":\"level_locked\",\"balance\":20}") : null) };
+            var svc = new SupabaseGameService("https://p", "ANON", http, () => "A", new MemorySecureStore());
+            var s = GameState.NewFor("child-a", Utc); s.PetId = "pet_13"; s.PetName = "Okti";
+            s.Wallet.ServerCoins = 20;
+            Assert.AreEqual(Pofi.Logic.Economy.SpendResult.Ok, s.Wallet.TrySpend("hat_cap", 1, 20, "tx-0000009", Utc, out _));
+            s.Inventory.Add(data.Item("hat_cap"));
+            // aynı eşya ebeveynden hediye de geldi
+            Assert.IsTrue(Pofi.Logic.Mail.GiftBook.Open(s, data, new Pofi.Logic.Mail.ParentGift { Id = "g9", ItemId = "hat_cap" }));
+            var rep = await new SyncCoordinator(svc, svc, svc, data).SyncAsync(s, Local, Utc);
+            Assert.AreEqual(1, rep.RejectedSpends.Count, "çocuğa haber verilecek");
+            Assert.IsTrue(s.Inventory.Owns("hat_cap"), "hediye eşya kalır");
+
+            // hediye yoksa geri alınır
+            var t = GameState.NewFor("child-a", Utc); t.PetId = "pet_13"; t.PetName = "Okti";
+            t.Wallet.ServerCoins = 20;
+            t.Wallet.TrySpend("hat_cap", 1, 20, "tx-0000010", Utc, out _);
+            t.Inventory.Add(data.Item("hat_cap"));
+            await new SyncCoordinator(svc, svc, svc, data).SyncAsync(t, Local, Utc);
+            Assert.IsFalse(t.Inventory.Owns("hat_cap"));
+        }
+
+        // ------------------------------------------------------------ 16) çevrimdışı ilk besleme
+
+        [Test]
+        public void Hos_geldin_incisi_beslendikten_sonra_bir_kez_yeniden_istenir()
+        {
+            var s = GameState.NewFor("child-a", Utc);
+            Assert.IsFalse(Pofi.Logic.App.WelcomeRetry.Due(s), "beslenmeden istenmez");
+            s.Counters.Totals["pet_fed"] = 1;
+            Assert.IsTrue(Pofi.Logic.App.WelcomeRetry.Due(s), "çevrimdışı beslemeden sonra bağlantı gelince istenir");
+            s.SeenTips.Add(Pofi.Logic.App.Guide.WelcomeFlag);
+            Assert.IsFalse(Pofi.Logic.App.WelcomeRetry.Due(s), "alındıktan sonra bir daha istenmez");
+        }
+}
 }

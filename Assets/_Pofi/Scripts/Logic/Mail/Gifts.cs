@@ -38,6 +38,9 @@ namespace Pofi.Logic.Mail
         public List<string> Told = new List<string>();     // haberi verilmiş hediye kimlikleri
         public List<string> Items = new List<string>();    // hediye gelen eşyalar (seviye kilidi yok; kullanıcı kararı 27 Ekim 2026)
         public List<string> MailTold = new List<string>(); // haberi verilmiş ebeveyn mektupları (MailBox.Tell; Mavi bir kez getirir)
+        /// <summary>Açılmış ama eşyası henüz sunucu yedeğine girmemiş hediyeler: yedek gidene dek sunucuda kapatılmaz
+        /// (cihaz değişiminde eşya kaybolmasın; açılan hediye tam bir kez teslim edilir).</summary>
+        public List<string> Unsaved = new List<string>();
     }
 
     public static class GiftBook
@@ -81,7 +84,8 @@ namespace Pofi.Logic.Mail
 
         /// <summary>Açılmış ama sunucuda hâlâ açık görünenler (kapatma gitmedi): yeniden kapatılır, eşya ikinci kez eklenmez.</summary>
         public static List<ParentGift> NeedsClaim(GiftState s, IEnumerable<ParentGift> pending) =>
-            (pending ?? Enumerable.Empty<ParentGift>()).Where(g => g != null && s.Opened.Contains(g.Id)).ToList();
+            (pending ?? Enumerable.Empty<ParentGift>())
+                .Where(g => g != null && s.Opened.Contains(g.Id) && !(s.Unsaved?.Contains(g.Id) ?? false)).ToList();
 
         /// <summary>
         /// Paketi aç: eşya envantere girer (seviye kilidi aşılır: sahip olunan eşya giyilir/yerleştirilir), kimlik kaydedilir.
@@ -94,6 +98,7 @@ namespace Pofi.Logic.Mail
             if (item == null) return false;
             st.Inventory.Add(item);
             st.Gifts.Opened.Add(g.Id);
+            (st.Gifts.Unsaved ??= new List<string>()).Add(g.Id);   // önce yedek, sonra sunucuda kapatma
             if (!st.Gifts.Items.Contains(item.Id)) st.Gifts.Items.Add(item.Id);
             return true;
         }

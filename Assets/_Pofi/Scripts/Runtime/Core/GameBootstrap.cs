@@ -255,14 +255,9 @@ namespace Pofi.Core
             PendingGifts.RemoveAll(x => x.Id == g.Id);
             RecordActivity("gift_opened");
             Save();
-            var svc = Gifts;
-            if (svc != null) _ = ClaimQuietly(svc, g.Id);
+            // Sunucuda kapatma yedekten SONRA: senkron yedeği yazar, ardından RefreshGifts kapatır (GiftState.Unsaved)
+            _ = SyncNow();
             return true;
-        }
-
-        private static async System.Threading.Tasks.Task ClaimQuietly(Logic.Mail.IGiftService svc, string id)
-        {
-            try { await svc.ClaimGiftAsync(id); } catch (Exception e) { Debug.LogException(e); }
         }
 
         /// <summary>Hediyeyi gönderenin adı (boşsa "Ailen").</summary>
@@ -533,7 +528,7 @@ namespace Pofi.Core
             await Router.Server.EnsureFreshAsync();
             if (epoch != _sessionEpoch || State == null) return false;
             if (_remoteChecked) return true;
-            var r = await SaveRestore.CheckAsync(_remote, session.ChildId, State.HasPet, State.LastSavedUtcTicks, ct);
+            var r = await SaveRestore.CheckAsync(_remote, session.ChildId, State.HasPet, State.LastSavedUtcTicks, ct, UtcNow.Ticks, State.Xp.TotalXp);
             if (!r.Reached || epoch != _sessionEpoch || State == null) return false;
             _remoteChecked = true;
             if (r.Unreadable && Sync != null) Sync.BackupLocked = true;   // sunucudaki yedek bu sürümde okunamıyor: üstüne yazılmaz
@@ -550,9 +545,21 @@ namespace Pofi.Core
         private async Task<bool> CheckRevoked()
         {
             if (!OnServer) return false;
-            try { if (await Auth.ValidateAsync() != AuthErrorKind.Revoked) return false; }
+            AuthErrorKind kind;
+            try { kind = await Auth.ValidateAsync(); }
             catch (Exception e) { Debug.LogException(e); return false; }
             if (!OnServer) return false;
+            if (kind == AuthErrorKind.SessionEnded)
+            {
+                // Oturum sunucuda bitti (yenileme reddedildi): kayıt cihazda kalır, kodla yeniden girilince sürer
+                Save();
+                try { await Auth.SignOutAsync(); } catch (Exception e) { Debug.LogException(e); }
+                ClearSession();
+                Route();
+                Toast.Post(Overlay.transform, Theme, Loc.Get("auth.session_ended"));
+                return true;
+            }
+            if (kind != AuthErrorKind.Revoked) return false;
             Toast.Post(Overlay.transform, Theme, Loc.Get("auth.revoked"));
             ForgetDevice();
             return true;
@@ -646,6 +653,8 @@ namespace Pofi.Core
             var approved = 0;
             foreach (var ev in report.TaskEvents) if (ev.Kind == Logic.Tasks.TaskEventKind.Approved) approved++;
             if (approved > 0) RecordActivity("tasks_approved", approved);
+            if (!report.Offline && WelcomeRetry.Due(State)) ClaimWelcome();   // çevrimdışı ilk beslemenin hoş geldin incisi
+            if (report.RejectedSpends.Count > 0) Toast.Post(Overlay.transform, Theme, Loc.Get("shop.spend_rejected"));   // satın alma sunucuda reddedildi
             if (report.BackupLocked && !_backupWarned) { _backupWarned = true; Toast.Post(Overlay.transform, Theme, Loc.Get("save.update_needed")); }
             else if (report.BackupTooLarge && !_backupWarned) { _backupWarned = true; Toast.Post(Overlay.transform, Theme, Loc.Get("save.too_large")); }
             Synced?.Invoke(report);
