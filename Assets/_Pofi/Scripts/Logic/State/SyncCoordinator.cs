@@ -172,7 +172,7 @@ namespace Pofi.Logic.State
                 {
                     // Zaman yalnız yedek yazıldıktan sonra ilerler (beklerken yerel kayda ileri tarih düşmez).
                     // Yedekteki eski zaman sorun değil: yeni cihaz biraz daha geniş aralık çeker, ödül çift verilmez.
-                    var saved = await Backup(s, nowUtc, report, ct);
+                    var saved = await Backup(s, nowUtc, report, ct, stampSync: true);
                     if (saved == ServiceError.None) s.LastSyncUtcTicks = nowUtc.Ticks;
                 }
             }
@@ -184,9 +184,14 @@ namespace Pofi.Logic.State
         }
 
         /// <summary>Kaydı sunucuya yedekler; sonucu rapora yazar. Sınırı aşan kayıt hiç gönderilmez.</summary>
-        private async Task<ServiceError> Backup(GameState s, DateTime nowUtc, SyncReport report, CancellationToken ct)
+        private async Task<ServiceError> Backup(GameState s, DateTime nowUtc, SyncReport report, CancellationToken ct, bool stampSync = false)
         {
-            var json = SaveCodec.Serialize(s, nowUtc);
+            // Yedeğe bu senkronun zamanı yazılır (yeni cihaz doğru aralığı çeker); canlı kayıtta zaman yedek gidince ilerler
+            var prev = s.LastSyncUtcTicks;
+            if (stampSync) s.LastSyncUtcTicks = nowUtc.Ticks;
+            string json;
+            try { json = SaveCodec.Serialize(s, nowUtc); }
+            finally { s.LastSyncUtcTicks = prev; }
             if (System.Text.Encoding.UTF8.GetByteCount(json) > MaxSaveBytes)
             {
                 report.BackupTooLarge = true;

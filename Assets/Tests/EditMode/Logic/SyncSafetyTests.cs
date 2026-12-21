@@ -195,6 +195,8 @@ namespace Pofi.Tests.Logic
             var svc2 = new SupabaseGameService("https://p", "ANON", ok, () => "A", new MemorySecureStore());
             await new SyncCoordinator(svc2, svc2, svc2, TestData.Load()).SyncAsync(s, Local, Utc);
             Assert.AreEqual(Utc.Ticks, s.LastSyncUtcTicks);
+            var put = ok.Calls.Last(c => c.fn == "game_save_put");
+            Assert.AreEqual(Utc.Ticks, (long)JObject.Parse(put.body)["p_data"]["LastSyncUtcTicks"], "yedekte bu senkronun zamanı");
         }
 
         [Test]

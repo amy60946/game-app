@@ -657,7 +657,7 @@ namespace Pofi.Core
             var approved = 0;
             foreach (var ev in report.TaskEvents) if (ev.Kind == Logic.Tasks.TaskEventKind.Approved) approved++;
             if (approved > 0) RecordActivity("tasks_approved", approved);
-            if (!report.Offline && !_welcomeRetried && WelcomeRetry.Due(State)) { _welcomeRetried = true; ClaimWelcome(); }   // çevrimdışı ilk beslemenin hoş geldin incisi
+            if (!report.Offline && !_welcomeRetried && !_welcomeBusy && WelcomeRetry.Due(State)) { _welcomeRetried = true; ClaimWelcome(); }   // çevrimdışı ilk beslemenin hoş geldin incisi
             if (report.RejectedSpends.Count > 0) Toast.Post(Overlay.transform, Theme, Loc.Get("shop.spend_rejected"));   // satın alma sunucuda reddedildi
             if (report.BackupLocked && !_backupWarned) { _backupWarned = true; Toast.Post(Overlay.transform, Theme, Loc.Get("save.update_needed")); }
             else if (report.BackupTooLarge && !_backupWarned) { _backupWarned = true; Toast.Post(Overlay.transform, Theme, Loc.Get("save.too_large")); }
