@@ -104,6 +104,8 @@ namespace Pofi.Screens
 
             BuildResidents();   // K: Kıskaç, Mavi, Pus (3B)
             BuildVoyage();      // keşif teknesi (22 Aralık 2026)
+            _world.gameObject.AddComponent<World.SeaLife>().Init(_world, id => App.State.Counters.Total("friend_" + id) > 0,
+                () => _overview || _cine || StoryPlayer.Playing);   // tanışılan deniz dostları açıkta görünür
             _labelLayer = Ui.Fill(Root, "Labels");
             BuildRequests();   // H4: adalı istekleri (kapıda baloncuk)
             foreach (var v in _views) _labels[v.Region.Id] = Label(v);
