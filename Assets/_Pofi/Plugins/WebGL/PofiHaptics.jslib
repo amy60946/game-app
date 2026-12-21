@@ -3,10 +3,13 @@
 mergeInto(LibraryManager.library, {
   PofiHaptic: function (ms) {
     try {
-      if (navigator.vibrate && navigator.vibrate(ms)) return;
+      if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function' && navigator.vibrate(ms)) return;
+      if (typeof window === 'undefined' || typeof document === 'undefined' ||
+          typeof document.createElement !== 'function' || !document.body) return;
       var l = window.__pofiHapticLabel;
       if (!l) {
         var i = document.createElement('input');
+        if (!('switch' in i) || typeof document.body.appendChild !== 'function') return;
         i.type = 'checkbox'; i.setAttribute('switch', ''); i.id = '__pofi_haptic';
         var hide = 'position:fixed;left:-200px;top:-200px;width:1px;height:1px;opacity:0;pointer-events:none;';
         i.style.cssText = hide;
@@ -14,7 +17,7 @@ mergeInto(LibraryManager.library, {
         document.body.appendChild(i); document.body.appendChild(l);
         window.__pofiHapticLabel = l;
       }
-      l.click();
+      if (typeof l.click === 'function') l.click();
     } catch (e) { }
   }
 });

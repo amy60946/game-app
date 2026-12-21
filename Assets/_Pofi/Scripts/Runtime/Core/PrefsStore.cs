@@ -13,14 +13,55 @@ namespace Pofi.Core
 
         public void Set(string key, string value)
         {
+#if UNITY_WEBGL && !UNITY_EDITOR
+            // Tarayıcı deposu (IndexedDB) kota hatası verirse son başarılı kayıt kalır: bellekteki değer de eskisine döner,
+            // böylece sonraki bir Save yarım/başarısız değişikliği taşımaz; oyun durmaz, bir kez uyarı yazılır.
+            var previous = Get(key);
+            TryWrite(() =>
+            {
+                try
+                {
+                    PlayerPrefs.SetString(key, value);
+                    PlayerPrefs.Save();
+                }
+                catch
+                {
+                    if (previous == null) PlayerPrefs.DeleteKey(key);
+                    else PlayerPrefs.SetString(key, previous);
+                    throw;
+                }
+            });
+#else
             PlayerPrefs.SetString(key, value);
             PlayerPrefs.Save();
+#endif
+        }
+
+#if UNITY_WEBGL && !UNITY_EDITOR
+        private static bool _warned;
+#endif
+        internal static void TryWrite(System.Action write)
+        {
+#if UNITY_WEBGL && !UNITY_EDITOR
+            try { write(); }
+            catch (System.Exception)
+            {
+                if (_warned) return;
+                _warned = true;
+                Debug.LogWarning("[Pofi] Tarayıcıya yazılamadı. Depolama kotası dolmuş olabilir.");
+            }
+#else
+            write();
+#endif
         }
 
         public void Delete(string key)
         {
-            PlayerPrefs.DeleteKey(key);
-            PlayerPrefs.Save();
+            TryWrite(() =>
+            {
+                PlayerPrefs.DeleteKey(key);
+                PlayerPrefs.Save();
+            });
         }
     }
 }

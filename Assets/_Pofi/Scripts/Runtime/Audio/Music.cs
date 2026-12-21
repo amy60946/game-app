@@ -68,6 +68,10 @@ namespace Pofi.Audio
             private void Update()
             {
                 if (_src == null) return;
+#if UNITY_WEBGL && !UNITY_EDITOR
+                // Tarayıcı ilk dokunuşa kadar sesi engelleyebilir.
+                if (On && !_src.isPlaying && (Input.GetMouseButtonDown(0) || Input.touchCount > 0)) Resume();
+#endif
                 _src.volume = Mathf.MoveTowards(_src.volume, Target, FadeRate * Mathf.Max(_vol, 0.05f) * Time.unscaledDeltaTime);
             }
         }

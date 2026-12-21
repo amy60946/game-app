@@ -12,17 +12,34 @@ git -C "$ROOT" archive origin/webgl-preview | tar -x -C "$TMP"
 rm -rf "$OUT" && mkdir -p "$OUT/Build"
 B="$TMP/PofiAdasi/Build"
 # CI 100 MB üstü dosyaları parçalı yazar (ci.yml "Önizleme bilgisini yaz"): yeniden birleştir
-for f in "$B"/*.part00; do [ -e "$f" ] || continue; base="${f%.part00}"; cat "$base".part[0-9][0-9] > "$base"; rm -f "$base".part[0-9][0-9]; done
+for first in "$B"/*.part00; do
+  [ -e "$first" ] || continue
+  base="${first%.part00}"
+  # Bash dizisi sayısal sırayı korur (part99, part100).
+  parts=()
+  for f in "$base".part[0-9]*; do
+    suffix="${f##*.part}"
+    [[ "$suffix" =~ ^[0-9]+$ ]] || continue
+    parts[10#$suffix]="$f"
+  done
+  cat "${parts[@]}" > "$base"; rm -f "${parts[@]}"
+done
 cp "$B/PofiAdasi.loader.js" "$OUT/Build/"
 cp "$B/PofiAdasi.framework.js.unityweb" "$OUT/Build/PofiAdasi.framework.wasm"
 # Veri dosyası 14 MB'lık parçalara bölünür (önizleme sayfası tek dosyada 15 MB sınırı); sayfa parts.json'a göre birleştirir
-# 26 Ekim 2026: veri 140 MB'ı aştı (10 parça) → iki haneli bölüp sayfanın beklediği sade numaraya (part0 … part12) çevir
 # 26 Ekim 2026: veri gzip'ten açılarak yayınlanır (dokular zaten sıkışık, gzip yalnız %13 kazandırıyordu). Gzip'li veriyi Unity
 # tarayıcıda açarken sıkışık + açık iki kopya bellekte duruyordu; iPhone'da sayfa çöküyordu. Yükleyici işaretsiz veriyi olduğu gibi kullanır.
 gzip -dc < "$B/PofiAdasi.data.unityweb" > "$TMP/data.raw"
-split -b 14000000 -d -a 2 "$TMP/data.raw" "$OUT/Build/PofiAdasi.data.part"
+# BSD ve GNU split için sabit genişlikli harf eklerini sırayla numarala.
+export LC_ALL=C
+split -b 14000000 -a 5 "$TMP/data.raw" "$TMP/chunk-"
 rm -f "$TMP/data.raw"
-n=0; for f in "$OUT"/Build/PofiAdasi.data.part[0-9][0-9]; do mv "$f" "$OUT/Build/PofiAdasi.data.part$n.wasm"; n=$((n+1)); done
+n=0
+for f in "$TMP"/chunk-*; do
+  [ -e "$f" ] || continue
+  mv "$f" "$OUT/Build/PofiAdasi.data.part$n.wasm"
+  n=$((n+1))
+done
 echo "{\"parts\": $n}" > "$OUT/Build/parts.json"
 cp "$B/PofiAdasi.wasm.unityweb" "$OUT/Build/PofiAdasi.code.wasm"
 cp "$ROOT/tools/preview/index.html" "$OUT/index.html"
