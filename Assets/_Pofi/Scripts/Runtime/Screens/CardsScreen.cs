@@ -57,13 +57,14 @@ namespace Pofi.Screens
             _botDelay = -1f;
             Header(T("cards.title"));
             Candy.Caption(Root, T("cards.pick"), 52, new Vector2(0.5f, 0.86f), new Vector2(1200f, 80f));
+            var choices = Ui.FitLayer(Root, "Choices", 1920f);
             for (var i = 0; i < CardSession.Games.Length; i++)
             {
                 var id = CardSession.Games[i];
                 var need = App.Levels.UnlockLevel(id);
                 var open = App.Level >= need;
                 // büyük şeker kart: üstte oyunu anlatan 3B görsel (art/scripts/ui_games.py), altta ad ve kısa açıklama
-                var card = Ui.Rect(Root, id, new Vector2(0.5f, 0.45f), new Vector2(580f, 700f), new Vector2((i - 1) * 620f, 0f));
+                var card = Ui.Rect(choices, id, new Vector2(0.5f, 0.45f), new Vector2(580f, 700f), new Vector2((i - 1) * 620f, 0f));
                 var img = Candy.Shell(card, open ? Candy.White : new Color(0.82f, 0.84f, 0.9f));
                 var thumb = Ui.ArtImage(card, "Games/" + Thumb(id), new Vector2(0.5f, 0.64f), new Vector2(540f, 420f));
                 if (thumb != null && !open) thumb.color = new Color(1f, 1f, 1f, 0.45f);
@@ -89,7 +90,8 @@ namespace Pofi.Screens
             var others = App.Data.Pets.Where(p => p.Id != App.State.PetId).ToList();
             _rival = others[_rng.Next(others.Count)];
             Ui.Clear(Root);
-            var top = Ui.Rect(Root, "Top", Vector2.zero, Vector2.zero);
+            var play = Ui.FitLayer(Root, "Play", 1920f);
+            var top = Ui.Rect(play, "Top", Vector2.zero, Vector2.zero);
             top.anchorMin = new Vector2(0f, 1f); top.anchorMax = new Vector2(1f, 1f);
             top.pivot = new Vector2(0.5f, 1f);
             top.sizeDelta = new Vector2(0f, 110f);
@@ -98,9 +100,9 @@ namespace Pofi.Screens
             Ui.PortraitIcon(top, _rival.Id, Color.Lerp(Theme.Hex(_rival.MainColor), Color.white, 0.6f), new Vector2(0.5f, 0.5f), 100f, new Vector2(-180f, 0f));
             Ui.Label(top, T("cards.vs", _rival.Name), Th.Font(38), Th.SubtleText, new Vector2(0.5f, 0.5f), new Vector2(320f, 100f), FontStyle.Normal, TextAnchor.MiddleLeft, new Vector2(60f, 0f));
             Ui.Button(top, Th, "X", new Vector2(0.96f, 0.5f), new Vector2(96f, 96f), Picker, false, default, 44, false);
-            _status = Ui.Label(Root, "", Th.Font(44), Color.white, new Vector2(0.5f, 0.84f), new Vector2(1000f, 70f), FontStyle.Bold);
+            _status = Ui.Label(play, "", Th.Font(44), Color.white, new Vector2(0.5f, 0.84f), new Vector2(1000f, 70f), FontStyle.Bold);
             _status.gameObject.AddComponent<Shadow>().effectDistance = new Vector2(0f, -4f);
-            _board = Ui.Area(Root, "Board", new Vector2(0f, 0f), new Vector2(1f, 0.8f));
+            _board = Ui.Area(play, "Board", new Vector2(0f, 0f), new Vector2(1f, 0.8f));
             switch (id)
             {
                 case "card_color_match": StartColorMatch(); break;

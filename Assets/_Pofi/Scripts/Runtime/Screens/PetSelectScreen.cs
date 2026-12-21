@@ -40,21 +40,22 @@ namespace Pofi.Screens
             // Okti'ye dokun → dans eder (kullanıcı, 26 Ekim 2026)
             App.Stage.Tapped = pos => { if (!_going && _confirm == null && App.Stage.PetHit(pos)) App.Stage.Dance(); };
 
+            var selection = Ui.FitLayer(Root, "Selection", 1920f);
             // başlık: oyundaki pencere başlıkları gibi mavi kurdele; altında kısa ipucu. Petin çevresinde parıldayan yıldızlar
-            Candy.Ribbon(Root, T(single ? "pet.meet_title" : "pet.pick_title"), new Vector2(0.5f, 1f), new Vector2(0f, -84f), 130f, 54);
-            Candy.Caption(Root, T(single ? "pet.meet_hint" : "pet.pick_hint"), 34, new Vector2(0.5f, 0.835f), new Vector2(1300f, 50f));
+            Candy.Ribbon(selection, T(single ? "pet.meet_title" : "pet.pick_title"), new Vector2(0.5f, 1f), new Vector2(0f, -84f), 130f, 54);
+            Candy.Caption(selection, T(single ? "pet.meet_hint" : "pet.pick_hint"), 34, new Vector2(0.5f, 0.835f), new Vector2(1300f, 50f));
             StarSparkles.Around(Root, new Vector2(0.36f, 0.5f), new Vector2(0.16f, 0.26f), 9, 3, 0f);   // sahne süsü: kalıcı
 
             if (!single)
             {
-                var prev = Candy.Round(Root, Candy.Orange, null, 140f, new Vector2(0.12f, 0.55f), Vector2.zero, () => { _picker.Prev(); Show(); });
+                var prev = Candy.Round(selection, Candy.Orange, null, 140f, new Vector2(0.12f, 0.55f), Vector2.zero, () => { _picker.Prev(); Show(); });
                 Candy.Caption(prev.transform, "<", 80, new Vector2(0.5f, 0.52f), new Vector2(140f, 140f));
-                var next = Candy.Round(Root, Candy.Orange, null, 140f, new Vector2(0.6f, 0.55f), Vector2.zero, () => { _picker.Next(); Show(); });
+                var next = Candy.Round(selection, Candy.Orange, null, 140f, new Vector2(0.6f, 0.55f), Vector2.zero, () => { _picker.Next(); Show(); });
                 Candy.Caption(next.transform, ">", 80, new Vector2(0.5f, 0.52f), new Vector2(140f, 140f));
             }
 
             // bilgi kartı: krem pencere kartı, adı üst kenardaki kurdelede; tür ve tek cümle
-            _card = Ui.Rect(Root, "Info", new Vector2(0.8f, single ? 0.53f : 0.6f), new Vector2(620f, 380f));
+            _card = Ui.Rect(selection, "Info", new Vector2(0.8f, single ? 0.53f : 0.6f), new Vector2(620f, 380f));
             Candy.Shell(_card, new Color(1f, 0.99f, 0.96f));   // görünmez dokunma yüzeyi: karta dokunuş peti çevirmez
             _species = Ui.Label(_card, "", Th.Font(34), InkSoft, new Vector2(0.5f, 0.72f), new Vector2(540f, 56f), FontStyle.Bold);
             _feature = Ui.Label(_card, "", Th.Font(40), Ink, new Vector2(0.5f, 0.38f), new Vector2(530f, 170f), FontStyle.Bold);
@@ -64,13 +65,13 @@ namespace Pofi.Screens
 
             _dots = new Image[single ? 0 : _picker.Count];
             // iri şeker çerçeveli küçük resimler (ekran genişliğine göre en çok 170): çocuk kolayca seçer
-            var step = Mathf.Min(176f, (Width - 60f) / _picker.Count);
+            var step = Mathf.Min(176f, (Ui.CanvasWidth(selection) - 60f) / _picker.Count);
             var size = step - 14f;
             for (var i = 0; i < _dots.Length; i++)
             {
                 var def = App.Data.ActivePets[i];
                 var x = (i - (_picker.Count - 1) / 2f) * step;
-                var frame = Ui.Rect(Root, "Pick " + def.Id, new Vector2(0.5f, 0.11f), new Vector2(size, size), new Vector2(x, 0f));
+                var frame = Ui.Rect(selection, "Pick " + def.Id, new Vector2(0.5f, 0.11f), new Vector2(size, size), new Vector2(x, 0f));
                 _dots[i] = Candy.Shell(frame, Color.Lerp(Theme.Hex(def.MainColor), Color.white, 0.45f));
                 Ui.PortraitIcon(frame, def.Id, new Color(1f, 1f, 1f, 0f), new Vector2(0.5f, 0.5f), size * 0.86f);
                 var btn = frame.gameObject.AddComponent<Button>();
@@ -81,7 +82,7 @@ namespace Pofi.Screens
             }
 
             // tek yeşil ana düğme (oyundaki "Al", "Yaptım" ile aynı)
-            Candy.Pill(Root, Candy.Green, T(single ? "pet.meet_button" : "pet.pick_button"), new Vector2(0.8f, single ? 0.2f : 0.3f), new Vector2(540f, 136f), Vector2.zero, AskConfirm, null, 54).gameObject.AddComponent<Pulse>();
+            Candy.Pill(selection, Candy.Green, T(single ? "pet.meet_button" : "pet.pick_button"), new Vector2(0.8f, single ? 0.2f : 0.3f), new Vector2(540f, 136f), Vector2.zero, AskConfirm, null, 54).gameObject.AddComponent<Pulse>();
             Show();
             if (Logic.App.FirstDay.Current(App.State, App.LocalNow, App.UtcNow) == Logic.App.FirstDayStep.Story) IntroFilm();
         }
