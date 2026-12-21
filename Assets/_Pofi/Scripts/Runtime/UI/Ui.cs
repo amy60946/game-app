@@ -7,7 +7,7 @@ namespace Pofi.UI
 {
     /// <summary>
     /// Koddan uGUI kurma yardımcıları. Sahne dosyası düzenlenmediği için (bkz. CLAUDE.md "kod olarak proje")
-    /// tüm ekranlar bu fonksiyonlarla kurulur. Yatay: yükseklik 1080 birim, genişlik ekrana göre (en az ~1920).
+    /// tüm ekranlar bu fonksiyonlarla kurulur. Yatay: yükseklik 1080 birim, genişlik ekrana göre.
     /// </summary>
     public static class Ui
     {
@@ -154,6 +154,20 @@ namespace Pofi.UI
             go.AddComponent<GraphicRaycaster>();
             canvas.additionalShaderChannels |= AdditionalCanvasShaderChannels.TexCoord1;   // UI.Sticker çerçeve bayrağı (Pofi/UISticker)
             return canvas;
+        }
+
+        public static float CanvasWidth(RectTransform root) =>
+            root.rect.width > 1f ? root.rect.width : 1080f * Screen.width / Mathf.Max(1, Screen.height);
+
+        public static float FitScale(float neededWidth, float available) =>
+            Mathf.Clamp01(available / Mathf.Max(1f, neededWidth));
+
+        // Animasyonlar kendi ölçeğini değiştirebilsin diye dış katmanı küçült.
+        public static RectTransform FitLayer(RectTransform parent, string name, float neededWidth)
+        {
+            var layer = Fill(parent, name);
+            layer.gameObject.AddComponent<WidthFit>().Init(parent, neededWidth);
+            return layer;
         }
 
         public static void EnsureEventSystem()
@@ -367,6 +381,31 @@ namespace Pofi.UI
         {
             var t = b.GetComponentInChildren<Text>();
             if (t != null) t.text = text;
+        }
+    }
+
+    internal sealed class WidthFit : MonoBehaviour
+    {
+        private RectTransform _parent;
+        private float _needed;
+
+        public void Init(RectTransform parent, float needed)
+        {
+            _parent = parent;
+            _needed = needed;
+            OnRectTransformDimensionsChange();
+        }
+
+        private void OnRectTransformDimensionsChange()
+        {
+            if (_parent == null) return;
+            var width = Ui.CanvasWidth(_parent);
+            var scale = Ui.FitScale(_needed, width);
+            var rt = (RectTransform)transform;
+            rt.localScale = new Vector3(scale, scale, 1f);
+            // Dar ekranda da yatay çapalar aynı oranda kalsın.
+            var extra = Mathf.Max(0f, _needed - width);
+            if (!Mathf.Approximately(rt.sizeDelta.x, extra)) rt.sizeDelta = new Vector2(extra, 0f);
         }
     }
 

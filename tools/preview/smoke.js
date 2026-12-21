@@ -1,12 +1,17 @@
 // Pofi Adası WebGL duman testi: PofiDebug komutlarıyla her ekranı açıp ekran görüntüsü alır.
-// Kullanım: node smoke.js <url> <çıktı klasörü>
+// Kullanım: node smoke.js <url> <çıktı klasörü> [kodlar] — her ekran boyutu ayrı alt klasöre (SMOKE_VIEWPORTS ile değiştirilebilir).
+// Varsayılan boyutlar (platform hizalama, 21 Aralık 2026): iPhone yatay 844×390, iPad 4:3 1024×768, dar masaüstü penceresi 640×480.
 const { chromium } = require('playwright');
 const fs = require('fs');
 (async () => {
-  const [url, out] = [process.argv[2], process.argv[3]];
-  fs.mkdirSync(out, { recursive: true });
+  const [url, root] = [process.argv[2], process.argv[3]];
+  const sizes = (process.env.SMOKE_VIEWPORTS || '844x390,1024x768,640x480').split(',').map(v => v.split('x').map(Number));
   const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-  const p = await b.newPage({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 2 });
+  for (const [width, height] of sizes) {
+  const out = `${root}/${width}x${height}`;
+  fs.mkdirSync(out, { recursive: true });
+  console.log(`== ${width}×${height}`);
+  const p = await b.newPage({ viewport: { width, height }, deviceScaleFactor: 2 });
   const logs = [];
   p.on('pageerror', e => logs.push('PAGEERROR ' + e.message));
   p.on('console', m => {
@@ -39,5 +44,7 @@ const fs = require('fs');
   fs.writeFileSync(`${out}/log.txt`, logs.join('\n'));
   console.log(logs.filter(l => !l.includes('[PofiDebug] ok')).slice(-30).join('\n') || 'hata yok');
   console.log(logs.filter(l => l.includes('[PofiDebug]')).length + ' komut');
+  await p.close();
+  }
   await b.close();
 })();

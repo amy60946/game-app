@@ -34,8 +34,7 @@ namespace Pofi.UI
         private void Move(Vector2 screen)
         {
             if (_ghost == null) return;
-            var k = Layer.rect.width / Mathf.Max(1f, Screen.width);
-            _ghost.anchoredPosition = screen * k + new Vector2(0f, 60f);   // parmağın biraz üstünde (görünsün)
+            _ghost.anchoredPosition = SafeArea.FromBottomLeft(Layer, screen) + new Vector2(0f, 60f);   // parmağın biraz üstünde (görünsün)
         }
 
         public void OnEndDrag(PointerEventData e)

@@ -248,8 +248,11 @@ namespace Pofi.Screens
         private float _guideT;
         private bool _guideVisit;   // bu ziyaret rehberin dükkân adımıyla başladı
 
+        private float _shelfWidth;
+
         private void Update()
         {
+            if (_shelf != null && !Mathf.Approximately(_shelfWidth, Ui.CanvasWidth(_shelf))) Fill();
             if ((_guideT -= Time.deltaTime) > 0f) return;
             _guideT = 0.5f;
             // aksesuar alındı: sıradaki iş adada (Okti'ye dokun → Giydir ya da Kıskaç) — el çarpıyı gösterir
@@ -281,6 +284,7 @@ namespace Pofi.Screens
             _coins.text = App.State.Wallet.Available.ToString();
             for (var i = 0; i < Tabs.Length; i++)
                 _tabButtons[i].targetGraphic.color = Tabs[i] == _tab ? Candy.Orange : Candy.White;
+            _shelfWidth = Ui.CanvasWidth(_shelf);
             Ui.Clear(_shelf);
             if (_tab == RealTab) { FillRewards(); return; }
             var views = Views();
@@ -296,8 +300,8 @@ namespace Pofi.Screens
             var cols = Mathf.Min(5, count); var rows = Mathf.CeilToInt(count / (float)cols);
             var w = cols * tile + (cols - 1) * gap + 48f; var h = rows * tile + (rows - 1) * gap + 48f + 20f;
             // dar ekranda (iPad 4:3) kart ve "Al" birlikte küçülür: "Al" sağ kenardan taşıyordu, sola kaysa Okti'ye binerdi (tasarım turu 24 Ekim 2026)
-            var sw = Width;
-            var fit = Mathf.Clamp((sw - 64f - 0.58f * sw) / (w * 0.5f + 190f + 150f), 0.6f, 1f);   // 64: hap gölgesi + kenar payı (iPad'de kenara 4 px kalıyordu)
+            var sw = _shelfWidth;
+            var fit = Ui.FitScale(w * 0.5f + 190f + 150f, sw - 64f - 0.58f * sw);   // 64: hap gölgesi + kenar payı (iPad'de kenara 4 px kalıyordu)
             var card = Ui.Rect(_shelf, "Counter", new Vector2(0.58f, 0f), new Vector2(w, h), new Vector2(0f, 60f + h * 0.5f * fit));
             card.localScale = new Vector3(fit, fit, 1f);
             var cimg = card.gameObject.AddComponent<Image>();
@@ -340,9 +344,8 @@ namespace Pofi.Screens
             var cur = views[start + _selected];
             Candy.Caption(card, cur.Item.Name, 44, new Vector2(0.5f, 1f), new Vector2(w, 64f), new Vector2(0f, 40f));
             var label = cur.State == BuyCheck.AlreadyOwned ? T("shop.owned") : T("shop.buy", cur.Item.Price);
-            var buy = Candy.Pill(_shelf, Candy.Green, label, new Vector2(0.58f, 0f), new Vector2(300f, 116f), new Vector2((w * 0.5f + 190f) * fit, 60f + 58f * fit), () => OnTap(cur), "ui_coin", 46);
+            var buy = Candy.Pill(card, Candy.Green, label, new Vector2(1f, 0f), new Vector2(300f, 116f), new Vector2(190f, 58f), () => OnTap(cur), "ui_coin", 46);
             _buyBtn = (RectTransform)buy.transform;
-            _buyBtn.localScale = new Vector3(fit, fit, 1f);
             if (cur.State != BuyCheck.Ok) buy.targetGraphic.color = new Color(0.72f, 0.72f, 0.72f, 0.9f);
             Preview(cur);
         }
@@ -428,7 +431,7 @@ namespace Pofi.Screens
             Preview(null);
             _rewardBtns.Clear(); _askBtn = null;
             var book = App.State.Rewards ?? new Logic.Rewards.RewardBook();
-            var pw = Mathf.Min(1400f, Width - 120f);
+            var pw = Mathf.Min(1400f, _shelfWidth - 120f);
             const float ph = 700f, pcy = 80f;   // parşömen: ekranın ortasından 80 yukarıda, 700 yüksek (başlığın altı → alt kenarın üstü)
             var parch = Ui.Rect(_shelf, "Parchment", new Vector2(0.5f, 0.5f), new Vector2(pw, ph), new Vector2(0f, pcy));
             PanelKit.GoldRim(parch, 44f);
@@ -474,7 +477,7 @@ namespace Pofi.Screens
             }
             if (pages > 1)
             {
-                var ax = pw * 0.5f - 80f;
+                var ax = Mathf.Min(pw * 0.5f - 80f, _shelfWidth * 0.5f - 55f - 64f);
                 Candy.Pill(_shelf, Candy.White, "<", new Vector2(0.5f, 0.5f), new Vector2(110f, 110f), new Vector2(-ax, 160f), () => { _page = (_page + pages - 1) % pages; _selected = 0; Fill(); }, null, 56);
                 Candy.Pill(_shelf, Candy.White, ">", new Vector2(0.5f, 0.5f), new Vector2(110f, 110f), new Vector2(ax, 160f), () => { _page = (_page + 1) % pages; _selected = 0; Fill(); }, null, 56);
             }

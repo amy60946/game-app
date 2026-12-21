@@ -12,12 +12,30 @@ namespace Pofi.Logic.App
     /// <summary>Pet hazır olduktan sonra alt menüden açılan sayfalar.</summary>
     public enum AppPage { Home, Map, Tasks, Shop, Wardrobe, MiniGame, Cards, Garden, Album, Settings, Decorate, Festival, Lighthouse, Mail }
 
+    public enum BackAction { None, CloseOverlay, OpenPage, StepBack, Background }
+
     /// <summary>
     /// Hangi ekranın gösterileceğine karar verir. Unity katmanı yalnızca sonucu çizer;
     /// kural burada ve birim testlidir.
     /// </summary>
     public static class AppFlow
     {
+        /// <summary>Hedef yalnız OpenPage için kullanılır.</summary>
+        public static BackAction Back(AppScreen screen, AppPage page, bool modalOpen, bool overlayOpen,
+            bool overlayReady, bool canStepBack, out AppPage target, bool storyPlaying = false)
+        {
+            target = page;
+            if (modalOpen || storyPlaying) return BackAction.None;
+            if (overlayOpen) return overlayReady ? BackAction.CloseOverlay : BackAction.None;
+            if (screen == AppScreen.Login) return BackAction.Background;
+            if (screen == AppScreen.PetSelect) return canStepBack ? BackAction.StepBack : BackAction.Background;
+
+            var back = BackTarget(page);
+            if (!back.HasValue) return BackAction.Background;
+            target = back.Value;
+            return BackAction.OpenPage;
+        }
+
         public static AppScreen Decide(ChildSession session, GameState state)
         {
             if (session == null) return AppScreen.Login;

@@ -26,6 +26,7 @@ namespace Pofi.Screens
         private Button _go;
         private Pulse _goPulse;
         private Text _error;
+        private RectTransform _demoHint;
         private Image[] _pips;
         private bool _busy;
 
@@ -37,11 +38,12 @@ namespace Pofi.Screens
             PetCamera(0.3f, 0.13f, 0.8f);
             App.Stage.ShowPet(App.Data.ActivePets[0], Logic.Progression.GrowthStage.Yavru);   // herkes çocuk Okti ile başlar
 
+            var login = Ui.FitLayer(Root, "Login", 1920f);
             // oyun adı: oyun yazı tarzında (tanışma ekranı başlığıyla aynı), müzik düğmesinin altında kalır
-            Candy.Caption(Root, T("auth.title"), 104, new Vector2(0.72f, 0.84f), new Vector2(1000f, 140f), Vector2.zero, Candy.Deep(Candy.Orange));
+            Candy.Caption(login, T("auth.title"), 104, new Vector2(0.72f, 0.84f), new Vector2(1000f, 140f), Vector2.zero, Candy.Deep(Candy.Orange));
 
             // pencere: oyundaki pencerelerle aynı krem kart + mavi kurdele başlık
-            var card = Ui.Rect(Root, "Card", new Vector2(0.72f, 0.41f), new Vector2(860f, 600f));
+            var card = Ui.Rect(login, "Card", new Vector2(0.72f, 0.41f), new Vector2(860f, 600f));
             Candy.Shell(card, new Color(1f, 0.99f, 0.96f));   // gövdenin görünmez dokunma yüzeyi: karta dokunuş peti çevirmez
             ModalTitle(card, T("auth.code_prompt"));
             Ui.Label(card, T("auth.code_hint"), 32, InkSoft, new Vector2(0.5f, 0.8f), new Vector2(760f, 56f), FontStyle.Bold);
@@ -63,8 +65,17 @@ namespace Pofi.Screens
 
             // Önizleme Mock arka uçla çalışır: deneme kodlarını göster.
             if (App.Router.DemoCodesEnabled)
-                Candy.Caption(Root, T("auth.demo_hint"), 28, new Vector2(0.72f, 0.06f), new Vector2(1100f, 80f));
+            {
+                _demoHint = Candy.Caption(login, T("auth.demo_hint"), 28, new Vector2(0.72f, 0.06f), new Vector2(1100f, 80f)).rectTransform;
+                OnRectTransformDimensionsChange();
+            }
             Footer();
+        }
+
+        private void OnRectTransformDimensionsChange()
+        {
+            if (_demoHint != null)
+                _demoHint.anchoredPosition = Ui.CanvasWidth(Root) < 1920f ? new Vector2(-32f, 0f) : Vector2.zero;
         }
 
         /// <summary>

@@ -28,10 +28,8 @@ namespace Pofi.UI
             if (root == null) return;
             var rt = Ui.Fill(root, "WashBubbles");
             var cg = rt.gameObject.AddComponent<CanvasGroup>(); cg.blocksRaycasts = false; cg.interactable = false;
-            rt.gameObject.AddComponent<WashBubbles>().Init(root, petScreen);
+            rt.gameObject.AddComponent<WashBubbles>().Init(rt, petScreen);
         }
-
-        internal static Vector2 ToCanvas(RectTransform root, Vector2 screen) => screen * (root.rect.width / Mathf.Max(1f, Screen.width));
 
         /// <summary>Isırık maskesi: k = 0 bütün, 1 bir ısırık, 2 iki ısırık (sağ üst kenardan yuvarlak parçalar eksik).</summary>
         internal static Sprite BiteMask(int k)
@@ -129,7 +127,7 @@ namespace Pofi.UI
             Follow();
         }
 
-        private void Follow() => _rt.anchoredPosition = CareFx.ToCanvas(_root, _pet()) + new Vector2(110f, 40f);   // ağzın yanında
+        private void Follow() => _rt.anchoredPosition = SafeArea.FromBottomLeft(_root, _pet()) + new Vector2(110f, 40f);   // ağzın yanında
 
         private void Update()
         {
@@ -201,7 +199,7 @@ namespace Pofi.UI
         private void Update()
         {
             _t += Time.unscaledDeltaTime;
-            var center = CareFx.ToCanvas(_root, _pet());
+            var center = SafeArea.FromBottomLeft(_root, _pet());
             while (_t < Spawn && _t >= _next)
             {
                 _next += 0.12f;

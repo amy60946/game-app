@@ -41,6 +41,9 @@ jobs:
           if [ -n "$UNITY_LICENSE" ]; then echo "ok=true" >> "$GITHUB_OUTPUT"; else
             echo "ok=false" >> "$GITHUB_OUTPUT"
             echo "::warning::UNITY_LICENSE secret yok; Unity testleri ve derlemeleri atlandı (bkz. docs/UNITY_LISANS.md)."
+            # Sürüm doğrulamasında görünsün: atlanan işler iş özetine de yazılır (platform hizalama, 21 Aralık 2026)
+            echo "### ⚠️ Unity işleri atlandı" >> "$GITHUB_STEP_SUMMARY"
+            echo "UNITY_LICENSE yok: Unity testleri, WebGL/iOS/Android derlemeleri bu çalışmada YAPILMADI; yalnız mantık testleri geçti." >> "$GITHUB_STEP_SUMMARY"
           fi
 
   unity-tests:

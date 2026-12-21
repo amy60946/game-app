@@ -25,6 +25,12 @@ namespace Pofi.EditorTools
             root.SetBoolean("UIRequiresFullScreen", true);
             // QR okuma (PofiNative.mm PofiQrScan): kamera izni metni (yalnız giriş ekranında, görüntü kaydedilmez)
             root.SetString("NSCameraUsageDescription", "Moyo Ebeveyn'de gösterilen QR kodu okumak için kamerayı kullanırız. Görüntü kaydedilmez, gönderilmez.");
+            const string ipadKey = "UISupportedInterfaceOrientations~ipad";
+            var orientations = root.values.TryGetValue(ipadKey, out var existing)
+                ? existing.AsArray() : root.CreateArray(ipadKey);
+            foreach (var direction in new[] { "UIInterfaceOrientationLandscapeLeft", "UIInterfaceOrientationLandscapeRight" })
+                if (!orientations.values.Exists(item => item.AsString() == direction))
+                    orientations.AddString(direction);
             plist.WriteToFile(plistPath);
 
             // Keychain (PofiNative.mm, oturum belirteci) için Security.framework
@@ -37,6 +43,8 @@ namespace Pofi.EditorTools
             proj.AddFrameworkToProject(proj.GetUnityFrameworkTargetGuid(), "UserNotifications.framework", false);
             AddPrivacyManifest(proj, path);
             var mainTarget = proj.GetUnityMainTargetGuid();
+            proj.SetBuildProperty(mainTarget, "TARGETED_DEVICE_FAMILY", "1,2");
+            proj.SetBuildProperty(proj.GetUnityFrameworkTargetGuid(), "TARGETED_DEVICE_FAMILY", "1,2");
             proj.WriteToFile(projPath);
 
             // Çocuğa anlık bildirim (K7 B): yalnız "push" işaretli derlemede (server.json push: true; ios.yml girdi "push") bildirim

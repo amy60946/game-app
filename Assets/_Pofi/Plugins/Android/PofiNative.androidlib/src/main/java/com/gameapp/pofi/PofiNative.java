@@ -6,6 +6,10 @@ import android.content.SharedPreferences;
 import android.security.keystore.KeyGenParameterSpec;
 import android.security.keystore.KeyProperties;
 import android.util.Base64;
+import android.util.Log;
+import android.security.keystore.KeyPermanentlyInvalidatedException;
+import java.security.UnrecoverableKeyException;
+import javax.crypto.AEADBadTagException;
 import android.view.HapticFeedbackConstants;
 import android.view.View;
 
@@ -44,20 +48,42 @@ public final class PofiNative {
 
     // ---- Güvenli saklama ----
 
+    public static synchronized boolean hasRecord(Context ctx, String key) {
+        return prefs(ctx).contains(key);
+    }
+
     public static synchronized String get(Context ctx, String key) {
         String stored = prefs(ctx).getString(key, null);
         if (stored == null) return null;
         try {
-            byte[] all = Base64.decode(stored, Base64.NO_WRAP);
+            byte[] all;
+            try {
+                all = Base64.decode(stored, Base64.NO_WRAP);
+            } catch (IllegalArgumentException malformed) {
+                return discardCorrupt(ctx, key, "Base64");
+            }
+            if (all.length < IV_LEN + TAG_BITS / 8) return discardCorrupt(ctx, key, "eksik veri");
             Cipher c = Cipher.getInstance("AES/GCM/NoPadding");
             c.init(Cipher.DECRYPT_MODE, secretKey(), new GCMParameterSpec(TAG_BITS, all, 0, IV_LEN));
             byte[] plain = c.doFinal(all, IV_LEN, all.length - IV_LEN);
             return new String(plain, StandardCharsets.UTF_8);
         } catch (Exception e) {
-            // Anahtar silinmiş (ör. ekran kilidi değişti, uygulama verisi yedekten döndü): değer okunamaz, oturum yeniden açılır
-            prefs(ctx).edit().remove(key).apply();
+            for (Throwable cause = e; cause != null; cause = cause.getCause()) {
+                if (cause instanceof KeyPermanentlyInvalidatedException ||
+                    cause instanceof UnrecoverableKeyException || cause instanceof AEADBadTagException) {
+                    return discardCorrupt(ctx, key, cause.getClass().getSimpleName());
+                }
+            }
+            // Geçici veya bilinmeyen hatada kaydı koru.
+            Log.w("Pofi", "Güvenli kayıt okunamadı, korundu: " + e.getClass().getSimpleName());
             return null;
         }
+    }
+
+    private static String discardCorrupt(Context ctx, String key, String reason) {
+        Log.w("Pofi", "Kalıcı çözme hatası, güvenli kayıt siliniyor: " + reason);
+        prefs(ctx).edit().remove(key).apply();
+        return null;
     }
 
     public static synchronized boolean set(Context ctx, String key, String value) {
@@ -76,7 +102,9 @@ public final class PofiNative {
     }
 
     public static synchronized void delete(Context ctx, String key) {
-        prefs(ctx).edit().remove(key).commit();
+        if (!prefs(ctx).edit().remove(key).commit()) {
+            throw new IllegalStateException("Güvenli kayıt silinemedi.");
+        }
     }
 
     private static SharedPreferences prefs(Context ctx) {

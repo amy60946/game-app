@@ -272,6 +272,7 @@ namespace Pofi.Core
         public event Action<SyncReport> Synced;
 
         private ScreenBase _screen;
+        public AppScreen CurrentScreen { get; private set; }
         private float _autosave, _autosync;
 
         /// <summary>Oyun içi haberler (yeni görev, onay, ödül): sakin anda gösterilir (Logic/App/Notices).</summary>
@@ -420,7 +421,7 @@ namespace Pofi.Core
                 if (def == null) break;
                 var art = Ui.Art("Art/" + def.Id);
                 if (art == null) { missing.Add(def.Id); continue; }
-                PlayerPrefs.SetString(LoadArtKey, def.Id);
+                PrefsStore.TryWrite(() => PlayerPrefs.SetString(LoadArtKey, def.Id));
                 return LoadingCover.Show(Overlay.transform, Theme, art, def.Tip);
             }
             return LoadingCover.Show(Overlay.transform, Theme, null, null);
@@ -430,7 +431,7 @@ namespace Pofi.Core
         private void RememberChapter()
         {
             if (Data.Story == null || State == null) return;
-            PlayerPrefs.SetInt(LoadChapterKey, Data.Story.ChapterFor(Level));
+            PrefsStore.TryWrite(() => PlayerPrefs.SetInt(LoadChapterKey, Data.Story.ChapterFor(Level)));
         }
 
         private static string ReadData(string file)
@@ -554,9 +555,12 @@ namespace Pofi.Core
             Telemetry.Restart();       // oturum kapandı: bekleyen olaylar gönderilemez
             if (id != null) { Store.Delete(SaveKey(id)); Store.Delete(ServerKey(id)); }
             Store.Delete(SupabaseGameService.LocalSaveKey);
-            PlayerPrefs.DeleteKey(LoadArtKey);
-            PlayerPrefs.DeleteKey(LoadChapterKey);
-            PlayerPrefs.Save();
+            PrefsStore.TryWrite(() =>
+            {
+                PlayerPrefs.DeleteKey(LoadArtKey);
+                PlayerPrefs.DeleteKey(LoadChapterKey);
+                PlayerPrefs.Save();
+            });
             Route();
             if (pushRemote != null && !string.IsNullOrEmpty(pushToken))
             {
@@ -862,6 +866,7 @@ namespace Pofi.Core
         public void Route()
         {
             var next = AppFlow.Decide(Session, State);
+            CurrentScreen = next;
             var screen = "screen." + (next == AppScreen.Home ? Page.ToString() : next.ToString()).ToLowerInvariant();
             if (screen != _lastScreen) { _lastScreen = screen; Telemetry.Track(screen); }
             if (_screen != null)

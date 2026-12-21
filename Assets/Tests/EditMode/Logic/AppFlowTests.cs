@@ -167,6 +167,38 @@ namespace Pofi.Tests.Logic
         }
 
         [Test]
+        public void Geri_modal_veya_film_acikken_hazir_kutlamayi_bile_kapatmaz()
+        {
+            Assert.AreEqual(BackAction.None, AppFlow.Back(AppScreen.Home, AppPage.Shop, true, true, true, false, out _));
+            Assert.AreEqual(BackAction.None, AppFlow.Back(AppScreen.Login, AppPage.Home, false, true, true, false, out _, storyPlaying: true));
+        }
+
+        [Test]
+        public void Geri_kutlamada_harika_dugmesini_bekler()
+        {
+            Assert.AreEqual(BackAction.None, AppFlow.Back(AppScreen.Home, AppPage.Shop, false, true, false, false, out _));
+            Assert.AreEqual(BackAction.CloseOverlay, AppFlow.Back(AppScreen.Home, AppPage.Shop, false, true, true, false, out _));
+        }
+
+        [Test]
+        public void Geri_giris_ve_secimde_sayfa_acmaz()
+        {
+            Assert.AreEqual(BackAction.Background, AppFlow.Back(AppScreen.Login, AppPage.Home, false, false, false, true, out _));
+            Assert.AreEqual(BackAction.Background, AppFlow.Back(AppScreen.PetSelect, AppPage.Settings, false, false, false, false, out _));
+            Assert.AreEqual(BackAction.StepBack, AppFlow.Back(AppScreen.PetSelect, AppPage.Settings, false, false, false, true, out _));
+        }
+
+        [Test]
+        public void Geri_sayfa_hedefini_verir_adada_arka_plana_alir()
+        {
+            Assert.AreEqual(BackAction.OpenPage, AppFlow.Back(AppScreen.Home, AppPage.Settings, false, false, false, false, out var target));
+            Assert.AreEqual(AppPage.Home, target);
+            Assert.AreEqual(BackAction.OpenPage, AppFlow.Back(AppScreen.Home, AppPage.Shop, false, false, false, false, out target));
+            Assert.AreEqual(AppPage.Map, target);
+            Assert.AreEqual(BackAction.Background, AppFlow.Back(AppScreen.Home, AppPage.Map, false, false, false, false, out _));
+        }
+
+        [Test]
         public void Geri_evin_alt_sayfasi_eve_digerleri_adaya_adada_yok()
         {
             Assert.IsNull(AppFlow.BackTarget(AppPage.Map));
