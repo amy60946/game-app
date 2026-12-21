@@ -1355,13 +1355,13 @@
    "id": "cu_ice",
    "place": "ice",
    "name": "Buz kristali",
-   "fact": "Su donunca genişler ve hafifler. Bu yüzden buz suyun üstünde yüzer."
+   "fact": "Su donunca genişler ve daha çok yer kaplar. Bu yüzden buz suda yüzer."
   },
   {
    "id": "cu_snowflake",
    "place": "ice",
    "name": "Kar tanesi",
-   "fact": "Kar tanelerinin hemen hepsi altı kolludur. Havada büyürken her biri farklı şekil alır."
+   "fact": "Bazı kar taneleri altı kollu yıldızlara, bazıları ince iğnelere benzer."
   },
   {
    "id": "cu_mitten",
@@ -1402,8 +1402,8 @@
   {
    "id": "cu_meteorite",
    "place": "stars",
-   "name": "Göktaşı",
-   "fact": "Uzaydan gelen taşların çoğu havada yanar. Yere ulaşana göktaşı denir."
+   "name": "Gök Taşı",
+   "fact": "Uzaydan gelen taşların çoğu havada yanar. Yere ulaşana gök taşı denir."
   },
   {
    "id": "cu_compass",

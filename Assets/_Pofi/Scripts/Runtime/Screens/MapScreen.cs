@@ -723,7 +723,8 @@ namespace Pofi.Screens
         {
             var book = App.Data.Story;
             if (book == null || book.Requests.Count == 0) return;
-            Logic.Story.ResidentRequests.Refresh(App.State.Story, book.Requests, Day, App.Level, App.State.ChildId);
+            Logic.Story.ResidentRequests.Refresh(App.State.Story, book.Requests, Day, App.Level, App.State.ChildId,
+                who => who != null && Logic.Story.Residents.Home.TryGetValue(who, out var home) && _views.Any(x => x.Region.Id == home && x.Unlocked));
             App.Save();
             foreach (var open in App.State.Story.Requests)
             {
@@ -834,7 +835,7 @@ namespace Pofi.Screens
             var book = App.Data.Story; var st = App.State.Story;
             if (book == null || st == null || book.Scenes.Count == 0) yield break;
             var spots = new HashSet<string>(App.Data.SunBook.Spots.Where(s => App.Data.SunBook.IsRepaired(App.State.SunStones, s.Id)).Select(s => s.Id));
-            System.Func<string, bool> ev = e => App.State.Counters.Total(e) > 0;
+            System.Func<string, bool> ev = e => e == "friends_all" ? SeaFriends.MetCount(App) >= SeaFriends.Ids.Length : App.State.Counters.Total(e) > 0;
             var existing = App.Level > 1 || App.State.Xp.TotalXp > 0;
             Logic.Story.StoryDirector.Init(st, book, existing, App.Level, spots, ev);
             for (var n = 0; n < 2; n++)

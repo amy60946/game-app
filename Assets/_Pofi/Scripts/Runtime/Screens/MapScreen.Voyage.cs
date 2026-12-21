@@ -30,7 +30,6 @@ namespace Pofi.Screens
             var v = s.Value; var dir = new Vector3(v.Dx, 0f, v.Dz);
             var root = new GameObject("voyage").transform; root.SetParent(_world.transform, false);
             root.localPosition = new Vector3(v.X, _terrain.Height(v.X, v.Z), v.Z);
-            var col = root.gameObject.AddComponent<SphereCollider>(); col.radius = 2.1f; col.center = dir * v.Out + Vector3.up * 1.2f;
             // kazık ve ip: teknenin yeri uzaktan da belli
             var wood = PetModels.NewMaterial(new Color(0.55f, 0.37f, 0.23f), 0.2f); var red = PetModels.NewMaterial(new Color(0.89f, 0.35f, 0.28f), 0.3f);
             var side = new Vector3(-dir.z, 0f, dir.x);
@@ -39,8 +38,9 @@ namespace Pofi.Screens
             Bit(PrimitiveType.Sphere, dir * 1.2f + side * 1.1f + Vector3.up * 1.08f, Vector3.one * 0.26f, red);
             _boatHome = dir * v.Out; _boatSea = dir;
             var boat = RealAssets.EnvScaled("fn_boat_b", root, 1.05f);
-            if (boat == null) return;
+            if (boat == null) { Destroy(root.gameObject); return; }   // model yoksa dokunulacak bir şey de kalmasın
             _boat = boat;
+            var col = root.gameObject.AddComponent<SphereCollider>(); col.radius = 2.1f; col.center = dir * v.Out + Vector3.up * 1.2f;
             _boatGlow = GainFx.Glow(root, Theme.Hex("#FFE27A"), 0.8f, false); _boatGlow.localPosition = _boatHome + Vector3.up * 1.6f; _boatGlow.localScale = Vector3.zero;
             PlaceBoat();
         }
@@ -97,6 +97,7 @@ namespace Pofi.Screens
                 {
                     if (!can) { Toast.Post(App.Overlay.transform, Th, T("voyage.locked", pl.MinLevel)); return; }
                     if (snack == null) { Toast.Post(App.Overlay.transform, Th, T("voyage.no_snack")); return; }
+                    if (Voyage.Finished(book, Trip, pl.Id, App.Level)) { Toast.Post(App.Overlay.transform, Th, T("voyage.full")); return; }
                     Audio.Voice.StopIf(text);
                     var it = App.Data.Item(snack);
                     if (it == null || !Voyage.Send(book, Trip, pl.Id, App.Level, DateTime.UtcNow, Environment.TickCount)) return;
@@ -138,7 +139,8 @@ namespace Pofi.Screens
             var c = got.Value.Curio;
             App.RecordActivity("voyage_done");
             if (Trip.Found.Count >= 10) App.State.Counters.SetMax("curio_10", 1);
-            App.Save(); _boatGlow.localScale = Vector3.zero;
+            App.GrantXp(Voyage.Xp, XpSource.Achievement);   // hatırayla birlikte: pencere kapanmadan çıkılsa da kaybolmaz, iki kez verilmez
+            App.Save(); if (_boatGlow != null) _boatGlow.localScale = Vector3.zero;
             Audio.Sfx.Play(Audio.SfxKind.Success); Audio.Haptics.Medium();
             var root = Modal(820f, out var box, closeOutside: false); ModalTitle(box, T(got.Value.IsNew ? "voyage.new" : "voyage.again"));
             var rays = Ui.Rect(box, "Rays", new Vector2(0.5f, 0.62f), new Vector2(460f, 460f)); var ri = rays.gameObject.AddComponent<RawImage>(); ri.texture = LevelUpCelebration.RaysTex(); ri.color = new Color(1f, 0.85f, 0.4f, 0.55f); ri.raycastTarget = false;
@@ -152,7 +154,6 @@ namespace Pofi.Screens
             {
                 Audio.Voice.StopIf(c.Fact); Destroy(root.gameObject);
                 Toast.Post(App.Overlay.transform, Th, T("voyage.count", Trip.Found.Count, App.Data.Story.Curios.Count));
-                App.GrantXp(Voyage.Xp, XpSource.Achievement);
             }, true, default, 42, true, GoldKit.RibbonGreenBot);
         }
 

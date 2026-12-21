@@ -130,6 +130,10 @@ namespace Pofi.Tests.Logic
             ResidentRequests.Refresh(st, defs, 102, 3, "c1");
             Assert.AreEqual(ResidentRequests.MaxOpen, st.Requests.Count, "en çok iki, süre dolmaz");
             Assert.IsTrue(st.Requests.All(o => defs.First(d => d.Id == o.Id).MinLevel <= 3));
+            Assert.AreEqual(2, st.Requests.Select(o => defs.First(d => d.Id == o.Id).Who).Distinct().Count(), "bir adalının tek açık isteği");
+            var hid = new StoryState(); hid.Requests.Add(new OpenRequest { Id = defs.First(d => d.Who == "tosbi").Id, Day = 1 });
+            for (var d = 2; d < 40; d++) ResidentRequests.Refresh(hid, defs, d, 15, "c1", w => w != "tosbi");
+            Assert.AreEqual(3, hid.Requests.Count, "görünmeyen istek sınırı doldurmaz"); Assert.AreEqual(1, hid.Requests.Count(o => defs.First(d => d.Id == o.Id).Who == "tosbi"));
             var have = new Dictionary<string, int> { ["stone"] = 9, ["branch"] = 9, ["wood"] = 9, ["food_coconut"] = 9 };
             var id = st.Requests[0].Id;
             var done = ResidentRequests.Fulfill(st, defs, id, k => have.TryGetValue(k, out var n) ? n : 0, (k, n) => have[k] -= n);

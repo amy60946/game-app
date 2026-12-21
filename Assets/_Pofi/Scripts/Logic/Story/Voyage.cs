@@ -46,8 +46,18 @@ namespace Pofi.Logic.Story
 
         public static bool Away(VoyageState st) => !string.IsNullOrEmpty(st.Place);
 
-        /// <summary>Döndü mü. Cihaz saati geri alındıysa (gidişten önce) tekne sonsuza dek yolda kalmaz: döndü sayılır.</summary>
-        public static bool Back(VoyageState st, DateTime utc) => Away(st) && (utc.Ticks >= st.BackUtc || utc.Ticks < st.SentUtc);
+        /// <summary>Döndü mü. Cihaz saati gidişten öncesine alındıysa yolculuk o andan yeniden başlar: tekne ne sonsuza dek yolda kalır ne de anında döner.</summary>
+        public static bool Back(VoyageState st, DateTime utc)
+        {
+            if (!Away(st)) return false;
+            if (utc.Ticks < st.SentUtc) { st.SentUtc = utc.Ticks; st.BackUtc = (utc + Length).Ticks; }
+            return utc.Ticks >= st.BackUtc;
+        }
+
+        /// <summary>Bu yerin hatıraları tamam, başka açık yerde eksik var: tekne oraya gitmez (atıştırmalık boşa harcanmasın).</summary>
+        public static bool Finished(StoryBook book, VoyageState st, string place, int level) =>
+            FoundIn(book, st, place) >= book.Curios.Count(c => c.Place == place) &&
+            Places(book, level).Any(p => FoundIn(book, st, p.Id) < book.Curios.Count(c => c.Place == p.Id));
 
         public static int MinutesLeft(VoyageState st, DateTime utc) =>
             !Away(st) || Back(st, utc) ? 0 : Math.Max(1, (int)Math.Ceiling(new TimeSpan(st.BackUtc - utc.Ticks).TotalMinutes));
@@ -59,7 +69,7 @@ namespace Pofi.Logic.Story
         /// <summary>Dolapta eksik hatırası olan yer (hepsi doluysa yine gidilir: tekne yalnız bilgi hatırlatır).</summary>
         public static bool Send(StoryBook book, VoyageState st, string place, int level, DateTime utc, int seed)
         {
-            if (Away(st) || Places(book, level).All(p => p.Id != place)) return false;
+            if (Away(st) || Places(book, level).All(p => p.Id != place) || Finished(book, st, place, level)) return false;
             var all = book.Curios.Where(c => c.Place == place).ToList();
             if (all.Count == 0) return false;
             var fresh = all.Where(c => !st.Found.Contains(c.Id)).ToList();

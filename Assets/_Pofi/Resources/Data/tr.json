@@ -99,6 +99,7 @@
     "voyage.snack": "Yol için: {0}",
     "voyage.level": "Sv {0}",
     "voyage.locked": "Tekne buraya {0}. seviyede gidebilir.",
+    "voyage.full": "Buradaki hatıraların hepsi sende. Başka bir yer seç!",
     "voyage.sent": "Tekne yola çıktı: {0}! Dönünce burada bekler.",
     "voyage.away_long": "Tekne yolda: {0}. Bugün döner, acele etme.",
     "voyage.away_mid": "Tekne yolda: {0}. Dönüşe geçti.",
