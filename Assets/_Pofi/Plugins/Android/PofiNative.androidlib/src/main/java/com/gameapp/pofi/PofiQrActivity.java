@@ -6,6 +6,7 @@ import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.os.Bundle;
 
+import com.google.zxing.client.android.Intents;
 import com.google.zxing.integration.android.IntentIntegrator;
 import com.google.zxing.integration.android.IntentResult;
 
@@ -20,6 +21,8 @@ public final class PofiQrActivity extends Activity {
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
+        // süreç öldürülüp yeniden kurulduysa bekleyen istek yoktur: sessizce kapan
+        if (PofiQr.pending == null) { finish(); return; }
         if (state != null) { started = state.getBoolean("started"); return; }
         if (checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) open();
         else requestPermissions(new String[] { Manifest.permission.CAMERA }, PERMISSION_REQUEST);
@@ -58,7 +61,16 @@ public final class PofiQrActivity extends Activity {
         IntentResult r = IntentIntegrator.parseActivityResult(requestCode, resultCode, data);
         if (r == null) { super.onActivityResult(requestCode, resultCode, data); return; }
         String text = r.getContents();
-        done(text, text != null ? null : "cancel");
+        // okuyucunun kendi izin reddi de boş sonuç döner: iOS'taki gibi "denied"
+        boolean noPermission = data != null && data.getBooleanExtra(Intents.Scan.MISSING_CAMERA_PERMISSION, false);
+        done(text, text != null ? null : noPermission ? "denied" : "cancel");
+    }
+
+    @Override
+    protected void onDestroy() {
+        // sonuç vermeden kapanırsa bekleyen istek iptal sayılır (çift sonuç olmaz: finish yalnız bir kez iletir)
+        if (isFinishing()) PofiQr.finish(null, "cancel");
+        super.onDestroy();
     }
 
     private void done(String text, String reason) {

@@ -68,6 +68,10 @@ namespace Pofi.Core
                 DontDestroyOnLoad(go);
                 _inst = go.AddComponent<QrScanner>();
             }
+#if UNITY_ANDROID && !UNITY_EDITOR
+            // okuyucu açıkken ikinci dokunuş yeni istek başlatmaz (ilk isteğin sonucu kaybolmasın)
+            if (_inst._done != null) return;
+#endif
             _inst._done = done;
 #if UNITY_IOS && !UNITY_EDITOR
             PofiQrScan(Receiver, title, cancel);

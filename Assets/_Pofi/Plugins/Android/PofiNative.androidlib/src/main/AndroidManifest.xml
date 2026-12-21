@@ -11,6 +11,9 @@
     <uses-feature android:name="android.hardware.camera.any" android:required="false" />
 
     <application>
+        <!-- Unity açılışta manifestteki izinleri kendiliğinden sormasın: kamera yalnız ebeveyn kapısından sonra okuyucuda,
+             bildirim yalnız veli izniyle (PushBridge) istenir -->
+        <meta-data android:name="unityplayer.SkipPermissionsDialog" android:value="true" />
         <!-- pofiadasi://baglan?kod=… → oyunun ana etkinliği (PofiLinkActivity) -->
         <activity
             android:name="com.gameapp.pofi.PofiLinkActivity"
