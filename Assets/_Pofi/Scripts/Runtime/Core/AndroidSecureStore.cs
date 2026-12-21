@@ -6,13 +6,22 @@ namespace Pofi.Core
     /// <summary>
     /// Android: oturum belirteci Android Keystore ile şifreli saklanır (Plugins/Android/PofiNative.androidlib).
     /// PlayerPrefs'te kalmış eski değer ilk okumada şifreli depoya taşınır ve PlayerPrefs'ten silinir.
-    /// Yerel parça yüklenemezse (ör. eksik derleme) SecureStore'a (Android'de PlayerPrefs) düşer; oyun durmaz.
+    /// Yazma hatasında oturum bellekte, diğer kayıtlar PlayerPrefs’te tutulur.
     /// Seçim: GameBootstrap → SecureStoreFactory.Create().
     /// </summary>
     public sealed class AndroidSecureStore : ISecureStore
     {
 #if UNITY_ANDROID && !UNITY_EDITOR
-        private readonly AndroidJavaClass _native = new AndroidJavaClass("com.gameapp.pofi.PofiNative");
+        private AndroidJavaClass _native;
+        private AndroidJavaClass Native => _native ??= new AndroidJavaClass("com.gameapp.pofi.PofiNative");
+        private static readonly System.Collections.Generic.Dictionary<string, string> Session = new();
+
+        private static bool IsSession(string key) =>
+            key == Pofi.Logic.Services.Supabase.SupabaseAuthService.RefreshKey ||
+            key == Pofi.Logic.Services.Supabase.SupabaseAuthService.ChildKey;
+
+        private static string Marker(string key) => "pofi.pending." + key;
+
         private static AndroidJavaObject Context
         {
             get
@@ -24,36 +33,95 @@ namespace Pofi.Core
 
         public string Get(string key)
         {
-            using (var ctx = Context)
+            if (Session.TryGetValue(key, out var current)) return current;
+            if (PlayerPrefs.HasKey(Marker(key)))
             {
-                var value = _native.CallStatic<string>("get", ctx, key);
+                // Yeniden açılışta eski oturumu geri yükleme.
+                if (IsSession(key) || !PlayerPrefs.HasKey(key)) return null;
+                var backup = PlayerPrefs.GetString(key);
+                if (TryWrite(key, backup)) ClearFallback(key);
+                return backup;
+            }
+
+            try
+            {
+                using var ctx = Context;
+                var value = Native.CallStatic<string>("get", ctx, key);
                 if (value != null || !PlayerPrefs.HasKey(key)) return value;
-                // Eski sürümden kalan düz değer: şifreli depoya taşı
-                var old = PlayerPrefs.GetString(key);
-                if (_native.CallStatic<bool>("set", ctx, key, old))
-                {
-                    PlayerPrefs.DeleteKey(key);
-                    PlayerPrefs.Save();
-                }
-                return old;
+                // Geçici okuma hatasında eski düz değer şifreli kaydın üzerine yazılmasın.
+                if (Native.CallStatic<bool>("hasRecord", ctx, key)) return null;
+            }
+            catch (System.Exception)
+            {
+                Debug.LogWarning("[Pofi] Güvenli depo okunamadı.");
+                return null;
+            }
+
+            var old = PlayerPrefs.GetString(key);
+            Set(key, old);
+            return old;
+        }
+
+        private bool TryWrite(string key, string value)
+        {
+            try
+            {
+                using var ctx = Context;
+                return Native.CallStatic<bool>("set", ctx, key, value);
+            }
+            catch (System.Exception)
+            {
+                return false;
             }
         }
 
         public void Set(string key, string value)
         {
-            using (var ctx = Context)
+            if (TryWrite(key, value))
             {
-                if (_native.CallStatic<bool>("set", ctx, key, value)) return;
+                ClearFallback(key);
+                return;
             }
-            Debug.LogWarning("[Pofi] Güvenli depoya yazılamadı; PlayerPrefs kullanılıyor.");
-            PlayerPrefs.SetString(key, value);
+
+            if (IsSession(key))
+            {
+                Session[key] = value;
+                PlayerPrefs.DeleteKey(key);
+                Debug.LogWarning("[Pofi] Oturum yalnız bellekte tutuluyor. Yeniden giriş gerekebilir.");
+            }
+            else
+            {
+                PlayerPrefs.SetString(key, value);
+                Debug.LogWarning("[Pofi] Güvenli depoya yazılamadı; PlayerPrefs kullanılıyor.");
+            }
+            PlayerPrefs.SetInt(Marker(key), 1);
             PlayerPrefs.Save();
         }
 
         public void Delete(string key)
         {
-            using (var ctx = Context) _native.CallStatic("delete", ctx, key);
+            try
+            {
+                using var ctx = Context;
+                Native.CallStatic("delete", ctx, key);
+                ClearFallback(key);
+            }
+            catch (System.Exception)
+            {
+                Session.Remove(key);
+                PlayerPrefs.DeleteKey(key);
+                PlayerPrefs.SetInt(Marker(key), 1);
+                PlayerPrefs.Save();
+                Debug.LogWarning("[Pofi] Güvenli kayıt silinemedi, eski değer gizlendi.");
+            }
+        }
+
+        private static void ClearFallback(string key)
+        {
+            Session.Remove(key);
+            if (!PlayerPrefs.HasKey(key) && !PlayerPrefs.HasKey(Marker(key))) return;
             PlayerPrefs.DeleteKey(key);
+            PlayerPrefs.DeleteKey(Marker(key));
             PlayerPrefs.Save();
         }
 #else
@@ -70,10 +138,10 @@ namespace Pofi.Core
         public static ISecureStore Create()
         {
 #if UNITY_ANDROID && !UNITY_EDITOR
-            try { return new AndroidSecureStore(); }
-            catch (System.Exception e) { Debug.LogWarning("[Pofi] Android güvenli depo açılamadı: " + e.Message); }
-#endif
+            return new AndroidSecureStore();
+#else
             return new SecureStore();
+#endif
         }
     }
 }
