@@ -12,3 +12,12 @@ regexes = ['''echo "-----BEGIN PRIVATE KEY-----"; printf''']
 [[allowlists]]
 description = "Meshy varlık kütüphanesi (görev kimlikleri)"
 paths = ['''^art/meshy/library\.json$''']
+
+[[allowlists]]
+description = "Sesli okuma: satır anahtarları metnin özet değeri (FNV-1a), gizli bilgi değil"
+paths = ['''^art/voice/manifest\.json$''', '''^art/voice/talep/[^/]+\.json$''']
+
+[[allowlists]]
+description = "Test: sahte bildirim anahtarı (0123…cdef)"
+regexTarget = "line"
+regexes = ['''private const string Token = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";''']
