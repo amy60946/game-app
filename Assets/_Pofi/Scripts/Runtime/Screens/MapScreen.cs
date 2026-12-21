@@ -56,7 +56,7 @@ namespace Pofi.Screens
             App.Stage.AllowDrag = false;
             if (_terrain == null) _terrain = new IslandTerrain(App.Map.Regions, App.Map.Terrain, App.Island);
             _views = App.Map.View(App.Level, App.State.VisitedRegions, App.Data.SunBook, App.State.SunStones);
-            World.PropCuller.Radius = 95f;
+            World.PropCuller.Radius = 95f; QualitySettings.lodBias = 1f;
             _world = MapWorld.Create(_views, _terrain);
             SeasonLook.Apply(_world, App.LocalNow);   // H6: gerçek takvimle mevsim
 
@@ -131,6 +131,7 @@ namespace Pofi.Screens
         {
             _overview = !_overview;
             World.PropCuller.Radius = _overview ? 400f : 95f;   // kuşbakışında bütün ada
+            QualitySettings.lodBias = _overview ? 3f : 1f;      // kuşbakışında çalı ve kayalar kaybolmasın
             if (_overview)
             {
                 TipDone(Onboarding.Overview); TipDone(Onboarding.MapFar);

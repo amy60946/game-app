@@ -347,6 +347,7 @@ namespace Pofi.Core
         private async void Awake()
         {
             Application.targetFrameRate = 60;
+            QualitySettings.lodBias = 1f;   // uzak görünüm eşikleri (RealAssets.AddLod) her platformda aynı
             Events = new EventBus();
             gameObject.AddComponent<AndroidBack>().Init(this);   // yalnız Android'de çalışır
 

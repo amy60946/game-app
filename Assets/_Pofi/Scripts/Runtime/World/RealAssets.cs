@@ -106,6 +106,37 @@ namespace Pofi.World
             return root;
         }
 
+        private static readonly Dictionary<string, float> LodFix = new Dictionary<string, float>();
+
+        /// <summary>
+        /// Uzak görünüm: <c>Env/ad/ad_lod.fbx</c> varsa (art/code3d/lod/make_lod.py) belli bir ekran boyunun altında sade ağ çizilir; aynı malzeme
+        /// ve doku, aynı duruş. Çalı/kaya gibi alçaklar ufukta tümüyle kalkar. Oranlar ekran yüksekliğine göre (cihazdan bağımsız).
+        /// </summary>
+        public static void AddLod(Transform root, string name, bool low)
+        {
+            if (root == null || root.childCount == 0) return;
+            var full = root.GetChild(0); var fr = full.GetComponentsInChildren<Renderer>();
+            if (fr.Length == 0) return;
+            var prefab = Resources.Load<GameObject>($"Env/{name}/{name}_lod");
+            if (prefab == null) return;
+            var go = Object.Instantiate(prefab, root, false).transform;
+            go.localRotation = full.localRotation; go.localPosition = full.localPosition;
+            // iki dosyanın birim ölçeği ayrı yorumlanabilir: ad başına bir kez boy oranı ölçülür (sadeleştirme boyu en çok %3 değiştirir)
+            if (!LodFix.TryGetValue(name, out var fix))
+            {
+                go.localScale = full.localScale;
+                float a = Bounds(full).size.y, b = Bounds(go).size.y;
+                fix = b > 0.0001f && Mathf.Abs(a / b - 1f) > 0.05f ? a / b : 1f;
+                LodFix[name] = fix;
+            }
+            go.localScale = full.localScale * fix;
+            var lr = go.GetComponentsInChildren<Renderer>();
+            foreach (var r in lr) r.sharedMaterial = fr[0].sharedMaterial;
+            var g = root.gameObject.AddComponent<LODGroup>();
+            g.SetLODs(low ? new[] { new LOD(0.09f, fr), new LOD(0.018f, lr) } : new[] { new LOD(0.26f, fr), new LOD(0.004f, lr) });
+            g.RecalculateBounds();
+        }
+
         private static Dictionary<string, float> _v6Sizes;
 
         private static Dictionary<string, float> V6Sizes()
