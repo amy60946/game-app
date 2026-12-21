@@ -190,7 +190,7 @@ namespace Pofi.Screens
             if (Playing && !_ending)
             {
                 _power = Mathf.MoveTowards(_power, 1f, dt * 0.55f);
-                if (DebugAuto) { var p = _watch.Bot(dt); _aim = new Vector2(p.X, p.Z); _moved = true; }
+                if (DebugAuto) { var p = _watch.Bot(dt); _aim = _light = new Vector2(p.X, p.Z); _moved = true; }
                 else if (Pointer(out var pos, out _) && OnPlane(pos, 0f, out var at)) { _aim = new Vector2(Mathf.Clamp(at.x, -SeaMap.HalfW, SeaMap.HalfW), Mathf.Clamp(at.z, 3f, SeaMap.Far)); _moved = true; }
                 _light = Vector2.Lerp(_light, _aim, 1f - Mathf.Exp(-dt * 11f));
                 _events.Clear();
