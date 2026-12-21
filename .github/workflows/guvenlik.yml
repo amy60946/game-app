@@ -24,7 +24,7 @@ jobs:
           curl -sSfL -o /tmp/gl.tgz "https://github.com/gitleaks/gitleaks/releases/download/v${V}/gitleaks_${V}_linux_x64.tar.gz"
           echo "${SUM}  /tmp/gl.tgz" | sha256sum -c -
           tar -xzf /tmp/gl.tgz -C /tmp gitleaks
-          /tmp/gitleaks dir . --redact --no-banner -c .gitleaks.toml
+          /tmp/gitleaks dir . --redact --no-banner -v -c .gitleaks.toml
       - name: Kod kuralları (Semgrep 1.189.0)
         run: |
           set -euo pipefail
