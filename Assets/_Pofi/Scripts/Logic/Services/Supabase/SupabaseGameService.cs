@@ -427,7 +427,7 @@ namespace Pofi.Logic.Services.Supabase
             }
             else r = await Rpc("mark_messages_read", null, ct);
             if (!Ok(r)) return null;
-            return int.TryParse((r.Body ?? "").Trim(), out var n) ? n : 0;
+            return int.TryParse((r.Body ?? "").Trim(), out var n) ? n : (int?)null;   // anlaşılmayan yanıt: okundu sayılmaz
         }
 
         public async Task<Mail.MailSend> SendAsync(string kind, string body, CancellationToken ct = default)

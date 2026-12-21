@@ -48,10 +48,17 @@ namespace Pofi.Logic.State
             try { json = await save.LoadRemoteAsync(ct); }
             catch (OperationCanceledException) when (!ct.IsCancellationRequested) { return new RemoteRestoreResult(); }
             var remote = SaveCodec.Deserialize(json);
+            var hasJson = !string.IsNullOrWhiteSpace(json) && json.Trim() != "null";
+            // Eksik alanlı yedek (bozuk): ne alınır ne üstüne yazılır; içinde çocuk kimliği yoksa boş sayılır
+            if (remote != null && !remote.IsComplete())
+            {
+                var meaningful = !string.IsNullOrEmpty(remote.ChildId);
+                return new RemoteRestoreResult { Reached = true, Unreadable = meaningful };
+            }
             return new RemoteRestoreResult
             {
                 Reached = true,
-                Unreadable = remote == null && !string.IsNullOrWhiteSpace(json),   // "yedek yok" ile "okunamadı" ayrı
+                Unreadable = remote == null && hasJson,   // "yedek yok" ile "okunamadı" ayrı
                 Adopt = PreferRemote(remote, childId, localHasPet, localSavedUtcTicks, nowUtcTicks, localTotalXp) ? remote : null,
             };
         }

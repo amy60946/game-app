@@ -163,5 +163,29 @@ namespace Pofi.Tests.Logic
             Assert.IsTrue(auth.RefreshRejected);
             Assert.AreEqual(AuthErrorKind.SessionEnded, auth.ValidateAsync().Result);
         }
+
+        private sealed class GateHttp : IHttp
+        {
+            public TaskCompletionSource<HttpReply> Gate;
+            public Task<HttpReply> SendAsync(string method, string url, IDictionary<string, string> headers, string body, CancellationToken ct) =>
+                Gate != null ? Gate.Task : Task.FromResult(new HttpReply { Status = 200, Body = Session });
+        }
+
+        [Test]
+        public async Task Late_refresh_of_old_session_does_not_overwrite_new_login()
+        {
+            var store = SignedInStore();
+            var now = DateTime.UtcNow;
+            var http = new GateHttp();
+            var auth = new SupabaseAuthService("https://x", "K", http, store, () => now);
+            Assert.IsNotNull(await auth.RestoreAsync());
+            now = now.AddHours(2);
+            http.Gate = new TaskCompletionSource<HttpReply>();
+            var refresh = auth.EnsureFreshAsync();          // A'nın yenilemesi ağda bekliyor
+            store.Set(SupabaseAuthService.RefreshKey, "RT_B"); // bu arada B girdi
+            http.Gate.SetResult(new HttpReply { Status = 200, Body = Session });
+            Assert.IsFalse(await refresh);
+            Assert.AreEqual("RT_B", store.Get(SupabaseAuthService.RefreshKey), "B'nin anahtarı ezilmez");
+        }
 }
 }

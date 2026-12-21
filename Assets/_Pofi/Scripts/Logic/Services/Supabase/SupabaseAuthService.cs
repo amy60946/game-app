@@ -98,8 +98,11 @@ namespace Pofi.Logic.Services.Supabase
             if (AccessToken != null && _clock() < AccessExpiresUtc - TimeSpan.FromMinutes(5)) return true;
             var refresh = _store.Get(RefreshKey);
             if (string.IsNullOrEmpty(refresh)) return false;
+            var owner = Current;
             var r = await _http.SendAsync("POST", _url + "/auth/v1/token?grant_type=refresh_token", Headers(false),
                 JsonConvert.SerializeObject(new { refresh_token = refresh }), ct);
+            // Yanıt gelene dek çıkış ya da başka çocuk girişi olduysa sonuç uygulanmaz (yeni oturumun anahtarı ezilmez)
+            if (Current != owner || _store.Get(RefreshKey) != refresh) return false;
             if (SessionGone(r.Status)) { RefreshRejected = true; return false; }   // kalıcı ret: yeniden kodla girilmeli
             if (r.Status < 200 || r.Status >= 300) return false;
             RefreshRejected = false;
@@ -123,7 +126,7 @@ namespace Pofi.Logic.Services.Supabase
             if (AccessToken == null)
             {
                 var anon = await _http.SendAsync("POST", _url + "/auth/v1/signup", Headers(false), "{}", ct);
-                if (anon.Status == 0 || anon.Status >= 500 || anon.Status == 408) return AuthResult.Fail(AuthErrorKind.Network);
+                if (anon.Status == 0 || anon.Status >= 500 || anon.Status == 408 || anon.Status == 401) return AuthResult.Fail(AuthErrorKind.Network);
                 if (anon.Status == 429) return AuthResult.Fail(AuthErrorKind.Throttled);
                 if (anon.Status >= 400) return AuthResult.Fail(AuthErrorKind.Unknown);
                 TakeSession(JObject.Parse(anon.Body));

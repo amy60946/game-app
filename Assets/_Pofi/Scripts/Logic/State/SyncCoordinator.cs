@@ -170,10 +170,10 @@ namespace Pofi.Logic.State
                 // 5) Yedek. Başarı zamanı yalnız yedek gerçekten yazılınca ilerler.
                 if (!BackupLocked)
                 {
-                    var prev = s.LastSyncUtcTicks;
-                    s.LastSyncUtcTicks = nowUtc.Ticks;
+                    // Zaman yalnız yedek yazıldıktan sonra ilerler (beklerken yerel kayda ileri tarih düşmez).
+                    // Yedekteki eski zaman sorun değil: yeni cihaz biraz daha geniş aralık çeker, ödül çift verilmez.
                     var saved = await Backup(s, nowUtc, report, ct);
-                    if (saved != ServiceError.None) s.LastSyncUtcTicks = prev;
+                    if (saved == ServiceError.None) s.LastSyncUtcTicks = nowUtc.Ticks;
                 }
             }
             catch (OperationCanceledException) when (!ct.IsCancellationRequested)

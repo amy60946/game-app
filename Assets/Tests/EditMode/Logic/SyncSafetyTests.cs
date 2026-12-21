@@ -353,5 +353,19 @@ namespace Pofi.Tests.Logic
             s.SeenTips.Add(Pofi.Logic.App.Guide.WelcomeFlag);
             Assert.IsFalse(Pofi.Logic.App.WelcomeRetry.Due(s), "alındıktan sonra bir daha istenmez");
         }
+
+        [Test]
+        public async Task Eksik_alanli_yedek_alinmaz_ve_kilitlenir()
+        {
+            async Task<RemoteRestoreResult> Check(string json) => await SaveRestore.CheckAsync(
+                new SupabaseGameService("https://p", "ANON", new Http { Handler = Basic((fn, a) => fn == "game_save_get" ? R(200, json) : null) }, () => "A", new MemorySecureStore()),
+                "child-a", true, 0);
+            var broken = await Check("{\"Schema\":1,\"ChildId\":\"child-a\",\"PetId\":\"pet_13\",\"PetName\":\"Okti\",\"Settings\":null,\"LastSavedUtcTicks\":999999999999999}");
+            Assert.IsNull(broken.Adopt, "eksik alanlı yedek alınmaz");
+            Assert.IsTrue(broken.Unreadable, "üstüne yazılmaz");
+            var empty = await Check("{}");
+            Assert.IsFalse(empty.Unreadable, "boş yedek kilitlemez");
+            Assert.IsTrue(GameState.NewFor("c", Utc).IsComplete());
+        }
 }
 }

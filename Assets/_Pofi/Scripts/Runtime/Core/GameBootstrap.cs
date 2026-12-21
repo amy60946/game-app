@@ -251,7 +251,8 @@ namespace Pofi.Core
         /// <summary>Hediyeyi aç: eşya envantere (seviye kilidi yok), kayıt, sonra sunucuda kapat (gitmezse sonraki eşitlemede).</summary>
         public bool OpenGift(Logic.Mail.ParentGift g)
         {
-            if (State == null || !Logic.Mail.GiftBook.Open(State, Data, g)) return false;
+            if (State == null || g == null || !PendingGifts.Exists(x => x.Id == g.Id)) return false;   // yalnız bu oturumun listesindeki hediye
+            if (!Logic.Mail.GiftBook.Open(State, Data, g)) return false;
             PendingGifts.RemoveAll(x => x.Id == g.Id);
             RecordActivity("gift_opened");
             Save();
@@ -290,7 +291,8 @@ namespace Pofi.Core
         private bool _remoteChecked;              // sunucu yedeğine bakıldı mı (bakılmadan senkron/yedekleme yok)
         private int _sessionEpoch;                // her giriş/çıkışta artar: eski oturumun geç dönen işi uygulanmaz
         private System.Threading.CancellationTokenSource _sessionCts = new System.Threading.CancellationTokenSource();
-        private bool _backupWarned;               // "oyunu güncelle" haberi bu oturumda bir kez
+        private bool _backupWarned;
+        private bool _welcomeRetried;             // çevrimdışı beslemenin hoş geldin incisi: oturum başına bir yeniden deneme               // "oyunu güncelle" haberi bu oturumda bir kez
         private IHttp _http;
 
         /// <summary>Birinci taraf kullanım ölçümü (canlıya alma §4; ortak akislar.md §9 GameApp olayları). Yalnız gerçek sunucuda gönderilir.</summary>
@@ -527,6 +529,7 @@ namespace Pofi.Core
             var session = Session; var epoch = _sessionEpoch; var ct = _sessionCts.Token;
             await Router.Server.EnsureFreshAsync();
             if (epoch != _sessionEpoch || State == null) return false;
+            if (Router.Server.RefreshRejected) return false;   // oturum sunucuda bitti: senkron yok, CheckRevoked giriş ekranına döndürür
             if (_remoteChecked) return true;
             var r = await SaveRestore.CheckAsync(_remote, session.ChildId, State.HasPet, State.LastSavedUtcTicks, ct, UtcNow.Ticks, State.Xp.TotalXp);
             if (!r.Reached || epoch != _sessionEpoch || State == null) return false;
@@ -542,13 +545,13 @@ namespace Pofi.Core
         }
 
         /// <summary>Senkron sunucuya ulaşamadıysa: ebeveyn cihaz bağlantısını kaldırmış olabilir (FR-AUTH-4).</summary>
-        private async Task<bool> CheckRevoked()
+        private async Task<bool> CheckRevoked(int epoch)
         {
-            if (!OnServer) return false;
+            if (!OnServer || epoch != _sessionEpoch) return false;
             AuthErrorKind kind;
             try { kind = await Auth.ValidateAsync(); }
             catch (Exception e) { Debug.LogException(e); return false; }
-            if (!OnServer) return false;
+            if (!OnServer || epoch != _sessionEpoch) return false;   // yanıt başka oturuma ait: hiçbir şey silinmez
             if (kind == AuthErrorKind.SessionEnded)
             {
                 // Oturum sunucuda bitti (yenileme reddedildi): kayıt cihazda kalır, kodla yeniden girilince sürer
@@ -623,7 +626,8 @@ namespace Pofi.Core
                 return null;
             }
             if (report == null || State == null) return report;
-            if (report.Offline && await CheckRevoked()) return report;
+            if (report.Offline && await CheckRevoked(epoch)) return report;
+            if (epoch != _sessionEpoch || State == null) return null;   // denetim sürerken oturum değişti
             if (!report.Offline) { _ = FlushTelemetry(); _ = MarkNotificationsRead(); }
             if (Session != null && Backend != null) Store.Set(ServerKey(Session.ChildId), Backend.Export());
             Save();
@@ -653,7 +657,7 @@ namespace Pofi.Core
             var approved = 0;
             foreach (var ev in report.TaskEvents) if (ev.Kind == Logic.Tasks.TaskEventKind.Approved) approved++;
             if (approved > 0) RecordActivity("tasks_approved", approved);
-            if (!report.Offline && WelcomeRetry.Due(State)) ClaimWelcome();   // çevrimdışı ilk beslemenin hoş geldin incisi
+            if (!report.Offline && !_welcomeRetried && WelcomeRetry.Due(State)) { _welcomeRetried = true; ClaimWelcome(); }   // çevrimdışı ilk beslemenin hoş geldin incisi
             if (report.RejectedSpends.Count > 0) Toast.Post(Overlay.transform, Theme, Loc.Get("shop.spend_rejected"));   // satın alma sunucuda reddedildi
             if (report.BackupLocked && !_backupWarned) { _backupWarned = true; Toast.Post(Overlay.transform, Theme, Loc.Get("save.update_needed")); }
             else if (report.BackupTooLarge && !_backupWarned) { _backupWarned = true; Toast.Post(Overlay.transform, Theme, Loc.Get("save.too_large")); }
@@ -883,8 +887,6 @@ namespace Pofi.Core
         private void ClearSession()
         {
             NewSessionScope();
-            PendingGifts = new System.Collections.Generic.List<Logic.Mail.ParentGift>();
-            MailUnread = 0;
             Session = null;
             State = null;
             MapSpot = null;
@@ -903,6 +905,9 @@ namespace Pofi.Core
             _sessionCts.Dispose();
             _sessionCts = new System.Threading.CancellationTokenSource();
             _backupWarned = false;
+            _welcomeRetried = false;
+            PendingGifts = new System.Collections.Generic.List<Logic.Mail.ParentGift>();   // önceki çocuğun hediyeleri görünmez
+            MailUnread = 0;
         }
 
         public void Save()
