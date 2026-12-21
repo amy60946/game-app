@@ -14,7 +14,7 @@ namespace Pofi.Screens
     /// </summary>
     public sealed class AlbumScreen : ScreenBase
     {
-        private const int TabCollection = 0, TabBadges = 1, TabDiary = 2, TabStory = 3, TabHowTo = 4;
+        private const int TabCollection = 0, TabBadges = 1, TabDiary = 2, TabStory = 3, TabHowTo = 4, TabCurio = 5;
         private static int _tab;
 
         /// <summary>Defter rozetler sekmesiyle açılsın (adadaki pet kartına dokununca, XP takibi M4).</summary>
@@ -22,21 +22,21 @@ namespace Pofi.Screens
         /// <summary>Defter "Nasıl oynanır" sekmesiyle açılsın (K6 A).</summary>
         public static void ShowHowTo() => _tab = TabHowTo;
         private RectTransform _list;
-        private readonly Button[] _tabs = new Button[5];
+        private readonly Button[] _tabs = new Button[6];
         private static readonly string[] Cats = { "bug", "shell", "resident", "fish" };
 
         protected override void Build()
         {
             App.Stage.SetPetVisible(false);
             Header(T("album.title"));
-            var names = new[] { "album.tab.collection", "album.tab.badges", "album.tab.diary", "album.tab.story", "album.tab.howto" };
+            var names = new[] { "album.tab.collection", "album.tab.badges", "album.tab.diary", "album.tab.story", "album.tab.howto", "album.tab.curio" };
             for (var i = 0; i < _tabs.Length; i++)
             {
                 var k = i;
-                _tabs[i] = Ui.Button(Root, Th, T(names[i]), new Vector2(0f, 1f), new Vector2(300f, 96f), () => { _tab = k; Fill(); }, false, default, 36, false);   // hepsi aynı gövde; seçili olanı Tab() boyar
+                _tabs[i] = Ui.Button(Root, Th, T(names[i]), new Vector2(0f, 1f), new Vector2(300f, 88f), () => { _tab = k; Fill(); }, false, default, 36, false);   // hepsi aynı gövde; seçili olanı Tab() boyar
                 var rt = (RectTransform)_tabs[i].transform;
                 rt.pivot = new Vector2(0f, 1f);
-                rt.anchoredPosition = new Vector2(36f, -(HeaderHeight + 10f) - i * 110f);
+                rt.anchoredPosition = new Vector2(36f, -(HeaderHeight + 10f) - i * 98f);
             }
             _list = Ui.ScrollList(CenterColumn("List", 1300f, HeaderHeight, NavHeight, true), Vector2.zero, Vector2.one, 18f);
             NavBar(AppPage.Home);
@@ -57,6 +57,7 @@ namespace Pofi.Screens
             else if (_tab == TabDiary) DiaryPage();
             else if (_tab == TabStory) StoryPage();
             else if (_tab == TabHowTo) HowToPage();
+            else if (_tab == TabCurio) CurioPage();
             else Collection();
         }
 
@@ -93,6 +94,38 @@ namespace Pofi.Screens
         }
 
         // ------------------------------------------------------------------ H5 Okti'nin günlüğü
+        /// <summary>Merak Dolabı: keşif teknesinin getirdikleri, yer yer raflarda. Bulunana dokununca bilgisi okunur; bulunmayan siluet.</summary>
+        private void CurioPage()
+        {
+            var book = App.Data.Story; var found = App.State.Story.Voyage?.Found ?? new System.Collections.Generic.List<string>();
+            foreach (var pl in book.Places)
+            {
+                var all = book.Curios.Where(c => c.Place == pl.Id).ToList();
+                var head = Ui.Row(_list, pl.Id, 70f);
+                Ui.Stretch(Ui.Label(head, pl.Name + "  " + T("album.count", all.Count(c => found.Contains(c.Id)), all.Count), Th.Font(42), Color.white, new Vector2(0.5f, 0.5f), Vector2.zero, FontStyle.Bold, TextAnchor.MiddleLeft).rectTransform);
+                var row = Ui.Row(_list, pl.Id + "_items", 230f);
+                for (var i = 0; i < all.Count; i++)
+                {
+                    var c = all[i]; var have = found.Contains(c.Id);
+                    var cell = Ui.Rect(row, c.Id, new Vector2(0.125f + i * 0.25f, 0.5f), new Vector2(236f, 222f));
+                    var bg = Ui.Panel(cell, have ? Th.Panel : new Color(1f, 1f, 1f, 0.45f), Th.Radius); bg.raycastTarget = have;
+                    Ui.IconImage(cell, c.Id, new Vector2(0.5f, 0.6f), 140f, default, have ? (Color?)null : new Color(0.1f, 0.12f, 0.2f, 0.4f));
+                    Ui.Label(cell, have ? c.Name : T("album.unknown"), Th.Font(28), Th.Text, new Vector2(0.5f, 0.15f), new Vector2(222f, 62f), FontStyle.Bold);
+                    if (!have) continue;
+                    var b = cell.gameObject.AddComponent<Button>(); b.targetGraphic = bg; b.onClick.AddListener(() => CurioCard(c));
+                }
+            }
+        }
+
+        private void CurioCard(Logic.Story.CurioDef c)
+        {
+            Audio.Sfx.Play(Audio.SfxKind.Pop);
+            Modal(700f, out var box); ModalTitle(box, c.Name);
+            var pic = Ui.IconImage(box, c.Id, new Vector2(0.5f, 0.56f), 270f); if (pic != null) pic.gameObject.AddComponent<SpinPop>().Pop = true;
+            var fact = Ui.Label(box, c.Fact, Th.Font(40), Th.Text, new Vector2(0.5f, 0.2f), new Vector2(840f, 150f), FontStyle.Bold);
+            VoiceButton.Attach(fact.rectTransform, new Vector2(30f, 0f)).SetText(c.Fact); Audio.Voice.Say(c.Fact);
+        }
+
         private void DiaryPage()
         {
             Logic.Story.Diary.Record(App.State.Story, App.State.Counters, App.LocalNow);   // bugünün sayfası güncel

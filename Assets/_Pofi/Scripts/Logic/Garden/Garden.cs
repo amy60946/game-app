@@ -59,6 +59,14 @@ namespace Pofi.Logic.Garden
             return GardenResult.Ok;
         }
 
+        /// <summary>Pus'un yağmuru (fener yandıktan sonra günde bir): susuz ekinlerin hepsi sulanır. Sulanan sayısı.</summary>
+        public int Rain(DateTime nowUtc)
+        {
+            var n = 0;
+            for (var i = 0; i < Plots.Count; i++) if (Water(i, nowUtc) == GardenResult.Ok) n++;
+            return n;
+        }
+
         public GardenResult Harvest(int index, DateTime nowUtc, Func<string, ItemDef> lookup, Inventory inv, out ItemDef produce)
         {
             produce = null;

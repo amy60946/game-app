@@ -34,7 +34,20 @@ namespace Pofi.Screens
             // Tarlaya dokunmak da çalışır (sula, tek tek ek).
             _tools = Ui.Rect(Root, "Tools", new Vector2(0.5f, 0f), new Vector2(1200f, 170f), new Vector2(0f, 110f));
             NavBar(AppPage.Map);
+            PusRain();
             Fill();
+        }
+
+        /// <summary>Fener yandıktan sonra Pus sözünü tutar (bölüm 9): günde bir kez susuz ekinleri sular. Tekrarlanan sulamayı hafifletir.</summary>
+        private void PusRain()
+        {
+            var day = Logic.Economy.XpSystem.DayNumber(App.LocalNow);
+            if (!App.State.Story.Seen.Contains("ch9_close") || App.State.Story.RainDay == day) return;
+            App.State.Garden.EnsurePlots(App.Level);
+            if (App.State.Garden.Rain(App.UtcNow) == 0) return;
+            App.State.Story.RainDay = day; App.Save();
+            Audio.Sfx.Play(Audio.SfxKind.Rustle);
+            _bubble.Say(T("garden.rain"), 3.5f);
         }
 
         private void BuildTools()

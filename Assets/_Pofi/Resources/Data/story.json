@@ -518,7 +518,8 @@
      "a": "Hepsini bulacağım!",
      "mood": "happy"
     }
-   ]
+   ],
+   "art": null
   },
   {
    "id": "ch5_close",
@@ -543,7 +544,8 @@
      "a": "Mağara sisli...",
      "mood": "think"
     }
-   ]
+   ],
+   "art": null
   },
   {
    "id": "ch6_open",
@@ -686,7 +688,8 @@
      "a": "Tırmanalım!",
      "mood": "happy"
     }
-   ]
+   ],
+   "art": null
   },
   {
    "id": "ch8_close",
@@ -712,7 +715,8 @@
      "a": "Biri yol arıyor.",
      "mood": "think"
     }
-   ]
+   ],
+   "art": null
   },
   {
    "id": "ch9_open",
@@ -774,6 +778,150 @@
      "who": "narrator",
      "text": "Işık Adası yeniden ışıkla doldu.",
      "a": "Ada yeniden ışıkla doldu!"
+    }
+   ]
+  },
+  {
+   "id": "ch9_keeper",
+   "chapter": 9,
+   "trigger": "event",
+   "arg": "lighthouse_lit",
+   "art": "load_lighthouse",
+   "summary": "Bekçi Nur, fenerin yeni bekçisi olarak seni seçti.",
+   "lines": [
+    {
+     "who": "nur",
+     "text": "Dün gece ışığın sayesinde kimse yolunu kaybetmedi.",
+     "a": "Işığın çok işe yaradı!",
+     "mood": "happy"
+    },
+    {
+     "who": "okti",
+     "text": "Tekneler bana el salladı!",
+     "a": "Tekneler el salladı!",
+     "mood": "happy"
+    },
+    {
+     "who": "nur",
+     "text": "Fenerin bir bekçiye daha ihtiyacı var. Anahtarı sana veriyorum.",
+     "a": "Artık sen de bekçisin!"
+    },
+    {
+     "who": "okti",
+     "text": "Söz veriyorum, ışığı söndürmem.",
+     "a": "Işığı söndürmem!",
+     "mood": "happy"
+    },
+    {
+     "who": "narrator",
+     "text": "Ada artık her gece ışıl ışıl. Deniz ise yeni hikâyelerle dolu.",
+     "a": "Ada ışıl ışıl!"
+    }
+   ]
+  },
+  {
+   "id": "ex_cave",
+   "chapter": 6,
+   "trigger": "event",
+   "arg": "crystal_played",
+   "art": "load_cave",
+   "summary": "Mağaradaki kristaller, Nur'un feneri için ışık saklıyormuş.",
+   "lines": [
+    {
+     "who": "okti",
+     "text": "Kristaller ışığı elden ele taşıyor gibi!",
+     "a": "Kristaller parladı!",
+     "mood": "happy"
+    },
+    {
+     "who": "tosbi",
+     "text": "Nur fener camını burada parlatırdı. Işığı çiçekler saklardı.",
+     "a": "Nur buraya gelirdi."
+    },
+    {
+     "who": "okti",
+     "text": "O zaman burada başka izleri de vardır. Yine geleceğim!",
+     "a": "Yine geleceğim!"
+    }
+   ]
+  },
+  {
+   "id": "ex_reef",
+   "chapter": 2,
+   "trigger": "event",
+   "arg": "reef_played",
+   "art": "load_beach",
+   "summary": "Koy temizlendi, deniz dostları geri dönüyor.",
+   "lines": [
+    {
+     "who": "mavi",
+     "text": "Yukarıdan gördüm: koyun rengi değişti!",
+     "a": "Koy renklendi!",
+     "mood": "happy"
+    },
+    {
+     "who": "okti",
+     "text": "Çöpleri topladık, balıklar geri geldi.",
+     "a": "Balıklar geldi!",
+     "mood": "happy"
+    },
+    {
+     "who": "mavi",
+     "text": "Haberi açık denize götürüyorum. Belki başkaları da döner!",
+     "a": "Haberi götürüyorum!"
+    }
+   ]
+  },
+  {
+   "id": "ex_friends",
+   "chapter": 9,
+   "trigger": "event",
+   "arg": "friends_all",
+   "art": "load_lighthouse",
+   "summary": "Sekiz deniz dostunun hepsiyle tanıştın.",
+   "lines": [
+    {
+     "who": "narrator",
+     "text": "Bir akşam koyda sekiz gölge birden belirdi.",
+     "a": "Sekiz dost geldi!"
+    },
+    {
+     "who": "okti",
+     "text": "Hepiniz mi geldiniz?",
+     "a": "Hepiniz geldiniz!",
+     "mood": "happy"
+    },
+    {
+     "who": "nur",
+     "text": "Sis varken yollarını bulamamışlardı. Şimdi ada onların da evi.",
+     "a": "Ada onların da evi.",
+     "mood": "happy"
+    }
+   ]
+  },
+  {
+   "id": "ex_curio",
+   "chapter": 4,
+   "trigger": "event",
+   "arg": "curio_10",
+   "art": "load_pier",
+   "summary": "Merak Dolabı yarıya geldi; Tosbi Dede her birini hatırlıyor.",
+   "lines": [
+    {
+     "who": "tosbi",
+     "text": "Bu dolap bana gençliğimi hatırlattı. Nur da hatıra toplardı.",
+     "a": "Nur da toplardı."
+    },
+    {
+     "who": "okti",
+     "text": "Nur nerelere gitmiş?",
+     "a": "Nereye gitmiş?"
+    },
+    {
+     "who": "tosbi",
+     "text": "Merak ettiği her yere. Merak iyi bir pusuladır.",
+     "a": "Merak iyi bir pusuladır.",
+     "mood": "happy"
     }
    ]
   }
@@ -899,6 +1047,96 @@
    "count": 1,
    "xp": 8,
    "minLevel": 6
+  },
+  {
+   "id": "req_kiskac_branch",
+   "who": "kiskac",
+   "text": "Tezgâhın gölgeliği uçtu! 3 dal bulur musun?",
+   "need": "branch",
+   "count": 3,
+   "xp": 10,
+   "minLevel": 3
+  },
+  {
+   "id": "req_kiskac_tomato",
+   "who": "kiskac",
+   "text": "Bugün çorba günü! Bahçenden 2 domates verir misin?",
+   "need": "food_tomato",
+   "count": 2,
+   "xp": 14,
+   "minLevel": 7
+  },
+  {
+   "id": "req_mavi_apple",
+   "who": "mavi",
+   "text": "Uzun uçuşa çıkıyorum. Yanıma 1 elma alabilir miyim?",
+   "need": "food_apple",
+   "count": 1,
+   "xp": 8,
+   "minLevel": 4
+  },
+  {
+   "id": "req_mavi_wood",
+   "who": "mavi",
+   "text": "Rüzgâr posta direğimi eğdi. 3 odunla düzeltelim mi?",
+   "need": "wood",
+   "count": 3,
+   "xp": 12,
+   "minLevel": 5
+  },
+  {
+   "id": "req_pitir_stone",
+   "who": "pitir",
+   "text": "Köklerimizin çevresine 4 taş dizelim mi? Çok şık olur!",
+   "need": "stone",
+   "count": 4,
+   "xp": 12,
+   "minLevel": 5
+  },
+  {
+   "id": "req_pitir_corn",
+   "who": "pitir",
+   "text": "Rüzgâr mısır kokusu getirdi. 1 mısır tadabilir miyiz?",
+   "need": "food_corn",
+   "count": 1,
+   "xp": 14,
+   "minLevel": 9
+  },
+  {
+   "id": "req_hisir_branch",
+   "who": "hisir",
+   "text": "...kuşlara yuva yapacağız. 4 dal lazım.",
+   "need": "branch",
+   "count": 4,
+   "xp": 12,
+   "minLevel": 4
+  },
+  {
+   "id": "req_hisir_coconut",
+   "who": "hisir",
+   "text": "...yengeçlere 3 hindistan cevizi versek sevinirler.",
+   "need": "food_coconut",
+   "count": 3,
+   "xp": 10,
+   "minLevel": 3
+  },
+  {
+   "id": "req_tosbi_stone",
+   "who": "tosbi",
+   "text": "İskelede oturacak düz bir yer yapalım. 5 taş yeter.",
+   "need": "stone",
+   "count": 5,
+   "xp": 14,
+   "minLevel": 7
+  },
+  {
+   "id": "req_tosbi_watermelon",
+   "who": "tosbi",
+   "text": "Nur ile hep karpuz yerdik. 1 karpuz bulur muyuz?",
+   "need": "food_watermelon",
+   "count": 1,
+   "xp": 16,
+   "minLevel": 11
   }
  ],
  "surprises": [
@@ -943,6 +1181,41 @@
    "minLevel": 2,
    "xp": 3,
    "say": "Mavi tepede tur atıp selam verdi."
+  },
+  {
+   "id": "sur_turtles",
+   "kind": "turtles",
+   "minLevel": 3,
+   "xp": 4,
+   "say": "Yavru kaplumbağalar denize yürüyor. Yolları açık olsun!"
+  },
+  {
+   "id": "sur_balloon",
+   "kind": "balloon",
+   "minLevel": 4,
+   "xp": 3,
+   "say": "Gökten bir balon süzüldü, kim bırakmış acaba?"
+  },
+  {
+   "id": "sur_mushrooms",
+   "kind": "mushrooms",
+   "minLevel": 2,
+   "xp": 3,
+   "say": "Mantarlar daire olmuş, sanki toplantı yapıyorlar."
+  },
+  {
+   "id": "sur_kite",
+   "kind": "kite",
+   "minLevel": 5,
+   "xp": 3,
+   "say": "Bir uçurtma ağaca takılmadan yere konmuş!"
+  },
+  {
+   "id": "sur_castle",
+   "kind": "castle",
+   "minLevel": 2,
+   "xp": 4,
+   "say": "Kumda minik bir kale var. Yengeçler yapmış olabilir mi?"
   }
  ],
  "arts": [
@@ -1000,6 +1273,155 @@
    "id": "load_festival",
    "chapter": 7,
    "tip": "Festival fenerlerini yak!"
+  }
+ ],
+ "places": [
+  {
+   "id": "reef",
+   "name": "Mercan Resifi",
+   "minLevel": 1
+  },
+  {
+   "id": "forest",
+   "name": "Ulu Orman",
+   "minLevel": 1
+  },
+  {
+   "id": "ice",
+   "name": "Buzlu Kıyı",
+   "minLevel": 4
+  },
+  {
+   "id": "volcano",
+   "name": "Uyuyan Yanardağ",
+   "minLevel": 6
+  },
+  {
+   "id": "stars",
+   "name": "Yıldız Adası",
+   "minLevel": 8
+  }
+ ],
+ "curios": [
+  {
+   "id": "cu_urchin",
+   "place": "reef",
+   "name": "Denizkestanesi",
+   "fact": "Denizkestanesinin yüzlerce dikeni vardır. Ağzı ise vücudunun altındadır."
+  },
+  {
+   "id": "cu_oyster",
+   "place": "reef",
+   "name": "İnci istiridyesi",
+   "fact": "İçine giren küçücük bir parçayı kat kat sedefle sarar. İnci böyle oluşur."
+  },
+  {
+   "id": "cu_seaglass",
+   "place": "reef",
+   "name": "Deniz camı",
+   "fact": "Kırık camı dalgalar ve kum yıllarca yuvarlar. Köşeleri yumuşar, cam pürüzsüz olur."
+  },
+  {
+   "id": "cu_ammonite",
+   "place": "reef",
+   "name": "Ammonit fosili",
+   "fact": "Ammonitler dinozorlar zamanında denizlerde yaşardı. Kabukları taşa dönüşüp bugüne kaldı."
+  },
+  {
+   "id": "cu_pinecone",
+   "place": "forest",
+   "name": "Çam kozalağı",
+   "fact": "Kozalak yağmurda kapanır, kuru havada açılır. Tohumlarını böyle korur."
+  },
+  {
+   "id": "cu_acorn",
+   "place": "forest",
+   "name": "Meşe palamudu",
+   "fact": "Sincapların gömüp unuttuğu palamutlardan yeni meşe ağaçları büyür."
+  },
+  {
+   "id": "cu_amber",
+   "place": "forest",
+   "name": "Kehribar",
+   "fact": "Kehribar taş değil, çok eski ağaç reçinesidir. İçinde bazen minik böcekler kalır."
+  },
+  {
+   "id": "cu_feather",
+   "place": "forest",
+   "name": "Renkli tüy",
+   "fact": "Kuşlar tüylerini her yıl yeniler. Düşen tüyün yerine yenisi çıkar."
+  },
+  {
+   "id": "cu_ice",
+   "place": "ice",
+   "name": "Buz kristali",
+   "fact": "Su donunca genişler ve hafifler. Bu yüzden buz suyun üstünde yüzer."
+  },
+  {
+   "id": "cu_snowflake",
+   "place": "ice",
+   "name": "Kar tanesi",
+   "fact": "Kar tanelerinin hemen hepsi altı kolludur. Havada büyürken her biri farklı şekil alır."
+  },
+  {
+   "id": "cu_mitten",
+   "place": "ice",
+   "name": "Yün eldiven",
+   "fact": "Eldiven ısı üretmez, elinin sıcaklığını içeride tutar."
+  },
+  {
+   "id": "cu_iceberg",
+   "place": "ice",
+   "name": "Buzdağı",
+   "fact": "Buzdağının yalnız küçük bir parçası görünür. Büyük kısmı suyun altındadır."
+  },
+  {
+   "id": "cu_obsidian",
+   "place": "volcano",
+   "name": "Obsidyen",
+   "fact": "Lav çok hızlı soğuyunca doğal cam olur. Adı obsidyendir."
+  },
+  {
+   "id": "cu_pumice",
+   "place": "volcano",
+   "name": "Ponza taşı",
+   "fact": "Ponza taşının içi hava kabarcığı doludur. Bu yüzden suda yüzebilir."
+  },
+  {
+   "id": "cu_volcano",
+   "place": "volcano",
+   "name": "Minik yanardağ",
+   "fact": "Yerin altındaki erimiş kayaya magma denir. Dışarı çıkınca adı lav olur."
+  },
+  {
+   "id": "cu_geode",
+   "place": "volcano",
+   "name": "Ametist geodu",
+   "fact": "Dışı sıradan bir taş, içi mor kristal dolu! Kristaller boşlukta yavaş yavaş büyür."
+  },
+  {
+   "id": "cu_meteorite",
+   "place": "stars",
+   "name": "Göktaşı",
+   "fact": "Uzaydan gelen taşların çoğu havada yanar. Yere ulaşana göktaşı denir."
+  },
+  {
+   "id": "cu_compass",
+   "place": "stars",
+   "name": "Pusula",
+   "fact": "Dünya kocaman bir mıknatıs gibidir. Pusulanın iğnesi bu yüzden kuzeyi gösterir."
+  },
+  {
+   "id": "cu_spyglass",
+   "place": "stars",
+   "name": "Dürbün",
+   "fact": "İçindeki mercekler ışığı büker. Uzaktaki şeyler yakında gibi görünür."
+  },
+  {
+   "id": "cu_starmap",
+   "place": "stars",
+   "name": "Yıldız haritası",
+   "fact": "Büyük Ayı yedi parlak yıldızıyla cezveye benzer. Denizciler yön bulmak için bakardı."
   }
  ]
 }

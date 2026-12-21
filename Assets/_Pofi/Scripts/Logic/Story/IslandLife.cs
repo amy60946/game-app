@@ -190,7 +190,7 @@ namespace Pofi.Logic.Story
     public static class SurprisePlaces
     {
         /// <summary>Kıyıda durması gerekenler (kumsal: deniz seviyesine yakın yürünebilir yer).</summary>
-        public static bool Shore(string kind) => kind == "bottle" || kind == "crabs" || kind == "shells" || kind == "starfish";
+        public static bool Shore(string kind) => kind == "bottle" || kind == "crabs" || kind == "shells" || kind == "starfish" || kind == "turtles" || kind == "castle";
 
         public const float ShoreTop = 0.9f;
 

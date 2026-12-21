@@ -1,0 +1,183 @@
+using System;
+using System.Collections;
+using System.Linq;
+using Pofi.Logic.Economy;
+using Pofi.Logic.Story;
+using Pofi.UI;
+using Pofi.World;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace Pofi.Screens
+{
+    /// <summary>
+    /// Keşif teknesi adada (22 Aralık 2026): kumsalda bağlı küçük yelkenli. Dokununca kart: atıştırmalık koy, yer seç, tekne açılır; iki saat
+    /// sonra kıyıda bir hatırayla bekler (Merak Dolabı, Defter). Bildirim, geri sayım ve seri yok. Kurallar: Logic.Story.Voyage.
+    /// </summary>
+    public sealed partial class MapScreen
+    {
+        private Transform _boat, _boatGlow;
+        private Vector3 _boatHome, _boatSea;
+        private bool _boatMoving;
+        private float _boatCheck;
+        private VoyageState Trip => App.State.Story.Voyage ?? (App.State.Story.Voyage = new VoyageState());
+
+        private void BuildVoyage()
+        {
+            if (!Voyage.Open(App.Level, App.State.Counters.Total("hut_built") > 0) || App.Data.Story.Places.Count == 0) return;
+            var home = _terrain.Regions.FirstOrDefault(r => r.Id == "region_home"); if (home == null) return;
+            var s = VoyageSpot.Find(_terrain, home.X, home.Z); if (!s.HasValue) return;
+            var v = s.Value; var dir = new Vector3(v.Dx, 0f, v.Dz);
+            var root = new GameObject("voyage").transform; root.SetParent(_world.transform, false);
+            root.localPosition = new Vector3(v.X, _terrain.Height(v.X, v.Z), v.Z);
+            var col = root.gameObject.AddComponent<SphereCollider>(); col.radius = 2.1f; col.center = dir * v.Out + Vector3.up * 1.2f;
+            // kazık ve ip: teknenin yeri uzaktan da belli
+            var wood = PetModels.NewMaterial(new Color(0.55f, 0.37f, 0.23f), 0.2f); var red = PetModels.NewMaterial(new Color(0.89f, 0.35f, 0.28f), 0.3f);
+            var side = new Vector3(-dir.z, 0f, dir.x);
+            void Bit(PrimitiveType t, Vector3 p, Vector3 sc, Material m) { var g = GameObject.CreatePrimitive(t); Destroy(g.GetComponent<Collider>()); g.transform.SetParent(root, false); g.transform.localPosition = p; g.transform.localScale = sc; g.GetComponent<Renderer>().sharedMaterial = m; }
+            Bit(PrimitiveType.Cylinder, dir * 1.2f + side * 1.1f + Vector3.up * 0.45f, new Vector3(0.18f, 0.6f, 0.18f), wood);
+            Bit(PrimitiveType.Sphere, dir * 1.2f + side * 1.1f + Vector3.up * 1.08f, Vector3.one * 0.26f, red);
+            _boatHome = dir * v.Out; _boatSea = dir;
+            var boat = RealAssets.EnvScaled("fn_boat_b", root, 1.05f);
+            if (boat == null) return;
+            _boat = boat;
+            _boatGlow = GainFx.Glow(root, Theme.Hex("#FFE27A"), 0.8f, false); _boatGlow.localPosition = _boatHome + Vector3.up * 1.6f; _boatGlow.localScale = Vector3.zero;
+            PlaceBoat();
+        }
+
+        private float SeaLocalY => -(_boat.parent.localPosition.y) - 0.05f;
+
+        private void PlaceBoat()
+        {
+            if (_boat == null || _boatMoving) return;
+            _boat.gameObject.SetActive(!Voyage.Away(Trip) || Voyage.Back(Trip, DateTime.UtcNow));
+        }
+
+        private void UpdateVoyage()
+        {
+            if (_boat == null) return;
+            if (!_boatMoving && _boat.gameObject.activeSelf)
+            {
+                var side = Quaternion.LookRotation(_boatSea) * Quaternion.Euler(Mathf.Sin(Time.time * 1.1f) * 2.5f, 62f, Mathf.Sin(Time.time * 1.5f) * 4f);
+                _boat.localRotation = side; _boat.localPosition = _boatHome + Vector3.up * (SeaLocalY + Mathf.Sin(Time.time * 1.3f) * 0.05f);
+            }
+            _boatCheck -= Time.deltaTime; if (_boatCheck > 0f) return; _boatCheck = 1f;
+            var back = Voyage.Back(Trip, DateTime.UtcNow);
+            PlaceBoat();
+            _boatGlow.localScale = Vector3.one * (back ? 3.4f : 0f);
+            // haberi bir kez Mavi verir; olmazsa (Mavi meşgul, sahne var) sonraki sakin anda yeniden denenir
+            if (back && !Trip.Told && Logic.App.Guide.Current(App.State, App.Level) == null && MaviNews(T("voyage.back_news"), VoyageCard)) { Trip.Told = true; App.Save(); }
+        }
+
+        private void TapVoyage(GameObject go) { var p = _world.Local(go.transform.position); GoTo(p.x, p.y, VoyageCard); }
+
+        private static string PlaceIcon(string id) =>
+            id == "reef" ? "sea_turtle" : id == "forest" ? "cu_pinecone" : id == "ice" ? "cu_iceberg" : id == "volcano" ? "cu_volcano" : "cu_starmap";
+
+        private void VoyageCard()
+        {
+            var now = DateTime.UtcNow; var book = App.Data.Story;
+            if (Voyage.Back(Trip, now)) { CollectVoyage(); return; }
+            if (Voyage.Away(Trip))
+            {
+                var place = book.Places.FirstOrDefault(p => p.Id == Trip.Place)?.Name ?? ""; var left = Voyage.MinutesLeft(Trip, now);
+                _toast.Say(T(left > 60 ? "voyage.away_long" : left > 15 ? "voyage.away_mid" : "voyage.away_soon", place));
+                return;
+            }
+            var root = Modal(760f, out var box); ModalTitle(box, T("voyage.title"));
+            var foods = App.Data.Items.Where(i => i.Id.StartsWith("food_")).ToDictionary(i => i.Id, i => App.State.Inventory.CountOf(i.Id));
+            var snack = Voyage.Snack(foods); var text = T(snack != null ? "voyage.pick" : "voyage.no_snack");
+            var lab = Ui.Label(box, text, Th.Font(38), Th.Text, new Vector2(0.5f, 0.8f), new Vector2(860f, 110f), FontStyle.Bold);
+            VoiceButton.Attach(lab.rectTransform, new Vector2(30f, 0f)).SetText(text); Audio.Voice.Say(text);
+            var places = book.Places; var open = Voyage.Places(book, App.Level);
+            for (var i = 0; i < places.Count; i++)
+            {
+                var pl = places[i]; var can = open.Contains(pl); var x = (i + 0.5f) / places.Count;
+                var b = Candy.Round(box, can && snack != null ? Candy.White : new Color(0.8f, 0.8f, 0.82f), PlaceIcon(pl.Id), 150f, new Vector2(0.06f + x * 0.88f, 0.49f), Vector2.zero, () =>
+                {
+                    if (!can) { Toast.Post(App.Overlay.transform, Th, T("voyage.locked", pl.MinLevel)); return; }
+                    if (snack == null) { Toast.Post(App.Overlay.transform, Th, T("voyage.no_snack")); return; }
+                    Audio.Voice.StopIf(text);
+                    var it = App.Data.Item(snack);
+                    if (it == null || !Voyage.Send(book, Trip, pl.Id, App.Level, DateTime.UtcNow, Environment.TickCount)) return;
+                    App.State.Inventory.Remove(it, 1);
+                    App.RecordActivity("voyage_sent"); App.Save();
+                    Destroy(root.gameObject); StartCoroutine(SailAway(pl.Name));
+                });
+                Candy.Caption(b.transform, can ? pl.Name : T("voyage.level", pl.MinLevel), 24, new Vector2(0.5f, 0f), new Vector2(200f, 40f), new Vector2(0f, -22f));
+                if (can) Ui.Label(b.transform, Voyage.FoundIn(book, Trip, pl.Id) + "/" + book.Curios.Count(c => c.Place == pl.Id), Th.Font(28), Th.SubtleText, new Vector2(0.5f, 0f), new Vector2(160f, 40f), FontStyle.Bold, TextAnchor.MiddleCenter, new Vector2(0f, -66f));
+            }
+            if (snack != null)
+            {
+                Ui.IconImage(box, snack, new Vector2(0.4f, 0.12f), 96f);
+                Ui.Label(box, T("voyage.snack", App.Data.Item(snack)?.Name ?? ""), Th.Font(32), Th.Text, new Vector2(0.62f, 0.12f), new Vector2(420f, 60f), FontStyle.Bold, TextAnchor.MiddleLeft);
+            }
+        }
+
+        /// <summary>Tekne yelken açar: kıyıdan döner, hızlanır, ufka doğru küçülür.</summary>
+        private IEnumerator SailAway(string place)
+        {
+            _boatMoving = true; Audio.Sfx.Play(Audio.SfxKind.Whoosh); _toast.Say(T("voyage.sent", place));
+            if (_world.Walker != null) { _world.Walker.Face(_boatSea.x, _boatSea.z); _world.Walker.Cheer(); }
+            var from = _boat.localRotation;
+            for (var t = 0f; t < 1f; t += Time.deltaTime / 6f)
+            {
+                if (_boat == null) yield break;
+                var turn = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t * 3.5f)); var go = t * t * 24f;
+                _boat.localRotation = Quaternion.Slerp(from, Quaternion.LookRotation(_boatSea), turn) * Quaternion.Euler(-2f, 0f, Mathf.Sin(Time.time * 1.8f) * 5f);
+                _boat.localPosition = _boatHome + _boatSea * go + Vector3.up * (SeaLocalY + Mathf.Sin(Time.time * 1.6f) * 0.06f);
+                _boat.localScale = Vector3.one * Mathf.Lerp(1f, 0.15f, Mathf.InverseLerp(0.75f, 1f, t));
+                yield return null;
+            }
+            _boat.gameObject.SetActive(false); _boat.localScale = Vector3.one; _boatMoving = false;
+        }
+
+        private void CollectVoyage()
+        {
+            var got = Voyage.Collect(App.Data.Story, Trip, DateTime.UtcNow); if (!got.HasValue) return;
+            var c = got.Value.Curio;
+            App.RecordActivity("voyage_done");
+            if (Trip.Found.Count >= 10) App.State.Counters.SetMax("curio_10", 1);
+            App.Save(); _boatGlow.localScale = Vector3.zero;
+            Audio.Sfx.Play(Audio.SfxKind.Success); Audio.Haptics.Medium();
+            var root = Modal(820f, out var box, closeOutside: false); ModalTitle(box, T(got.Value.IsNew ? "voyage.new" : "voyage.again"));
+            var rays = Ui.Rect(box, "Rays", new Vector2(0.5f, 0.62f), new Vector2(460f, 460f)); var ri = rays.gameObject.AddComponent<RawImage>(); ri.texture = LevelUpCelebration.RaysTex(); ri.color = new Color(1f, 0.85f, 0.4f, 0.55f); ri.raycastTarget = false;
+            rays.gameObject.AddComponent<SpinPop>().Speed = 14f;
+            var pic = Ui.IconImage(box, c.Id, new Vector2(0.5f, 0.62f), 270f); if (pic != null) pic.gameObject.AddComponent<SpinPop>().Pop = true;
+            Ui.Label(box, c.Name, Th.Font(46), Th.Primary, new Vector2(0.5f, 0.38f), new Vector2(860f, 60f), FontStyle.Bold);
+            var fact = Ui.Label(box, c.Fact, Th.Font(36), Th.Text, new Vector2(0.5f, 0.26f), new Vector2(820f, 110f));
+            VoiceButton.Attach(fact.rectTransform, new Vector2(30f, 0f)).SetText(c.Fact); Audio.Voice.Say(c.Fact);
+            StarSparkles.Around(App.Overlay.transform, new Vector2(0.5f, 0.6f), new Vector2(0.16f, 0.2f), 14, 3, 1.8f);
+            Ui.Button(box, Th, T("voyage.keep"), new Vector2(0.5f, 0.1f), new Vector2(440f, 108f), () =>
+            {
+                Audio.Voice.StopIf(c.Fact); Destroy(root.gameObject);
+                Toast.Post(App.Overlay.transform, Th, T("voyage.count", Trip.Found.Count, App.Data.Story.Curios.Count));
+                App.GrantXp(Voyage.Xp, XpSource.Achievement);
+            }, true, default, 42, true, GoldKit.RibbonGreenBot);
+        }
+
+        /// <summary>Ayıklama: voyage | voyage back (tekneyi döndür) | voyage card | voyage tp.</summary>
+        public string DebugVoyage(string arg)
+        {
+            if (_boat == null) return "tekne yok";
+            if (arg == "back" && Voyage.Away(Trip)) { Trip.BackUtc = DateTime.UtcNow.Ticks; Trip.SentUtc = Math.Min(Trip.SentUtc, Trip.BackUtc); }
+            if (arg == "card") VoyageCard();
+            var p = _boat.parent.localPosition;
+            if (arg == "tp" && _world.Walker != null) { var yaw = Mathf.Atan2(_boatSea.x, _boatSea.z) * Mathf.Rad2Deg; _world.Walker.Teleport(p.x, p.z, yaw); _camYaw = yaw; }
+            return $"{p.x:0.0},{p.z:0.0} yolda={Voyage.Away(Trip)} yer={Trip.Place} bulunan={Trip.Found.Count}";
+        }
+    }
+
+    /// <summary>Ödül görseli: dönen ışınlar ya da yaylanarak beliren simge (zaman ölçeğinden bağımsız).</summary>
+    public sealed class SpinPop : MonoBehaviour
+    {
+        public float Speed; public bool Pop; private float _t;
+        private void OnEnable() { if (Pop) transform.localScale = Vector3.zero; }
+        private void Update()
+        {
+            _t += Time.unscaledDeltaTime; if (Speed != 0f) transform.localRotation = Quaternion.Euler(0f, 0f, _t * Speed);
+            if (!Pop) return;
+            var k = Mathf.Clamp01(_t / 0.55f); transform.localScale = Vector3.one * (k < 1f ? 1f + 1.7f * Mathf.Pow(k - 1f, 3f) + 0.7f * Mathf.Pow(k - 1f, 2f) : 1f + Mathf.Sin(_t * 2.4f) * 0.025f);
+        }
+    }
+}

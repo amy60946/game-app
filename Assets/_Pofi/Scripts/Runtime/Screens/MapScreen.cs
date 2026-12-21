@@ -103,6 +103,7 @@ namespace Pofi.Screens
             }
 
             BuildResidents();   // K: Kıskaç, Mavi, Pus (3B)
+            BuildVoyage();      // keşif teknesi (22 Aralık 2026)
             _labelLayer = Ui.Fill(Root, "Labels");
             BuildRequests();   // H4: adalı istekleri (kapıda baloncuk)
             foreach (var v in _views) _labels[v.Region.Id] = Label(v);
@@ -655,6 +656,7 @@ namespace Pofi.Screens
             if (go.name.StartsWith("resident_")) { TapResident(go); return; }   // K: 3B adalılar
             if (go.name == "gather_site") { TapSite(); return; }
             if (go.name.StartsWith("gather_") && int.TryParse(go.name.Substring("gather_".Length), out var gi)) { TapNode(gi); return; }
+            if (go.name == "voyage") { TapVoyage(go); return; }
             if (go.name == "mailbox")
             {
                 var spot = _world.Local(go.transform.position);

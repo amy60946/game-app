@@ -121,6 +121,60 @@ namespace Pofi.World
                     }
                     break;
                 }
+                case "turtles":
+                {
+                    // üç yavru deniz kaplumbağası, sırayla paytak paytak
+                    for (var i = 0; i < 3; i++)
+                    {
+                        var g = Group("turtle" + i, new Vector3((i - 1) * 0.75f, 0.02f, (i % 2) * 0.35f));
+                        if (RealAssets.EnvScaled("sf_turtle", g, 0.42f) == null) P(PrimitiveType.Sphere, new Vector3(0f, 0.1f, 0f), new Vector3(0.4f, 0.2f, 0.5f), M("turtle", new Color(0.4f, 0.7f, 0.4f)), g);
+                    }
+                    break;
+                }
+                case "balloon":
+                {
+                    var g = Group("balloon", new Vector3(0f, 1.5f, 0f));
+                    P(PrimitiveType.Sphere, Vector3.zero, new Vector3(0.62f, 0.74f, 0.62f), M("balloon", new Color(1f, 0.42f, 0.42f)), g);
+                    P(PrimitiveType.Sphere, new Vector3(0f, -0.39f, 0f), Vector3.one * 0.09f, M("balloon", new Color(1f, 0.42f, 0.42f)), g);
+                    P(PrimitiveType.Cylinder, new Vector3(0f, -0.85f, 0f), new Vector3(0.018f, 0.45f, 0.018f), M("string", new Color(1f, 0.97f, 0.9f)), g);
+                    break;
+                }
+                case "mushrooms":
+                {
+                    var stem = M("stem", new Color(1f, 0.95f, 0.85f)); var cap = M("cap", new Color(0.93f, 0.33f, 0.27f));
+                    for (var i = 0; i < 6; i++)
+                    {
+                        var a = i * Mathf.PI / 3f; var k = 0.8f + 0.35f * (i % 3) * 0.5f;
+                        var g = Group("mush" + i, new Vector3(Mathf.Cos(a) * 0.75f, 0f, Mathf.Sin(a) * 0.75f));
+                        P(PrimitiveType.Cylinder, new Vector3(0f, 0.14f * k, 0f), new Vector3(0.13f, 0.15f, 0.13f) * k, stem, g);
+                        P(PrimitiveType.Sphere, new Vector3(0f, 0.31f * k, 0f), new Vector3(0.42f, 0.26f, 0.42f) * k, cap, g);
+                        for (var d = 0; d < 4; d++) { var b2 = d * 1.6f + i; P(PrimitiveType.Sphere, new Vector3(Mathf.Cos(b2) * 0.13f, 0.40f, Mathf.Sin(b2) * 0.13f) * k, Vector3.one * 0.07f * k, stem, g); }
+                    }
+                    break;
+                }
+                case "kite":
+                {
+                    var g = Group("kite", new Vector3(0f, 0.75f, 0f));
+                    P(PrimitiveType.Cube, Vector3.zero, new Vector3(0.75f, 0.75f, 0.03f), M("kite", new Color(0.25f, 0.62f, 0.95f)), g, Quaternion.Euler(0f, 0f, 45f));
+                    P(PrimitiveType.Cube, new Vector3(0f, 0f, 0.02f), new Vector3(0.05f, 1.04f, 0.03f), M("kite_y", new Color(1f, 0.82f, 0.3f)), g);
+                    P(PrimitiveType.Cube, new Vector3(0f, 0f, 0.02f), new Vector3(1.04f, 0.05f, 0.03f), M("kite_y", new Color(1f, 0.82f, 0.3f)), g);
+                    for (var i = 0; i < 4; i++) P(PrimitiveType.Cube, new Vector3(0.05f * (i % 2 == 0 ? 1f : -1f), -0.6f - i * 0.13f, 0f), new Vector3(0.2f, 0.06f, 0.03f), M(i % 2 == 0 ? "kite_r" : "kite_y", i % 2 == 0 ? new Color(1f, 0.42f, 0.42f) : new Color(1f, 0.82f, 0.3f)), g, Quaternion.Euler(0f, 0f, i % 2 == 0 ? 20f : -20f));
+                    break;
+                }
+                case "castle":
+                {
+                    var sand = M("sand", new Color(0.95f, 0.8f, 0.52f)); var g = Group("castle", Vector3.zero);
+                    P(PrimitiveType.Cylinder, new Vector3(0f, 0.1f, 0f), new Vector3(1.25f, 0.11f, 1.25f), sand, g);
+                    for (var i = 0; i < 5; i++)
+                    {
+                        var a = i * Mathf.PI / 2f + 0.785f; var c = i == 4 ? Vector3.zero : new Vector3(Mathf.Cos(a) * 0.42f, 0f, Mathf.Sin(a) * 0.42f); var h = i == 4 ? 0.42f : 0.26f;
+                        P(PrimitiveType.Cylinder, c + Vector3.up * (0.2f + h * 0.5f), new Vector3(0.3f, h, 0.3f), sand, g);
+                        for (var d = 0; d < 4; d++) { var b2 = d * Mathf.PI / 2f; P(PrimitiveType.Cube, c + new Vector3(Mathf.Cos(b2) * 0.11f, 0.24f + h * 1.5f, Mathf.Sin(b2) * 0.11f), Vector3.one * 0.08f, sand, g); }
+                    }
+                    P(PrimitiveType.Cylinder, new Vector3(0f, 1.05f, 0f), new Vector3(0.025f, 0.2f, 0.025f), M("cork", new Color(0.7f, 0.5f, 0.3f)), g);
+                    P(PrimitiveType.Cube, new Vector3(0.11f, 1.16f, 0f), new Vector3(0.2f, 0.13f, 0.02f), M("balloon", new Color(1f, 0.42f, 0.42f)), g);
+                    break;
+                }
                 case "gull":
                 {
                     var g = Group("gull", new Vector3(0f, 4.5f, 0f));
@@ -195,6 +249,27 @@ namespace Pofi.World
                         Flap(p, t * 22f, 70f);
                         break;
                     }
+                    case "turtles":
+                        p.localPosition = b + Vector3.forward * (g >= 0f ? g * 1.6f : Mathf.Sin(t * 0.5f) * 0.4f) + Vector3.up * Mathf.Abs(Mathf.Sin(t * 5f + i)) * 0.03f;
+                        p.localRotation = Quaternion.Euler(0f, Mathf.Sin(t * 5f + i) * 8f, Mathf.Sin(t * 5f + i) * 7f);
+                        break;
+                    case "balloon":
+                        p.localPosition = b + new Vector3(Mathf.Sin(t * 0.8f) * 0.15f, Mathf.Sin(t * 1.3f) * 0.12f + (g >= 0f ? g * g * 5f : 0f), 0f);
+                        p.localRotation = Quaternion.Euler(0f, 0f, Mathf.Sin(t * 0.8f) * 6f);
+                        break;
+                    case "mushrooms":
+                    {
+                        var hop = g >= 0f ? Mathf.Abs(Mathf.Sin(g * 9f + i)) * 0.35f : 0f;
+                        p.localPosition = b + Vector3.up * hop; p.localScale = Vector3.one * (g > 0.9f ? Mathf.Max(0f, 1f - (g - 0.9f) * 4f) : 1f + Mathf.Sin(t * 1.8f + i) * 0.04f);
+                        break;
+                    }
+                    case "kite":
+                        p.localPosition = b + new Vector3(g >= 0f ? g * 1.5f : 0f, g >= 0f ? g * g * 6f : Mathf.Abs(Mathf.Sin(t * 1.4f)) * 0.08f, 0f);
+                        p.localRotation = Quaternion.Euler(-18f, 0f, Mathf.Sin(t * 1.7f) * 9f);
+                        break;
+                    case "castle":
+                        p.localScale = new Vector3(1f, 1f + (g >= 0f ? Mathf.Sin(Mathf.Min(1f, g) * Mathf.PI) * 0.18f : 0f), 1f);
+                        break;
                     case "gull":
                     {
                         var a = t * 0.55f;
