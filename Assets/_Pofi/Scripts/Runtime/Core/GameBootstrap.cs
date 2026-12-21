@@ -272,6 +272,7 @@ namespace Pofi.Core
         public event Action<SyncReport> Synced;
 
         private ScreenBase _screen;
+        public AppScreen CurrentScreen { get; private set; }
         private float _autosave, _autosync;
 
         /// <summary>Oyun içi haberler (yeni görev, onay, ödül): sakin anda gösterilir (Logic/App/Notices).</summary>
@@ -862,6 +863,7 @@ namespace Pofi.Core
         public void Route()
         {
             var next = AppFlow.Decide(Session, State);
+            CurrentScreen = next;
             var screen = "screen." + (next == AppScreen.Home ? Page.ToString() : next.ToString()).ToLowerInvariant();
             if (screen != _lastScreen) { _lastScreen = screen; Telemetry.Track(screen); }
             if (_screen != null)

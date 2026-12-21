@@ -25,10 +25,17 @@ namespace Pofi.Screens
         private Image _veil;
         private float _t;
         private bool _shownText, _shownGo, _closing;
-        private static int _open;
+        private static readonly List<LevelUpCelebration> Open = new List<LevelUpCelebration>();
 
         /// <summary>Kutlama ekranda mı? (rehber ipuçları ve "sıradaki" haberleri beklesin: üst üste binmesin)</summary>
-        public static bool Showing => _open > 0;
+        public static bool Showing => Open.Count > 0;
+        private static LevelUpCelebration Top => Open[Open.Count - 1];
+        public static bool Ready => Showing && Top._shownGo && !Top._closing;
+
+        public static void TryCloseFromBack()
+        {
+            if (Ready) Top.Close();
+        }
 
         public static void Show(GameBootstrap app, LevelUp up)
         {
@@ -39,7 +46,7 @@ namespace Pofi.Screens
             var root = Ui.Fill(app.Overlay.transform, "LevelUp");
             var c = root.gameObject.AddComponent<LevelUpCelebration>();
             c._app = app; c._up = up; c._gifts = gifts; c._root = root;
-            _open++;
+            Open.Add(c);
             c.Build();
         }
 
@@ -114,7 +121,7 @@ namespace Pofi.Screens
             }
         }
 
-        private void OnDestroy() { _open = Mathf.Max(0, _open - 1); }
+        private void OnDestroy() => Open.Remove(this);
 
         private void Close()
         {

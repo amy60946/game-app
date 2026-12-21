@@ -1,12 +1,15 @@
 using Pofi.Logic.App;
+using Pofi.Screens;
+using Pofi.UI;
 using UnityEngine;
 
 namespace Pofi.Core
 {
     /// <summary>
-    /// Android geri tuşu (Unity'de Escape): ekrandaki geri düğmesinin kuralıyla (AppFlow.BackTarget) Evim'e ya da adaya döner;
-    /// açık bir kutu (onay, ebeveyn kapısı) varsa dokunmaz, kutu kendi düğmesiyle kapanır; adada uygulamayı arka plana alır
-    /// (kapatmaz). iOS ve web'de bir şey yapmaz.
+    /// Android geri tuşu (Unity'de Escape); karar AppFlow.Back (testli): açık kutu (onay, ebeveyn kapısı), film ya da hikâye
+    /// varken dokunmaz; seviye kutlaması açıksa "Harika!" düğmesi görününce onu kapatır; giriş ve pet seçiminde, adada
+    /// uygulamayı arka plana alır (kapatmaz); öteki sayfalarda ekrandaki geri düğmesinin kuralıyla Evim'e ya da adaya döner.
+    /// iOS ve web'de bir şey yapmaz.
     /// </summary>
     public sealed class AndroidBack : MonoBehaviour
     {
@@ -17,9 +20,20 @@ namespace Pofi.Core
 #if UNITY_ANDROID && !UNITY_EDITOR
         private void Update()
         {
-            if (_app == null || !Input.GetKeyDown(KeyCode.Escape) || _app.HasModal) return;
-            var target = AppFlow.BackTarget(_app.Page);
-            if (target.HasValue) { _app.Open(target.Value); return; }
+            if (_app == null || !Input.GetKeyDown(KeyCode.Escape)) return;
+
+            // Pet seçiminde ayrı bir geri adımı yok, onay kutusu modal.
+            var action = AppFlow.Back(_app.CurrentScreen, _app.Page, _app.HasModal,
+                LevelUpCelebration.Showing, LevelUpCelebration.Ready, canStepBack: false,
+                out var target, storyPlaying: FilmPlayer.Playing || StoryPlayer.Playing);
+            switch (action)
+            {
+                case BackAction.CloseOverlay: LevelUpCelebration.TryCloseFromBack(); return;
+                case BackAction.OpenPage: _app.Open(target); return;
+                case BackAction.Background: break;
+                default: return;
+            }
+
             try
             {
                 using (var player = new AndroidJavaClass("com.unity3d.player.UnityPlayer"))
