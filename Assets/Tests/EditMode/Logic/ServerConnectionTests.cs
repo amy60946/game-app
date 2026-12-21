@@ -19,10 +19,14 @@ namespace Pofi.Tests.Logic
         private sealed class FakeHttp : IHttp
         {
             public readonly List<string> Urls = new List<string>();
+            /// <summary>Sunucu zamanlı yedek işlevleri (game_save_read/sync) bu sahte sunucuda yok sayılır; true ise Handler yanıtlar.</summary>
+            public bool ServerClock;
             public Func<string, HttpReply> Handler = u => new HttpReply { Status = 404, Body = "{}" };
             public Task<HttpReply> SendAsync(string method, string url, IDictionary<string, string> headers, string body, CancellationToken ct)
             {
                 Urls.Add(url);
+                if (!ServerClock && (url.EndsWith("/game_save_read") || url.EndsWith("/game_save_sync")))
+                    return Task.FromResult(new HttpReply { Status = 404, Body = "{\"code\":\"PGRST202\"}" });
                 return Task.FromResult(Handler(url));
             }
         }

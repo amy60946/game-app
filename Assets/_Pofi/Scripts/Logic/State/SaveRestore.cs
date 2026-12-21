@@ -55,11 +55,17 @@ namespace Pofi.Logic.State
                 var meaningful = !string.IsNullOrEmpty(remote.ChildId);
                 return new RemoteRestoreResult { Reached = true, Unreadable = meaningful };
             }
+            var adopt = PreferRemote(remote, childId, localHasPet, localSavedUtcTicks, nowUtcTicks, localTotalXp);
+            // Sunucu zamanı biliniyorsa cihaz saatine bakılmaz: yedek bu cihazın en son gördüğüyse yerel kayıt güncel;
+            // arada başka cihaz yazdıysa daha çok ilerlemiş olan alınır (eşitse sunucudaki).
+            if (remote != null && localHasPet && remote.ChildId == childId && save is ISaveServerClock clock
+                && clock.RemoteUpdatedAt != null && clock.SeenFor(childId) is string seen)
+                adopt = clock.RemoteUpdatedAt != seen && localTotalXp >= 0 && remote.Xp != null && remote.Xp.TotalXp >= localTotalXp;
             return new RemoteRestoreResult
             {
                 Reached = true,
                 Unreadable = remote == null && hasJson,   // "yedek yok" ile "okunamadı" ayrı
-                Adopt = PreferRemote(remote, childId, localHasPet, localSavedUtcTicks, nowUtcTicks, localTotalXp) ? remote : null,
+                Adopt = adopt ? remote : null,
             };
         }
     }

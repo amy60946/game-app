@@ -20,6 +20,8 @@ namespace Pofi.Tests.Logic
             public Func<string, JObject, HttpReply> Handler;
             /// <summary>Verilirse bu işlevin ilk çağrısı bırakılana dek bekler (gecikmeli ağ).</summary>
             public string HoldFn;
+            /// <summary>Sunucu zamanlı yedek işlevleri (game_save_read/sync) bu sahte sunucuda yok sayılır; true ise Handler yanıtlar.</summary>
+            public bool ServerClock;
             public readonly TaskCompletionSource<bool> Release = new TaskCompletionSource<bool>();
             public readonly TaskCompletionSource<bool> Held = new TaskCompletionSource<bool>();
             public readonly List<(string fn, string body, string auth)> Calls = new List<(string, string, string)>();
@@ -29,6 +31,7 @@ namespace Pofi.Tests.Logic
                 headers.TryGetValue("Authorization", out var auth);
                 var fn = url.Substring(url.LastIndexOf('/') + 1);
                 Calls.Add((fn, body, auth));
+                if (!ServerClock && (fn == "game_save_read" || fn == "game_save_sync")) return R(404, "{\"code\":\"PGRST202\"}");
                 if (fn == HoldFn) { HoldFn = null; Held.TrySetResult(true); await Release.Task; }
                 return Handler(fn, string.IsNullOrEmpty(body) ? new JObject() : JObject.Parse(body));
             }
@@ -368,6 +371,84 @@ namespace Pofi.Tests.Logic
             var empty = await Check("{}");
             Assert.IsFalse(empty.Unreadable, "boş yedek kilitlemez");
             Assert.IsTrue(GameState.NewFor("c", Utc).IsComplete());
+        }
+
+        // ------------------------------------------------------------ 17) sunucu zamanlı yedek
+        private const string T1 = "2026-12-22T01:02:03.123456+00:00";
+        private const string T2 = "2026-12-22T05:06:07.654321+00:00";
+        private static string SaveJson(string child, int xp, long ticks) =>
+            "{\"Schema\":1,\"ChildId\":\"" + child + "\",\"PetId\":\"pet_13\",\"PetName\":\"Okti\",\"Xp\":{\"TotalXp\":" + xp + "},\"LastSavedUtcTicks\":" + ticks + "}";
+
+        [Test]
+        public async Task Sunucu_zamani_yuvarlanmadan_saklanir_ve_geri_gonderilir()
+        {
+            var store = new MemorySecureStore();
+            var http = new Http { ServerClock = true, Handler = (fn, a) =>
+                fn == "game_save_read" ? R(200, "{\"data\":" + SaveJson("child-a", 5, 1) + ",\"updated_at\":\"" + T1 + "\"}")
+                : fn == "game_save_sync" ? R(200, "{\"ok\":true,\"updated_at\":\"" + T2 + "\"}") : R(200, "null") };
+            var svc = new SupabaseGameService("https://p", "ANON", http, () => "A", store);
+            var json = await svc.LoadRemoteAsync();
+            Assert.AreEqual("child-a", (string)JObject.Parse(json)["ChildId"]);
+            Assert.AreEqual(T1, svc.RemoteUpdatedAt, "metin aynen");
+            Assert.AreEqual(ServiceError.None, await svc.SaveRemoteAsync(SaveJson("child-a", 6, 2)));
+            Assert.AreEqual(T2, svc.SeenFor("child-a"));
+            Assert.AreEqual(ServiceError.None, await svc.SaveRemoteAsync(SaveJson("child-a", 7, 3)));
+            var sent = http.Calls.Last(c => c.fn == "game_save_sync").body;
+            StringAssert.Contains("\"p_seen\":\"" + T2 + "\"", sent, "gelen metin hiç değişmeden geri gider");
+            Assert.IsNull(svc.SeenFor("child-b"), "başka çocuğa taşınmaz");
+            Assert.IsFalse(http.Calls.Any(c => c.fn == "game_save_put" || c.fn == "game_save_get"));
+        }
+
+        [Test]
+        public async Task Yaris_durumunda_daha_ilerideki_yedegin_ustune_yazilmaz()
+        {
+            HttpReply Conflict(int theirXp) => R(200, "{\"ok\":false,\"updated_at\":\"" + T2 + "\",\"data\":" + SaveJson("child-a", theirXp, 9) + "}");
+            // öteki cihaz daha ileride: yazılmaz
+            var h1 = new Http { ServerClock = true, Handler = (fn, a) => fn == "game_save_sync" ? Conflict(50) : R(200, "null") };
+            var s1 = new SupabaseGameService("https://p", "ANON", h1, () => "A", new MemorySecureStore());
+            Assert.AreEqual(ServiceError.Rejected, await s1.SaveRemoteAsync(SaveJson("child-a", 10, 2)));
+            Assert.AreEqual(1, h1.Calls.Count(c => c.fn == "game_save_sync"));
+            // bu cihaz daha ileride: yeni zamanla bir kez yeniden
+            var n = 0;
+            var h2 = new Http { ServerClock = true, Handler = (fn, a) =>
+                fn != "game_save_sync" ? R(200, "null") : n++ == 0 ? Conflict(3) : R(200, "{\"ok\":true,\"updated_at\":\"" + T1 + "\"}") };
+            var store = new MemorySecureStore();
+            var s2 = new SupabaseGameService("https://p", "ANON", h2, () => "A", store);
+            Assert.AreEqual(ServiceError.None, await s2.SaveRemoteAsync(SaveJson("child-a", 10, 2)));
+            StringAssert.Contains("\"p_seen\":\"" + T2 + "\"", h2.Calls.Last(c => c.fn == "game_save_sync").body);
+            Assert.AreEqual(T1, s2.SeenFor("child-a"));
+        }
+
+        [Test]
+        public async Task Sunucu_zamani_bilinince_cihaz_saati_karar_vermez()
+        {
+            var future = Utc.AddYears(1).Ticks;
+            async Task<RemoteRestoreResult> Check(string seen, int remoteXp, int localXp)
+            {
+                var store = new MemorySecureStore();
+                if (seen != null) store.Set(SupabaseGameService.SeenKeyPrefix + "child-a", seen);
+                var http = new Http { ServerClock = true, Handler = (fn, a) => fn == "game_save_read"
+                    ? R(200, "{\"data\":" + SaveJson("child-a", remoteXp, future) + ",\"updated_at\":\"" + T2 + "\"}") : R(200, "null") };
+                return await SaveRestore.CheckAsync(new SupabaseGameService("https://p", "ANON", http, () => "A", store),
+                    "child-a", true, Utc.Ticks, default, Utc.Ticks, localXp);
+            }
+            Assert.IsNull((await Check(T2, 99, 10)).Adopt, "yedek bu cihazın son gördüğü: yerel kayıt güncel");
+            Assert.IsNotNull((await Check(T1, 20, 10)).Adopt, "arada başka cihaz daha çok ilerlemiş: alınır");
+            Assert.IsNull((await Check(T1, 5, 10)).Adopt, "arada yazan cihaz daha geride: yerel kalır");
+        }
+
+        [Test]
+        public async Task Eski_sunucuda_eski_yol_kullanilir()
+        {
+            var http = new Http { ServerClock = true, Handler = (fn, a) =>
+                fn == "game_save_read" || fn == "game_save_sync" ? R(404, "{\"code\":\"PGRST202\"}")
+                : fn == "game_save_get" ? R(200, SaveJson("child-a", 1, 1)) : R(200, "null") };
+            var svc = new SupabaseGameService("https://p", "ANON", http, () => "A", new MemorySecureStore());
+            Assert.IsNotNull(await svc.LoadRemoteAsync());
+            Assert.IsNull(svc.RemoteUpdatedAt);
+            Assert.AreEqual(ServiceError.None, await svc.SaveRemoteAsync(SaveJson("child-a", 2, 2)));
+            Assert.AreEqual(1, http.Calls.Count(c => c.fn == "game_save_put"));
+            Assert.AreEqual(0, http.Calls.Count(c => c.fn == "game_save_sync"), "eski sunucu öğrenilince yeni işlev denenmez");
         }
 }
 }

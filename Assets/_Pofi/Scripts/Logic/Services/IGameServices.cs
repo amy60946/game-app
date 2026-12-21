@@ -65,6 +65,18 @@ namespace Pofi.Logic.Services
     }
 
     /// <summary>Yerel kayıt (cihaz) + sunucu yedeği.</summary>
+    /// <summary>
+    /// Sunucunun yedek zamanı (game_save_read / game_save_sync). Cihaz saatinden bağımsız: "yedeği bu cihazdan sonra
+    /// başka biri yazdı mı" sorusunu sunucu yanıtlar. Sunucu işlevi yoksa RemoteUpdatedAt null kalır ve eski yol işler.
+    /// </summary>
+    public interface ISaveServerClock
+    {
+        /// <summary>Son okunan yedeğin sunucu zamanı, sunucudan geldiği metin hâliyle (null: bilinmiyor).</summary>
+        string RemoteUpdatedAt { get; }
+        /// <summary>Bu cihazın bu çocuk için en son okuduğu ya da yazdığı sunucu zamanı (null: yok).</summary>
+        string SeenFor(string childId);
+    }
+
     public interface ISaveService
     {
         Task<string> LoadLocalAsync(CancellationToken ct = default);

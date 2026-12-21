@@ -580,7 +580,7 @@ namespace Pofi.Core
             _pushRegistered = false; PushEnabledByParent = false; _pushReadAt = DateTime.MinValue;
             ClearSession();            // önce: otomatik kayıt silinen kaydı yeniden yazmasın
             Telemetry.Restart();       // oturum kapandı: bekleyen olaylar gönderilemez
-            if (id != null) { Store.Delete(SaveKey(id)); Store.Delete(ServerKey(id)); }
+            if (id != null) { Store.Delete(SaveKey(id)); Store.Delete(ServerKey(id)); Store.Delete(SupabaseGameService.SeenKeyPrefix + id); }
             Store.Delete(SupabaseGameService.LocalSaveKey);
             PrefsStore.TryWrite(() =>
             {

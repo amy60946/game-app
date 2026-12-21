@@ -15,7 +15,7 @@ namespace Pofi.Logic.Services.Supabase
     /// fonksiyonlarını çağırır (child_me, child_tasks, child_set_status, spend_coins, game_save_get/put).
     /// Ağ yoksa <see cref="OperationCanceledException"/> (SyncCoordinator bunu "çevrimdışı" sayar) ya da ServiceError.Network.
     /// </summary>
-    public sealed class SupabaseGameService : IWalletService, IWelcomeService, ITaskService, ISaveService, Rewards.IRewardService, App.IChildPushService, IGoalService, Mail.IMailService, Mail.IGiftService, Analytics.ITelemetrySink
+    public sealed class SupabaseGameService : ISaveServerClock, IWalletService, IWelcomeService, ITaskService, ISaveService, Rewards.IRewardService, App.IChildPushService, IGoalService, Mail.IMailService, Mail.IGiftService, Analytics.ITelemetrySink
     {
         public const string LocalSaveKey = "pofi.save.local";
 
@@ -473,8 +473,50 @@ namespace Pofi.Logic.Services.Supabase
 
         /// <summary>Sunucudaki yedek; yedek yoksa null. Ağ/sunucu hatasında <see cref="OperationCanceledException"/>
         /// (çağıran "yedek yok" ile "ulaşılamadı"yı ayırır: ulaşılamazsa yerel kayıt sunucudakinin üstüne yazılmaz).</summary>
+        // ---- sunucu zamanlı yedek (game_save_read / game_save_sync; yoksa game_save_get / game_save_put)
+
+        public const string SeenKeyPrefix = "pofi.save.seen.";
+        private int _clock;               // 0 bilinmiyor · 1 var · −1 yok (eski sunucu)
+        public string RemoteUpdatedAt { get; private set; }
+        public string SeenFor(string childId) => string.IsNullOrEmpty(childId) ? null : _store.Get(SeenKeyPrefix + childId);
+        private void Remember(string childId, string updatedAt)
+        {
+            if (!string.IsNullOrEmpty(childId) && !string.IsNullOrEmpty(updatedAt)) _store.Set(SeenKeyPrefix + childId, updatedAt);
+        }
+
+        private static bool Missing(HttpReply r) => r.Status == 404 || (r.Body ?? "").Contains("PGRST202");
+
+        /// <summary>Tarihler metin kalır: sunucunun zamanı yuvarlanmadan geri gönderilir.</summary>
+        private static JToken ParseRaw(string body)
+        {
+            using (var reader = new JsonTextReader(new System.IO.StringReader(body ?? "")) { DateParseHandling = DateParseHandling.None })
+                return JToken.ReadFrom(reader);
+        }
+
+        private static string Text(JToken t) => t == null || t.Type == JTokenType.Null ? null : t.Type == JTokenType.String ? (string)t : t.ToString(Formatting.None);
+        private static string ChildOf(JToken data) => data is JObject o ? Text(o["ChildId"]) : null;
+        private static long XpOf(JToken data) => data is JObject o && o["Xp"] is JObject x && x["TotalXp"] != null && long.TryParse(Text(x["TotalXp"]), out var v) ? v : 0;
+
         public async Task<string> LoadRemoteAsync(CancellationToken ct = default)
         {
+            if (_clock >= 0)
+            {
+                var n = await Rpc("game_save_read", null, ct);
+                if (Ok(n))
+                {
+                    _clock = 1;
+                    if (string.IsNullOrWhiteSpace(n.Body) || n.Body.Trim() == "null") { RemoteUpdatedAt = null; return null; }
+                    JToken o;
+                    try { o = ParseRaw(n.Body); } catch (JsonException) { throw new OperationCanceledException("sunucu yanıtı okunamadı"); }
+                    if (o is JArray a) o = a.Count > 0 ? a[0] : null;
+                    if (!(o is JObject obj)) { RemoteUpdatedAt = null; return null; }
+                    RemoteUpdatedAt = Text(obj["updated_at"]);
+                    var data = obj["data"];
+                    return data == null || data.Type == JTokenType.Null ? null : data.ToString(Formatting.None);
+                }
+                if (!Missing(n)) throw new OperationCanceledException(n.Status == 0 ? "çevrimdışı" : "sunucu: " + n.Status);
+                _clock = -1;   // eski sunucu: bu oturumda eski yol
+            }
             var r = await Rpc("game_save_get", null, ct);
             if (!Ok(r)) throw new OperationCanceledException(r.Status == 0 ? "çevrimdışı" : "sunucu: " + r.Status);
             if (string.IsNullOrWhiteSpace(r.Body) || r.Body.Trim() == "null") return null;
@@ -486,6 +528,37 @@ namespace Pofi.Logic.Services.Supabase
             JToken data;
             try { data = JToken.Parse(json); }
             catch (JsonException) { return ServiceError.Rejected; }
+            if (_clock >= 0)
+            {
+                var child = ChildOf(data);
+                var seen = SeenFor(child);
+                for (var attempt = 0; attempt < 2; attempt++)
+                {
+                    var s = await Rpc("game_save_sync", new { p_data = data, p_seen = seen }, ct);
+                    if (Missing(s)) { _clock = -1; break; }
+                    if (s.Status == 0 || s.Status >= 500 || s.Status == 408 || s.Status == 429) return ServiceError.Network;
+                    if (s.Status == 401 || s.Status == 403) return ServiceError.Unauthorized;
+                    if (!Ok(s)) return ServiceError.Rejected;
+                    _clock = 1;
+                    JToken o;
+                    try { o = ParseRaw(s.Body); } catch (JsonException) { return ServiceError.Rejected; }
+                    if (o is JArray a) o = a.Count > 0 ? a[0] : null;
+                    if (!(o is JObject res)) return ServiceError.Rejected;
+                    var at = Text(res["updated_at"]);
+                    if (res["ok"]?.Type == JTokenType.Boolean && (bool)res["ok"])
+                    {
+                        Remember(child, at); RemoteUpdatedAt = at;
+                        return ServiceError.None;
+                    }
+                    // Arada başka cihaz yazmış: o yedek daha ilerideyse üstüne yazılmaz (sonraki açılışta o alınır);
+                    // değilse bu cihazın kaydı, sunucunun verdiği yeni zamanla bir kez yeniden gönderilir.
+                    var theirs = res["data"];
+                    RemoteUpdatedAt = at;
+                    if (theirs != null && theirs.Type != JTokenType.Null && XpOf(theirs) > XpOf(data)) return ServiceError.Rejected;
+                    seen = at;
+                }
+                if (_clock >= 0) return ServiceError.Rejected;   // iki denemede de yarış: sonraki senkronda yeniden
+            }
             var r = await Rpc("game_save_put", new { p_data = data }, ct);
             if (r.Status == 0 || r.Status >= 500 || r.Status == 408 || r.Status == 429) return ServiceError.Network;   // geçici: sonra yeniden
             if (r.Status == 401 || r.Status == 403) return ServiceError.Unauthorized;   // oturum yenilenince yeniden
