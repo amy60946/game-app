@@ -70,9 +70,12 @@ namespace Pofi.Core
         {
             var svc = Mail;
             if (svc == null) return null;
+            var epoch = _sessionEpoch; var ct = _sessionCts.Token;
             System.Collections.Generic.List<Logic.Mail.MailMessage> list;
-            try { list = await svc.MessagesAsync(); }
+            try { list = await svc.MessagesAsync(100, ct); }
+            catch (OperationCanceledException) when (epoch != _sessionEpoch) { return null; }
             catch (Exception e) { Debug.LogException(e); return null; }
+            if (epoch != _sessionEpoch) return null;   // geç yanıt başka oturuma uygulanmaz
             if (list != null) MailUnread = Logic.Mail.MailBox.UnreadCount(list);
             // 1 Aralık listesi, Moyo Oyun 5: yeni mektubun haberini adada Mavi getirir (her mektup bir kez). Posta açıkken haber verilmez.
             if (list != null && State != null)
@@ -220,14 +223,19 @@ namespace Pofi.Core
         {
             var svc = Gifts;
             if (svc == null || State == null) return;
+            var epoch = _sessionEpoch; var ct = _sessionCts.Token;
             System.Collections.Generic.List<Logic.Mail.ParentGift> list;
-            try { list = await svc.PendingGiftsAsync(); }
+            try { list = await svc.PendingGiftsAsync(ct); }
+            catch (OperationCanceledException) when (epoch != _sessionEpoch) { return; }
             catch (Exception e) { Debug.LogException(e); return; }
-            if (list == null || State == null) return;
+            if (list == null || State == null || epoch != _sessionEpoch) return;   // geç yanıt başka oturuma uygulanmaz
             foreach (var g in Logic.Mail.GiftBook.NeedsClaim(State.Gifts, list))
             {
-                try { await svc.ClaimGiftAsync(g.Id); } catch (Exception e) { Debug.LogException(e); }
+                try { await svc.ClaimGiftAsync(g.Id, ct); }
+                catch (OperationCanceledException) when (epoch != _sessionEpoch) { return; }
+                catch (Exception e) { Debug.LogException(e); }
             }
+            if (State == null || epoch != _sessionEpoch) return;
             PendingGifts = Logic.Mail.GiftBook.Unopened(State.Gifts, list, id => Data.Item(id) != null);
             var fresh = Logic.Mail.GiftBook.Tell(State.Gifts, PendingGifts);
             if (fresh.Count == 0) return;
@@ -285,6 +293,9 @@ namespace Pofi.Core
         private bool _syncAgain;   // senkron sürerken yeni istek geldi (ör. "Yaptım"): bitince bir tur daha
         private SupabaseGameService _remote;      // gerçek sunucu oturumunda
         private bool _remoteChecked;              // sunucu yedeğine bakıldı mı (bakılmadan senkron/yedekleme yok)
+        private int _sessionEpoch;                // her giriş/çıkışta artar: eski oturumun geç dönen işi uygulanmaz
+        private System.Threading.CancellationTokenSource _sessionCts = new System.Threading.CancellationTokenSource();
+        private bool _backupWarned;               // "oyunu güncelle" haberi bu oturumda bir kez
         private IHttp _http;
 
         /// <summary>Birinci taraf kullanım ölçümü (canlıya alma §4; ortak akislar.md §9 GameApp olayları). Yalnız gerçek sunucuda gönderilir.</summary>
@@ -456,6 +467,7 @@ namespace Pofi.Core
         /// <summary>Girişten sonra: tema, çocuğa ait kayıt (yoksa yeni) ve ekran.</summary>
         public void OnSignedIn(ChildSession session, bool route = true)
         {
+            NewSessionScope();   // önceki oturumun süren senkronu iptal, geç yanıtları atılır
             Session = session;
             MapSpot = null;   // başka çocuk / yeni oturum: kapıdan başla
             Theme = Theme.For(session.AgeBand);
@@ -467,7 +479,10 @@ namespace Pofi.Core
             if (OnServer)
             {
                 Backend = null;
-                _remote = new SupabaseGameService(Server.Url, Server.PublishableKey, _http, () => Router.Server.AccessToken, Store);
+                // Servis yalnız kendi oturumunun belirteciyle istek atar: oturum değiştiyse istek hiç gönderilmez
+                var epoch = _sessionEpoch;
+                _remote = new SupabaseGameService(Server.Url, Server.PublishableKey, _http,
+                    SessionToken.Bind(() => epoch == _sessionEpoch, () => Router.Server.AccessToken), Store);
                 _remoteChecked = false;
                 Sync = new SyncCoordinator(_remote, _remote, _remote, Data, _remote) { Levels = Levels };
             }
@@ -514,12 +529,14 @@ namespace Pofi.Core
         private async Task<bool> PrepareServer()
         {
             if (!OnServer || _remote == null) return true;
-            var session = Session;
+            var session = Session; var epoch = _sessionEpoch; var ct = _sessionCts.Token;
             await Router.Server.EnsureFreshAsync();
+            if (epoch != _sessionEpoch || State == null) return false;
             if (_remoteChecked) return true;
-            var r = await SaveRestore.CheckAsync(_remote, session.ChildId, State.HasPet, State.LastSavedUtcTicks);
-            if (!r.Reached || Session != session || State == null) return false;
+            var r = await SaveRestore.CheckAsync(_remote, session.ChildId, State.HasPet, State.LastSavedUtcTicks, ct);
+            if (!r.Reached || epoch != _sessionEpoch || State == null) return false;
             _remoteChecked = true;
+            if (r.Unreadable && Sync != null) Sync.BackupLocked = true;   // sunucudaki yedek bu sürümde okunamıyor: üstüne yazılmaz
             if (r.Adopt != null)
             {
                 Adopt(r.Adopt);
@@ -580,15 +597,24 @@ namespace Pofi.Core
             _syncAgain = false;
             _syncing = true;
             SyncReport report;
+            var epoch = _sessionEpoch; var ct = _sessionCts.Token;
             try
             {
-                report = await PrepareServer() ? await Sync.SyncAsync(State, LocalNow, UtcNow) : new SyncReport { Offline = true };
+                report = await PrepareServer() && epoch == _sessionEpoch
+                    ? await Sync.SyncAsync(State, LocalNow, UtcNow, ct) : new SyncReport { Offline = true };
             }
+            catch (OperationCanceledException) when (epoch != _sessionEpoch) { report = null; }   // oturum değişti: sonuç atılır
             catch (Exception e) { Debug.LogException(e); report = null; }
             finally { _syncing = false; }
             var again = _syncAgain;
             _syncAgain = false;
             _autosync = 0f;
+            if (epoch != _sessionEpoch)
+            {
+                // Senkron başka bir çocuğun (ya da kapanmış) oturumuna aitti: hiçbir sonucu uygulanmaz
+                if (again && State != null) _ = SyncNow();
+                return null;
+            }
             if (report == null || State == null) return report;
             if (report.Offline && await CheckRevoked()) return report;
             if (!report.Offline) { _ = FlushTelemetry(); _ = MarkNotificationsRead(); }
@@ -620,6 +646,8 @@ namespace Pofi.Core
             var approved = 0;
             foreach (var ev in report.TaskEvents) if (ev.Kind == Logic.Tasks.TaskEventKind.Approved) approved++;
             if (approved > 0) RecordActivity("tasks_approved", approved);
+            if (report.BackupLocked && !_backupWarned) { _backupWarned = true; Toast.Post(Overlay.transform, Theme, Loc.Get("save.update_needed")); }
+            else if (report.BackupTooLarge && !_backupWarned) { _backupWarned = true; Toast.Post(Overlay.transform, Theme, Loc.Get("save.too_large")); }
             Synced?.Invoke(report);
             // Senkron sürerken gelen istek (yeni "Yaptım" kuyrukta kalmış olabilir): bir tur daha
             if (again) _ = SyncNow();
@@ -845,6 +873,9 @@ namespace Pofi.Core
 
         private void ClearSession()
         {
+            NewSessionScope();
+            PendingGifts = new System.Collections.Generic.List<Logic.Mail.ParentGift>();
+            MailUnread = 0;
             Session = null;
             State = null;
             MapSpot = null;
@@ -853,6 +884,16 @@ namespace Pofi.Core
             _remote = null;
             Theme = Theme.Default;
             Stage.SetSky(Theme.Sky);
+        }
+
+        /// <summary>Oturum sınırı: süren istekler iptal edilir, sonuçları atılır (başka çocuğun oturumuna geçmez).</summary>
+        private void NewSessionScope()
+        {
+            _sessionEpoch++;
+            try { _sessionCts.Cancel(); } catch (ObjectDisposedException) { }
+            _sessionCts.Dispose();
+            _sessionCts = new System.Threading.CancellationTokenSource();
+            _backupWarned = false;
         }
 
         public void Save()

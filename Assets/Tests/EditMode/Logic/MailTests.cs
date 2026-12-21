@@ -45,6 +45,9 @@ namespace Pofi.Tests.Logic
             b.ParentMessage(MailBox.Text, "Odanı topladığın için teşekkürler!");
             Assert.AreEqual(1, MailBox.UnreadCount(b.MessagesAsync().Result));
             Assert.AreEqual(1, b.MarkReadAsync().Result);
+            b.Offline = true;
+            Assert.IsNull(b.MarkReadAsync().Result, "hata: null (sayaç sıfırlanmaz)");
+            b.Offline = false;
             Assert.AreEqual(0, MailBox.UnreadCount(b.MessagesAsync().Result));
             Assert.IsTrue(b.SendAsync(MailBox.Sticker, "hug").Result.Ok);
             Assert.IsFalse(b.SendAsync(MailBox.Image, "x").Result.Ok, "çocuk dosya gönderemez");

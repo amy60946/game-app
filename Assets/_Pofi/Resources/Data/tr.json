@@ -688,6 +688,8 @@
     "auth.invalid": "Bu kod çalışmadı. Ebeveyninden kodu kontrol etmesini iste.",
     "auth.throttled": "Biraz bekleyelim: {0} saniye sonra tekrar dene.",
     "auth.revoked": "Bağlantın kapatıldı. Ebeveyninden yeni bir kod iste; adan seni bekliyor.",
+    "save.update_needed": "Oyunun yeni bir sürümü var. Ailenden oyunu güncellemesini iste; adan güvende.",
+    "save.too_large": "Adan bu sefer yedeklenemedi. Oynamaya devam edebilirsin; sonra yeniden denenecek.",
     "auth.offline": "İnternet yok gibi görünüyor. Bağlanınca tekrar deneyelim.",
     "auth.expired": "Bu kodun süresi doldu (kodlar 15 dakika geçerli). Ebeveyninden yeni kod iste.",
     "auth.used": "Bu kod daha önce kullanıldı. Ebeveyninden yeni kod iste.",

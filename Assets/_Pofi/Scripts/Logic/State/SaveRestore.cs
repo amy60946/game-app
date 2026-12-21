@@ -11,6 +11,8 @@ namespace Pofi.Logic.State
         public bool Reached;
         /// <summary>Yerel kayıt yerine kullanılacak sunucu yedeği; yereli korunacaksa null.</summary>
         public GameState Adopt;
+        /// <summary>Sunucuda yedek var ama bu sürüm okuyamıyor (daha yeni sürümün kaydı ya da bozuk): üstüne yazılmaz.</summary>
+        public bool Unreadable;
     }
 
     /// <summary>
@@ -37,6 +39,7 @@ namespace Pofi.Logic.State
             return new RemoteRestoreResult
             {
                 Reached = true,
+                Unreadable = remote == null && !string.IsNullOrWhiteSpace(json),   // "yedek yok" ile "okunamadı" ayrı
                 Adopt = PreferRemote(remote, childId, localHasPet, localSavedUtcTicks) ? remote : null,
             };
         }
