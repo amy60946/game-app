@@ -98,6 +98,17 @@ namespace Pofi.Screens
                     Model("rf_rock", _set, new Vector3(s * R(14.4f, 16.5f), -0.3f, z + R(-1.5f, 1.5f)), R(1.7f, 2.8f), R(0f, 360f), false, Theme.Hex("#5F97A0"), 1.6f);
                     Model("rf_kelp", _set, new Vector3(s * R(13.1f, 14.2f), 0f, z + R(-2f, 2f)), R(1.1f, 1.8f), R(0f, 360f), false, Theme.Hex("#4FB86A"), 1f).gameObject.AddComponent<Sway3D>().Phase = z;
                 }
+            // orta kumluk boş durmasın: denizyıldızı, çakıl ve kısa yosun tutamları (yalnız süs; bahçelerin üstüne düşmez)
+            for (var i = 0; i < 26; i++)
+            {
+                var x = R(-11f, 11f); var z = R(1f, _dive.Config.Length + 2f); var near = false;
+                foreach (var g in _dive.Gardens) if (Mathf.Abs(g.X - x) < 4f && Mathf.Abs(g.Z - z) < 4f) near = true;
+                if (near) continue;
+                var k = i % 3;
+                if (k == 0) Model("p_starfish", _set, new Vector3(x, 0.03f, z), R(0.9f, 1.4f), R(0f, 360f), false, Theme.Hex("#FF8A5C"), 0.4f);
+                else if (k == 1) Model("r_pebble", _set, new Vector3(x, 0f, z), R(0.16f, 0.32f), R(0f, 360f), false, Theme.Hex("#9FB6B4"), 0.4f);
+                else Model("rf_kelp", _set, new Vector3(x, 0f, z), R(0.35f, 0.55f), R(0f, 360f), false, Theme.Hex("#4FB86A"), 1f).gameObject.AddComponent<Sway3D>().Phase = z + x;
+            }
             Model("rf_arch", _set, new Vector3(0f, 0f, _dive.Config.Length + 3.5f), 2.3f, 0f, false, Theme.Hex("#5F97A0"), 3f);
             foreach (var j in _dive.Jets)
             {

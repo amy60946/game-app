@@ -4,8 +4,8 @@ Shader "Pofi/Seabed"
 {
     Properties
     {
-        _Sand ("Kum", Color) = (0.86, 0.80, 0.60, 1)
-        _Shade ("Kum gölgesi", Color) = (0.42, 0.64, 0.66, 1)
+        _Sand ("Kum", Color) = (0.95, 0.88, 0.66, 1)
+        _Shade ("Kum gölgesi", Color) = (0.44, 0.78, 0.78, 1)
         _Water ("Derin su", Color) = (0.10, 0.45, 0.66, 1)
         _Origin ("Oyun kökü", Vector) = (0, 0, 0, 0)
         _HalfW ("Koy yarı eni", Float) = 12
@@ -78,17 +78,17 @@ Shader "Pofi/Seabed"
                     alive = max(alive, m * q.w); dead = max(dead, m * (1.0 - q.w));
                 }
                 float g = dot(col, float3(0.3, 0.55, 0.15));
-                col = lerp(col, g * float3(0.62, 0.70, 0.72), dead * 0.75);
+                col = lerp(col, g * float3(0.66, 0.74, 0.80), dead * 0.6);
                 col = lerp(col, col * float3(0.72, 1.06, 0.80) + float3(0.02, 0.07, 0.02), alive * (0.35 + 0.4 * noise(p * 1.4)));
 
                 Light l = GetMainLight(TransformWorldToShadowCoord(i.w));
                 col *= lerp(0.62, 1.0, l.shadowAttenuation);
                 float cau = (1.0 - smoothstep(0.05, 0.34, Cells(p * 0.75 + float2(t * 0.10, 0), t * 0.8))) + 0.5 * (1.0 - smoothstep(0.05, 0.30, Cells(p * 1.7, t * 1.1)));
-                col += float3(0.85, 1.0, 0.85) * cau * 0.13 * l.shadowAttenuation * (1.0 - dead * 0.5);
+                col += float3(0.85, 1.0, 0.85) * cau * 0.17 * l.shadowAttenuation * (1.0 - dead * 0.5);
 
                 float dist = distance(GetCameraPositionWS(), i.w);
                 float deep = saturate(smoothstep(12.0, 46.0, dist) * 0.9 + smoothstep(_HalfW * 0.85, _HalfW * 1.7, abs(i.p.x)) * 0.8);
-                col = lerp(col * float3(0.80, 0.98, 1.0), _Water.rgb, deep);
+                col = lerp(col * float3(0.86, 1.04, 1.12), _Water.rgb, deep);
                 return half4(min(col, 1.0), 1);
             }
             ENDHLSL

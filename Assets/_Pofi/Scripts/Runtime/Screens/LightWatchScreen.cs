@@ -266,7 +266,7 @@ namespace Pofi.Screens
             var target = new Vector3(_light.x, 0f, _light.y); var dir = target - _cone.localPosition;
             _cone.localRotation = Quaternion.LookRotation(dir); _cone.localScale = new Vector3(_shown * 0.92f, _shown * 0.72f, dir.magnitude);
             _beam.SetFloat(IntensityId, 0.42f * glow);
-            var night = Color.Lerp(new Color(0.46f, 0.53f, 0.86f), Color.white, _dawn); var warm = new Color(1.22f, 1.08f, 0.82f);
+            var night = Color.Lerp(new Color(0.74f, 0.80f, 1.12f), Color.white, _dawn); var warm = new Color(1.22f, 1.08f, 0.82f);
             float Lit(float x, float z) => Mathf.Clamp01((r * 1.1f - Vector2.Distance(_light, new Vector2(x, z))) / (r * 0.45f)) * glow;
             foreach (var k in _rocks) k.L.Set(Color.Lerp(night, warm, Lit(k.X, k.Z)));
             for (var i = 0; i < _fogs.Count; i++) { var f = _watch.Map.Fogs[i]; _fogs[i].localPosition = new Vector3(f.X, 0f, f.Z); _fogs[i].gameObject.SetActive(_dawn < 0.6f); }
