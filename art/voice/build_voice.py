@@ -124,6 +124,12 @@ VARIANTS = {
 }
 
 
+# 22 Aralık 2026: yer oyunları (Fener Nöbeti, Kristal Işığı, Mercan Koyu), Keşif Teknesi ve Merak Dolabı — hepsi anlatıcı
+YER_OYUNLARI = ("mg.beam.howto", "beam.first", "beam.lit", "beam.home.1", "beam.home.2", "beam.home.3", "beam.bump", "beam.all_home", "beam.dawn",
+                "mg.crystal.howto", "crystal.good.1", "crystal.good.2", "crystal.good.3", "mg.reef.howto", "reef.friends", "reef.all",
+                "voyage.pick", "voyage.no_snack", "voyage.full", "voyage.away_soon", "voyage.back_news", "voyage.not_yet", "garden.rain")
+
+
 def catalog():
     story = json.load(open(os.path.join(DATA, "story.json"), encoding="utf-8"))
     tr = json.load(open(os.path.join(DATA, "tr.json"), encoding="utf-8"))["strings"]
@@ -178,6 +184,13 @@ def catalog():
             add(v, "adali", "tr:" + k, "resident")
         else:
             add(v, "anlatici", "tr:" + k, "narrator")
+    for k, v in tr.items():
+        if k in YER_OYUNLARI or re.match(r"(beam|crystal)\.fact\.\d$|sea\.\w+\.fact$", k):
+            add(v, "anlatici", "tr:" + k, "narrator")
+        elif re.match(r"sea\.(?!hello$)\w+$", k):   # "Merhaba {0}!": her deniz dostuyla ayrı kayıt
+            add(tr["sea.hello"].replace("{0}", v), "anlatici", "tr:sea.hello:" + k[4:], "narrator")
+    for c in story.get("curios", []):
+        add(c["fact"], "anlatici", "curio:" + c["id"], "narrator")
     for keys, role, who in ((GB20_OKTI, "okti", "okti"), (GB20_MAVI, "adali", "mavi"), (GB20_NARR, "anlatici", "narrator")):
         for k in keys:
             if k in tr and "{" not in fill_pet(tr[k]):
