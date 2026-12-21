@@ -39,6 +39,7 @@ namespace Pofi.Tests
                 var d = new ReefDive(AgeBand.C, 7, seed);
                 foreach (var l in d.Litters) { Assert.That(l.X, Is.InRange(-ReefDive.HalfW, ReefDive.HalfW)); Assert.That(l.Z, Is.InRange(0f, d.Config.Length)); }
                 foreach (var s in d.Shells) Assert.That(d.Rocks.All(r => ReefDive.Dist(s.X, s.Z, r.X, r.Z) > r.R + ReefDive.BodyR - ReefDive.Reach), Is.True);
+                foreach (var j in d.Jets) Assert.That(d.Rocks.All(r => ReefDive.Dist(j.X, j.Z, r.X, r.Z) > r.R + ReefDive.BodyR - Bubbles.R + 0.3f), Is.True, "seed " + seed);   // hızlandırıcı kayanın içinde kalmaz
                 Assert.That(d.Gardens.Zip(d.Gardens.Skip(1), (a, b) => b.Z - a.Z).All(g => g > 5f), Is.True);
             }
         }

@@ -242,8 +242,11 @@ namespace Pofi.Screens
         {
             _busy = true; ClearHint();
             var last = 0; foreach (var r in _room.Rays) last = Mathf.Max(last, r.Order);
+            // ilerleme ve ödül animasyondan ÖNCE kaydedilir: ışığın akışı sürerken çıkan çocuk emeğini yitirmez
+            _solved++; App.State.Counters.SetMax(RoomKey, _roomNo); _roomNo++; App.Save();
+            if (_solved >= CrystalRun.Rooms) Earn(CrystalRun.Stars(_solved, _hints), CrystalRun.Xp(_solved, _hints));
             yield return new WaitForSeconds(0.1f + last * 0.055f + 0.35f);
-            _solved++; _brightGoal = 1f; App.State.Counters.SetMax(RoomKey, _roomNo); _roomNo++; App.Save();
+            _brightGoal = 1f;
             UpdateHud();
             Audio.Sfx.Play(Audio.SfxKind.Success); Audio.Haptics.Medium();
             RealAssets.Play(_pet, "happy");

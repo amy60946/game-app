@@ -82,11 +82,11 @@ Shader "Pofi/NightSea"
 
                 // fenerin ışık gölü
                 float d = distance(p, _Spot.xy); float r = max(_Spot.z, 0.01);
-                float s = smoothstep(r * 1.12, r * 0.45, d) * _Spot.w * (1.0 - _Dawn * 0.75);
-                float cau = smoothstep(0.32, 0.04, Cells(p * 0.95, t * 0.9));
+                float s = (1.0 - smoothstep(r * 0.45, r * 1.12, d)) * _Spot.w * (1.0 - _Dawn * 0.75);
+                float cau = (1.0 - smoothstep(0.04, 0.32, Cells(p * 0.95, t * 0.9)));
                 col = lerp(col, _Lit.rgb, s * 0.85);
                 col += _Warm.rgb * s * (0.10 + cau * 0.26 + crest * 0.12);
-                col += _Warm.rgb * smoothstep(0.10, 0.0, abs(d / r - 1.0)) * 0.10 * _Spot.w * (1.0 - _Dawn);
+                col += _Warm.rgb * (1.0 - smoothstep(0.0, 0.10, abs(d / r - 1.0))) * 0.10 * _Spot.w * (1.0 - _Dawn);
 
                 // kaya dibinde köpük halkası
                 float foam = 0.0;
@@ -96,7 +96,7 @@ Shader "Pofi/NightSea"
                     if (q.z <= 0.0) break;
                     float a = distance(p, q.xy) - q.z;
                     float wob = 0.12 * sin(atan2(p.y - q.y, p.x - q.x) * 5.0 + t * 1.1 + q.x) + 0.08 * sin(t * 1.8 + q.y);
-                    foam = max(foam, smoothstep(0.42, 0.10, abs(a - 0.18 - wob)));
+                    foam = max(foam, (1.0 - smoothstep(0.10, 0.42, abs(a - 0.18 - wob))));
                 }
                 col = lerp(col, lerp(float3(0.42, 0.55, 0.78), float3(1, 1, 1), max(s, _Dawn)), foam * 0.7);
 

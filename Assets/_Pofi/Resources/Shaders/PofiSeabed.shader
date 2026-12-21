@@ -74,7 +74,7 @@ Shader "Pofi/Seabed"
                 {
                     float4 q = _Beds[k];
                     if (q.z <= 0.0) break;
-                    float m = smoothstep(q.z * 1.25, q.z * 0.5, distance(p, q.xy) + (noise(p * 0.8 + q.xy) - 0.5) * 1.8);
+                    float m = (1.0 - smoothstep(q.z * 0.5, max(q.z * 1.25, 0.001), distance(p, q.xy) + (noise(p * 0.8 + q.xy) - 0.5) * 1.8));
                     alive = max(alive, m * q.w); dead = max(dead, m * (1.0 - q.w));
                 }
                 float g = dot(col, float3(0.3, 0.55, 0.15));
@@ -83,7 +83,7 @@ Shader "Pofi/Seabed"
 
                 Light l = GetMainLight(TransformWorldToShadowCoord(i.w));
                 col *= lerp(0.62, 1.0, l.shadowAttenuation);
-                float cau = smoothstep(0.34, 0.05, Cells(p * 0.75 + float2(t * 0.10, 0), t * 0.8)) + 0.5 * smoothstep(0.30, 0.05, Cells(p * 1.7, t * 1.1));
+                float cau = (1.0 - smoothstep(0.05, 0.34, Cells(p * 0.75 + float2(t * 0.10, 0), t * 0.8))) + 0.5 * (1.0 - smoothstep(0.05, 0.30, Cells(p * 1.7, t * 1.1)));
                 col += float3(0.85, 1.0, 0.85) * cau * 0.13 * l.shadowAttenuation * (1.0 - dead * 0.5);
 
                 float dist = distance(GetCameraPositionWS(), i.w);

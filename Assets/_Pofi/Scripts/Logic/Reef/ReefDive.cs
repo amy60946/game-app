@@ -95,7 +95,13 @@ namespace Pofi.Logic.Reef
                     foreach (var r in Rocks) { var d = Dist(sx, sz, r.X, r.Z); var min = r.R + 1f; if (d < min) sx = r.X + (sx >= r.X ? 1f : -1f) * min; }
                     Shells.Add(new Shell { X = Clamp(sx, -HalfW + 0.5f, HalfW - 0.5f), Z = sz });
                 }
-                if (g.Id > 0) Jets.Add(new Bubbles { X = (px + g.X) * 0.5f, Z = (pz + g.Z) * 0.5f });
+                if (g.Id > 0)
+                {
+                    // baloncuk kaynağı kayanın içinde kalırsa alınamıyordu: kayanın kenarına kaydırılır
+                    float jx = (px + g.X) * 0.5f, jz = (pz + g.Z) * 0.5f;
+                    foreach (var r in Rocks) { var d = Dist(jx, jz, r.X, r.Z); var min = r.R + 1f; if (d < min) jx = r.X + (jx >= r.X ? 1f : -1f) * (float)Math.Sqrt(Math.Max(0f, min * min - (jz - r.Z) * (jz - r.Z))); }
+                    Jets.Add(new Bubbles { X = Clamp(jx, -HalfW + 0.5f, HalfW - 0.5f), Z = jz });
+                }
                 px = g.X; pz = g.Z;
             }
         }
