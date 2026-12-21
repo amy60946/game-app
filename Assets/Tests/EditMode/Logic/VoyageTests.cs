@@ -37,8 +37,19 @@ namespace Pofi.Tests.Logic
         {
             var st = new VoyageState();
             Voyage.Send(Book, st, "reef", 5, Now, 1);
-            Assert.IsTrue(Voyage.Back(st, Now.AddDays(-2)));
-            Assert.AreEqual(0, Voyage.MinutesLeft(st, Now.AddDays(-2)));
+            var early = Now.AddDays(-2);
+            Assert.IsFalse(Voyage.Back(st, early), "saati geri almak hatırayı anında getirmez");
+            Assert.AreEqual(120, Voyage.MinutesLeft(st, early));
+            Assert.IsTrue(Voyage.Back(st, early.AddHours(2)), "sonsuza dek yolda da kalmaz");
+        }
+
+        [Test]
+        public void Tamamlanan_yere_atistirmalik_bosa_gitmez()
+        {
+            var st = new VoyageState(); st.Found.AddRange(Book.Curios.Where(c => c.Place == "reef").Select(c => c.Id));
+            Assert.IsTrue(Voyage.Finished(Book, st, "reef", 1));
+            Assert.IsFalse(Voyage.Send(Book, st, "reef", 1, Now, 1));
+            Assert.IsTrue(Voyage.Send(Book, st, "forest", 1, Now, 1));
         }
 
         [Test]

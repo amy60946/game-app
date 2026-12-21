@@ -83,12 +83,14 @@ namespace Pofi.Logic.Story
     {
         public const int MaxOpen = 2;
 
-        public static void Refresh(StoryState st, IList<RequestDef> defs, int day, int level, string childId)
+        public static void Refresh(StoryState st, IList<RequestDef> defs, int day, int level, string childId, Func<string, bool> canMeet = null)
         {
             if (st.RequestDay == day) return;
             st.RequestDay = day;
-            if (st.Requests.Count >= MaxOpen) return;
-            var pool = defs.Where(d => d.MinLevel <= level && st.Requests.All(o => o.Id != d.Id)).ToList();
+            // yeri henüz açılmamış adalının isteği görünmez: ne seçilir ne de iki açık istek sınırını doldurur; bir adalının tek açık isteği olur
+            var open = st.Requests.Select(o => defs.FirstOrDefault(d => d.Id == o.Id)).Where(d => d != null).ToList();
+            if (open.Count(d => canMeet == null || canMeet(d.Who)) >= MaxOpen) return;
+            var pool = defs.Where(d => d.MinLevel <= level && open.All(o => o.Id != d.Id && o.Who != d.Who) && (canMeet == null || canMeet(d.Who))).ToList();
             if (pool.Count == 0) return;
             var pick = pool[(int)((uint)StableHash((childId ?? "") + ":" + day) % (uint)pool.Count)];
             st.Requests.Add(new OpenRequest { Id = pick.Id, Day = day });

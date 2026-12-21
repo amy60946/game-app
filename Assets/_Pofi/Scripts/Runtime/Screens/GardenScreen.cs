@@ -42,7 +42,7 @@ namespace Pofi.Screens
         private void PusRain()
         {
             var day = Logic.Economy.XpSystem.DayNumber(App.LocalNow);
-            if (!App.State.Story.Seen.Contains("ch9_close") || App.State.Story.RainDay == day) return;
+            if (!App.State.Story.Seen.Contains("ch9_close") || App.State.Story.RainDay == day || App.State.Story.RainDay == day + 1) return;   // + 1: tarih bir gün geri alınınca yeniden yağmaz
             App.State.Garden.EnsurePlots(App.Level);
             if (App.State.Garden.Rain(App.UtcNow) == 0) return;
             App.State.Story.RainDay = day; App.Save();
