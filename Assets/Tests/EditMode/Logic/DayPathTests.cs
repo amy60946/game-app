@@ -2,7 +2,7 @@ using System;
 using NUnit.Framework;
 using Pofi.Logic.Meta;
 
-namespace Pofi.Tests
+namespace Pofi.Tests.Logic
 {
     public class DayPathTests
     {
@@ -21,6 +21,25 @@ namespace Pofi.Tests
             Assert.That(DayPath.Done(c, Day), Is.All.True);
             Assert.That(DayPath.Done(c, Day.AddDays(1)), Is.All.False);
             Assert.That(DayPath.Done(null, Day), Is.All.False);
+        }
+
+        [Test]
+        public void Sets_come_from_the_number_of_days_not_a_streak()
+        {
+            var data = TestData.Load();
+            var s = new Pofi.Logic.State.GameState();
+            var got = new System.Collections.Generic.List<string>();
+            for (var i = 0; i < 10; i++)
+            {
+                var day = Day.AddDays(i * 3);      // araya boş günler girer, sayı sıfırlanmaz
+                Assert.IsNull(DayPath.CloseDay(s, data, day));
+                foreach (var k in new[] { "pet_fed", "pet_played", "gathered", "resident_helped", "minigames_played" }) s.Counters.Add(k, 1, day);
+                var g = DayPath.CloseDay(s, data, day);
+                if (g != null) { got.Add(g.Id); Assert.IsTrue(g.Premium, "satılmaz"); }
+                Assert.IsNull(DayPath.CloseDay(s, data, day), "gün bir kez sayılır");
+            }
+            Assert.AreEqual(new[] { "set_team", "set_garden", "set_pajama", "set_diver" }, got);
+            Assert.AreEqual(10, s.PathDays);
         }
     }
 }

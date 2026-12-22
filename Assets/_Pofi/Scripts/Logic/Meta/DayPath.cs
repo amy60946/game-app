@@ -27,6 +27,30 @@ namespace Pofi.Logic.Meta
             return d;
         }
 
+        /// <summary>
+        /// Yol takımları: tamamlanan gün SAYISINA bağlı (art arda olması gerekmez, ara verilince hiçbir şey kaybolmaz). İnciyle satılmaz,
+        /// sunucu kataloğunda yoktur; yalnız oyun içi kıyafet.
+        /// </summary>
+        public static readonly (int Days, string Item)[] Sets = { (1, "set_team"), (3, "set_garden"), (6, "set_pajama"), (10, "set_diver") };
+
+        /// <summary>Bugünün yolu bittiyse günü bir kez sayar; bu günle bir takım kazanıldıysa envantere koyup döndürür.</summary>
+        public static Data.ItemDef CloseDay(State.GameState s, Data.GameData data, DateTime local)
+        {
+            if (s == null || data == null) return null;
+            var today = Economy.XpSystem.DayNumber(local);
+            if (s.PathLastDay == today || !Array.TrueForAll(Done(s.Counters, local), x => x)) return null;
+            s.PathLastDay = today; s.PathDays++;
+            foreach (var g in Sets)
+            {
+                if (g.Days > s.PathDays || s.Inventory.Owns(g.Item)) continue;
+                var item = data.Item(g.Item);
+                if (item == null) continue;
+                s.Inventory.Add(item);
+                return item;
+            }
+            return null;
+        }
+
         /// <summary>Öncekine göre yeni biten durak (birden çoksa en sondaki); yoksa −1.</summary>
         public static int Fresh(bool[] before, bool[] now)
         {

@@ -32,11 +32,15 @@ namespace Pofi.Screens
                 _pathKey = key; _pathSeen = fresh ? now : new bool[Logic.Meta.DayPath.Stops];
             }
             var stop = Logic.Meta.DayPath.Fresh(_pathSeen, now);
-            if (stop < 0 || DayPathStrip.Showing) return;
+            if (DayPathStrip.Showing) return;
             if (_coach != null || _tray != null || _cine || _overview || _storyBusy || _play != null || StoryPlayer.Playing || LevelUpCelebration.Showing) return;
             if (Guide.Active(App.State, App.Level)) { _pathSeen = now; return; }   // rehber sürerken ikinci bir yol gösterilmez
-            _pathSeen = now;
-            ShowDayPath(now, stop);
+            if (stop >= 0) { _pathSeen = now; ShowDayPath(now, stop); return; }
+            var closed = App.State.PathLastDay;
+            var gift = Logic.Meta.DayPath.CloseDay(App.State, App.Data, App.LocalNow);
+            if (App.State.PathLastDay != closed) App.Save();      // gösteriden önce kayıt: yarıda kapanırsa takım kaybolmaz
+            if (gift != null) ChestMoment.Play(App, Ui.Icon(gift.Id), gift.Name, () =>
+                { if (this != null) Toast.Post(App.Overlay.transform, Th, T("daypath.set", gift.Name)); });
         }
 
         private void ShowDayPath(bool[] done, int stop) => DayPathStrip.Show(App, done, stop, Ui.Portrait(App.State.PetId));

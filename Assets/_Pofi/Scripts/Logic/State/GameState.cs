@@ -50,6 +50,7 @@ namespace Pofi.Logic.State
         /// <summary>Bu sürümün tanımadığı alanlar (daha yeni sürümün kaydı) yeniden kaydedilirken korunur.</summary>
         [JsonExtensionData] public IDictionary<string, JToken> Unknown;
         public string ChildId;
+        public int PathDays, PathLastDay;   // günün yolu: tamamlanan gün sayısı (seri değil), son sayılan gün
         public string PetId;            // pet_01 … pet_12; null = henüz seçilmedi
         public string PetName;
         public PetStats Stats;

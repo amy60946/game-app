@@ -24,6 +24,10 @@ from mathutils import Vector as V
 args = sys.argv[sys.argv.index("--") + 1:]
 STAGE_DIR = os.path.abspath(args[0])
 PREVIEW = args[1] if len(args) > 1 else None
+# Takım kipi (22 Aralık 2026): WEAR_SET=<kimlik> → aynı kesimle kol/paça boyu ve deseni farklı tam takım; okti_sets.py çağırır.
+SET = os.environ.get("WEAR_SET")
+SLEEVE = float(os.environ.get("WEAR_SLEEVE", "0.5"))      # üst kol boyu katı (0,5 kısa kol · 1,8 uzun kol)
+LEGCUT = os.environ.get("WEAR_LEG")                        # paça: 0 bacak arası · 1 ayak bileği (yok: kısa şort)
 NAME = os.path.basename(STAGE_DIR.rstrip("/"))
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -54,10 +58,19 @@ zs = [(body.matrix_world @ v.co).z for v in body.data.vertices]
 H = max(zs) - min(zs)
 hips, spine = bone("Hips")[0], bone("Spine")[0]
 Z_HEM = hips.z + 0.30 * (spine.z - hips.z)          # tişört eteği: belin biraz altı
-Z_TOP = hips.z + 0.62 * (spine.z - hips.z)          # şort beli: eteğin altında kalır
+Z_TOP = hips.z + 1.25 * (spine.z - hips.z)          # şort beli: eteğin altında kalır
 Z_NECK = bone("Neck")[0].z + 0.02 * H                 # yaka
 _u = [bone(n + "UpLeg")[0].z for n in ("Left", "Right")]; _k = [bone(n + "Leg")[0].z for n in ("Left", "Right")]
 Z_LEG = sum(_u) / 2 - 0.40 * (sum(_u) / 2 - sum(_k) / 2)   # şort paçası: uyluğun üst kısmı
+# paça bacak arasının altına iner: şort iki bacaklı görünür (22 Aralık 2026; önce tek parça kuşak gibiydi)
+_mid = [(body.matrix_world @ v.co) for v in body.data.vertices]
+_cx = (bone("LeftUpLeg")[0].x + bone("RightUpLeg")[0].x) / 2
+_cr = [p.z for p in _mid if abs(p.x - _cx) < 0.012 * H and p.z > min(zs) + 0.05 * H]
+Z_CROTCH = min(_cr) if _cr else Z_LEG
+Z_LEG = min(Z_LEG, Z_CROTCH - 0.035 * H)
+if LEGCUT:
+    _f = sum(bone(n + "Foot")[0].z for n in ("Left", "Right")) / 2 + 0.02 * H
+    Z_LEG = min(Z_LEG, Z_CROTCH + (_f - Z_CROTCH) * float(LEGCUT))
 print("boy %.3f etek %.3f bel %.3f" % (H, Z_HEM, Z_TOP))
 
 
@@ -114,6 +127,65 @@ def keep_big(bm, frac=0.03):
             delete_faces(bm, c)
 
 
+def smooth_weights(bm, dl, rounds):
+    """Kemik ağırlıklarını kumaş boyunca yumuşat: yürürken etek ve kol ağzı parça parça ayrılmasın."""
+    for _ in range(rounds):
+        new = {}
+        for v in bm.verts:
+            acc = dict(v[dl].items()); n = 1
+            for e in v.link_edges:
+                n += 1
+                for g, w in e.other_vert(v)[dl].items(): acc[g] = acc.get(g, 0.0) + w
+            new[v] = sorted(((g, w / n) for g, w in acc.items()), key=lambda t: -t[1])[:4]
+        for v, ws in new.items():
+            tot = sum(w for _, w in ws) or 1.0
+            d = v[dl]; d.clear()
+            for g, w in ws: d[g] = w / tot
+
+
+def hem(bm, dl, r, seg=8, skip_above=None):
+    """Kıvrılmış kenar: her açık kenar halkasına ince yuvarlak biye (kesim tırtığını örter, dikilmiş kumaş gibi durur)."""
+    left = {e for e in bm.edges if e.is_boundary}
+    loops = []
+    while left:
+        e = left.pop(); a, b = e.verts; loop = [a, b]
+        while loop[-1] is not a:
+            nx = [x for x in loop[-1].link_edges if x in left]
+            if not nx: break
+            left.discard(nx[0]); loop.append(nx[0].other_vert(loop[-1]))
+        if loop[-1] is a and len(loop) > 9: loops.append(loop[:-1])
+    for loop in loops:
+        # eşit aralıkla yeniden örnekle + iki tur yumuşat: düzgün halka
+        P = [v.co.copy() for v in loop]; W = [dict(v[dl].items()) for v in loop]
+        L = [(P[i] - P[i - 1]).length for i in range(len(P))]; total = sum(L)
+        if total < 12 * r: continue
+        m = max(20, min(56, int(total / (r * 1.6)))); pts, ws = [], []
+        acc, i = 0.0, 0
+        for k in range(m):
+            want = total * k / m
+            while i < len(P) - 1 and acc + L[(i + 1) % len(P)] < want: acc += L[(i + 1) % len(P)]; i += 1
+            step = L[(i + 1) % len(P)] or 1e-6
+            pts.append(P[i].lerp(P[(i + 1) % len(P)], min(1.0, (want - acc) / step))); ws.append(W[i])
+        for _ in range(3): pts = [pts[k] * 0.5 + (pts[k - 1] + pts[(k + 1) % m]) * 0.25 for k in range(m)]
+        c = sum(pts, V((0, 0, 0))) / m
+        if skip_above is not None and c.z > skip_above: continue      # şort beli tişörtün altında: biye kumaştan taşmasın
+        rings = []
+        for k in range(m):
+            t = (pts[(k + 1) % m] - pts[k - 1]).normalized(); u = (pts[k] - c); u = (u - t * u.dot(t)).normalized(); w = t.cross(u)
+            ring = []
+            for q in range(seg):
+                a = 2 * math.pi * q / seg
+                v = bm.verts.new(pts[k] + (u * math.cos(a) + w * math.sin(a)) * r); d = v[dl]
+                for g, x in ws[k].items(): d[g] = x
+                ring.append(v)
+            rings.append(ring)
+        for k in range(m):
+            A, B = rings[k], rings[(k + 1) % m]
+            for q in range(seg):
+                f = bm.faces.new((A[q], A[(q + 1) % seg], B[(q + 1) % seg], B[q])); f.smooth = True; f.material_index = 1
+    bm.normal_update()
+
+
 def build(kind):
     me = body.data.copy()
     bm = bmesh.new(); bm.from_mesh(me)
@@ -129,7 +201,7 @@ def build(kind):
             hand = bone(("Left" if side == "L" else "Right") + "Hand")[0]
             fore = bone(("Left" if side == "L" else "Right") + "ForeArm")[0]
             d = (hand - a0).normalized()
-            co = a0 + d * (0.5 * (fore - a0).length)          # kısa kol: üst kolun yarısı
+            co = a0 + d * (SLEEVE * (fore - a0).length)          # kısa kol: üst kolun yarısı
             key = "arm" + side
             faces = [f for f in bm.faces if face_cat(f, dl, key) > 0.4]
             cut(bm, faces, co, d)
@@ -150,7 +222,8 @@ def build(kind):
     for _ in range(4):
         bmesh.ops.smooth_vert(bm, verts=inner, factor=0.5, use_axis_x=True, use_axis_y=True, use_axis_z=True)
     bm.normal_update()
-    off = (0.0085 if kind == "top" else 0.0055) * H
+    smooth_weights(bm, dl, 3 if kind == "top" else 1)
+    off = (0.0165 if kind == "top" else 0.0125 if LEGCUT else 0.0095) * H      # tişört bol, şort altında kalır
     # dışarı itme yönü: iç noktada yüzey normali; kenarda komşu iç noktaların normal ortalaması (kenar normali dağınık → tırtık)
     push = {}
     for v in bm.verts:
@@ -162,10 +235,12 @@ def build(kind):
             n = sum(ns, V((0, 0, 0))) if ns else v.normal.copy()
             push[v] = n.normalized() if n.length > 1e-6 else v.normal.copy()
     for v in bm.verts:
-        v.co += push[v] * off * (1.25 if v.is_boundary else 1.0)   # kenar biraz açık: kumaş gibi dursun
+        # şortun tişört altında kalan beli vücuda yapışık: koşarken tişörtün içinden taşmaz
+        tuck = 0.3 if kind == "bottom" and v.co.z > Z_HEM - 0.01 * H else 1.0
+        v.co += push[v] * off * tuck * (1.25 if v.is_boundary else 1.0)   # kenar biraz açık: kumaş gibi dursun
     # kenar halkası boyunca hafif düzle (kesim tırtığı kalmasın)
     ring = [v for v in bm.verts if v.is_boundary]
-    for _ in range(3):
+    for _ in range(14):
         new = {}
         for v in ring:
             nb = [e.other_vert(v) for e in v.link_edges if e.is_boundary]
@@ -173,6 +248,7 @@ def build(kind):
                 new[v] = v.co * 0.5 + (nb[0].co + nb[1].co) * 0.25
         for v, c in new.items():
             v.co = c
+    hem(bm, dl, (0.0085 if kind == "top" else 0.0075) * H, skip_above=None if kind == "top" else (Z_TOP + Z_LEG) / 2)
     bm.to_mesh(me); bm.free()
     ob = bpy.data.objects.new("base_" + ("top" if kind == "top" else "bottom"), me)
     bpy.context.scene.collection.objects.link(ob)
@@ -188,7 +264,7 @@ def build(kind):
     ob.select_set(False)
     mod = ob.modifiers.new("Armature", "ARMATURE"); mod.object = arm
     bpy.ops.object.select_all(action="DESELECT")
-    ob.data.materials.clear()
+    if not SET: ob.data.materials.clear()
     print(kind, "köşe", len(ob.data.vertices), "yüz", len(ob.data.polygons))
     return ob
 
@@ -197,7 +273,12 @@ top = build("top")
 bottom = build("bottom")
 
 out = os.path.join(STAGE_DIR, NAME + "_wear.fbx")
-if PREVIEW is None or os.environ.get("WEAR_EXPORT") == "1":
+if SET:
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "code3d"))
+    import okti_sets
+    okti_sets.dress(SET, arm, body, top, bottom, dict(H=H, neck=Z_NECK, hem=Z_HEM, waist=Z_TOP, leg=Z_LEG, crotch=Z_CROTCH, cx=_cx),
+                    NAME.split("_")[-1], os.environ["WEAR_OUT"])
+if not SET and (PREVIEW is None or os.environ.get("WEAR_EXPORT") == "1"):
     body_hidden = body
     bpy.ops.object.select_all(action="DESELECT")
     for o in (arm, top, bottom):
@@ -222,8 +303,12 @@ if PREVIEW:
         return m
     body.data.materials.clear(); body.data.materials.append(mat("skin", None, os.path.join(STAGE_DIR, NAME + "_basecolor.jpg")))
     body.hide_render = os.environ.get("WEAR_HIDE_BODY") == "1"   # yalnız giysiyi gör (boşluk denetimi)
-    top.data.materials.append(mat("top", (0.98, 0.76, 0.16, 1)))
-    bottom.data.materials.append(mat("bottom", (1.0, 0.40, 0.33, 1)))
+    if SET:
+        m = mat("set", None, os.path.join(os.environ["WEAR_OUT"], "skin_" + NAME.split("_")[-1] + "_basecolor.png"))
+        top.data.materials.clear(); top.data.materials.append(m)      # iki parça okti_sets içinde birleşti
+    else:
+        top.data.materials.append(mat("top", (0.98, 0.76, 0.16, 1)))
+        bottom.data.materials.append(mat("bottom", (1.0, 0.40, 0.33, 1)))
     cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam")); sc.collection.objects.link(cam)
     cam.data.type = "ORTHO"; cam.data.ortho_scale = H * 1.15; sc.camera = cam
     sc.render.engine = "CYCLES"; sc.cycles.device = "CPU"; sc.cycles.samples = 16; sc.cycles.use_denoising = False
