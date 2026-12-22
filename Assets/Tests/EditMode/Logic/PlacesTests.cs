@@ -117,7 +117,7 @@ namespace Pofi.Tests
         [Test]
         public void Kova_cukuru_doldururken_yandaki_kuleyi_gommez()
         {
-            var ev = new List<SandEvent>(); var p = new SandPlay(); for (var z = 1.2f; z < 2.8f; z += 0.1f) p.Dig(-1.4f, z, 1.4f, z); Assert.IsTrue(p.Put(SandTool.Bucket, 0f, 2f, ev)); var k = SandPlay.At((int)System.Math.Round((0.25f + SandPlay.HalfX) / SandPlay.Cell), (int)System.Math.Round(2f / SandPlay.Cell)); var before = p.H[k];
+            var ev = new List<SandEvent>(); var p = new SandPlay(); Assert.IsTrue(p.Put(SandTool.Bucket, 0f, 2f, ev)); for (var pass = 0; pass < 6; pass++) for (var z = 1.2f; z < 2.8f; z += 0.1f) p.Dig(-1.4f, z, 1.4f, z); for (var i = 0; i < p.H.Length; i++) p.H[i] = Math.Min(p.H[i], SandPlay.Tide - 0.08f); var k = SandPlay.At((int)System.Math.Round((0.25f + SandPlay.HalfX) / SandPlay.Cell), (int)System.Math.Round(2f / SandPlay.Cell)); var before = p.H[k];
             for (var x = 0.60f; x < 0.95f; x += 0.02f) if (p.Put(SandTool.Bucket, x, 2f, ev)) break; Assert.AreEqual(2, p.Towers); Assert.AreEqual(before, p.H[k], 1e-5f);
         }
 
