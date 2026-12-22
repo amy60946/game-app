@@ -26,7 +26,8 @@ namespace Pofi.Screens
             var k = z / _run.Length; var cx = SoarRun.PathX(k, _run.Phase); var n = Mathf.PerlinNoise(x * 0.05f + 9f, z * 0.05f); var n2 = Mathf.PerlinNoise(x * 0.17f, z * 0.17f + 4f); var d = Mathf.Abs(x - cx * 0.75f);
             var hills = 2.2f + n * 5.5f + n2 * 1.2f + Mathf.Max(0f, d - 13f) * 0.30f; var bed = Mathf.SmoothStep(-1.7f, 1.6f, Mathf.InverseLerp(2.6f, 7.5f, d + n2 * 2f)); var wall = bed + Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(12.0f, 15.5f, d + (n - 0.5f) * 4f)) * (15f + n * 11f) + Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(19f, 23f, d + n2 * 3f)) * 6f;
             var y = Mathf.Lerp(hills, wall, Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.15f, 0.24f, k))); y = Mathf.Lerp(y, -3.2f, Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.50f, 0.60f, k)));
-            var shore = _run.Length - 15f + 5f * Mathf.Sin(x * 0.07f); return Mathf.Max(y, Mathf.Lerp(-3.2f, 1.1f + Mathf.Max(0f, z - _run.Length - 12f) * 0.16f + n2 * 0.5f, Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(shore - 9f, shore + 7f, z))));
+            y = Mathf.Lerp(y, -3.2f, Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(47f, 61f, Mathf.Abs(x) + n * 5f)));      // iki yanı denize iner: karanın kesik kenarı görünmez
+            var shore = _run.Length - 15f + 5f * Mathf.Sin(x * 0.07f) + x * x * 0.011f; return Mathf.Max(y, Mathf.Lerp(-3.2f, 1.1f + Mathf.Max(0f, z - _run.Length - 12f) * 0.16f + n2 * 0.5f, Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(shore - 9f, shore + 7f, z))));
         }
 
         protected override void BuildWorld()
@@ -61,7 +62,7 @@ namespace Pofi.Screens
                 // orman altı: koyu yosun, açıklıklarda ılık çimen, arada çiçek tarlası (benek benek) ve ince toprak izleri
                 var fine = Mathf.PerlinNoise(x * 0.9f + 3f, z * 0.9f); var wood = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.38f, 0.62f, Mathf.PerlinNoise(x * 0.045f + 21f, z * 0.045f)));
                 var c = Color.Lerp(Color.Lerp(Moss, GrassDark, n), Color.Lerp(GrassDark, Grass, 0.25f + 0.55f * n), wood) * (0.78f + 0.36f * fine);
-                var bed = Mathf.PerlinNoise(x * 0.075f + 50f, z * 0.075f + 12f); if (bed > 0.60f && Mathf.Repeat(Mathf.Sin(x * 12.99f + z * 78.23f) * 43758.5f, 1f) < (bed - 0.60f) * 3.4f) c = Color.Lerp(c, bed > 0.68f ? Theme.Hex("#8E86D8") : n > 0.5f ? Theme.Hex("#F2CF5B") : Theme.Hex("#EFE6D6"), 0.72f);
+                var bed = Mathf.PerlinNoise(x * 0.075f + 50f, z * 0.075f + 12f); if (bed > 0.60f) c = Color.Lerp(c, bed > 0.70f ? Theme.Hex("#8E86D8") : n > 0.5f ? Theme.Hex("#F2CF5B") : Theme.Hex("#E7DFB8"), 0.42f * Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.60f, 0.70f, bed)) * (0.6f + 0.7f * fine));
                 c = Color.Lerp(c, Earth * 0.82f, 0.5f * Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.70f, 0.78f, Mathf.PerlinNoise(x * 0.23f + 8f, z * 0.23f)))); c.a = 0f; return c;
             }, -62f, 62f, -24f, len + 46f, 1.9f, 768);
             Bushes(len);

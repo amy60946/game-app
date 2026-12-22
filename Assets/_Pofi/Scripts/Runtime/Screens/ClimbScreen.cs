@@ -70,7 +70,8 @@ namespace Pofi.Screens
                 else if (l.Kind == LedgeKind.Top) Summit(at);
                 else
                 {
-                    var v = i % 5; var r = l.Kind == LedgeKind.Bridge || l.Kind == LedgeKind.Gust ? 1.7f : R(1.05f, 1.35f); var body = NatureShape.Shape(RockKind.Slab, v); var rock = Rock(RockKind.Slab, v, new Vector3(l.X, l.Y - body.Top * r, l.Z + 0.55f), r, R(0f, 360f)); _shake.Add(rock);
+                    var v = i % 5; var r = l.Kind == LedgeKind.Bridge || l.Kind == LedgeKind.Gust ? 1.7f : R(1.05f, 1.35f); var body = NatureShape.Shape(RockKind.Slab, v); var flat = r > 1.5f ? 0.55f : 0.8f; var rock = Rock(RockKind.Slab, v, new Vector3(l.X, l.Y - body.Top * r * flat, l.Z + 0.55f), r, R(0f, 360f)); rock.localScale = new Vector3(rock.localScale.x, rock.localScale.y * flat, rock.localScale.z);      // yassı: alttaki basamakta duran Okti'nin başını örtmesin
+                    _shake.Add(rock);
                     for (var q = 0; q < 6; q++) { var a = R(0f, 6.28f); var d = r * R(0.45f, 0.80f); green.Add(new Plant { Kind = l.Zone == ClimbZone.Cave ? (q % 2 == 0 ? PlantKind.Clover : PlantKind.Fern) : q % 3 == 0 ? PlantKind.Daisy : q % 3 == 1 ? PlantKind.TallGrass : PlantKind.Clover, X = l.X + Mathf.Cos(a) * d, Z = l.Z + 0.75f + Mathf.Abs(Mathf.Sin(a)) * d * 0.7f, Yaw = R(0f, 360f), Scale = R(0.5f, 0.85f), Tone = R(0f, 1f) }); tops[green.Count - 1] = l.Y - 0.05f; }
                     if (l.Zone == ClimbZone.Cliff && i % 2 == 0) { var s = l.X > 0f ? 1f : -1f; var px = l.X + s * R(1.6f, 2.6f); pines.Add((new Vector3(px, l.Y - 0.9f, 1.5f), R(2.6f, 4.4f), R(0f, 360f))); Rock(RockKind.Boulder, i % 5, new Vector3(px, l.Y - 1.5f, 1.8f), R(0.8f, 1.2f), R(0f, 360f)); }
                     if (l.Zone == ClimbZone.Cave)
@@ -172,7 +173,7 @@ namespace Pofi.Screens
                 case ClimbEvent.Gust: Say.Say(T("climb.gust"), 2.6f); Audio.Sfx.Play(Audio.SfxKind.Success); RealAssets.Play(_pet, "happy", false); break;
                 case ClimbEvent.Bridge: RealAssets.Play(_pet, "walk", false); break;
                 case ClimbEvent.Zone: if (_run.Here.Zone == ClimbZone.Cloud) Say.Say(T("climb.cloud"), 2.6f); break;
-                case ClimbEvent.Top: _end = 0f; Audio.Sfx.Play(Audio.SfxKind.Success); Audio.Haptics.Medium(); Confetti.Burst(App.Overlay.transform, 60, 2.6f); RealAssets.Play(_pet, "happy", false); Say.Say(T("climb.top"), 3.4f); Earn(-1, 24); break;
+                case ClimbEvent.Top: _end = 0f; if (_hand != null) { Destroy(_hand.gameObject); _hand = null; } Audio.Sfx.Play(Audio.SfxKind.Success); Audio.Haptics.Medium(); Confetti.Burst(App.Overlay.transform, 60, 2.6f); RealAssets.Play(_pet, "happy", false); Say.Say(T("climb.top"), 3.4f); Earn(-1, 24); break;
             }
         }
 

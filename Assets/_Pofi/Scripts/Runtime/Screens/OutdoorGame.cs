@@ -80,7 +80,7 @@ namespace Pofi.Screens
 
         protected void Forest(string asset, List<(Vector3 Pos, float Size, float Yaw)> at, bool low = true, bool shadow = false) { var m = TreeMeshes.Cluster(Set, asset, at, low, shadow); if (m != null) Own(m); }
 
-        protected Transform Rock(RockKind kind, int variant, Vector3 at, float r, float yaw) { var t = NatureMeshes.Stone(Set, kind, variant, r, yaw); t.localPosition = at; return t; }
+        protected Transform Rock(RockKind kind, int variant, Vector3 at, float r, float yaw) { var t = NatureMeshes.Stone(Set, kind, variant, r, yaw); if (t == null) { t = new GameObject("rock").transform; t.SetParent(Set, false); } t.localPosition = at; return t; }
 
         /// <summary>Çiçek, eğrelti, uzun ot… tek ağda (adanın bitki kalıpları).</summary>
         protected Transform Plants(IEnumerable<Plant> list, Func<float, float, float> h, bool low = false)

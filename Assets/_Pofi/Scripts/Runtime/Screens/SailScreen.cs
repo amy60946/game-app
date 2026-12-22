@@ -165,8 +165,8 @@ namespace Pofi.Screens
         {
             var who = _run.Stops[i].Who; Audio.Sfx.Play(Audio.SfxKind.Success); Audio.Haptics.Light(); Say.Say(T("sail.thanks." + Who[who]), 3f); _letters[i].gameObject.SetActive(false); for (var q = 0; q < 6; q++) Puff.Pop(Root3.position + _hosts[i].localPosition + Vector3.up * 1.2f + Random.insideUnitSphere * 0.6f, 0.2f, Hue(q)); Transform g; var n = _run.Delivered - 1;
             if (n == 0) { for (var q = 0; q < 7; q++) { var k = q / 6f; var p = Vector3.Lerp(new Vector3(0f, 4.2f, 0.5f), new Vector3(0f, 1.0f, 2.2f), k) + Vector3.down * Mathf.Sin(k * Mathf.PI) * 0.22f; var f = Shape("Flag", _hull, Flag(), Mat(Hue(q), 0.1f), p); f.localRotation = Quaternion.Euler(0f, 90f, 0f); f.localScale = Vector3.zero; StartCoroutine(Pop(f, 0.26f, q * 0.07f)); } }
-            else if (n == 1) { g = Model("p_flowers", _hull, new Vector3(0f, 0.42f, 1.30f), 0.62f, 0f, true, Theme.Hex("#FF8FB1"), 0.5f); StartCoroutine(Pop(g, 1f, 0f)); }
-            else { g = Model("p_lantern", _hull, new Vector3(0f, 0.72f, -2.0f), 0.85f, 0f, true, Theme.Hex("#FFC857"), 0.5f); StartCoroutine(Pop(g, 1f, 0f)); var l = GainFx.Glow(g, Theme.Hex("#FFD27A"), 0.6f, false); l.localPosition = Vector3.up * 0.7f; l.localScale = Vector3.one * 1.3f; }
+            else if (n == 1) { g = Model("p_flowers", _hull, new Vector3(0.30f, 0.28f, 0.95f), 0.5f, 0f, true, Theme.Hex("#FF8FB1"), 0.5f); StartCoroutine(Pop(g, 1f, 0f)); }
+            else { g = Model("p_lantern", _hull, new Vector3(0f, 0.42f, 1.62f), 0.6f, 0f, true, Theme.Hex("#FFC857"), 0.5f); StartCoroutine(Pop(g, 1f, 0f)); var l = GainFx.Glow(g, Theme.Hex("#FFD27A"), 0.6f, false); l.localPosition = Vector3.up * 0.7f; l.localScale = Vector3.one * 1.3f; }
         }
 
         private Mesh _flag; private Mesh Flag() { if (_flag == null) { _flag = Own(new Mesh { name = "flag", vertices = new[] { new Vector3(-0.5f, 0f), new Vector3(0.5f, 0f), new Vector3(0f, -1.1f) }, uv = new Vector2[3], triangles = new[] { 0, 1, 2, 0, 2, 1 } }); _flag.normals = new[] { Vector3.back, Vector3.back, Vector3.back }; } return _flag; }
