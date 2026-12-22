@@ -2440,7 +2440,7 @@
    "role": "adali",
    "src": "request:req_mavi_wood",
    "who": "mavi",
-   "sec": 4.14,
+   "sec": 4.01,
    "seed": "marketing",
    "cer": 0.0,
    "tts": "Rüzgâr posta direğimi eğdi. 3 odunla düzeltelim mi?"
@@ -2506,7 +2506,7 @@
    "role": "adali",
    "src": "request:req_tosbi_watermelon",
    "who": "tosbi",
-   "sec": 3.65,
+   "sec": 3.68,
    "seed": "marketing",
    "cer": 0.0,
    "tts": "Nur ile hep karpuz yerdik. 1 karpuz bulur muyuz?"
