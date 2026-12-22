@@ -60,7 +60,6 @@ Shader "Pofi/NightSea"
                 return d;
             }
 
-            float hash21(float2 p) { p = frac(p * float2(123.34, 456.21)); p += dot(p, p + 45.32); return frac(p.x * p.y); }
             float noise(float2 p)
             {
                 float2 c = floor(p), f = frac(p); f = f * f * (3.0 - 2.0 * f);

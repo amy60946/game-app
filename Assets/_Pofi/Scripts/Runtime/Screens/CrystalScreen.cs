@@ -124,6 +124,9 @@ namespace Pofi.Screens
             Cam.transform.SetPositionAndRotation(Root3.position + new Vector3(0f, 0.3f, 0.35f) - dir * dist, Quaternion.Euler(pitch, 0f, 0f));
             Cam.fieldOfView = fov;
             _okti.localPosition = new Vector3(-(_room.W * 0.5f + 0.85f), -0.35f, -_room.H * 0.5f + 0.7f);
+            // 4:3 ekranda yana sığmaz: görünen sol kenarın içinde, tahtanın ön köşesinde durur
+            var edge = -tan * Aspect * (dist - 1.6f) + 0.75f;
+            if (_okti.localPosition.x < edge) _okti.localPosition = new Vector3(edge, -0.35f, -_room.H * 0.5f - 0.55f);
             _okti.localScale = Vector3.one * 0.8f; _okti.localRotation = Quaternion.Euler(0f, -38f, 0f);
         }
 
