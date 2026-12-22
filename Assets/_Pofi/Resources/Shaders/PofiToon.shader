@@ -63,6 +63,7 @@ Shader "Pofi/Toon"
             // malzemeler çalışma anında kurulduğu için shader_feature değil (değişken atılmasın)
             #pragma multi_compile_local _ _NORMALMAP
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+            #include "PofiHaze.hlsl"
 
             struct Attributes
             {
@@ -178,6 +179,7 @@ Shader "Pofi/Toon"
                 col += half3(0.55, 0.75, 1.0) * smoothstep(0.45, 0.85, fres) * 0.14 * _Rim * (0.35 + 0.65 * lit);
 
                 col = lerp(col, dot(col, half3(0.3, 0.55, 0.15)) * half3(0.80, 0.86, 0.90) + 0.06, _Pale);
+                col = PofiHaze(col, i.positionWS);
                 col = MixFog(col, i.fog);
                 return half4(col, 1);
             }

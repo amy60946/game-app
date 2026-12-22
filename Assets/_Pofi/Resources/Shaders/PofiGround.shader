@@ -25,6 +25,7 @@ Shader "Pofi/Ground"
             #pragma multi_compile_fragment _ _SHADOWS_SOFT
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+            #include "PofiHaze.hlsl"
 
             CBUFFER_START(UnityPerMaterial)
                 float4 _BaseMap_ST;
@@ -193,7 +194,17 @@ Shader "Pofi/Ground"
                 float3 col = albedo * (ambient + diffuse);
                 // kar ve açık kum yanmasın: parlak uç yumuşak basılır
                 col = lerp(col, 0.72 + 0.24 * (1.0 - exp(-(col - 0.72) / 0.24)), step(0.72, col));
-                return half4(col, 1);
+                // kum taneleri: bakış açısı değiştikçe tek tek göz kırpan incecik parıltı; yalnız yakında, kuru ve güneşli kumda
+                float glit = sand * (1.0 - wet) * lit * smoothstep(11.0, 4.0, camd) * (1.0 - steep);
+                if (glit > 0.02)
+                {
+                    float2 g = p * 26.0; float2 gc = floor(g); float2 gr = hash22(gc);
+                    float dotm = smoothstep(0.30, 0.08, length(frac(g) - 0.3 - 0.4 * gr));
+                    float3 vd = normalize(GetCameraPositionWS() - i.positionWS);
+                    float tw = smoothstep(0.86, 1.0, sin(gr.x * 6.2832 + dot(vd, float3(23.0, 17.0, 29.0)) + dot(gc, float2(0.7, 1.3))));
+                    col = min(col + light.color * float3(1.0, 0.95, 0.82) * dotm * tw * step(0.62, gr.y) * glit * 0.5, 0.97);
+                }
+                return half4(PofiHaze(col, i.positionWS), 1);
             }
             ENDHLSL
         }

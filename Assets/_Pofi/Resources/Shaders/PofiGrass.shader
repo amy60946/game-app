@@ -23,6 +23,7 @@ Shader "Pofi/Grass"
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+            #include "PofiHaze.hlsl"
 
             CBUFFER_START(UnityPerMaterial)
                 float4 _Root, _Tip;
@@ -76,7 +77,7 @@ Shader "Pofi/Grass"
                 Light light = GetMainLight(TransformWorldToShadowCoord(i.positionWS));
                 float lit = light.shadowAttenuation * (1.0 - i.bloom.y * 0.32);
                 float3 col = albedo * (SampleSH(float3(0, 1, 0)) + float3(0.10, 0.135, 0.19) * (1.0 - lit) + light.color * 0.75 * lit);
-                return half4(col, 1);
+                return half4(PofiHaze(col, i.positionWS), 1);
             }
             ENDHLSL
         }

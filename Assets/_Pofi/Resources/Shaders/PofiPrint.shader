@@ -41,7 +41,14 @@ Shader "Pofi/Print"
             half4 frag(Varyings i) : SV_Target
             {
                 float a = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, i.uv).a;
-                return half4(i.color.rgb, a * i.color.a);
+                // çukurun çevresine itilen kum: ince açık kenar (iz basılmış gibi durur)
+                float s = 0.055, r = 0.0;
+                r = max(r, SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, i.uv + float2(s, 0)).a);
+                r = max(r, SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, i.uv - float2(s, 0)).a);
+                r = max(r, SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, i.uv + float2(0, s)).a);
+                r = max(r, SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, i.uv - float2(0, s)).a);
+                float rim = saturate(r - a);
+                return half4(lerp(i.color.rgb, float3(0.98, 0.90, 0.74), rim), max(a, rim * 0.7) * i.color.a);
             }
             ENDHLSL
         }

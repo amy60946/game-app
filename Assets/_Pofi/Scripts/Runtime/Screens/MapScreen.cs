@@ -84,7 +84,9 @@ namespace Pofi.Screens
             _surprises = Logic.Story.SurprisePlaces.Place(todays, Day, App.State.ChildId, _terrain);
             AddIsletSurprise(todays);
             BouncePad.PlaceAll(_world);
-            if (_world.Walker != null) _world.Walker.EnteredWater = OnEnteredWater;
+            WindColumn.PlaceAll(_world);
+            CrabCaravan.Place(_world);
+            if (_world.Walker != null) { _world.Walker.EnteredWater = OnEnteredWater; _world.Walker.GlideStarted = OnGlideStarted; }
             var taken = App.State.Story.SurpriseDay == Day ? App.State.Story.SurprisesTaken : null;
             for (var i = 0; i < _surprises.Count; i++)
             {
@@ -317,6 +319,8 @@ namespace Pofi.Screens
         private float _backBlend, _stickStart;
         private Vector3 _aheadDir;
 
+        private float _glideBlend;
+
         private void TargetCamera(out Vector3 pos, out Vector3 look, out float fov)
         {
             if (_cine)
@@ -358,7 +362,9 @@ namespace Pofi.Screens
             _backBlend = Mathf.MoveTowards(_backBlend, running && _follow.Back ? 1f : 0f, dt / 0.3f);
             _runBlend = Mathf.MoveTowards(_runBlend, running ? 1f : 0f, Time.deltaTime * 1.5f);
             var fwd = Quaternion.Euler(0f, _camYaw, 0f) * Vector3.forward;
-            var dist = Mathf.Lerp(4.3f, 4.6f, _runBlend) * Mathf.Max(0.85f, scale) * CamDistMul * (1f + 0.15f * _backBlend);   // kameraya doğru yürürken %15 geri
+            _glideBlend = Mathf.MoveTowards(_glideBlend, w.Gliding ? 1f : 0f, dt / (w.Gliding ? 0.7f : 0.45f));
+            var gb = Mathf.SmoothStep(0f, 1f, _glideBlend);      // süzülürken görüş açılır, ada ayakların altında kalır
+            var dist = (1f + 0.35f * gb) * Mathf.Lerp(4.3f, 4.6f, _runBlend) * Mathf.Max(0.85f, scale) * CamDistMul * (1f + 0.15f * _backBlend);   // kameraya doğru yürürken %15 geri
             var pivot = p + Vector3.up * (hgt * 0.9f);
             // önden bakış YÜRÜME yönünde (GB21-2; eskiden kamera yönündeydi, kameraya doğru yürürken bakış noktası Okti'nin arkasında
             // kalıyordu): yürürken 1,5 m, koşarken 2,5 m; dururken kameranın önü
@@ -375,6 +381,7 @@ namespace Pofi.Screens
             _village = Mathf.MoveTowards(_village, NearBuilding(w.Position), dt * 0.8f);
             var basePitch = Mathf.Lerp(_userPitch, Mathf.Max(_userPitch, 33f), Mathf.SmoothStep(0f, 1f, _village));
             basePitch = Mathf.Lerp(basePitch, Mathf.Max(basePitch, 40f), Mathf.SmoothStep(0f, 1f, _backBlend));   // kameraya doğru: yukarıdan bak
+            basePitch = Mathf.Lerp(basePitch, Mathf.Max(basePitch, 31f), gb);
             float targetPitch = basePitch;
             var found = false;
             foreach (var p0 in BoomPitches)
@@ -390,7 +397,7 @@ namespace Pofi.Screens
             pos = pivot + dir * dist;
             var floor = _world.transform.TransformPoint(new Vector3(0f, _terrain.Height(pos.x - MapWorld.Origin.x, pos.z - MapWorld.Origin.z), 0f)).y + 0.8f;
             if (pos.y < floor) pos.y = floor;
-            fov = Mathf.Lerp(52f, 54f, _runBlend) + CamFovAdd;   // durunca görüş daralmasın (kullanıcı geri bildirimi)
+            fov = Mathf.Lerp(52f, 54f, _runBlend) + CamFovAdd + 6f * gb;   // durunca görüş daralmasın (kullanıcı geri bildirimi)
             if (CamLookUp != 0f) look += Vector3.up * CamLookUp;
         }
 
@@ -475,6 +482,7 @@ namespace Pofi.Screens
             UpdateDressBubble();
             UpdateRequests();
             UpdateHud();
+            UpdateHaze(_overview ? 0f : 1f);
             TargetCamera(out var pos, out var look, out var fov);
             var lag = _overview ? 0.25f : 0.16f;
             _camPos = Vector3.SmoothDamp(_camPos, pos, ref _camVel, lag);
@@ -1062,7 +1070,7 @@ namespace Pofi.Screens
             var def = App.Data.Pet(App.State.PetId);
             var items = App.State.Inventory.Equipped.Values.Select(App.Data.Item).Where(i => i != null).ToList();
             Destroy(w.gameObject);
-            if (def != null) { _world.PlacePet(def, stage, items, pos.x, pos.y); _world.Walker.Teleport(pos.x, pos.y, yaw); _world.Walker.EnteredWater = OnEnteredWater; }
+            if (def != null) { _world.PlacePet(def, stage, items, pos.x, pos.y); _world.Walker.Teleport(pos.x, pos.y, yaw); _world.Walker.EnteredWater = OnEnteredWater; _world.Walker.GlideStarted = OnGlideStarted; }
             Audio.Sfx.Play(Audio.SfxKind.Success);
             Audio.Haptics.Medium();
             World.HitStop.Do();
@@ -1489,6 +1497,35 @@ namespace Pofi.Screens
             _toast.Say(T("swim.first"));
         }
 
+        public string DebugWind(string arg)
+        {
+            var w = _world.Walker; var ci = System.Globalization.CultureInfo.InvariantCulture;
+            if (arg == "caravan")
+            {
+                var c = _world.GetComponentInChildren<CrabCaravan>(true);
+                if (c == null) return "yok";
+                var at = _terrain.NearestWalkable(c.Head.x, c.Head.y + 4.5f);
+                DebugTeleport(at.x, at.z, 180f);
+                return c.Describe();
+            }
+            if (int.TryParse(arg, out var i))
+            {
+                var all = _terrain.WindSpots(3); if (i < 0 || i >= all.Count) return "yok";
+                var s = all[i]; var from = _terrain.NearestWalkable(s.x - s.dx * 3.5f, s.z - s.dz * 3.5f);
+                DebugTeleport(from.x, from.z, Mathf.Atan2(s.dx, s.dz) * Mathf.Rad2Deg);
+            }
+            var car = _world.GetComponentInChildren<CrabCaravan>(true);
+            return string.Format(ci, "x={0:0.0} z={1:0.0} y={2:0.0} üst={3:0.0} hava={4} süzülme={5} inilir={6} kervan={7}", w.Position.x, w.Position.y, w.Hop.Y,
+                w.Hop.Above, w.Hop.Air, w.Gliding, _terrain.Landable(w.Position.x, w.Position.y), car != null ? car.Describe() : "yok");
+        }
+
+        private void OnGlideStarted()
+        {
+            if (App == null || StoryPlayer.Playing || !App.State.SeenTips.Add("glide_first")) return;
+            App.Save();
+            _toast.Say(T("glide.first"));
+        }
+
         private void CollectSurprise(GameObject go)
         {
             if (!int.TryParse(go.name.Substring("surprise_".Length), out var idx) || idx < 0 || idx >= _surprises.Count) return;
@@ -1555,8 +1592,21 @@ namespace Pofi.Screens
         }
 
         /// <summary>Ekrandan çıkarken (pencere açıldı, bölgeye girildi) petin yerini hatırla.</summary>
+        private static readonly int HazeId = Shader.PropertyToID("_PofiHaze"), HazeRangeId = Shader.PropertyToID("_PofiHazeRange");
+        private float _haze;
+
+        /// <summary>Uzak hava: yürürken açık, kuşbakışı haritada kapalı (harita soluk görünmesin).</summary>
+        private void UpdateHaze(float k)
+        {
+            _haze = Mathf.MoveTowards(_haze, k, Time.deltaTime / 0.8f);
+            var c = new Color(0.62f, 0.80f, 0.95f).linear;
+            Shader.SetGlobalVector(HazeId, new Vector4(c.r, c.g, c.b, 0.46f * _haze));
+            Shader.SetGlobalVector(HazeRangeId, new Vector4(24f, 1f / 70f, 0f, 0f));
+        }
+
         private void OnDisable()
         {
+            _haze = 0f; Shader.SetGlobalVector(HazeId, Vector4.zero);
             StoryPlayer.Speaker -= OnSpeaker;
             StoryPlayer.Stop();   // sahne yalnız adada oynar
             if (_play != null) _play.Finish(false);

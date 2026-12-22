@@ -127,6 +127,46 @@ namespace Pofi.Tests.Logic
         }
 
         [Test]
+        public void Yuksekten_suzulur_basinca_kapanir()
+        {
+            var h = new HopMotion(); h.Reset(10f);
+            var opened = 0; var t = 0f;
+            while (t < 1.2f) { if (h.Tick(0.02f, 0f) == HopMotion.Event.GlideOpened) opened++; t += 0.02f; }
+            Assert.AreEqual(1, opened); Assert.IsTrue(h.Gliding); Assert.Less(-h.Vy, 2.2f); Assert.Greater(h.Y, 6f);
+            Assert.AreEqual(HopMotion.Event.GlideClosed, h.Press()); Assert.IsFalse(h.Gliding);
+            for (t = 0f; t < 2f && h.Air; t += 0.02f) Assert.AreNotEqual(HopMotion.Event.GlideOpened, h.Tick(0.02f, 0f));
+            Assert.IsFalse(h.Air);
+        }
+
+        [Test]
+        public void Inilmez_yerde_havada_kalir_sonra_iner()
+        {
+            var h = new HopMotion(); h.Reset(3f);
+            for (var t = 0f; t < 6f; t += 0.02f) h.Tick(0.02f, 0f, false);
+            Assert.IsTrue(h.Air); Assert.Greater(h.Y, 0.3f);
+            for (var t = 0f; t < 3f && h.Air; t += 0.02f) h.Tick(0.02f, 0f);
+            Assert.IsFalse(h.Air); Assert.AreEqual(0f, h.Y, 1e-3f);
+        }
+
+        [Test]
+        public void Ruzgar_tavana_kadar_kaldirir()
+        {
+            var h = new HopMotion(); h.Reset(0f);
+            for (var t = 0f; t < 5f; t += 0.02f) { h.Lift(0.02f, 7f); h.Tick(0.02f, 0f); }
+            Assert.IsTrue(h.Gliding); Assert.Greater(h.Y, 5f); Assert.Less(h.Y, 7.5f);
+        }
+
+        [Test]
+        public void Ruzgar_yerleri_yuksekte_ve_inis_adaya_bagli()
+        {
+            var t = TestData.Terrain(); var w = t.WindSpots(3);
+            foreach (var s in w) TestContext.WriteLine($"rüzgâr {s.x:0.0},{s.z:0.0} yön {s.dx:0.0},{s.dz:0.0} yar {s.drop:0.0} yükseklik {t.Height(s.x, s.z):0.0}");
+            Assert.AreEqual(3, w.Count);
+            foreach (var s in w) Assert.IsTrue(t.Landable(s.x, s.z));
+            Assert.IsFalse(float.IsNaN(t.NearestLandable(0f, 30f).x));
+        }
+
+        [Test]
         public void Golde_yuzulur()
         {
             var t = TestData.Terrain(); var l = t.Baked.Layout.Lake;

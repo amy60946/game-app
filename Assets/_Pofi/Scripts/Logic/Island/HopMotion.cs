@@ -13,7 +13,16 @@ namespace Pofi.Logic.Island
         public const float Gravity = 20f, JumpSpeed = 7.2f, SecondSpeed = 6.0f;
         public const float BufferTime = 0.14f, CoyoteTime = 0.10f, DropToFall = 0.45f;
 
-        public enum Event { None, Jumped, SecondJump, Landed }
+        /// <summary>Süzülme (22 Aralık 2026): düşerken yerden bu kadar yüksekteyse Okti'nin eteği şemsiye gibi açılır.</summary>
+        public const float GlideFrom = 1.5f, GlideFall = 1.45f, GlideRise = 6.2f;
+
+        public enum Event { None, Jumped, SecondJump, Landed, GlideOpened, GlideClosed }
+
+        /// <summary>Şemsiye açık mı?</summary>
+        public bool Gliding { get; private set; }
+        /// <summary>Yerden yükseklik (son adımda).</summary>
+        public float Above { get; private set; }
+        private bool _shut;       // çocuk kapattı: bu düşüşte yeniden açılmaz
 
         /// <summary>Ayakların mutlak yüksekliği (m).</summary>
         public float Y { get; private set; }
@@ -31,6 +40,7 @@ namespace Pofi.Logic.Island
         public Event Press()
         {
             if (!Air || _coyote > 0f) { Launch(JumpSpeed); _second = false; return Event.Jumped; }
+            if (Gliding) { Gliding = false; _shut = true; return Event.GlideClosed; }   // süzülürken basış: kapanır, iner
             if (!_second) { _second = true; Launch(SecondSpeed); return Event.SecondJump; }
             _buffer = BufferTime;
             return Event.None;
@@ -39,12 +49,23 @@ namespace Pofi.Logic.Island
         /// <summary>Zıplatan yüzey (yaprak, davul): verilen hızla fırlatır, ikinci zıplama hakkı yenilenir.</summary>
         public void Bounce(float speed) { Launch(speed); _second = false; }
 
-        private void Launch(float v) { Vy = v; Air = true; _coyote = 0f; _buffer = 0f; _sv = 3.2f; }
+        /// <summary>Yukarı esen rüzgâr: her karede çağrılır, şemsiye açık yükselir. Tavana (mutlak) yaklaşınca yavaşlar.</summary>
+        public bool Lift(float dt, float ceiling)
+        {
+            var opened = !Gliding;
+            Air = true; Gliding = true; _shut = false; _coyote = 0f;
+            var want = GlideRise * Math.Max(0f, Math.Min(1f, (ceiling - Y) / 2f));
+            Vy += (want - Vy) * Math.Min(1f, 5f * dt);
+            return opened;
+        }
+
+        private void Launch(float v) { Vy = v; Air = true; Gliding = false; _shut = false; _coyote = 0f; _buffer = 0f; _sv = 3.2f; }
 
         /// <summary>Işınlanma, sahne başı: yerde ve durgun.</summary>
-        public void Reset(float ground) { Y = ground; Vy = 0f; Air = false; Squash = 0f; _sv = 0f; _buffer = _coyote = 0f; _second = false; _started = true; }
+        public void Reset(float ground) { Y = ground; Vy = 0f; Air = false; Gliding = false; _shut = false; Above = 0f; Squash = 0f; _sv = 0f; _buffer = _coyote = 0f; _second = false; _started = true; }
 
-        public Event Tick(float dt, float ground)
+        /// <summary><paramref name="land"/> false: altı inilecek yer değil (yar, ağaç); Okti yere değmez, süzülmeyi sürdürür.</summary>
+        public Event Tick(float dt, float ground, bool land = true)
         {
             if (!_started) Reset(ground);
             dt = Math.Min(dt, 0.05f);
@@ -58,18 +79,26 @@ namespace Pofi.Logic.Island
             }
             if (Air)
             {
-                Vy -= Gravity * dt;
+                if (!Gliding && Vy < -0.6f && ((!_shut && Y - ground > GlideFrom) || (!land && Y - ground > -0.5f))) { Gliding = true; ev = Event.GlideOpened; }
+                if (!Gliding) Vy -= Gravity * dt;
+                else if (Vy > 0f) Vy -= Gravity * 0.4f * dt;
+                else Vy += (-GlideFall - Vy) * Math.Min(1f, 7f * dt);      // düşüş yumuşakça yavaşlar
                 Y += Vy * dt;
-                if (Y <= ground && Vy <= 0f)
+                if (!land)
+                {
+                    if (Y < ground + 0.6f) { Y += (ground + 0.6f - Y) * Math.Min(1f, 10f * dt); if (Vy < 0f) Vy = 0f; }   // yamacın üstünden kayar
+                }
+                else if (Y <= ground && Vy <= 0f)
                 {
                     LandSpeed = -Vy;
-                    Y = ground; Vy = 0f; Air = false;
+                    Y = ground; Vy = 0f; Air = false; Gliding = false; _shut = false;
                     _sv = -Math.Min(5.5f, 1.2f + LandSpeed * 0.5f);
                     ev = Event.Landed;
                     if (_buffer > 0f) { Launch(JumpSpeed); _second = false; ev = Event.Jumped; }
                 }
                 else if (Y < ground) Y = ground;   // yokuşa doğru zıplarken yere gömülmesin
             }
+            Above = Math.Max(0f, Y - ground);
             // sönümlü yay (yarı kapalı adım: büyük dt'de de patlamaz)
             _sv += (-260f * Squash - 15f * _sv) * dt;
             Squash = Math.Max(-0.32f, Math.Min(0.22f, Squash + _sv * dt));

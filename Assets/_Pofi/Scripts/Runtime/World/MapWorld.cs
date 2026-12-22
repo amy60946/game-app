@@ -847,6 +847,50 @@ namespace Pofi.World
         private float _swimK, _splashT, _twirl, _dip, _wet;
         private static readonly int FootId = Shader.PropertyToID("_PofiFoot");
 
+        // ------------------------------------------------------------------ süzülme (22 Aralık 2026)
+        private GlidePose _glide;
+        private bool _pocket;
+        private Vector2 _landAt;
+        private float _landT;
+        /// <summary>Şemsiye açıldı (ilk seferde kısa bilgi).</summary>
+        public System.Action GlideStarted;
+        public bool Gliding => Hop.Gliding && !Performing;
+
+        /// <summary>Rüzgâr sütunu: açılıp yükselir.</summary>
+        public void Lifted(float top)
+        {
+            if (Hop.Lift(Mathf.Min(0.05f, Time.deltaTime), top)) { _route.Clear(); Arrived = null; OpenedGlide(); }
+        }
+
+        private void OpenedGlide()
+        {
+            Audio.Sfx.Play(Audio.SfxKind.Whoosh); Audio.Haptics.Light();
+            Puff.Pop(transform.position + Vector3.up * Height * 0.9f, 0.5f, new Color(0.85f, 0.97f, 1f));
+            _clip = null; _hold = 0f; Play("idle");
+            GlideStarted?.Invoke();
+        }
+
+        /// <summary>Altı yar ya da ağaçsa: joystick bırakılınca ya da alçalınca en yakın inilecek yere kendiliğinden kayar.</summary>
+        private void DriftToLand()
+        {
+            if (_direct.sqrMagnitude > 0.0004f && Hop.Above > 1.8f) { _landT = 0f; return; }
+            if ((_landT -= Time.deltaTime) <= 0f)
+            {
+                _landT = 0.5f;
+                var n = _world.Terrain.NearestLandable(_x, _z);
+                if (float.IsNaN(n.x)) return;
+                _landAt = new Vector2(n.x, n.z);
+            }
+            var to = _landAt - Position;
+            var step = Mathf.Min(to.magnitude, 4.2f * Time.deltaTime);
+            if (to.sqrMagnitude < 1e-6f) return;
+            _x += to.normalized.x * step; _z += to.normalized.y * step;
+        }
+
+        private bool Pass(float x, float z) => Hop.Gliding
+            ? _world.Terrain.GlideOver(x, z, Hop.Y) && (Blocked == null || !Blocked(x, z))
+            : Free(x, z);
+
         /// <summary>Zıplatan yaprak: yukarı fırlatır.</summary>
         public void BounceUp(float speed)
         {
@@ -868,7 +912,13 @@ namespace Pofi.World
         private void TickHop()
         {
             var ground = Footing(out var swim);
-            var ev = Hop.Tick(Time.deltaTime, ground);
+            // havalanılan yer kopuk bir cepse (nadiren) yine oraya inilebilir; öbür durumda yalnız adaya bağlı yere
+            if (!Hop.Air) _pocket = !_world.Terrain.Landable(_x, _z);
+            var land = _pocket ? Free(_x, _z) : Free(_x, _z) && _world.Terrain.Landable(_x, _z);
+            var ev = Hop.Tick(Time.deltaTime, ground, land || !Hop.Air);
+            if (_glide != null) _glide.Open = Hop.Gliding && !Performing;
+            if (ev == Logic.Island.HopMotion.Event.GlideOpened) OpenedGlide();
+            if (Hop.Gliding && !land) DriftToLand();
             if (_twirl > 0f) _twirl = Mathf.Max(0f, _twirl - Time.deltaTime / 0.5f);
             var was = _swimK;
             _swimK = Hop.Air && Hop.Y > ground + 0.3f ? Mathf.MoveTowards(_swimK, 0f, Time.deltaTime * 5f) : Mathf.MoveTowards(_swimK, swim, Time.deltaTime * 4f);
@@ -931,6 +981,7 @@ namespace Pofi.World
             if (_jump > 0f || Performing) return;
             var ev = Hop.Press();
             if (ev == Logic.Island.HopMotion.Event.None) return;
+            if (ev == Logic.Island.HopMotion.Event.GlideClosed) { Audio.Sfx.Play(Audio.SfxKind.Rustle); Audio.Haptics.Light(); return; }
             PlayFor("happy", ev == Logic.Island.HopMotion.Event.Jumped ? 0.62f : 0.8f);
             Audio.Haptics.Light();
             var at = transform.position;
@@ -1096,6 +1147,7 @@ namespace Pofi.World
         public void Init(MapWorld world, Transform pet, float x, float z)
         {
             _world = world; _pet = pet; _baseScale = transform.localScale;
+            _glide = GlidePose.Add(pet);
             Teleport(x, z, 180f);
         }
 
@@ -1113,7 +1165,15 @@ namespace Pofi.World
         {
             var sx = _x; var sz = _z;
             _route.Clear();
-            if (!_world.Terrain.Walkable(_x, _z) && _world.Terrain.Swimmable(_x, _z))
+            if (Hop.Gliding && !Free(_x, _z))
+            {
+                // yarın üstündeyken yere dokunuldu: önce inilecek yere süzülür
+                var n = _world.Terrain.NearestLandable(_x, _z);
+                if (float.IsNaN(n.x)) { Arrived = null; return false; }
+                sx = n.x; sz = n.z; _route.Add(new Vector2(sx, sz));
+                if (!_world.Terrain.Walkable(sx, sz)) foreach (var p in _world.Terrain.PathAshore(sx, sz)) { _route.Add(new Vector2(p.x, p.z)); sx = p.x; sz = p.z; }
+            }
+            else if (!_world.Terrain.Walkable(_x, _z) && _world.Terrain.Swimmable(_x, _z))
             {
                 // sudan çıkış: önce sudan geçen yolla kıyıya yüzer, oradan yürür
                 var swim = _world.Terrain.PathAshore(_x, _z);
@@ -1159,17 +1219,17 @@ namespace Pofi.World
             if (_direct.sqrMagnitude > 0.0004f)
             {
                 _steering = true;
-                var sp = Mathf.Lerp(WalkSpeed * 0.6f, RunSpeed, _direct.magnitude) * Mathf.Lerp(1f, 0.72f, _swimK);
+                var sp = Mathf.Lerp(WalkSpeed * 0.6f, RunSpeed, _direct.magnitude) * Mathf.Lerp(1f, 0.72f, _swimK) * (Hop.Gliding ? 1.2f : 1f);
                 var nx = _x + _direct.x * sp * Time.deltaTime; var nz = _z + _direct.y * sp * Time.deltaTime;
                 var moved = true;
-                if (Free(nx, nz)) { _x = nx; _z = nz; }
-                else if (Free(nx, _z)) _x = nx;          // engelde kayarak ilerle
-                else if (Free(_x, nz)) _z = nz;
+                if (Pass(nx, nz)) { _x = nx; _z = nz; }
+                else if (Pass(nx, _z)) _x = nx;          // engelde kayarak ilerle
+                else if (Pass(_x, nz)) _z = nz;
                 else moved = false;
                 var want = Mathf.Atan2(_direct.x, _direct.y) * Mathf.Rad2Deg;
                 _yaw = Mathf.MoveTowardsAngle(_yaw, want, 480f * Time.deltaTime);   // doğal dönüş (ani savrulma yok)
                 // kıyıya/duvara dayanınca yerinde koşmasın: durur
-                if (moved) Play(_direct.magnitude > 0.7f ? "run" : "walk", "walk"); else Play("idle");
+                if (Hop.Gliding) Play("idle"); else if (moved) Play(_direct.magnitude > 0.7f ? "run" : "walk", "walk"); else Play("idle");
                 Apply();
                 Footsteps();
                 return;
@@ -1234,8 +1294,17 @@ namespace Pofi.World
             if (ph < 0f || clip != _phaseClip) { _lastPhase = ph; _phaseClip = clip; return; }
             var contacts = Contacts(clip);
             foreach (var c in contacts)
-                if (Crossed(_lastPhase, ph, c)) { Audio.Sfx.Step(clip == "run"); _world.Prints?.Step(_x, _z, _yaw, c == contacts[0]); break; }
+                if (Crossed(_lastPhase, ph, c)) { Audio.Sfx.Step(clip == "run"); _world.Prints?.Step(_x, _z, _yaw, c == contacts[0]); if (clip == "run" && c == contacts[0]) RunDust(); break; }
             _lastPhase = ph;
+        }
+
+        /// <summary>Kumda koşarken ayağın ardında küçük toz (iki adımda bir).</summary>
+        private void RunDust()
+        {
+            var mix = _world.Terrain.MixAt(_x, _z);
+            if (mix.Sand < 0.5f || mix.Water > 0.2f || UI.Theme.ReduceMotion) return;
+            var back = Quaternion.Euler(0f, _yaw, 0f) * Vector3.back;
+            Puff.Dust(transform.position + back * 0.3f, 0.32f, true);
         }
 
         private static bool Crossed(float from, float to, float t) => from <= to ? from < t && to >= t : from < t || to >= t;
@@ -1250,7 +1319,7 @@ namespace Pofi.World
             var roll = _wiggle > 0f ? Mathf.Sin((1f - _wiggle) * Mathf.PI * 9f) * 9f * _wiggle : 0f;
             // yüzerken öne uzanır (model önü −z: öne eğim eksi), hızlı koşuda ve dönüşte hafif yatar; ikinci zıplamada kendi çevresinde döner
             var going = !Performing && (_direct.sqrMagnitude > 0.0004f || _route.Count > 0);
-            _dip = Mathf.Lerp(_dip, going && _swimK > 0.3f ? 34f * _swimK : 0f, 1f - Mathf.Exp(-6f * Time.deltaTime));
+            _dip = Mathf.Lerp(_dip, going && _swimK > 0.3f ? 34f * _swimK : going && Hop.Gliding ? 20f : 0f, 1f - Mathf.Exp(-6f * Time.deltaTime));
             var turn = Mathf.DeltaAngle(_leanYaw, _yaw) / Mathf.Max(0.001f, Time.deltaTime); _leanYaw = _yaw;
             _bank = Mathf.Lerp(_bank, going && !UI.Theme.ReduceMotion ? Mathf.Clamp(turn * 0.025f, -9f, 9f) : 0f, 1f - Mathf.Exp(-7f * Time.deltaTime));
             var spin = _twirl > 0f ? (1f - _twirl) * (1f - _twirl) * (3f - 2f * (1f - _twirl)) * 360f : 0f;
