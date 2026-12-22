@@ -16,27 +16,39 @@ namespace Pofi.World
         private float _wait = 7f;
         private bool _busy;
         private const float Sea = -0.05f;
+        private const float Foam = 0.14f;      // su halkası dalga tepesinin (±0,14 m) altında kalmasın
 
         public void Init(MapWorld world, System.Func<string, bool> met, System.Func<bool> quiet) { _world = world; _met = met; _quiet = quiet; }
 
         /// <summary>Ayıklama: hemen bir gösteri (kind boşsa sıradaki).</summary>
         public string Now(string kind)
         {
-            var at = Spot(true);
+            if (string.IsNullOrEmpty(kind)) kind = Pick();
+            var at = Spot(true, kind, out var dir);
             if (!at.HasValue) return "deniz görünmüyor";
-            StartCoroutine(Show(string.IsNullOrEmpty(kind) ? Pick() : kind, at.Value));
+            Stop(); StartCoroutine(Show(kind, at.Value, dir));
             return "tamam";
         }
 
         private void Update()
         {
+            if (_busy && _quiet != null && _quiet()) { Stop(); return; }   // hikâye başladı: sıçrama ve sesi araya girmesin
             if (_world == null || _world.Walker == null || _busy || (_wait -= Time.deltaTime) > 0f) return;
             _wait = 3f;                                   // yer yoksa az sonra yeniden bakar
             if (_quiet != null && _quiet()) return;
-            var at = Spot(false);
+            var kind = Pick(); var at = Spot(false, kind, out var dir);
             if (!at.HasValue) return;
             _wait = Random.Range(16f, 34f);
-            StartCoroutine(Show(Pick(), at.Value));
+            StartCoroutine(Show(kind, at.Value, dir));
+        }
+
+        private Transform _show;
+
+        private void Stop()
+        {
+            StopAllCoroutines(); _busy = false;
+            if (_show != null) Destroy(_show.gameObject);
+            _show = null;
         }
 
         private string Pick()
@@ -46,28 +58,33 @@ namespace Pofi.World
             return l[Random.Range(0, l.Count)];
         }
 
-        /// <summary>Kameranın baktığı yönde, 12–32 m uzakta açık su (ada yerel koordinatı).</summary>
-        private Vector2? Spot(bool wide)
+        /// <summary>Yüzme yolunun merkezden geriye ve ileriye uzunluğu (model boyu dahil).</summary>
+        private static (float Back, float Fwd) Reach(string kind) =>
+            kind == "dolphin" ? (9f, 8f) : kind == "whale" ? (5.5f, 5.5f) : kind == "turtle" ? (2.5f, 2.5f) : (2.6f, 2.2f);
+
+        /// <summary>Kameranın baktığı yönde, 12–32 m uzakta, yolu baştan sona açık su (ada yerel koordinatı). Yandan görünsün: yön kameraya dik.</summary>
+        private Vector2? Spot(bool wide, string kind, out Vector2 dir)
         {
+            dir = Vector2.right;
             var cam = Camera.main; if (cam == null) return null;
             var p = _world.Walker.Position; var f = _world.transform.InverseTransformDirection(cam.transform.forward); var yaw = Mathf.Atan2(f.x, f.z);
             for (var i = 0; i < (wide ? 60 : 14); i++)
             {
                 var a = yaw + Random.Range(-0.5f, 0.5f); var d = Random.Range(12f, 32f);
-                var at = new Vector2(p.x + Mathf.Sin(a) * d, p.y + Mathf.Cos(a) * d); var ok = true;
-                for (var k = 0; k < 5 && ok; k++) ok = _world.Terrain.Height(at.x + (k == 1 ? 3f : k == 2 ? -3f : 0f), at.y + (k == 3 ? 3f : k == 4 ? -3f : 0f)) < -0.5f;
-                if (ok && !_world.Terrain.InLake(at.x, at.y)) return at;
+                var at = new Vector2(p.x + Mathf.Sin(a) * d, p.y + Mathf.Cos(a) * d); var side = Random.value < 0.5f ? 1f : -1f;
+                dir = new Vector2(Mathf.Cos(yaw), -Mathf.Sin(yaw)) * side; var (back, fwd) = Reach(kind); var ok = !_world.Terrain.InLake(at.x, at.y);
+                for (var s = -back; s <= fwd + 0.01f && ok; s += 1.2f)
+                    for (var w = -1; w <= 1 && ok; w++) ok = _world.Terrain.Height(at.x + dir.x * s - dir.y * w * 1.5f, at.y + dir.y * s + dir.x * w * 1.5f) < -0.5f;
+                if (ok) return at;
             }
             return null;
         }
 
-        private IEnumerator Show(string kind, Vector2 at)
+        private IEnumerator Show(string kind, Vector2 at, Vector2 dir)
         {
             _busy = true;
-            var holder = new GameObject("sea_" + kind).transform; holder.SetParent(transform, false); holder.localPosition = new Vector3(at.x, Sea, at.y);
-            // yandan görünsün: kameraya dik yönde yüzer
-            var cam = Camera.main; var right = cam != null ? cam.transform.right : Vector3.right; right.y = 0f; right = right.normalized * (Random.value < 0.5f ? 1f : -1f);
-            holder.rotation = Quaternion.LookRotation(right);
+            var holder = new GameObject("sea_" + kind).transform; holder.SetParent(transform, false); holder.localPosition = new Vector3(at.x, Sea, at.y); _show = holder;
+            holder.localRotation = Quaternion.LookRotation(new Vector3(dir.x, 0f, dir.y));
             var big = kind == "whale"; var size = big ? 2.4f : kind == "dolphin" ? 1.5f : kind == "turtle" ? 1.3f : 0.9f;
             var m = RealAssets.EnvScaled("sf_" + kind, holder, size);
             if (m == null) { Destroy(holder.gameObject); _busy = false; yield break; }
@@ -78,14 +95,14 @@ namespace Pofi.World
                 for (var h = 0; h < hops; h++)
                 {
                     var z0 = (h - hops * 0.5f) * len * 1.25f;
-                    Ripple.Spawn(holder.TransformPoint(new Vector3(0f, 0.05f, z0)), size * 0.9f, 2, null);
+                    Ripple.Spawn(holder.TransformPoint(new Vector3(0f, Foam, z0)), size * 0.9f, 2, null);
                     for (var t = 0f; t < 1f; t += Time.deltaTime / dur)
                     {
                         var y = Mathf.Sin(t * Mathf.PI); m.localPosition = new Vector3(0f, y * high - 0.7f * size * (1f - y), z0 + t * len);
                         m.localRotation = Quaternion.Euler(-Mathf.Cos(t * Mathf.PI) * 52f, 0f, Mathf.Sin(t * 6f) * 5f);
                         yield return null;
                     }
-                    Ripple.Spawn(holder.TransformPoint(new Vector3(0f, 0.05f, z0 + len)), size * 1.2f, 3, null);
+                    Ripple.Spawn(holder.TransformPoint(new Vector3(0f, Foam, z0 + len)), size * 1.2f, 3, null);
                     m.localPosition = Vector3.down * 6f;
                     yield return new WaitForSeconds(0.18f);
                 }
@@ -101,7 +118,7 @@ namespace Pofi.World
                     m.localRotation = Quaternion.Euler(Mathf.Lerp(16f, 0f, up) * (t < 0.5f ? -1f : 1f), 0f, Mathf.Sin(Time.time * 1.3f) * 3f);
                     if (!blown && t > 0.32f)
                     {
-                        blown = true; Ripple.Spawn(m.position, size * 1.4f, 3, null);
+                        blown = true; Ripple.Spawn(holder.TransformPoint(new Vector3(0f, Foam, m.localPosition.z)), size * 1.4f, 3, null);
                         if (big) StartCoroutine(Spout(m));
                     }
                     yield return null;

@@ -147,12 +147,13 @@ Shader "Pofi/Toon"
                 half3 shadowCol = albedo * (amb * 0.82 + shadowTint * 0.16);
                 half3 litCol = albedo * (amb * 0.38 + light.color * (0.78 + 0.10 * lit2));
                 half3 col = lerp(shadowCol, litCol, lit);
+                float cells = length(fwidth(i.positionWS)) * 16.0;      // piksel başına parıltı hücresi: uzakta titremesin diye söner
                 if (snow > 0.001)
                 {
                     col += snow * half3(0.05, 0.11, 0.22) * (1.0 - lit);
                     float3 cellP = floor(i.positionWS * 16.0);
                     float glint = frac(sin(dot(cellP, float3(12.9898, 78.233, 37.719))) * 43758.5453);
-                    col += snow * lit * step(0.988, glint) * 0.35;
+                    col += snow * lit * step(0.988, glint) * 0.35 * saturate(1.6 - cells * 2.4);
                 }
 
                 // vinyl parlaması: küçük, yumuşak kenarlı; pürüzsüzlük arttıkça belirginleşir

@@ -107,6 +107,7 @@ namespace Pofi.World
         }
 
         private static readonly Dictionary<string, float> LodFix = new Dictionary<string, float>();
+        private static readonly Dictionary<string, GameObject> LodPrefab = new Dictionary<string, GameObject>();
 
         /// <summary>
         /// Uzak görünüm: <c>Env/ad/ad_lod.fbx</c> varsa (art/code3d/lod/make_lod.py) belli bir ekran boyunun altında sade ağ çizilir; aynı malzeme
@@ -115,10 +116,10 @@ namespace Pofi.World
         public static void AddLod(Transform root, string name, bool low)
         {
             if (root == null || root.childCount == 0) return;
+            if (!LodPrefab.TryGetValue(name, out var prefab)) LodPrefab[name] = prefab = Resources.Load<GameObject>($"Env/{name}/{name}_lod");
+            if (prefab == null) return;      // çoğu süsün uzak modeli yok: arama ad başına bir kez
             var full = root.GetChild(0); var fr = full.GetComponentsInChildren<Renderer>();
             if (fr.Length == 0) return;
-            var prefab = Resources.Load<GameObject>($"Env/{name}/{name}_lod");
-            if (prefab == null) return;
             var go = Object.Instantiate(prefab, root, false).transform;
             go.localRotation = full.localRotation; go.localPosition = full.localPosition;
             // iki dosyanın birim ölçeği ayrı yorumlanabilir: ad başına bir kez boy oranı ölçülür (sadeleştirme boyu en çok %3 değiştirir)
