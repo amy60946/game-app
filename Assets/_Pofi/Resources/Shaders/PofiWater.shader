@@ -143,8 +143,9 @@ Shader "Pofi/Water"
 
                 // kıyı köpüğü: karaya koşan, gürültüyle kırılan iki şerit + kıyı çizgisinde nefes alan dantel
                 // ince gürültü: köpük kenarı dantel gibi, güneş parıltısı iri leke değil küçük pul
-                float fine = 0.5;
+                float fine = 0.5, grain = 0.25;
                 [branch] if (nearF > 0.01) fine = lerp(0.5, NoiseD(p * 5.2 + float2(t * 0.5, -t * 0.38) + n2.xx * 1.5).x, nearF);
+                [branch] if (nearF > 0.01) grain = fine * NoiseD(p * 15.0 + float2(-t * 0.7, t * 0.55)).x;      // iğne ucu pırıltı
                 float wob = (swell - 0.5) * 0.5 + (fine - 0.5) * 0.4;
                 float reach = 0.52 + 0.14 * sin(t * 0.9 + n1.x * 3.0);
                 float edge = smoothstep(reach, reach + 0.10, band + wob * 0.6);
@@ -159,7 +160,7 @@ Shader "Pofi/Water"
                 // güneş yolu: dalgacıkta kırılan pırıltı; geniş parlama yok
                 float3 hv = normalize(light.direction + viewDir);
                 float nh = saturate(dot(n, hv));
-                float spec = smoothstep(0.35, 0.7, pow(nh, _Gloss)) * _SpecStrength * lerp(0.12, 0.75 * smoothstep(0.58, 0.86, fine), nearF);
+                float spec = smoothstep(0.35, 0.7, pow(nh, _Gloss)) * _SpecStrength * lerp(0.12, 0.8 * smoothstep(0.40, 0.62, grain), nearF);
                 col += spec * light.color * (1.0 - foam);
 
                 // sığda dip ve suyun altındakiler görünür; açık deniz ve harita dışı kapalı

@@ -202,7 +202,7 @@ Shader "Pofi/Ground"
                     float dotm = smoothstep(0.30, 0.08, length(frac(g) - 0.3 - 0.4 * gr));
                     float3 vd = normalize(GetCameraPositionWS() - i.positionWS);
                     float tw = smoothstep(0.86, 1.0, sin(gr.x * 6.2832 + dot(vd, float3(23.0, 17.0, 29.0)) + dot(gc, float2(0.7, 1.3))));
-                    col = min(col + light.color * float3(1.0, 0.95, 0.82) * dotm * tw * step(0.62, gr.y) * glit * 0.5, 0.97);
+                    col = min(col + light.color * float3(1.0, 0.95, 0.82) * dotm * tw * step(0.62, gr.y) * glit * 0.7, 0.97);
                 }
                 return half4(PofiHaze(col, i.positionWS), 1);
             }

@@ -11,10 +11,10 @@ namespace Pofi.World
     public sealed class CrabCaravan : MonoBehaviour
     {
         // evin güneyindeki kum şeridi (terrain_v6; yol bulucu iki ucu %100 kumdan bağlar)
-        private static readonly Vector2 From = new Vector2(-25f, -48f), To = new Vector2(15f, -48f);
-        private const float Speed = 0.75f, Gap = 1.05f, FriendFor = 75f, GiveUp = 11f;
+        private static readonly Vector2 From = new Vector2(-25f, -51f), To = new Vector2(15f, -51f);
+        private const float Speed = 0.85f, Gap = 1.75f, FriendFor = 75f, GiveUp = 11f;
         private static readonly (string model, float width)[] Cargo =
-            { ("p_flowers", 0.42f), ("p_coconut", 0.3f), ("p_starfish", 0.36f), ("p_lantern", 0.2f) };
+            { ("p_flowers", 0.7f), ("p_coconut", 0.5f), ("p_starfish", 0.62f), ("p_lantern", 0.32f) };
 
         private sealed class Crab { public Transform T, Load; public CrabLegs Legs; public float Yaw, Wave; public Vector2 At; }
 
@@ -50,7 +50,7 @@ namespace Pofi.World
             if (_path.Count < 2 || Total < 12f) return false;
             for (var i = 0; i < Cargo.Length; i++)
             {
-                var c = Make(i == 0 ? 0.82f : 0.7f);
+                var c = Make(i == 0 ? 1.35f : 1.15f);
                 if (c == null) return _row.Count > 0;
                 c.Load = RealAssets.EnvFootprint(Cargo[i].model, c.T, Cargo[i].width, 90f);
                 if (c.Load != null)
@@ -60,7 +60,7 @@ namespace Pofi.World
                 }
                 _row.Add(c);
             }
-            _baby = Make(0.4f);
+            _baby = Make(0.62f);
             _s = Total * 0.45f;
             for (var i = 0; i < _row.Count; i++) Put(_row[i], At(_s - i * Gap), 1f);
             if (_baby != null) Put(_baby, At(_s - _row.Count * Gap + 0.25f), 1f);
@@ -121,7 +121,7 @@ namespace Pofi.World
 
             // selam: Okti yaklaşınca durur, ona döner, kıskaç sallar; sonra yola devam eder
             _greetCool -= dt; _greet -= dt; _rest -= dt;
-            if (near < 2.6f && _greetCool <= 0f) { _greet = 2.6f; _greetCool = 14f; foreach (var c in _row) c.Legs?.Snap(); Audio.Sfx.Play(Audio.SfxKind.Tap); }
+            if (near < 3.2f && _greetCool <= 0f) { _greet = 2.6f; _greetCool = 14f; foreach (var c in _row) c.Legs?.Snap(); Audio.Sfx.Play(Audio.SfxKind.Tap); }
             var walk = _greet <= 0f && _rest <= 0f;
             if (walk)
             {

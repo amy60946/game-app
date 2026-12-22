@@ -1228,6 +1228,12 @@ namespace Pofi.World
                 var sp = Mathf.Lerp(WalkSpeed * 0.6f, RunSpeed, _direct.magnitude) * Mathf.Lerp(1f, 0.72f, _swimK) * (Hop.Gliding ? 1.2f : 1f);
                 var nx = _x + _direct.x * sp * Time.deltaTime; var nz = _z + _direct.y * sp * Time.deltaTime;
                 var moved = true;
+                if (Hop.Air && !Hop.Gliding && !Free(nx, nz) && _world.Terrain.GlideOver(nx, nz, Hop.Y))
+                {
+                    // yarın kenarında zıplayıp ileri itiyor: önü 2,5 m'den derinse şemsiye hemen açılır
+                    var e = Position + _direct.normalized * 2f;
+                    if (Hop.Y - _world.Terrain.Height(e.x, e.y) > 2.5f && Hop.Open()) OpenedGlide();
+                }
                 if (_homing) moved = true;
                 else if (Pass(nx, nz)) { _x = nx; _z = nz; }
                 else if (Pass(nx, _z)) _x = nx;          // engelde kayarak ilerle

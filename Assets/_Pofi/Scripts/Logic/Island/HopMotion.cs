@@ -49,6 +49,14 @@ namespace Pofi.Logic.Island
         /// <summary>Zıplatan yüzey (yaprak, davul): verilen hızla fırlatır, ikinci zıplama hakkı yenilenir.</summary>
         public void Bounce(float speed) { Launch(speed); _second = false; }
 
+        /// <summary>Yardan atlayış: zıplarken önü boşsa yüksekliğe bakmadan açılır (çocuk kapattıysa açılmaz).</summary>
+        public bool Open()
+        {
+            if (!Air || Gliding || _shut) return false;
+            Gliding = true;
+            return true;
+        }
+
         /// <summary>Yukarı esen rüzgâr: her karede çağrılır, şemsiye açık yükselir. Tavana (mutlak) yaklaşınca yavaşlar.</summary>
         public bool Lift(float dt, float ceiling)
         {

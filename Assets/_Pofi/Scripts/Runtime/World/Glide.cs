@@ -157,7 +157,7 @@ namespace Pofi.World
         private void Build()
         {
             if (_leafMat == null) { _leafMat = InkHeart.SpriteMat(LeafTex()); _leafMat.renderQueue = 3011; }
-            if (_ringMat == null) { _ringMat = InkHeart.SpriteMat(RingTex()); _ringMat.SetColor("_Color", new Color(1f, 1f, 1f, 0.3f)); _ringMat.renderQueue = 3010; }
+            if (_ringMat == null) { _ringMat = InkHeart.SpriteMat(RingTex()); _ringMat.SetColor("_Color", new Color(1f, 1f, 1f, 0.42f)); _ringMat.renderQueue = 3010; }
             var uv = new Vector2[Leaves * 4]; var tri = new int[Leaves * 12];
             for (var i = 0; i < Leaves; i++)
             {
@@ -206,7 +206,7 @@ namespace Pofi.World
                 var k = Mathf.Repeat(_t * 0.28f + i * 0.618f, 1f);
                 var a = i * 2.4f + _t * 2.2f + k * 5f; var r = Mathf.Lerp(0.7f, 1.7f, k) * (0.75f + 0.25f * Mathf.Sin(i * 1.7f));
                 var p = new Vector3(Mathf.Cos(a) * r, k * Rise, Mathf.Sin(a) * r);
-                var s = 0.17f * Mathf.Sin(k * Mathf.PI) * (0.8f + 0.4f * Mathf.Repeat(i * 0.37f, 1f));
+                var s = 0.25f * Mathf.Sin(k * Mathf.PI) * (0.8f + 0.4f * Mathf.Repeat(i * 0.37f, 1f));
                 var q = Quaternion.Euler(_t * 130f + i * 40f, a * Mathf.Rad2Deg, i * 77f + _t * 90f);
                 Vector3 x = q * Vector3.right * s, y = q * Vector3.up * s * 0.6f;
                 _v[i * 4] = p - x - y; _v[i * 4 + 1] = p - x + y; _v[i * 4 + 2] = p + x + y; _v[i * 4 + 3] = p + x - y;

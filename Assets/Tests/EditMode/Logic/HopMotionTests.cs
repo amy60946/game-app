@@ -176,6 +176,14 @@ namespace Pofi.Tests.Logic
         }
 
         [Test]
+        public void Yardan_atlayinca_acilir_kapatilinca_acilmaz()
+        {
+            var h = new HopMotion(); h.Reset(5f); Assert.IsFalse(h.Open());
+            h.Press(); h.Tick(0.02f, 5f); Assert.IsTrue(h.Open()); Assert.IsFalse(h.Open());
+            h.Press(); Assert.IsFalse(h.Gliding); Assert.IsFalse(h.Open());
+        }
+
+        [Test]
         public void Ruzgar_tavana_kadar_kaldirir()
         {
             var h = new HopMotion(); h.Reset(0f);

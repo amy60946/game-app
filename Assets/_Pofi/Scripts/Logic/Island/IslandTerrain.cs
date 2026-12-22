@@ -722,8 +722,10 @@ namespace Pofi.Logic.Island
                 {
                     float dx = (float)Math.Cos(a * Math.PI / 6), dz = (float)Math.Sin(a * Math.PI / 6);
                     // yakında yar, ileride inilecek geniş yer
-                    if (!Landable(x + dx * 16f, z + dz * 16f)) continue;
-                    if (dx * (PlazaX - x) + dz * (PlazaZ - z) < 0f) continue;      // adanın içine doğru: süzülürken köy görünür
+                    // önü kara: süzülürken altında açık deniz değil ada görünür, karaya inilir
+                    var dry = 0;
+                    for (var r = 12f; r <= 30f; r += 3f) if (Landable(x + dx * r, z + dz * r) && Height(x + dx * r, z + dz * r) > SeaLevel + 0.1f) dry++;
+                    if (dry < 5) continue;
                     var drop = h - Height(x + dx * 9f, z + dz * 9f);
                     if (drop > 3f) all.Add((x, z, dx, dz, drop));
                 }
