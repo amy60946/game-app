@@ -103,6 +103,7 @@ namespace Pofi.Screens
             }
 
             BuildResidents();   // K: Kıskaç, Mavi, Pus (3B)
+            BuildVoyage();      // keşif teknesi (22 Aralık 2026)
             _labelLayer = Ui.Fill(Root, "Labels");
             BuildRequests();   // H4: adalı istekleri (kapıda baloncuk)
             foreach (var v in _views) _labels[v.Region.Id] = Label(v);
@@ -655,6 +656,7 @@ namespace Pofi.Screens
             if (go.name.StartsWith("resident_")) { TapResident(go); return; }   // K: 3B adalılar
             if (go.name == "gather_site") { TapSite(); return; }
             if (go.name.StartsWith("gather_") && int.TryParse(go.name.Substring("gather_".Length), out var gi)) { TapNode(gi); return; }
+            if (go.name == "voyage") { TapVoyage(go); return; }
             if (go.name == "mailbox")
             {
                 var spot = _world.Local(go.transform.position);
@@ -716,16 +718,19 @@ namespace Pofi.Screens
         private readonly List<(string Id, Button B, Vector3 At)> _reqBubbles = new List<(string, Button, Vector3)>();
         private readonly Dictionary<string, (Transform T, float H)> _reqAnchor = new Dictionary<string, (Transform, float)>();   // adalının başı (GB18-1)
 
+        /// <summary>Adalının yeri açık mı (kilitli yerdekinin isteği görünmez).</summary>
+        private bool CanMeet(string who) =>
+            who != null && Logic.Story.Residents.Home.TryGetValue(who, out var home) && _views.Any(x => x.Region.Id == home && x.Unlocked);
+
         private void BuildRequests()
         {
             var book = App.Data.Story;
             if (book == null || book.Requests.Count == 0) return;
-            Logic.Story.ResidentRequests.Refresh(App.State.Story, book.Requests, Day, App.Level, App.State.ChildId);
+            Logic.Story.ResidentRequests.Refresh(App.State.Story, book.Requests, Day, App.Level, App.State.ChildId, CanMeet);
             App.Save();
-            foreach (var open in App.State.Story.Requests)
+            foreach (var d in Logic.Story.ResidentRequests.Visible(App.State.Story, book.Requests, Logic.App.Guide.CoconutRequest, CanMeet))
             {
-                var d = book.Requests.FirstOrDefault(r => r.Id == open.Id);
-                if (d == null || d.Who == null || !Logic.Story.Residents.Home.TryGetValue(d.Who, out var regionId)) continue;
+                if (d.Who == null || !Logic.Story.Residents.Home.TryGetValue(d.Who, out var regionId)) continue;
                 var v = _views.FirstOrDefault(x => x.Region.Id == regionId);
                 if (v == null || !v.Unlocked) continue;
                 var (dx, dz) = _terrain.Door(v.Region);
@@ -799,7 +804,7 @@ namespace Pofi.Screens
                 var done = Logic.Story.Residents.Fulfill(App.State, App.Data, id);
                 if (done == null) return;
                 OnRequestDone(id);   // GB17: Kıskaç'ın cevizleri akışı ilerletir
-                _reqBubbles.RemoveAll(x => { if (x.Id == id && x.B != null) { Destroy(x.B.gameObject); return true; } return x.Id == id; });
+                RebuildRequests();   // sırada bekleyen istek hemen görünsün
                 RefreshTracker();   // verilen odun/dal/taş sayaçtan ve şantiye yığınından düşsün
                 Audio.Sfx.Play(Audio.SfxKind.Success);
                 _world.Walker?.Cheer();
@@ -831,7 +836,7 @@ namespace Pofi.Screens
             var book = App.Data.Story; var st = App.State.Story;
             if (book == null || st == null || book.Scenes.Count == 0) yield break;
             var spots = new HashSet<string>(App.Data.SunBook.Spots.Where(s => App.Data.SunBook.IsRepaired(App.State.SunStones, s.Id)).Select(s => s.Id));
-            System.Func<string, bool> ev = e => App.State.Counters.Total(e) > 0;
+            System.Func<string, bool> ev = e => e == "friends_all" ? SeaFriends.MetCount(App) >= SeaFriends.Ids.Length : App.State.Counters.Total(e) > 0;
             var existing = App.Level > 1 || App.State.Xp.TotalXp > 0;
             Logic.Story.StoryDirector.Init(st, book, existing, App.Level, spots, ev);
             for (var n = 0; n < 2; n++)

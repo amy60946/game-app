@@ -85,6 +85,8 @@ namespace Pofi.Logic.Story
         [JsonProperty("pages")] public List<LorePageDef> Pages = new List<LorePageDef>();
         [JsonProperty("requests")] public List<RequestDef> Requests = new List<RequestDef>();
         [JsonProperty("surprises")] public List<SurpriseDef> Surprises = new List<SurpriseDef>();
+        [JsonProperty("places")] public List<VoyagePlaceDef> Places = new List<VoyagePlaceDef>();
+        [JsonProperty("curios")] public List<CurioDef> Curios = new List<CurioDef>();
         [JsonProperty("arts")] public List<LoadingArtDef> Arts = new List<LoadingArtDef>();
         [JsonProperty("names")] public Dictionary<string, string> Names = new Dictionary<string, string>();
 
@@ -150,6 +152,17 @@ namespace Pofi.Logic.Story
     [Serializable]
     public sealed class StoryState
     {
+        /// <summary>
+        /// Yağmur günde bir. Tarih geri alınınca yeniden yağmaz; ama saat bir ara çok ileri kurulup düzeltildiyse (bir haftadan fazla fark)
+        /// eski ileri tarih yağmuru sonsuza dek kapatmaz: geçmişte kalan günler ayrı sayılır, hiçbir gün iki kez kullanılmaz.
+        /// </summary>
+        public bool CanRain(int day) => day > RainDay || (RainDay - day > 7 && day > RainPast);
+        public void Rained(int day) { if (day > RainDay) RainDay = day; else RainPast = day; }
+        public int RainPast;
+
+        /// <summary>Bu sürümün tanımadığı alanlar (daha yeni sürümün kaydı) yeniden kaydedilirken korunur.</summary>
+        [Newtonsoft.Json.JsonExtensionData] public IDictionary<string, Newtonsoft.Json.Linq.JToken> Unknown;
+
         public bool Initialized;
         public bool IntroSeen;
         public HashSet<string> Seen = new HashSet<string>();
@@ -162,7 +175,9 @@ namespace Pofi.Logic.Story
         public string LastArt;
         public int Reactions;
         public int SurpriseDay;
+        public int RainDay;          // Pus'un bahçeye son yağmur yağdırdığı gün (bölüm 9'dan sonra)
         public HashSet<string> SurprisesTaken = new HashSet<string>();
+        public VoyageState Voyage = new VoyageState();      // keşif teknesi + Merak Dolabı (eski kayıtta yoksa boş başlar)
     }
 
     /// <summary>Hangi sahne ne zaman oynar (H1). Tetikler: ilk giriş, seviye, Güneş Taşı onarımı, olay sayacı.</summary>

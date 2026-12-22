@@ -12,7 +12,7 @@ namespace Pofi.Logic.Meta
     /// </summary>
     public static class QuestGo
     {
-        public enum Kind { None, Pet, Region }
+        public enum Kind { None, Pet, Region, Place }
 
         /// <summary>Sayaç → nereye: Pet ("food" / "soap") ya da Region (bölge kimliği). Bölge haritada yoksa None.</summary>
         public static (Kind Kind, string Arg) For(string counter, IEnumerable<RegionDef> regions)
@@ -21,6 +21,8 @@ namespace Pofi.Logic.Meta
             {
                 case "pet_fed": return (Kind.Pet, "food");
                 case "pet_washed": return (Kind.Pet, "soap");
+                case "voyage_sent": return (Kind.Place, "voyage");          // kıyıdaki keşif teknesi
+                case "surprise_found": return (Kind.Place, "surprise");     // en yakın sürpriz
             }
             var list = regions as IList<RegionDef> ?? regions.ToList();
             string id = counter switch
@@ -38,6 +40,8 @@ namespace Pofi.Logic.Meta
                     "coconuts_caught" => "minigame:coconut",
                     "runner_finished" => "minigame:runner",
                     "swim_runs" => "minigame:swim",
+                    "crystal_played" => "minigame:cave",
+                    "beam_played" => "page:lighthouse",
                     "fish_caught" => "minigame:fishing",
                     "pets_helped" => "minigame:help_pet",
                     "card_games_played" => "cards",

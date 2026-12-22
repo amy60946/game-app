@@ -178,6 +178,9 @@ namespace Pofi.Core
                     case "audio":       // müzik durumu, adım sesi ve titreşim sayısı
                         Debug.Log($"[PofiDebug] audio {Audio.Music.Describe()} adım={Audio.Sfx.Steps} titreşim={Audio.Haptics.Count}");
                         break;
+                    case "voyage":      // keşif teknesi: voyage tp | card | back
+                        Debug.Log("[PofiDebug] voyage " + Object.FindAnyObjectByType<Screens.MapScreen>()?.DebugVoyage(arg));
+                        break;
                     case "surprise":    // test: "surprise N" — N. sürprizin yanına ışınlan; liste günlüğe
                         Debug.Log("[PofiDebug] surprise " + Object.FindAnyObjectByType<Screens.MapScreen>()?.DebugSurprise(int.Parse(string.IsNullOrEmpty(arg) ? "0" : arg)));
                         break;

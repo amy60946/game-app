@@ -120,6 +120,38 @@ namespace Pofi.Tests.Logic
         }
 
         [Test]
+        public void Gorunen_istek_kisi_basina_bir_gunlukte_en_cok_iki()
+        {
+            RequestDef D(string id, string who) => new RequestDef { Id = id, Who = who };
+            var defs = new List<RequestDef> { D("a1", "a"), D("a2", "a"), D("b1", "b"), D("c1", "c"), D("hikaye", "a") };
+            var st = new StoryState(); foreach (var d in defs) st.Requests.Add(new OpenRequest { Id = d.Id });
+            CollectionAssert.AreEqual(new[] { "hikaye", "b1", "c1" }, ResidentRequests.Visible(st, defs, "hikaye").Select(d => d.Id).ToArray());
+            st.Requests.RemoveAll(o => o.Id == "hikaye");
+            CollectionAssert.AreEqual(new[] { "a1", "b1" }, ResidentRequests.Visible(st, defs, "hikaye").Select(d => d.Id).ToArray());
+            CollectionAssert.AreEqual(new[] { "b1", "c1" }, ResidentRequests.Visible(st, defs, "hikaye", w => w != "a").Select(d => d.Id).ToArray());
+        }
+
+        [Test]
+        public void Pus_yagmuru_tarih_geri_alininca_yeniden_yagmaz()
+        {
+            var s = new StoryState(); Assert.IsTrue(s.CanRain(100)); s.Rained(100);
+            Assert.IsFalse(s.CanRain(100)); Assert.IsFalse(s.CanRain(98)); Assert.IsTrue(s.CanRain(101));
+            s.Rained(400);   // saat yanlışlıkla çok ileri
+            Assert.IsTrue(s.CanRain(101), "yanlış kurulmuş ileri tarih yağmuru sonsuza dek kapatmaz"); s.Rained(101);
+            Assert.IsFalse(s.CanRain(101)); Assert.IsFalse(s.CanRain(90)); Assert.IsTrue(s.CanRain(102));
+            Assert.IsFalse(s.CanRain(400), "geri dönünce aynı gün yeniden yağmaz");
+        }
+
+        [Test]
+        public void Taninmayan_alan_kaydedince_korunur()
+        {
+            var json = SaveCodec.Serialize(new GameState { ChildId = "c1" }, Local).Replace("\"Story\":{", "\"Gelecek\":{\"x\":1},\"Story\":{\"YeniAlan\":7,").Replace("\"Voyage\":{", "\"Voyage\":{\"Rota\":5,");
+            var s = SaveCodec.Deserialize(json); Assert.IsNotNull(s);
+            var again = SaveCodec.Serialize(s, Local);
+            StringAssert.Contains("\"Gelecek\":{\"x\":1}", again); StringAssert.Contains("\"YeniAlan\":7", again); StringAssert.Contains("\"Rota\":5", again);
+        }
+
+        [Test]
         public void Adali_istekleri_gunde_bir_en_cok_iki_coin_yok()
         {
             var defs = Book.Requests; var st = new StoryState();
@@ -130,6 +162,10 @@ namespace Pofi.Tests.Logic
             ResidentRequests.Refresh(st, defs, 102, 3, "c1");
             Assert.AreEqual(ResidentRequests.MaxOpen, st.Requests.Count, "en çok iki, süre dolmaz");
             Assert.IsTrue(st.Requests.All(o => defs.First(d => d.Id == o.Id).MinLevel <= 3));
+            Assert.AreEqual(2, st.Requests.Select(o => defs.First(d => d.Id == o.Id).Who).Distinct().Count(), "bir adalının tek açık isteği");
+            var hid = new StoryState(); hid.Requests.Add(new OpenRequest { Id = defs.First(d => d.Who == "tosbi").Id, Day = 1 });
+            for (var d = 2; d < 40; d++) ResidentRequests.Refresh(hid, defs, d, 15, "c1", w => w != "tosbi");
+            Assert.AreEqual(3, hid.Requests.Count, "görünmeyen istek sınırı doldurmaz"); Assert.AreEqual(1, hid.Requests.Count(o => defs.First(d => d.Id == o.Id).Who == "tosbi"));
             var have = new Dictionary<string, int> { ["stone"] = 9, ["branch"] = 9, ["wood"] = 9, ["food_coconut"] = 9 };
             var id = st.Requests[0].Id;
             var done = ResidentRequests.Fulfill(st, defs, id, k => have.TryGetValue(k, out var n) ? n : 0, (k, n) => have[k] -= n);
