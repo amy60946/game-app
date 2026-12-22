@@ -40,13 +40,13 @@
   "kaydi_var": false
  },
  {
-  "key": "5ee02268e7fe93b7",
+  "key": "01d722e98a039e18",
   "role": "okti",
   "who": "okti",
   "kalip": "hikaye",
   "src": "story:ex_sand:1:text",
-  "text": "Üzülme, yenisini yaptık! Etrafında su bile var.",
-  "tts": "Üzülme, yenisini yaptık! Etrafında su bile var.",
+  "text": "Üzülme, birlikte yenisini yaptık!",
+  "tts": "Üzülme, birlikte yenisini yaptık!",
   "kaydi_var": false
  },
  {
@@ -80,23 +80,23 @@
   "kaydi_var": false
  },
  {
-  "key": "bf7b8b95a3b98bd8",
+  "key": "9a164a67534203e3",
   "role": "adali",
   "who": "mavi",
   "kalip": "hikaye",
   "src": "story:ex_sail:0:text",
-  "text": "Bu mektuplar fırtınada dağılan sakinlerden. Hepsi iyi!",
-  "tts": "Bu mektuplar fırtınada dağılan sakinlerden. Hepsi iyi!",
+  "text": "Bu mektuplar fırtınada uzaklara giden arkadaşlarımızdan. Hepsi iyi!",
+  "tts": "Bu mektuplar fırtınada uzaklara giden arkadaşlarımızdan. Hepsi iyi!",
   "kaydi_var": false
  },
  {
-  "key": "dd49c9899a8f7c2b",
+  "key": "5fc8f05bb118c0a9",
   "role": "adali",
   "who": "mavi",
   "kalip": "hikaye",
   "src": "story:ex_sail:0:a",
-  "text": "Sakinlerden mektup var!",
-  "tts": "Sakinlerden mektup var!",
+  "text": "Uzaktaki arkadaşlardan mektup var!",
+  "tts": "Uzaktaki arkadaşlardan mektup var!",
   "kaydi_var": false
  },
  {
@@ -120,43 +120,43 @@
   "kaydi_var": false
  },
  {
-  "key": "8e591d349723a42f",
+  "key": "852029d618283924",
   "role": "adali",
   "who": "mavi",
   "kalip": "hikaye",
   "src": "story:ex_sail:2:text",
-  "text": "Fener sönük, deniz sisli. Adayı göremiyorlar.",
-  "tts": "Fener sönük, deniz sisli. Adayı göremiyorlar.",
+  "text": "Fırtınada fener söndü, sis denizi sardı. Yolu kaybettiler.",
+  "tts": "Fırtınada fener söndü, sis denizi sardı. Yolu kaybettiler.",
   "kaydi_var": false
  },
  {
-  "key": "b9b1482acfa3dd79",
+  "key": "57ccbbfa6ec6115e",
   "role": "adali",
   "who": "mavi",
   "kalip": "hikaye",
   "src": "story:ex_sail:2:a",
-  "text": "Sisten adayı göremiyorlar.",
-  "tts": "Sisten adayı göremiyorlar.",
+  "text": "Siste yolu kaybettiler.",
+  "tts": "Siste yolu kaybettiler.",
   "kaydi_var": false
  },
  {
-  "key": "f521b09d1b808508",
+  "key": "8bea3426df31e68e",
   "role": "okti",
   "who": "okti",
   "kalip": "hikaye",
   "src": "story:ex_sail:3:text",
-  "text": "Onlara yaz: her gün biraz daha sis kaldırıyoruz!",
-  "tts": "Onlara yaz: her gün biraz daha sis kaldırıyoruz!",
+  "text": "Onlara yaz: ada onları bekliyor. Yolu birlikte aydınlatıyoruz!",
+  "tts": "Onlara yaz: ada onları bekliyor. Yolu birlikte aydınlatıyoruz!",
   "kaydi_var": false
  },
  {
-  "key": "c8bf214a9e3fa301",
+  "key": "e008f45be9bec7d4",
   "role": "okti",
   "who": "okti",
   "kalip": "hikaye",
   "src": "story:ex_sail:3:a",
-  "text": "Yaz: sisi kaldırıyoruz!",
-  "tts": "Yaz: sisi kaldırıyoruz!",
+  "text": "Yaz: ada onları bekliyor!",
+  "tts": "Yaz: ada onları bekliyor!",
   "kaydi_var": false
  },
  {
@@ -670,13 +670,13 @@
   "kaydi_var": false
  },
  {
-  "key": "ebfbd735c8fd473f",
+  "key": "05a6508ae2229149",
   "role": "adali",
   "who": "mavi",
   "kalip": "oyun_yonerge",
   "src": "tr:soar.mavi",
-  "text": "Ne güzel süzülüyorsun! Ben de geldim!",
-  "tts": "Ne güzel süzülüyorsun! Ben de geldim!",
+  "text": "Ben de geldim! Birlikte süzülelim!",
+  "tts": "Ben de geldim! Birlikte süzülelim!",
   "kaydi_var": false
  },
  {
@@ -930,6 +930,16 @@
   "kaydi_var": false
  },
  {
+  "key": "ee3dda79d1c9b78e",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:whale.listen",
+  "text": "Dinle, bir daha söylüyor.",
+  "tts": "Dinle, bir daha söylüyor.",
+  "kaydi_var": false
+ },
+ {
   "key": "13c3c1d2f6e563b0",
   "role": "anlatici",
   "who": "narrator",
@@ -1140,13 +1150,13 @@
   "kaydi_var": false
  },
  {
-  "key": "d7e3fea7f64cac38",
+  "key": "7a5111adb0d74ff0",
   "role": "anlatici",
   "who": "narrator",
   "kalip": "oyun_yonerge",
   "src": "tr:sand.full",
-  "text": "Kumsal doldu! Şimdi süslemenin tam zamanı.",
-  "tts": "Kumsal doldu! Şimdi süslemenin tam zamanı.",
+  "text": "Kumsal doldu! İstersen son koyduğunu geri al.",
+  "tts": "Kumsal doldu! İstersen son koyduğunu geri al.",
   "kaydi_var": false
  },
  {
