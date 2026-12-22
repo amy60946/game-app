@@ -44,6 +44,15 @@ namespace Pofi.Screens
             act = null; if (!_sandAt.HasValue || Vector2.Distance(p, _sandAt.Value) > SandReach || App.Level < 4 && Guide.Active(App.State, App.Level)) return false; act = () => App.OpenMiniGame("sand"); return true;
         }
 
+        public string DebugWonder(string arg)
+        {
+            var w = _world.Walker; if (w == null) return "yürüyen yok"; arg = arg ?? "";
+            if (arg.StartsWith("sand") && _sandAt.HasValue) { var p = _terrain.NearestWalkable(_sandAt.Value.x, _sandAt.Value.y + 2.6f, 3f); w.Teleport(p.x, p.z, 180f); return "kova"; }
+            if (arg.StartsWith("leaves") && _leaves != null) { var p = _terrain.NearestWalkable(_leaves.Centre.x, _leaves.Centre.y, 3f); w.Teleport(p.x, p.z, 0f); _leaves.DebugAll(arg.Length > 7 ? arg[7] - '0' : -1); return "yapraklar"; }
+            if (arg.StartsWith("rain")) { var at = PusRain.Today(_terrain, Day); if (_rain == null && _pus != null) { _pus.transform.localPosition = new Vector3(at.x, _terrain.Height(at.x, at.y) + 3.1f, at.y); _rain = PusRain.Create(_world, _pus.transform, w.transform, at, OnPusRained); } var p = _terrain.NearestWalkable(at.x, at.y, 2f); w.Teleport(p.x, p.z, 20f); return $"yağmur {at}"; }
+            return $"kova {_sandAt} avlu {_leaves?.Centre} yaprak {_leaves?.Collected} yağmur {_rain != null}";
+        }
+
         private void RebindWonders() { var ok = _world.Walker != null ? _world.Walker.transform : null; if (ok == null) return; if (_leaves != null) _leaves.Bind(ok); if (_rain != null) _rain.Bind(ok); }
     }
 }

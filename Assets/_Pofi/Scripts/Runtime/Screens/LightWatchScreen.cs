@@ -347,6 +347,7 @@ namespace Pofi.Screens
         public override string Debug(string arg)
         {
             if (arg == "finish") { while (!_watch.Over) _watch.Step(0.2f, 0f, 14f); _ending = true; _endTimer = 0.2f; return "gün doğdu"; }
+            if (arg != null && arg.StartsWith("guest")) return DebugGuest(arg);
             if (arg == "state") return $"gece {Night} tekne {_watch.HomeCount}/{_watch.Config.Boats} yakamoz {_watch.Sparks} dost {_watch.FriendFound} sekme {_watch.Bumps} {_watch.Time:0}s";
             return base.Debug(arg);
         }

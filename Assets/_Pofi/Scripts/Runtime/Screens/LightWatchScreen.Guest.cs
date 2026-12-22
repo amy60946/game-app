@@ -13,9 +13,9 @@ namespace Pofi.Screens
     {
         private const int GuestKinds = 5; private int _gKind; private Vector3 _gAt; private Transform _gRoot, _gGlint; private readonly List<Transform> _gBody = new List<Transform>(); private readonly List<Look> _gLook = new List<Look>(); private readonly List<TrailRenderer> _gTrail = new List<TrailRenderer>(); private Material _gArc; private float _gHeld, _gT = -1f; private int _gStep; private bool _gShot;
 
-        private void BuildGuest()
+        private void BuildGuest(int kind = -1)
         {
-            _gBody.Clear(); _gLook.Clear(); _gTrail.Clear(); _gHeld = 0f; _gT = -1f; _gStep = 0; _gShot = false; _gArc = null; _gKind = ((Night - 1) % GuestKinds + GuestKinds) % GuestKinds; var side = (Night / GuestKinds + Night) % 2 == 0 ? -1f : 1f; _gAt = new Vector3(side * 13.5f, 0f, 26.5f); _gRoot = new GameObject("Guest").transform; _gRoot.SetParent(_set, false); _gRoot.localPosition = _gAt;
+            _gBody.Clear(); _gLook.Clear(); _gTrail.Clear(); _gHeld = 0f; _gT = -1f; _gStep = 0; _gShot = false; _gArc = null; _gKind = ((Night - 1) % GuestKinds + GuestKinds) % GuestKinds; if (kind >= 0) _gKind = kind % GuestKinds; var side = (Night / GuestKinds + Night) % 2 == 0 ? -1f : 1f; _gAt = new Vector3(side * 13.5f, 0f, 26.5f); _gRoot = new GameObject("Guest").transform; _gRoot.SetParent(_set, false); _gRoot.localPosition = _gAt;
             _gGlint = GainFx.Glow(_gRoot, Theme.Hex(_gKind == 1 || _gKind == 2 ? "#FFD88A" : "#9FF0FF"), 0.9f, false); _gGlint.localPosition = Vector3.up * 0.7f;
             switch (_gKind)
             {
@@ -26,6 +26,8 @@ namespace Pofi.Screens
                 default: { Body("res_pus", 2.4f, "#FFFFFF"); _gArc = ShaderMat("Pofi/Trail", Color.white); _gArc.SetColor("_Color", new Color(1f, 1f, 1f, 0f)); Shape("Moonbow", _gRoot, Own(PusRain.Arc(6.5f, 0.42f)), _gArc, new Vector3(0f, -0.5f, 3f)); break; }
             }
         }
+
+        private string DebugGuest(string arg) { if (_gRoot != null) Destroy(_gRoot.gameObject); BuildGuest(arg.Length > 6 ? arg[6] - '0' : -1); _aim = _light = new Vector2(_gAt.x, _gAt.z); _gHeld = 0.74f; return "konuk " + _gKind; }
 
         private void Body(string model, float size, string tone) { var t = Model(model, _gRoot, new Vector3(0f, -9f, 0f), size, 0f, false, Theme.Hex(tone), 1.4f); _gBody.Add(t); _gLook.Add(new Look(t)); }
         private void Glow(string hex, float power) { var g = GainFx.Glow(_gRoot, Theme.Hex(hex), power, false); g.localScale = Vector3.zero; _gBody.Add(g); }

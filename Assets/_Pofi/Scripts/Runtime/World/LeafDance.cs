@@ -26,6 +26,7 @@ namespace Pofi.World
         }
 
         public void Bind(Transform okti) => _okti = okti;
+        public void DebugAll(int shape) { if (shape >= 0) _shape = shape; _show = -1f; _settle = 0f; Collected = Piles; _idle = 0f; for (var k = 0; k < Piles; k++) _up[k] = true; }
 
         private void Build(float cx, float cz)
         {
