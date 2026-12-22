@@ -38,6 +38,25 @@ namespace Pofi.World
 
         public Flora Flora => _flora;
 
+        /// <summary>Çevrede bir çiçek (kelebek konar): <paramref name="at"/> çevresinde en az/çok uzaklıkta rastgele biri; yoksa false.</summary>
+        public bool FlowerNear(Vector2 at, float min, float max, out Vector3 top)
+        {
+            top = default; var seen = 0;
+            foreach (var kv in _patches)
+            {
+                var pa = kv.Value;
+                if (pa.Plants == null || (pa.Mid - at).sqrMagnitude > (max + Flora.Chunk) * (max + Flora.Chunk)) continue;
+                foreach (var p in pa.Plants)
+                {
+                    if (p.Kind != PlantKind.Lupin && p.Kind != PlantKind.Daisy && p.Kind != PlantKind.Poppy) continue;
+                    float dx = p.X - at.x, dz = p.Z - at.y, d = dx * dx + dz * dz;
+                    if (d < min * min || d > max * max || Random.Range(0, ++seen) != 0) continue;
+                    top = new Vector3(p.X, _world.Terrain.Height(p.X, p.Z) + (p.Kind == PlantKind.Lupin ? 0.78f : p.Kind == PlantKind.Daisy ? 0.40f : 0.46f) * p.Scale, p.Z);
+                }
+            }
+            return seen > 0;
+        }
+
         public void Init(MapWorld world)
         {
             _world = world;

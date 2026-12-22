@@ -779,7 +779,7 @@ namespace Pofi.World
             Walker = holder.gameObject.AddComponent<PetWalker>();
             Walker.Init(this, pet, x, z);
             if (GetComponent<GrassField>() == null) gameObject.AddComponent<GrassField>().Init(this);   // büyüyünce pet yeniden kurulur
-            if (Plants == null) { Plants = gameObject.AddComponent<Undergrowth>(); Plants.Init(this); if (Terrain.Baked != null) ForestLight.Create(this, Plants.Flora); }
+            if (Plants == null) { Plants = gameObject.AddComponent<Undergrowth>(); Plants.Init(this); if (Terrain.Baked != null) { ForestLight.Create(this, Plants.Flora); Butterflies.Create(this); } }
             if (Prints == null) { Prints = gameObject.AddComponent<Footprints>(); Prints.Init(this); }
             return Walker;
         }
@@ -884,6 +884,21 @@ namespace Pofi.World
             _route.Clear(); Arrived = null; OpenedGlide();
         }
 
+        /// <summary>Halkadan geçti: hafif esinti, kısa süre hızlanır.</summary>
+        public void Waft() { Hop.Waft(); _gust = 1.1f; Audio.Sfx.Play(Audio.SfxKind.Whoosh); }
+        private float _gust;
+
+        // ------------------------------------------------------------------ dalış ve bakış (22 Aralık 2026, referans: "tepkiler, yakınlık")
+        private bool _diving;
+        private float _under, _underFor = 1f, _bubbleT;
+        private bool _out;
+        /// <summary>Suyun altında mı (yunus dalışı)?</summary>
+        public bool Under => _under > 0f;
+        /// <summary>Çocuğun gözü (kamera): Okti durunca ona döner. Boşsa dönmez.</summary>
+        public Transform Viewer;
+        /// <summary>Kıpırdamadan geçen süre (sn).</summary>
+        public float IdleFor => _idleFor;
+
         private void OpenedGlide()
         {
             Audio.Sfx.Play(Audio.SfxKind.Whoosh); Audio.Haptics.Light();
@@ -924,11 +939,12 @@ namespace Pofi.World
         private float Footing(out float swim)
         {
             var g = _world.Terrain.Height(_x, _z);
+            if (_under > 0f) _under = Mathf.Max(0f, _under - Mathf.Min(0.05f, Time.deltaTime));
             var depth = _world.Terrain.WaterDepth(_x, _z);
             swim = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.12f, 0.5f, depth));
             if (swim <= 0f) return g;
             var bob = UI.Theme.ReduceMotion ? 0f : Mathf.Sin(Time.time * 2.1f) * 0.05f;
-            return Mathf.Lerp(g, _world.Terrain.WaterLevel(_x, _z) - Height * 0.46f + bob, swim);
+            return Mathf.Lerp(g, _world.Terrain.WaterLevel(_x, _z) - Height * (0.46f + 0.72f * Mathf.Sin(Mathf.PI * Mathf.Clamp01(_under / _underFor))) + bob, swim);
         }
 
         private void TickHop()
@@ -956,11 +972,24 @@ namespace Pofi.World
             if (swim > 0.5f) at.y = _world.transform.position.y + _world.Terrain.WaterLevel(_x, _z);
             if (ev == Logic.Island.HopMotion.Event.Landed)
             {
-                if (swim > 0.5f) { Puff.Splash(at, 1.2f); Audio.Sfx.Play(Audio.SfxKind.Whoosh); }
+                if (swim > 0.5f)
+                {
+                    var deep = _diving || Hop.LandSpeed > 6.5f;       // yunus dalışı ya da yardan atlayış: suyun altından geçip çıkar
+                    Puff.Splash(at, deep ? 1.7f : 1.2f); Ripple.Spawn(at, deep ? 1.5f : 1f, 2, null); Audio.Sfx.Play(Audio.SfxKind.Whoosh);
+                    if (deep) { _under = _underFor = 1.15f; _bubbleT = 0f; }
+                }
                 else { Puff.Dust(at, Mathf.Clamp(Hop.LandSpeed / 8f, 0.5f, 1.3f), _world.Terrain.Height(_x, _z) < 1.4f); Audio.Sfx.Step(true); }
                 Audio.Haptics.Light();
                 Landed?.Invoke(Position);
+                _diving = false;
             }
+            if (_gust > 0f) _gust -= Time.deltaTime;
+            if (_under > 0f)
+            {
+                if ((_bubbleT -= Time.deltaTime) <= 0f) { _bubbleT = 0.13f; Puff.Pop(at + new Vector3(Random.Range(-0.2f, 0.2f), 0.04f, Random.Range(-0.2f, 0.2f)), 0.16f, new Color(0.88f, 0.98f, 1f)); Ripple.Quiet(at, 0.4f, 0.3f); }
+                if (_under < 0.18f && !_out) { _out = true; Puff.Splash(at, 1f); Audio.Sfx.Play(Audio.SfxKind.Pop); PlayFor("happy", 0.8f); }   // neşeyle çıkar
+            }
+            else _out = false;
             if (was < 0.5f && _swimK >= 0.5f)
             {
                 if (ev != Logic.Island.HopMotion.Event.Landed) { Puff.Splash(at, 0.8f); Audio.Sfx.Play(Audio.SfxKind.Whoosh); }
@@ -1008,7 +1037,7 @@ namespace Pofi.World
         /// <summary>Zıpla (yürürken ve yüzerken de olur); havada ikinci basış mürekkep püskürtüp yeniden yükseltir.</summary>
         public void Jump()
         {
-            if (_jump > 0f || Performing) return;
+            if (_jump > 0f || Performing || _under > 0f) return;
             var ev = Hop.Press();
             if (ev == Logic.Island.HopMotion.Event.None) return;
             if (ev == Logic.Island.HopMotion.Event.GlideClosed) { _liftT = 0f; Audio.Sfx.Play(Audio.SfxKind.Rustle); Audio.Haptics.Light(); return; }
@@ -1017,12 +1046,13 @@ namespace Pofi.World
             var at = transform.position;
             if (ev == Logic.Island.HopMotion.Event.SecondJump)
             {
-                _twirl = 1f;
+                _twirl = 1f; _diving = false;
                 Puff.Ink(at, 1f);
                 Audio.Sfx.Play(Audio.SfxKind.Pop);
                 return;
             }
-            if (_swimK > 0.5f) Puff.Splash(at + Vector3.up * Height * 0.46f, 0.7f); else Puff.Dust(at, 0.5f, false);
+            _diving = _swimK > 0.5f;      // sudan sıçrayınca yay çizip başüstü dalar
+            if (_diving) Puff.Splash(at + Vector3.up * Height * 0.46f, 0.7f); else Puff.Dust(at, 0.5f, false);
             Audio.Sfx.Play(Audio.SfxKind.Tap);
         }
 
@@ -1169,6 +1199,12 @@ namespace Pofi.World
             var still = _route.Count == 0 && _direct.sqrMagnitude <= 0.0004f && _hold <= 0f && _jump <= 0f && _clip == "idle";
             if (!still) { _idleFor = 0f; return; }
             _idleFor += Time.deltaTime;
+            // dururken çocuğa döner (referans: kahraman ekrandakine bakıyor); yürüyünce yönü kendiliğinden düzelir
+            if (Viewer != null && _idleFor > 2.8f && !UI.StoryPlayer.Playing && !Hop.Air)
+            {
+                var v = Viewer.position - transform.position;
+                _yaw = Mathf.MoveTowardsAngle(_yaw, Mathf.Atan2(v.x, v.z) * Mathf.Rad2Deg, 150f * Time.deltaTime * Mathf.Clamp01((_idleFor - 2.8f) * 2.5f));
+            }
             if (_idleFor < _nextFidget) return;
             _nextFidget = Random.Range(14f, 26f);
             PlayFun(FidgetClips);
@@ -1249,7 +1285,7 @@ namespace Pofi.World
             if (_direct.sqrMagnitude > 0.0004f)
             {
                 _steering = true;
-                var sp = Mathf.Lerp(WalkSpeed * 0.6f, RunSpeed, _direct.magnitude) * Mathf.Lerp(1f, 0.72f, _swimK) * (Lifting ? 0.3f : Hop.Gliding ? 1.2f : 1f);
+                var sp = Mathf.Lerp(WalkSpeed * 0.6f, RunSpeed, _direct.magnitude) * Mathf.Lerp(1f, 0.72f, _swimK) * (Lifting ? 0.3f : Hop.Gliding ? (_gust > 0f ? 1.5f : 1.2f) : _under > 0f ? 1.7f : 1f);
                 var nx = _x + _direct.x * sp * Time.deltaTime; var nz = _z + _direct.y * sp * Time.deltaTime;
                 var moved = true;
                 if (Hop.Air && !Hop.Gliding && (Blocked == null || !Blocked(nx, nz)) && !Free(nx, nz) && _world.Terrain.GlideOver(nx, nz, Hop.Y))
@@ -1356,7 +1392,11 @@ namespace Pofi.World
             var roll = _wiggle > 0f ? Mathf.Sin((1f - _wiggle) * Mathf.PI * 9f) * 9f * _wiggle : 0f;
             // yüzerken öne uzanır (model önü −z: öne eğim eksi), hızlı koşuda ve dönüşte hafif yatar; ikinci zıplamada kendi çevresinde döner
             var going = !Performing && (_direct.sqrMagnitude > 0.0004f || _route.Count > 0);
-            _dip = Mathf.Lerp(_dip, going && _swimK > 0.3f ? 34f * _swimK : going && Hop.Gliding ? 20f : 0f, 1f - Mathf.Exp(-6f * Time.deltaTime));
+            // dalışta gövde yörüngeyi izler: çıkarken burun yukarı, inerken başüstü; suyun altında düzelip yukarı çıkar
+            var fallIn = Hop.Air && !Hop.Gliding && (_diving || (Hop.Vy < -4f && _world.Terrain.WaterDepth(_x, _z) > 0.4f));
+            var under = _under > 0f ? Mathf.Lerp(-38f, 62f, _under / _underFor) : 0f;
+            var tilt = Performing ? 0f : _under > 0f ? under : fallIn ? Mathf.Clamp(-Hop.Vy * 11f, -26f, 78f) : going && _swimK > 0.3f ? 34f * _swimK : going && Hop.Gliding ? 20f : going && _clip == "run" && !Hop.Air ? 6f : 0f;
+            _dip = Mathf.Lerp(_dip, tilt, 1f - Mathf.Exp((_under > 0f || fallIn ? -12f : -6f) * Time.deltaTime));
             var turn = Mathf.DeltaAngle(_leanYaw, _yaw) / Mathf.Max(0.001f, Time.deltaTime); _leanYaw = _yaw;
             _bank = Mathf.Lerp(_bank, going && !UI.Theme.ReduceMotion ? Mathf.Clamp(turn * 0.025f, -9f, 9f) : 0f, 1f - Mathf.Exp(-7f * Time.deltaTime));
             var spin = _twirl > 0f ? (1f - _twirl) * (1f - _twirl) * (3f - 2f * (1f - _twirl)) * 360f : 0f;
