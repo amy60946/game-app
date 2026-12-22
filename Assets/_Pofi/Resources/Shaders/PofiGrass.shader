@@ -30,6 +30,7 @@ Shader "Pofi/Grass"
             CBUFFER_END
             half _PofiAutumn;   // mevsim (H6): çimen biraz kurur, altın tona kayar
             half _PofiSnow;
+            float4 _PofiFoot;      // Okti'nin ayağı: xyz + etki yarıçapı
 
             struct Attributes { float4 positionOS : POSITION; float2 uv : TEXCOORD0; float4 color : COLOR; UNITY_VERTEX_INPUT_INSTANCE_ID };
             struct Varyings { float4 positionCS : SV_POSITION; float3 positionWS : TEXCOORD0; float h : TEXCOORD1; float3 tint : TEXCOORD2; float2 bloom : TEXCOORD3; };
@@ -51,6 +52,9 @@ Shader "Pofi/Grass"
                 float h = v.uv.y;
                 float sway = sin(_Time.y * 1.8 + w.x * 0.6 + w.z * 0.4) + 0.4 * sin(_Time.y * 3.1 + w.z * 1.3);
                 w.xz += float2(0.8, 0.5) * sway * _Wind * h * h;
+                float2 away = w.xz - _PofiFoot.xz; float dist = length(away) + 1e-3;
+                float push = saturate(1.0 - dist / max(_PofiFoot.w, 1e-3)) * step(abs(w.y - _PofiFoot.y), 1.2) * h;
+                w.xz += away / dist * push * 0.34; w.y -= push * 0.16;
                 o.positionWS = w;
                 o.positionCS = TransformWorldToHClip(w);
                 o.h = h;

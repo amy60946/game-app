@@ -844,7 +844,8 @@ namespace Pofi.World
         public System.Action<Vector2> Landed;
         /// <summary>Okti suda yüzüyor mu (bel hizasından derin)?</summary>
         public bool Swimming => _swimK > 0.6f;
-        private float _swimK, _splashT, _twirl, _dip;
+        private float _swimK, _splashT, _twirl, _dip, _wet;
+        private static readonly int FootId = Shader.PropertyToID("_PofiFoot");
 
         /// <summary>Zıplatan yaprak: yukarı fırlatır.</summary>
         public void BounceUp(float speed)
@@ -885,6 +886,14 @@ namespace Pofi.World
                 if (ev != Logic.Island.HopMotion.Event.Landed) { Puff.Splash(at, 0.8f); Audio.Sfx.Play(Audio.SfxKind.Whoosh); }
                 EnteredWater?.Invoke();
             }
+            // sudan çıkınca silkelenir, damlalar saçılır
+            if (_swimK > 0.6f) _wet = Mathf.Min(1.5f, _wet + Time.deltaTime);
+            else if (_wet > 0f && _swimK <= 0f && !Hop.Air)
+            {
+                if (_wet > 0.8f) { _wiggle = 1f; Puff.Splash(at + Vector3.up * 0.7f, 0.7f); Audio.Sfx.Play(Audio.SfxKind.Rustle); Audio.Haptics.Light(); }
+                _wet = 0f;
+            }
+            Shader.SetGlobalVector(FootId, new Vector4(at.x, at.y, at.z, Hop.Air ? 0f : 0.95f));   // çimen Okti'nin ayağından yana yatar
             if (_swimK > 0.5f && !Hop.Air)
             {
                 var going = _direct.sqrMagnitude > 0.0004f || _route.Count > 0;
