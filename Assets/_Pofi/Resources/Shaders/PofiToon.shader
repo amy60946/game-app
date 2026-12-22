@@ -19,6 +19,7 @@ Shader "Pofi/Toon"
         _Fade ("Soldurma (kamera önü)", Float) = 1
         _Foliage ("Yaprak (mevsim tonu)", Float) = 0
         _Env ("Ada süsü/yapısı (kışın karlanır)", Float) = 0
+        _Pale ("Solgunluk (Mercan Koyu: 1 = rengi kaçmış)", Float) = 0
     }
 
     HLSLINCLUDE
@@ -35,6 +36,7 @@ Shader "Pofi/Toon"
         half _Fade;
         half _Foliage;
         half _Env;
+        half _Pale;
     CBUFFER_END
     // mevsim (H6, World/SeasonLook): 0..1, Shader.SetGlobalFloat; gerçek takvimden
     half _PofiAutumn;
@@ -148,6 +150,7 @@ Shader "Pofi/Toon"
                 float fres = pow(1.0 - saturate(dot(n, v)), 3.0);
                 col += half3(0.55, 0.75, 1.0) * smoothstep(0.45, 0.85, fres) * 0.14 * _Rim * (0.35 + 0.65 * lit);
 
+                col = lerp(col, dot(col, half3(0.3, 0.55, 0.15)) * half3(0.80, 0.86, 0.90) + 0.06, _Pale);
                 col = MixFog(col, i.fog);
                 return half4(col, 1);
             }
@@ -194,6 +197,7 @@ Shader "Pofi/Toon"
                 half lum = dot(albedo, half3(0.3, 0.59, 0.11));
                 half3 sat = saturate(lerp(lum.xxx, albedo, 1.35));
                 half3 col = sat * half3(0.30, 0.24, 0.26) + half3(0.04, 0.03, 0.05);
+                col = lerp(col, dot(col, half3(0.3, 0.55, 0.15)) * half3(0.80, 0.86, 0.90) + 0.06, _Pale);
                 col = MixFog(col, i.fog);
                 return half4(col, 1);
             }
