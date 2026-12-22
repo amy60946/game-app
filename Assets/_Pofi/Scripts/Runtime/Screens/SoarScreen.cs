@@ -35,6 +35,22 @@ namespace Pofi.Screens
             Lamp("Sun", 44f, -28f, new Color(1f, 0.95f, 0.84f), 1.3f); Lamp("Rim", 22f, 170f, new Color(0.75f, 0.9f, 1f), 0.4f); Haze("#BFE0F4", 0.70f, 34f, 75f);
         }
 
+        private static readonly Color Moss = new Color(0.17f, 0.31f, 0.14f);
+
+        /// <summary>Uçarken alttan akan çalı, eğrelti ve çiçek öbekleri (45 m'lik dilimler, uzak ayrıntı düzeyi).</summary>
+        private void Bushes(float len)
+        {
+            for (var z0 = -20f; z0 < len * 0.52f; z0 += 45f)
+            {
+                var l = new List<Plant>(); for (var i = 0; i < 150; i++)
+                {
+                    var z = z0 + R(0f, 45f); var cx = SoarRun.PathX(z / len, _run.Phase); var x = cx + R(-1f, 1f) * R(6f, 30f); var y = Ground(x, z); if (y < 1.1f || Mathf.Abs(Ground(x + 1f, z) - y) + Mathf.Abs(Ground(x, z + 1f) - y) > 1.3f) continue;
+                    var kind = i % 5 == 0 ? PlantKind.Lupin : i % 5 == 1 ? PlantKind.Fern : i % 5 == 2 ? PlantKind.Broadleaf : PlantKind.Shrub; l.Add(new Plant { Kind = kind, X = x, Z = z, Yaw = R(0f, 360f), Scale = kind == PlantKind.Shrub ? R(1.6f, 2.8f) : R(1.5f, 2.3f), Tone = R(0f, 1f) });
+                }
+                if (l.Count > 0) Plants(l, Ground, true);
+            }
+        }
+
         protected override void Restart()
         {
             NewSet("Soar"); Rnd = new System.Random(DaySeed); _run = new SoarRun(Band, DaySeed); _rings.Clear(); _path.Clear(); _dolphins.Clear(); _end = 0f; _photo = false; _moved = false; _shown = -1; _maviK = 0f; _ribbonK = 0f; _ribbon = null; _tint = Color.white;
@@ -42,8 +58,13 @@ namespace Pofi.Screens
             Land("Ground", Ground, (x, z, y) =>
             {
                 var n = Mathf.PerlinNoise(x * 0.10f, z * 0.10f); var k = z / len; if (k > 0.55f || y < 0.75f) { var s = Color.Lerp(Sand, Grass, Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(1.7f, 2.6f, y + n))); s.a = s.g > s.r ? 0f : 1f; return s; }
-                var c = Color.Lerp(GrassDark, Grass, n); c = Color.Lerp(c, Earth, 0.6f * Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.66f, 0.74f, Mathf.PerlinNoise(x * 0.23f + 8f, z * 0.23f)))); c.a = 0f; return c;
-            }, -62f, 62f, -24f, len + 46f, 1.9f, 512);
+                // orman altı: koyu yosun, açıklıklarda ılık çimen, arada çiçek tarlası (benek benek) ve ince toprak izleri
+                var fine = Mathf.PerlinNoise(x * 0.9f + 3f, z * 0.9f); var wood = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.38f, 0.62f, Mathf.PerlinNoise(x * 0.045f + 21f, z * 0.045f)));
+                var c = Color.Lerp(Color.Lerp(Moss, GrassDark, n), Color.Lerp(GrassDark, Grass, 0.25f + 0.55f * n), wood) * (0.78f + 0.36f * fine);
+                var bed = Mathf.PerlinNoise(x * 0.075f + 50f, z * 0.075f + 12f); if (bed > 0.60f && Mathf.Repeat(Mathf.Sin(x * 12.99f + z * 78.23f) * 43758.5f, 1f) < (bed - 0.60f) * 3.4f) c = Color.Lerp(c, bed > 0.68f ? Theme.Hex("#8E86D8") : n > 0.5f ? Theme.Hex("#F2CF5B") : Theme.Hex("#EFE6D6"), 0.72f);
+                c = Color.Lerp(c, Earth * 0.82f, 0.5f * Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.70f, 0.78f, Mathf.PerlinNoise(x * 0.23f + 8f, z * 0.23f)))); c.a = 0f; return c;
+            }, -62f, 62f, -24f, len + 46f, 1.9f, 768);
+            Bushes(len);
             Sea(-150f, 150f, -30f, len + 60f, 3.2f, (x, z) => { var y = Mathf.Abs(x) < 62f ? Ground(x, z) : -3f; return y > 0f ? 0f : -y * 4.2f; }, 0.10f);
             // orman: her tür kendi öbeğinde, 45 m'lik dilimlerle (arkada kalan çizilmez)
             foreach (var kind in new[] { "t_pine0", "t_pine1", "t_cypress", "t_round0", "t_birch" })
