@@ -336,11 +336,10 @@ namespace Pofi.Screens
         protected override void PlayChest(Sprite prize, System.Action done)
         {
             var w = _world != null ? _world.Walker : null;
-            if (w == null || _overview) { base.PlayChest(prize, done); return; }
-            ChestFx.Play(w.transform, PetHeight, prize, () =>
+            ChestMoment.Play(App, prize, null, () =>
             {
                 if (this == null) return;
-                if (_world != null && _world.Walker != null) _world.Walker.Cheer();
+                if (w != null) w.Cheer();
                 done?.Invoke();
             });
         }

@@ -272,8 +272,7 @@ namespace Pofi.Screens
         /// <summary>Sandık açılış gösterisi; adada 3B (MapScreen), başka ekranda hemen biter.</summary>
         protected virtual void PlayChest(Sprite prize, System.Action done)
         {
-            StarSparkles.Around(App.Overlay.transform, new Vector2(0.5f, 0.55f), new Vector2(0.2f, 0.22f), 12, 77);
-            done?.Invoke();
+            ChestMoment.Play(App, prize, null, done);
         }
 
         /// <summary>Bugün henüz tamamlanmamış oyun içi görev sayısı (Görev rozeti).</summary>

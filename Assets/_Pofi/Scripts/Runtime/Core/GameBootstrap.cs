@@ -639,7 +639,7 @@ namespace Pofi.Core
             _ = RefreshMail();   // posta kutusu bayrağı (H2)
             _ = RefreshGifts();  // ebeveyn hediyeleri (ParentApp, 27 Ekim 2026)
             if (!report.Offline) _ = RefreshChildPush();   // çocuğa bildirim: ebeveynin anahtarı + cihaz anahtarı (K7 B)
-            if (report.CoinsEarned > 0) CoinBurst.Play(Overlay.transform, Theme, Loc.Get("tasks.earned", report.CoinsEarned), report.CoinsEarned);
+            if (report.CoinsEarned > 0 && !OysterMoment.Play(Overlay.transform, Loc.Get("tasks.earned", report.CoinsEarned), report.CoinsEarned)) CoinBurst.Play(Overlay.transform, Theme, Loc.Get("tasks.earned", report.CoinsEarned), report.CoinsEarned);
             if (report.SunStonesEarned > 0)
             {
                 Toast.Post(Overlay.transform, Theme, Loc.Get("stones.earned", report.SunStonesEarned));

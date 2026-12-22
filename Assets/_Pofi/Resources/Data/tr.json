@@ -801,6 +801,8 @@
     "chest.opened": "Bugünkü sandığı açtın. Yarın yenisi!",
     "chest.odds": "Yiyecek %60 · Tohum %25 · Sürpriz eşya %15",
     "chest.open": "Aç",
+    "chest.hold": "Sandığa basılı tut!",
+    "daypath.done": "Bugünün yolu tamam! {0} çok mutlu.",
     "chest.got": "Sandıktan {0} çıktı!",
     "chest.got.say": "Sandıktan bir hediye çıktı!",
     "chest.got_n": "Sandıktan {1} {0} çıktı!",

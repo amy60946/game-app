@@ -16,7 +16,7 @@ namespace Pofi.Screens
     /// "Harika!". Basınca eşya Evim düğmesine uçar (1,1 sn) ve "… Evim'e gitti" notu çıkar. Ödül coin ya da Güneş Taşı olmaz;
     /// açılan yer ödül değil, adada okla gösterilir. Işınlar yarı saydam, beyaz yalnız yazıda (ekran parlamaz).
     /// </summary>
-    public sealed class LevelUpCelebration : MonoBehaviour
+    public sealed class LevelUpCelebration : MonoBehaviour, UnityEngine.EventSystems.IDragHandler
     {
         private GameBootstrap _app;
         private LevelUp _up;
@@ -61,6 +61,16 @@ namespace Pofi.Screens
             var si = _star.gameObject.AddComponent<Image>(); si.sprite = big; si.preserveAspect = true; si.raycastTarget = false;
             Candy.Caption(_star, _up.To.ToString(), 128, new Vector2(0.5f, 0.45f), new Vector2(320f, 200f), Vector2.zero, new Color(0.47f, 0.25f, 0f, 1f));
             _star.localScale = Vector3.zero;
+            _spinV = Theme.ReduceMotion ? 0f : 1500f;
+            _root.gameObject.AddComponent<ConfettiHand>();   // boş yere dokun / savur: konfeti
+        }
+
+        private float _spin, _spinV;
+
+        public void OnDrag(UnityEngine.EventSystems.PointerEventData e)
+        {
+            var c = RectTransformUtility.WorldToScreenPoint(null, _star.position);
+            if ((e.position - c).magnitude < Screen.height * 0.22f) _spinV = Mathf.Clamp(_spinV + e.delta.x * 6f, -1800f, 1800f);
         }
 
         private void Update()
@@ -74,7 +84,10 @@ namespace Pofi.Screens
             // yıldız: 0 → 1,25 (0,25 sn) → 1 (0,15 sn)
             var st = _t - 0.12f;
             var s = st <= 0f ? 0f : st < 0.25f ? Mathf.SmoothStep(0f, 1.25f, st / 0.25f) : st < 0.4f ? Mathf.Lerp(1.25f, 1f, (st - 0.25f) / 0.15f) : 1f + Mathf.Sin((st - 0.4f) * 3f) * 0.025f;
-            _star.localScale = Vector3.one * s;
+            // madalya kendi çevresinde hızla dönüp durulur; parmakla savrulunca yeniden döner (sayı hiç ters görünmez)
+            _spin += _spinV * dt; _spinV *= Mathf.Exp(-1.7f * dt);
+            if (Mathf.Abs(_spinV) < 60f) { _spinV = 0f; _spin = Mathf.LerpAngle(_spin, Mathf.Round(_spin / 180f) * 180f, 1f - Mathf.Exp(-7f * dt)); }
+            _star.localScale = new Vector3(s * Mathf.Max(0.06f, Mathf.Abs(Mathf.Cos(_spin * Mathf.Deg2Rad))), s, 1f);
             if (!_shownText && _t > 1.15f) ShowText();
             if (!_shownGo && _t > 2.15f) ShowGo();
         }
@@ -82,6 +95,8 @@ namespace Pofi.Screens
         private void ShowText()
         {
             _shownText = true;
+            var at = RectTransformUtility.WorldToScreenPoint(null, _star.position);
+            ConfettiHand.Fire(_root, at, new Vector2(-500f, 900f), 16); ConfettiHand.Fire(_root, at, new Vector2(500f, 900f), 16);
             var loc = _app.Loc;
             _ribbon = (RectTransform)Candy.Ribbon(_content, loc.Get("levelup.title", _up.To), new Vector2(0.5f, 0.56f), new Vector2(0f, -205f), 130f, 56).transform.parent;
             _ribbon.gameObject.AddComponent<PopIn>();
