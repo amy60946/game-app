@@ -148,7 +148,7 @@ namespace Pofi.World
             var home = At(_s - _dir * (_row.Count * Gap - 0.2f));
             var d = (me - _baby.At).magnitude;
             var dry = _world.Terrain.Walkable(me.x, me.y);
-            if (_friend <= 0f && _friendCool <= 0f && d < 2.2f && dry) { _friend = FriendFor; _baby.Legs?.Snap(); _hopV = 2.6f; Audio.Sfx.Play(Audio.SfxKind.Pop); }
+            if (_friend <= 0f && _friendCool <= 0f && d < 2.2f && dry && !w.Hop.Air) { _friend = FriendFor; _baby.Legs?.Snap(); _hopV = 2.6f; Audio.Sfx.Play(Audio.SfxKind.Pop); }
             if (_friend > 0f)
             {
                 _friend -= dt;
