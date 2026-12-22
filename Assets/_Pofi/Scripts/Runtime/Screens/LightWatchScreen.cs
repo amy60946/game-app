@@ -237,7 +237,7 @@ namespace Pofi.Screens
                     Say.Say(T("sea.hello", T("sea." + SeaFriends.Ids[_watch.Map.Friend])), 2.4f);
                     break;
                 case WatchEvent.Dawn:
-                    _ending = true; _endTimer = 4.2f; var final = FirstLight; Reward();
+                    _ending = true; _endTimer = 4.2f; var final = FirstLight; App.SaveTogether(Reward);
                     if (_hand != null) { Destroy(_hand.gameObject); _hand = null; }
                     if (_watch.AllHome) Confetti.Burst(App.Overlay.transform, 60, 2.4f);
                     Audio.Sfx.Play(Audio.SfxKind.Success);
@@ -324,7 +324,6 @@ namespace Pofi.Screens
             // ilk nöbet = adanın finali: eski ekranın ödülü ve hikâye sayfası aynen
             if (IslandEvents.ClaimFinal(app.State.Events))
             {
-                app.Save();
                 CoinBurst.Play(app.Overlay.transform, Th, T("event.lighthouse.final", app.State.PetName));
                 app.GrantXp(IslandEvents.FinalXp, XpSource.Achievement);
                 app.RecordActivity("lighthouse_lit");

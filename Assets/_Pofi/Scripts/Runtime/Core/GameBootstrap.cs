@@ -910,8 +910,22 @@ namespace Pofi.Core
             MailUnread = 0;
         }
 
+        private int _saveHold;
+
+        /// <summary>
+        /// Birlikte anlamlı değişiklikler (ödülün alındı işareti + XP + sayaç) tek kayıtta yazılır: arada uygulama kapanırsa ya hepsi vardır
+        /// ya hiçbiri; "alındı" yazılıp ödülün kaybolduğu bir ara kayıt oluşmaz.
+        /// </summary>
+        public void SaveTogether(Action change)
+        {
+            _saveHold++;
+            try { change(); }
+            finally { _saveHold--; Save(); }
+        }
+
         public void Save()
         {
+            if (_saveHold > 0) return;   // SaveTogether sonunda bir kez yazar
             if (Session == null || State == null) return;
             Store.Set(SaveKey(Session.ChildId), SaveCodec.Serialize(State, UtcNow));
             RememberChapter();   // sonraki açılışın yükleme görseli havuzu
