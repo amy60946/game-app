@@ -75,6 +75,8 @@ namespace Pofi.Logic.Services
         string RemoteUpdatedAt { get; }
         /// <summary>Bu cihazın bu çocuk için en son okuduğu ya da yazdığı sunucu zamanı (null: yok).</summary>
         string SeenFor(string childId);
+        /// <summary>Sunucudaki yedek bu cihaza alındı: artık bu cihazın da gördüğü zaman odur.</summary>
+        void MarkSeen(string childId, string updatedAt);
     }
 
     public interface ISaveService

@@ -484,7 +484,10 @@ namespace Pofi.Logic.Services.Supabase
             if (!string.IsNullOrEmpty(childId) && !string.IsNullOrEmpty(updatedAt)) _store.Set(SeenKeyPrefix + childId, updatedAt);
         }
 
-        private static bool Missing(HttpReply r) => r.Status == 404 || (r.Body ?? "").Contains("PGRST202");
+        public void MarkSeen(string childId, string updatedAt) => Remember(childId, updatedAt);
+
+        /// <summary>Yalnız hata yanıtı "işlev yok" sayılır (başarılı yanıttaki kayıt verisi bu metni içerebilir).</summary>
+        private static bool Missing(HttpReply r) => r.Status == 404 || (!Ok(r) && (r.Body ?? "").Contains("PGRST202"));
 
         /// <summary>Tarihler metin kalır: sunucunun zamanı yuvarlanmadan geri gönderilir.</summary>
         private static JToken ParseRaw(string body)

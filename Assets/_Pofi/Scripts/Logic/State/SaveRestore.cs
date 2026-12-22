@@ -58,9 +58,16 @@ namespace Pofi.Logic.State
             var adopt = PreferRemote(remote, childId, localHasPet, localSavedUtcTicks, nowUtcTicks, localTotalXp);
             // Sunucu zamanı biliniyorsa cihaz saatine bakılmaz: yedek bu cihazın en son gördüğüyse yerel kayıt güncel;
             // arada başka cihaz yazdıysa daha çok ilerlemiş olan alınır (eşitse sunucudaki).
-            if (remote != null && localHasPet && remote.ChildId == childId && save is ISaveServerClock clock
-                && clock.RemoteUpdatedAt != null && clock.SeenFor(childId) is string seen)
-                adopt = clock.RemoteUpdatedAt != seen && localTotalXp >= 0 && remote.Xp != null && remote.Xp.TotalXp >= localTotalXp;
+            // Bu cihaz sunucu zamanını hiç görmediyse daha çok ilerlemiş olan alınır (cihaz saatine bakılmaz).
+            var clock = save as ISaveServerClock;
+            if (remote != null && remote.HasPet && localHasPet && remote.ChildId == childId && clock?.RemoteUpdatedAt != null
+                && localTotalXp >= 0 && remote.Xp != null)
+            {
+                var seen = clock.SeenFor(childId);
+                adopt = seen == null ? remote.Xp.TotalXp > localTotalXp
+                    : clock.RemoteUpdatedAt != seen && remote.Xp.TotalXp >= localTotalXp;
+            }
+            if (adopt && clock?.RemoteUpdatedAt != null) clock.MarkSeen(childId, clock.RemoteUpdatedAt);
             return new RemoteRestoreResult
             {
                 Reached = true,

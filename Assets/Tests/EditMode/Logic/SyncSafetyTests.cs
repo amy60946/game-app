@@ -435,6 +435,35 @@ namespace Pofi.Tests.Logic
             Assert.IsNull((await Check(T2, 99, 10)).Adopt, "yedek bu cihazın son gördüğü: yerel kayıt güncel");
             Assert.IsNotNull((await Check(T1, 20, 10)).Adopt, "arada başka cihaz daha çok ilerlemiş: alınır");
             Assert.IsNull((await Check(T1, 5, 10)).Adopt, "arada yazan cihaz daha geride: yerel kalır");
+            Assert.IsNotNull((await Check(null, 20, 10)).Adopt, "zaman hiç görülmemiş: daha ilerisi alınır");
+            Assert.IsNull((await Check(null, 10, 10)).Adopt, "zaman hiç görülmemiş, eşit: yerel kalır");
+        }
+
+        [Test]
+        public async Task Alinan_yedegin_zamani_kaydedilir_petsiz_yedek_alinmaz()
+        {
+            var store = new MemorySecureStore();
+            var http = new Http { ServerClock = true, Handler = (fn, a) => fn == "game_save_read"
+                ? R(200, "{\"data\":" + SaveJson("child-a", 50, 1) + ",\"updated_at\":\"" + T2 + "\"}") : R(200, "null") };
+            var r = await SaveRestore.CheckAsync(new SupabaseGameService("https://p", "ANON", http, () => "A", store), "child-a", true, Utc.Ticks, default, Utc.Ticks, 10);
+            Assert.IsNotNull(r.Adopt);
+            Assert.AreEqual(T2, store.Get(SupabaseGameService.SeenKeyPrefix + "child-a"), "alınan yedeğin zamanı artık bu cihazın da");
+
+            var petless = "{\"Schema\":1,\"ChildId\":\"child-a\",\"Xp\":{\"TotalXp\":99},\"LastSavedUtcTicks\":1}";
+            var h2 = new Http { ServerClock = true, Handler = (fn, a) => fn == "game_save_read"
+                ? R(200, "{\"data\":" + petless + ",\"updated_at\":\"" + T1 + "\"}") : R(200, "null") };
+            var r2 = await SaveRestore.CheckAsync(new SupabaseGameService("https://p", "ANON", h2, () => "A", new MemorySecureStore()), "child-a", true, Utc.Ticks, default, Utc.Ticks, 10);
+            Assert.IsNull(r2.Adopt, "peti olmayan yedek, peti olan yerelin yerine geçmez");
+        }
+
+        [Test]
+        public async Task Basarili_yanittaki_kayit_metni_islev_yok_sanilmaz()
+        {
+            var body = "{\"ok\":false,\"updated_at\":\"" + T2 + "\",\"data\":" + SaveJson("child-a", 90, 9).Replace("Okti", "PGRST202") + "}";
+            var http = new Http { ServerClock = true, Handler = (fn, a) => fn == "game_save_sync" ? R(200, body) : R(200, "null") };
+            var svc = new SupabaseGameService("https://p", "ANON", http, () => "A", new MemorySecureStore());
+            Assert.AreEqual(ServiceError.Rejected, await svc.SaveRemoteAsync(SaveJson("child-a", 10, 2)));
+            Assert.AreEqual(0, http.Calls.Count(c => c.fn == "game_save_put"), "daha ileri yedeğin üstüne eski yoldan yazılmaz");
         }
 
         [Test]

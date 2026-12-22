@@ -886,6 +886,8 @@ namespace Pofi.Core
 
         private void ClearSession()
         {
+            // Çıkışta bu çocuğun sunucu yedek zamanı da unutulur (yeniden girişte sunucu ile baştan karşılaştırılır)
+            if (Session?.ChildId != null) Store.Delete(SupabaseGameService.SeenKeyPrefix + Session.ChildId);
             NewSessionScope();
             Session = null;
             State = null;
