@@ -56,7 +56,7 @@ namespace Pofi.Screens
             App.Stage.AllowDrag = false;
             if (_terrain == null) _terrain = new IslandTerrain(App.Map.Regions, App.Map.Terrain, App.Island);
             _views = App.Map.View(App.Level, App.State.VisitedRegions, App.Data.SunBook, App.State.SunStones);
-            World.PropCuller.Radius = 95f;
+            World.PropCuller.Radius = 95f; QualitySettings.lodBias = 1f;
             _world = MapWorld.Create(_views, _terrain);
             SeasonLook.Apply(_world, App.LocalNow);   // H6: gerçek takvimle mevsim
 
@@ -104,6 +104,8 @@ namespace Pofi.Screens
 
             BuildResidents();   // K: Kıskaç, Mavi, Pus (3B)
             BuildVoyage();      // keşif teknesi (22 Aralık 2026)
+            _world.gameObject.AddComponent<World.SeaLife>().Init(_world, id => App.State.Counters.Total("friend_" + id) > 0,
+                () => _overview || _cine || StoryPlayer.Playing);   // tanışılan deniz dostları açıkta görünür
             _labelLayer = Ui.Fill(Root, "Labels");
             BuildRequests();   // H4: adalı istekleri (kapıda baloncuk)
             foreach (var v in _views) _labels[v.Region.Id] = Label(v);
@@ -130,7 +132,7 @@ namespace Pofi.Screens
         private void ToggleMode()
         {
             _overview = !_overview;
-            World.PropCuller.Radius = _overview ? 400f : 95f;   // kuşbakışında bütün ada
+            if (_overview) WideView(true);   // dönüşte kamera yere yaklaşınca daralır (UpdateCamera)
             if (_overview)
             {
                 TipDone(Onboarding.Overview); TipDone(Onboarding.MapFar);
@@ -474,6 +476,7 @@ namespace Pofi.Screens
             var lag = _overview ? 0.25f : 0.16f;
             _camPos = Vector3.SmoothDamp(_camPos, pos, ref _camVel, lag);
             _camLook = Vector3.SmoothDamp(_camLook, look, ref _lookVel, lag * 0.7f);
+            if (_wide && !_overview && (_camPos - pos).sqrMagnitude < 12f * 12f) WideView(false);
             ApplyCamera(fov);
 
             var cam = App.Stage.Camera;
@@ -717,6 +720,14 @@ namespace Pofi.Screens
             { { "kiskac", "res_crab" }, { "mavi", "res_seagull" }, { "tosbi", "res_turtle" }, { "pitir", "decor_palm" }, { "hisir", "decor_palm" } };
         private readonly List<(string Id, Button B, Vector3 At)> _reqBubbles = new List<(string, Button, Vector3)>();
         private readonly Dictionary<string, (Transform T, float H)> _reqAnchor = new Dictionary<string, (Transform, float)>();   // adalının başı (GB18-1)
+
+        private bool _wide;
+
+        /// <summary>Kuşbakışı: bütün ada kurulu, çalı ve kayalar uzakta da çizilir. Dönüş boyunca açık kalır ki nesneler toplu kaybolup belirmesin.</summary>
+        private void WideView(bool on)
+        {
+            _wide = on; World.PropCuller.Radius = on ? 400f : 95f; QualitySettings.lodBias = on ? 3f : 1f;
+        }
 
         /// <summary>Adalının yeri açık mı (kilitli yerdekinin isteği görünmez).</summary>
         private bool CanMeet(string who) =>

@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -201,18 +202,37 @@ namespace Pofi.World
         {
             if (_world == null || _world.Walker == null || _clump == null) return;
             var p = _world.Walker.Position;
-            if (Vector2.Distance(p, _center) > Rebuild) Build(p);
+            var far = Vector2.Distance(p, _work == null ? _center : _next);
+            // yürürken her 3 m'de bir kurulum tek karede yapılınca telefonda takılıyordu (22 Aralık 2026): iş karelere bölünür, ışınlanınca hemen kurulur
+            if (_work == null)
+            {
+                if (far <= Rebuild) return;
+                _next = p; _work = Build(p);
+                if (far <= Rebuild * 3f) return;
+                while (_work.MoveNext()) { }
+                _work = null; _center = p;
+            }
+            // yarıda kesilen kurulumda çim ve taş katmanı ayrı yerlere ait kalabilir: merkez geçersiz sayılır, sonraki karede baştan kurulur
+            else if (far > Rebuild * 3f) { _work = null; _center = new Vector2(float.MaxValue, 0f); }
+            else if (!_work.MoveNext()) { _work = null; _center = _next; }
         }
+
+        private IEnumerator _work;
+        private Vector2 _next;            // hazırlanan kurulumun merkezi; iki katman da bitince _center olur
+        private readonly List<Placed> _stones = new List<Placed>(1024);
+        private readonly List<Placed> _grass = new List<Placed>(4096);
+        private readonly List<Vector3> _v = new List<Vector3>(); private readonly List<Vector2> _u = new List<Vector2>(); private readonly List<Color> _c = new List<Color>(); private readonly List<int> _t = new List<int>();
 
         private struct Placed { public Matrix4x4 M; public Color C; public Mesh Mesh; }
 
-        private void Build(Vector2 c)
+        private IEnumerator Build(Vector2 c)
         {
-            _center = c;
             var t = _world.Terrain;
-            var grass = new List<Placed>();
+            var grass = _grass; grass.Clear();
             var steps = Mathf.CeilToInt(Radius / Cell);
             for (var j = -steps; j <= steps; j++)
+            {
+            if ((j + steps) % 10 == 9) yield return null;
             for (var i = -steps; i <= steps; i++)
             {
                 // ızgaraya sabit tohumlu sapma: aynı yerde hep aynı öbek (yeniden kurulunca titremez)
@@ -255,16 +275,25 @@ namespace Pofi.World
                 var tint = 0.86f + Hash(gx - 2, gz + 9) * 0.22f;
                 grass.Add(new Placed { M = Matrix4x4.TRS(pos, Quaternion.Euler(0f, hsh * 360f, 0f), new Vector3(s, s * tall, s)), C = new Color(tint, tint, tint * 0.95f, 1f), Mesh = _clump });
             }
-            Merge(_field, _holder, grass);
-            if (_bits != null) Merge(_bits, _bitsHolder, Bits(c, t));
+            }
+            var m = Merge(_field, _holder, grass);
+            while (m.MoveNext()) yield return null;
+            if (_bits == null) yield break;
+            yield return null;               // çim ağının yüklendiği karede taş hesabı da yapılmasın
+            m = Bits(c, t, _stones);
+            while (m.MoveNext()) yield return null;
+            m = Merge(_bits, _bitsHolder, _stones);
+            while (m.MoveNext()) yield return null;
         }
 
         /// <summary>Patika ve kumda çakıl taşları ve toprak/kum lekeleri; çim kenarında birkaç taş.</summary>
-        private List<Placed> Bits(Vector2 c, Logic.Island.IslandTerrain t)
+        private IEnumerator Bits(Vector2 c, Logic.Island.IslandTerrain t, List<Placed> list)
         {
-            var list = new List<Placed>();
+            list.Clear();
             var steps = Mathf.CeilToInt(Radius / BitCell);
             for (var j = -steps; j <= steps; j++)
+            {
+            if ((j + steps) % 10 == 9) yield return null;
             for (var i = -steps; i <= steps; i++)
             {
                 var gx = Mathf.Floor(c.x / BitCell) + i; var gz = Mathf.Floor(c.y / BitCell) + j;
@@ -305,7 +334,7 @@ namespace Pofi.World
                     }
                 }
             }
-            return list;
+            }
         }
 
         private Vector3 Pos(float x, float y, float z) => _world.transform.TransformPoint(new Vector3(x, y, z));
@@ -313,13 +342,15 @@ namespace Pofi.World
         private static readonly Dictionary<Mesh, (Vector3[], Vector2[], int[])> Cache = new Dictionary<Mesh, (Vector3[], Vector2[], int[])>();
 
         /// <summary>Yerleştirilen parçaları tek ağda birleştirir (dünya → katman nesnesinin yerel uzayı); renk köşe rengine yazılır.</summary>
-        private static void Merge(Mesh into, Transform holder, List<Placed> list)
+        private IEnumerator Merge(Mesh into, Transform holder, List<Placed> list)
         {
-            var verts = new List<Vector3>(); var uvs = new List<Vector2>(); var cols = new List<Color>(); var tris = new List<int>();
+            var verts = _v; var uvs = _u; var cols = _c; var tris = _t; verts.Clear(); uvs.Clear(); cols.Clear(); tris.Clear();
+            var done = 0;
             var toLocal = holder.worldToLocalMatrix;
             Mesh last = null; Vector3[] src = null; Vector2[] suv = null; int[] stri = null;
             foreach (var p in list)
             {
+                if (++done % 900 == 0) yield return null;
                 if (p.Mesh != last)
                 {
                     // çim ve çiçek öbekleri karışık sırada: köşe dizileri ağ başına bir kez kopyalanır
@@ -332,10 +363,10 @@ namespace Pofi.World
                 for (var i = 0; i < src.Length; i++) { verts.Add(mm.MultiplyPoint3x4(src[i])); uvs.Add(suv[i]); cols.Add(p.C); }
                 for (var i = 0; i < stri.Length; i++) tris.Add(b + stri[i]);
             }
+            yield return null;
             into.Clear();
             into.SetVertices(verts); into.SetUVs(0, uvs); into.SetColors(cols); into.SetTriangles(tris, 0);
-            into.RecalculateNormals();
-            into.RecalculateBounds();
+            into.RecalculateNormals();       // sınırlar SetTriangles'ta hesaplandı
         }
 
         /// <summary>Yumuşak değer gürültüsü (0..1): ızgara köşelerindeki sabit tohumlu değerlerin pürüzsüz karışımı.</summary>
