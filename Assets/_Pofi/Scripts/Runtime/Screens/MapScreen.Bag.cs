@@ -399,6 +399,7 @@ namespace Pofi.Screens
                 var side = new Vector2(d.y, -d.x);
                 var yaw = Mathf.Atan2(d.x, d.y) * Mathf.Rad2Deg;
                 _pitir = PlaceResident("pitir", new Vector2(gx, gz) + side * 2.8f - d * 0.4f, 2.55f, yaw - 14f, ground, pet);
+                Furniture("ad_hammock", _pitir, side * 1.5f - d * 1.9f, yaw + 14f);   // Pıtır'ın gölgesinde hamak
                 _hisir = PlaceResident("hisir", new Vector2(gx, gz) - side * 2.6f - d * 0.2f, 2.1f, yaw + 14f, ground, pet);
             }
             SpawnStoryResidents();
@@ -428,6 +429,17 @@ namespace Pofi.Screens
             return Resident3D.Create(_world.transform, who, "res_" + who, new Vector3(p.x, _terrain.Height(p.x, p.y), p.y), height, yaw, ground, pet);
         }
 
+        /// <summary>Adalının eşyası (Env/ad_*, art/code3d/places/ada_susleri.py): adalıya göre yerinde, zemine oturur; model yoksa boş.</summary>
+        private Transform Furniture(string model, Resident3D owner, Vector2 offset, float yaw)
+        {
+            if (owner == null || !RealAssets.HasEnv(model)) return null;
+            var o = owner.transform.localPosition; var x = o.x + offset.x; var z = o.z + offset.y;
+            var root = new GameObject(model).transform; root.SetParent(_world.transform, false);
+            root.localPosition = new Vector3(x, _terrain.Height(x, z), z); root.localRotation = Quaternion.Euler(0f, yaw, 0f);
+            RealAssets.EnvScaled(model, root, 1f);
+            return root;
+        }
+
         /// <summary>Adadaki 3B adalı (yoksa null).</summary>
         private Resident3D ResidentOf(string who) =>
             who == "kiskac" ? _kiskac : who == "mavi" ? _mavi : who == "pus" ? _pus : who == "tosbi" ? _tosbi : who == "pitir" ? _pitir : who == "hisir" ? _hisir : null;
@@ -442,8 +454,9 @@ namespace Pofi.Screens
             var fwd = _mailbox.transform.localRotation * Vector3.forward;
             var right = _mailbox.transform.localRotation * Vector3.right;
             var p = mb + right * 1.2f + fwd * 0.4f;
-            p.y = _terrain.Height(p.x, p.z);
+            p.y = _terrain.Height(p.x, p.z) + (RealAssets.HasEnv("ad_perch") ? 1.03f : 0f);   // tüneğinde durur
             _mavi = Resident3D.Create(_world.transform, "mavi", "res_mavi", p, 1.15f, _mailbox.transform.localEulerAngles.y, ground, pet, flyer: true);
+            Furniture("ad_perch", _mavi, Vector2.zero, _mailbox.transform.localEulerAngles.y);
         }
 
         /// <summary>Hikâye konuşmasında konuşan adalı adadaysa zıplayıp sallanır (S2'de kendisi konuşur gibi).</summary>

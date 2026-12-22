@@ -129,7 +129,7 @@ namespace Pofi.Logic.Story
 
     [Serializable]
     public sealed class OpenRequest
-    {
+    { [Newtonsoft.Json.JsonExtensionData] public IDictionary<string, Newtonsoft.Json.Linq.JToken> Unknown;
         public string Id;
         public int Day;      // geldiği gün (süre dolmaz; yalnız sıralama için)
     }
@@ -157,7 +157,12 @@ namespace Pofi.Logic.Story
         /// eski ileri tarih yağmuru sonsuza dek kapatmaz: geçmişte kalan günler ayrı sayılır, hiçbir gün iki kez kullanılmaz.
         /// </summary>
         public bool CanRain(int day) => day > RainDay || (RainDay - day > 7 && day > RainPast);
-        public void Rained(int day) { if (day > RainDay) RainDay = day; else RainPast = day; }
+        public void Rained(int day) 
+        {
+            if (day <= RainDay) { RainPast = day; return; }
+            if (day - RainDay > 7) RainPast = Math.Max(RainPast, RainDay);   // uzun sıçrama yanlış saat olabilir: önceki son gün unutulmasın
+            RainDay = day;
+        }
         public int RainPast;
 
         /// <summary>Bu sürümün tanımadığı alanlar (daha yeni sürümün kaydı) yeniden kaydedilirken korunur.</summary>
