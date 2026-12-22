@@ -722,6 +722,8 @@ namespace Pofi.Logic.Island
                 {
                     float dx = (float)Math.Cos(a * Math.PI / 6), dz = (float)Math.Sin(a * Math.PI / 6);
                     // yakında yar, ileride inilecek geniş yer
+                    var drop = h - Height(x + dx * 9f, z + dz * 9f);
+                    if (drop <= 3f) continue;      // en ucuz eleme önce
                     // önü kara: süzülürken altında açık deniz değil ada görünür, karaya inilir
                     var dry = 0;
                     for (var r = 12f; r <= 30f; r += 3f) if (Landable(x + dx * r, z + dz * r) && Height(x + dx * r, z + dz * r) > SeaLevel + 0.1f) dry++;
@@ -730,8 +732,7 @@ namespace Pofi.Logic.Island
                     var open = true;
                     for (var r = 0.5f; r <= 30f && open; r += Cell * 0.8f) open = GlideOver(x + dx * r, z + dz * r, h + 7f - r * 0.3f);
                     if (!open) continue;
-                    var drop = h - Height(x + dx * 9f, z + dz * 9f);
-                    if (drop > 3f) all.Add((x, z, dx, dz, drop));
+                    all.Add((x, z, dx, dz, drop));
                 }
             }
             var picked = new List<(float x, float z, float dx, float dz, float drop)>();
