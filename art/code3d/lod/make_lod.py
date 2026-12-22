@@ -17,6 +17,8 @@ for name in sys.argv[2:]:
     # yaprak kartları ve kabuklar birbirinden kopuk adalar: birleştir (collapse) UV dikişini korur
     m = o.modifiers.new('d', 'DECIMATE'); m.ratio = ratio; m.use_collapse_triangulate = True; m.delimit = {'UV'}
     bpy.ops.object.modifier_apply(modifier='d')
+    # içe aktarma eksen dönüşünü nesnede bırakır: ağa işlenmezse uzak model oyunda yan yatar
+    bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
     bpy.ops.object.shade_smooth_by_angle(angle=0.9)
     h1 = max((o.matrix_world @ v.co).z for v in o.data.vertices)
     bpy.ops.export_scene.fbx(filepath=f'{ROOT}/{name}/{name}_lod.fbx', use_selection=True, apply_scale_options='FBX_SCALE_ALL',
