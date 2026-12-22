@@ -31,16 +31,22 @@ namespace Pofi.World
             if (bark.HasProperty("_Bark")) bark.SetFloat("_Bark", 2f);
             if (bark.HasProperty("_Env")) bark.SetFloat("_Env", 1f);
             owned.Add(bark);
-            var v = new List<Vector3>(); var n = new List<Vector3>(); var t = new List<int>();
+            var v = new List<Vector3>(); var n = new List<Vector3>(); var t = new List<int>(); var foot = new List<Vector2>();
             foreach (var kv in Cells)
             {
                 if (kv.Key == null) continue;
-                v.Clear(); n.Clear(); t.Clear();
-                foreach (var p in kv.Value) Tree(world, kv.Key, p, v, n, t);
+                v.Clear(); n.Clear(); t.Clear(); foot.Clear();
+                foreach (var p in kv.Value)
+                {
+                    Tree(world, kv.Key, p, v, n, t);
+                    // uv = ağacın ayak noktası: ağaç kamera önünde solunca kökü de solar (CameraClear, _PofiRootFade)
+                    var w = kv.Key.TransformPoint(new Vector3(p.X, 0f, p.Z) - kv.Key.localPosition);
+                    while (foot.Count < v.Count) foot.Add(new Vector2(w.x, w.z));
+                }
                 if (t.Count == 0) continue;
                 var mesh = new Mesh { name = "Roots" };
                 if (v.Count > 65000) mesh.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
-                mesh.SetVertices(v); mesh.SetNormals(n); mesh.SetUVs(0, new Vector2[v.Count]); mesh.SetTriangles(t, 0); mesh.UploadMeshData(true);
+                mesh.SetVertices(v); mesh.SetNormals(n); mesh.SetUVs(0, foot); mesh.SetTriangles(t, 0); mesh.UploadMeshData(true);
                 owned.Add(mesh);
                 var go = new GameObject("roots");
                 go.transform.SetParent(kv.Key, false);
