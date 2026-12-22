@@ -271,7 +271,8 @@ namespace Pofi.World
                     var oc = Color.Lerp(new Color(0.92f, 0.50f, 0.22f), new Color(0.96f, 0.70f, 0.32f), hue).linear;
                     grass.Add(new Placed { M = Matrix4x4.TRS(pos, Quaternion.Euler(0f, hsh * 360f, 0f), Vector3.one * (0.9f + hf * 0.4f)), C = new Color(oc.r, oc.g, oc.b, 0.95f), Mesh = _daisy });
                 }
-                var tall = (0.75f + Hash(gx + 7, gz) * 0.5f) * Mathf.Lerp(0.6f, 1f, edge);
+                var tall = (0.75f + Hash(gx + 7, gz) * 0.5f) * Mathf.Lerp(0.6f, 1f, edge)
+                    * (1f + 0.85f * edge * Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.42f, 0.72f, Mathf.PerlinNoise(gx * 0.045f + 11f, gz * 0.045f + 5f))));   // çayırda yer yer uzun çimen (göz hizası kamerada boy farkı görünür)
                 var tint = 0.86f + Hash(gx - 2, gz + 9) * 0.22f;
                 grass.Add(new Placed { M = Matrix4x4.TRS(pos, Quaternion.Euler(0f, hsh * 360f, 0f), new Vector3(s, s * tall, s)), C = new Color(tint, tint, tint * 0.95f, 1f), Mesh = _clump });
             }

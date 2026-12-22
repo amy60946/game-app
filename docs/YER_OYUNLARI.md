@@ -106,3 +106,28 @@ Sınırlar: çizim çağrısı sayısı azalmadı. Ortalama kare hızı Mac'te d
 | Alçak gün batımı ışığı | Alınmadı: "ada hep gündüz" kararı geçerli |
 
 Güvenlik kuralı: süzülürken yarın ve yüksekten ağacın üstünden geçilir, ama yalnız meydana yürüyerek ya da yüzerek bağlı yere inilir (`IslandTerrain.Landable`). Çocuk joystick'i bırakırsa Okti en yakın iniş yerine kendiliğinden kayar. Süzülmenin puanı, sayacı ve ödülü yoktur.
+
+## Göz hizası: referans videoya göre görünüş ve his (22 Aralık 2026)
+
+Kullanıcı isteği: ekteki oynanış videosuna (OpenAI'nin oyun geliştirme yazısındaki demo) çok benzer yakınlık, tepki, yürüyüş ve ayrıntı; oyun
+baştan değişmez, mevcut oyun referans kapsamında en iyi hâline getirilir. Video hem Claude hem Codex ile kare kare incelendi. Alınan şey
+ilkelerdir; karakter, model ve marka alınmadı, video hiçbir üretim aracına verilmedi. Referans bir bilgisayar oyunu (Unreal Engine); bizim
+hedef cihaz telefon, bu yüzden aynı his daha ucuz yollarla kurulur.
+
+| Referanstaki his | Bizde nasıl | Nerede |
+|---|---|---|
+| Kamera yerde, kahraman büyük, ufuk görünür | eğim 24 → 14°, yapı yanında 21°, süzülürken 15°; yokuşta bakış tepeye kalkar; durunca %17 yaklaşır | `MapScreen.TargetCamera`, `CamPitch` |
+| Yolu saran sık bitki örtüsü | 7 tür, 6.500 bitki; ağaç altında eğrelti, yol kenarında uzun ot ve çiçek, kıyıda saz; ayak basınca yana yatar | `Logic/Island/Flora` (testli), `World/PlantMeshes`, `World/Undergrowth`, `Pofi/Flora` |
+| Oluklu, yosunlu ağaç gövdesi, toprağa giren kök | kabuk gölgelendiricide (doku yok), kökler araziye uyarak kodla | `Pofi/Toon` `_Bark`, `World/TreeRoots` |
+| Toprak patika | kenarı girintili, gömülü taşlı, dibi koyu; ağaç altında yaprak döküntüsü; göl kıyısı çamurlu | `Pofi/Ground` `Detailed`, maske `tools/flora-bake` |
+| Hacimli bulutlar | bir kez pişmiş 360° resim (`art/sky/pano.html`, Codex yazdı); piksel başına tek okuma | `Resources/Art/sky_clouds`, `Pofi/Sky` `_Pano` |
+| Gölde yansıma | çevre bir kez çekilir, su onu dalgacıkla yansıtır; sürekli ikinci çizim yok | `World/LakeMirror` |
+| Orman ışığı, havada tozlar | ışık demeti ve polen, iki çizim | `World/ForestLight`, `Pofi/Shaft` |
+| Suya dalma | suda Zıpla = yay çizip başüstü dalar, altından geçip neşeyle çıkar; yardan suya atlayınca da | `PetWalker` `_diving`, `_under` |
+| Havada halkalar | rüzgârın önünde 5'er halka; geçince esinti. Sıra, süre, puan yok | `Logic/Island/SkyTrail` (testli), `World/SkyRings` |
+| "Keşfedildi" anı | adı olan köşeye ilk varışta kısa kurdele; ödül ve eksik listesi yok | `MapScreen.Discovery`, `SeenTips` `found_*` |
+| Kahraman oyuncuya bakar | 2,8 sn durunca Okti çocuğa döner; kelebek gelip başına konar | `PetWalker.Viewer`, `World/Butterflies` |
+
+Görünüş ayarı canlı denenir: `PofiDebug camp <yürüyüş°> <yapı°> <süzülme°>`, `PofiDebug mat <gölgelendirici> <özellik> <değer>`
+(ör. `mat Pofi/Ground _Detail 0`, `mat Pofi/Sky _Pano 0`, `mat Pofi/Toon _Bark 0`).
+Bilerek alınmayanlar: karanlık mağara, yoğun sis, parlama (bloom), kamera sarsıntısı, sıralı ya da süreli halka.

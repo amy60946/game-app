@@ -61,6 +61,12 @@ namespace Pofi.World
             if (skySh != null)
             {
                 _skyMat = new Material(skySh);
+                var pano = Resources.Load<Texture2D>("Art/sky_clouds");
+                if (pano != null)
+                {
+                    pano.wrapModeU = TextureWrapMode.Repeat; pano.wrapModeV = TextureWrapMode.Clamp;
+                    _skyMat.SetTexture("_PanoMap", pano); _skyMat.SetFloat("_Pano", 1f);
+                }
                 RenderSettings.skybox = _skyMat;
                 Camera.clearFlags = CameraClearFlags.Skybox;
             }
@@ -174,8 +180,8 @@ namespace Pofi.World
             if (sky.grayscale > 0.45f)
             {
                 // gündüz: stilize açık mavi (Pofi/Sky varsayılanları)
-                _skyMat.SetColor("_Zenith", new Color(0.33f, 0.66f, 0.97f));
-                _skyMat.SetColor("_Mid", new Color(0.52f, 0.8f, 1f));
+                _skyMat.SetColor("_Zenith", new Color(0.23f, 0.56f, 0.94f));
+                _skyMat.SetColor("_Mid", new Color(0.43f, 0.74f, 0.99f));
                 _skyMat.SetColor("_Horizon", new Color(0.76f, 0.92f, 1f));
                 _skyMat.SetColor("_Ground", new Color(0.45f, 0.75f, 0.95f));
                 _skyMat.SetColor("_CloudLit", new Color(1f, 0.99f, 0.96f));

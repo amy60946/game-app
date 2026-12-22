@@ -15,6 +15,8 @@ Shader "Pofi/Sky"
         _CloudShade ("Bulut gölge", Color) = (0.66, 0.75, 0.89, 1)
         _Clouds ("Bulut miktarı", Range(0, 1)) = 0.62
         _Sun ("Güneş", Range(0, 1)) = 1
+        [NoScaleOffset] _PanoMap ("Hacimli bulut resmi (Art/sky_clouds)", 2D) = "black" {}
+        _Pano ("Bulut resmi açık", Range(0, 1)) = 0
     }
     SubShader
     {
@@ -29,8 +31,9 @@ Shader "Pofi/Sky"
 
             CBUFFER_START(UnityPerMaterial)
                 float4 _Zenith, _Mid, _Horizon, _Ground, _CloudLit, _CloudShade;
-                float _Clouds, _Sun;
+                float _Clouds, _Sun, _Pano;
             CBUFFER_END
+            TEXTURE2D(_PanoMap); SAMPLER(sampler_PanoMap);
 
             struct Attributes { float4 positionOS : POSITION; };
             struct Varyings { float4 positionCS : SV_POSITION; float3 dir : TEXCOORD0; };
@@ -141,6 +144,20 @@ Shader "Pofi/Sky"
                 // güneş: yumuşak kenarlı küçük disk + hafif hale
                 float ang = acos(clamp(mu, -1.0, 1.0));
                 col += float3(1.0, 0.95, 0.82) * _Sun * ((1.0 - smoothstep(0.022, 0.03, ang)) * 0.9 + exp(-ang * 9.0) * 0.12);
+
+                // hacimli kümülüsler (22 Aralık 2026): ışın yürütmeyle önceden pişmiş panorama (art/sky/pano.html). Aşağıdaki kodla çizimden hem
+                // ayrıntılı hem ucuz (piksel başına tek okuma); yavaşça döner. Dikey eşleme pişirmedekiyle aynı: el = -2 + 82 v^1.6 (derece)
+                [branch] if (_Pano > 0.5)
+                {
+                    float deg = el * 57.29578;
+                    float pv = pow(saturate((deg + 2.0) / 82.0), 0.625);
+                    float4 pc = SAMPLE_TEXTURE2D_LOD(_PanoMap, sampler_PanoMap, float2(az / TAU + _Time.y * 0.0006, pv), 0);
+                    float pa = pc.a * saturate(_Clouds / 0.62) * smoothstep(79.0, 70.0, deg);
+                    float3 cl = pc.rgb * _CloudLit.rgb;
+                    cl = lerp(cl, _Horizon.rgb, 0.45 * smoothstep(9.0, 1.0, deg));                 // uzaktakiler ufuk havasına karışır
+                    cl += float3(0.10, 0.075, 0.03) * _Sun * exp(-ang * 2.2);                       // güneşe yakın kenar ılık
+                    return half4(min(lerp(col, cl, pa), 1.0), 1);
+                }
 
                 // yüksek tül (cirrus): rüzgâr yönünde uzamış ince, yarı saydam çizgiler (yatay düzleme izdüşüm)
                 float t = _Time.y, sunAz = atan2(L.x, L.z);

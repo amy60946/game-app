@@ -26,9 +26,24 @@ namespace Pofi.World
         {
             var s = Current(local);
             Shader.SetGlobalFloat("_PofiAutumn", s == Season.Autumn ? 1f : 0f);
-            Shader.SetGlobalFloat("_PofiSnow", s == Season.Winter ? 0.85f : 0f);
+            Shader.SetGlobalFloat("_PofiSnow", s == Season.Winter ? WinterSnow : 0f);
             if (s != Season.Summer) SeasonFall.Create(world.transform, s);
             if (Holiday(local)) HolidayLights.Build(world);
+        }
+
+        /// <summary>
+        /// Kış karı artık hafif serpinti (22 Aralık 2026, kullanıcının referans videosu: canlı yeşil, çeşitli bitkiler): ağaç tepeleri ve çatılarda
+        /// lekeler. Önceki 0,85 bütün çalı ve taşları beyaza boyuyor, bitki ve kabuk renkleri kayboluyordu. Dağın karı araziden gelir, değişmedi.
+        /// </summary>
+        public static float WinterSnow = 0.34f;
+
+        /// <summary>Gövdeye oluklu, yosunlu kabuk (Pofi/Toon _Bark): 1 ağaç, 2 kök parçası.</summary>
+        public static void Bark(Transform t, float kind)
+        {
+            if (t == null) return;
+            foreach (var r in t.GetComponentsInChildren<Renderer>(true))
+                foreach (var m in r.sharedMaterials)
+                    if (m != null && m.HasProperty("_Bark")) m.SetFloat("_Bark", kind);
         }
 
         /// <summary>Ada süsü/yapısı malzemelerini işaretle: kışın karlanır; yapraklıysa sonbaharda renk değiştirir.</summary>

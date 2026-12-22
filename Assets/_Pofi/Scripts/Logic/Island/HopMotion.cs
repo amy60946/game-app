@@ -67,6 +67,9 @@ namespace Pofi.Logic.Island
             return opened;
         }
 
+        /// <summary>Halkadan geçince hafif bir esinti: süzülen Okti biraz yükselir (yerdeyse etkisi yok).</summary>
+        public void Waft() { if (Gliding) Vy = Math.Max(Vy, 2.4f); }
+
         private void Launch(float v) { Vy = v; Air = true; Gliding = false; _shut = false; _coyote = 0f; _buffer = 0f; _sv = 3.2f; }
 
         /// <summary>Işınlanma, sahne başı: yerde ve durgun.</summary>

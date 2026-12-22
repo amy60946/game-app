@@ -105,6 +105,27 @@ namespace Pofi.Core
                         else app.State.SunStones.Earned += int.Parse(arg);
                         app.Save(); app.Route();
                         break;
+                    case "camp":        // kamera eğimi: camp <yürüyüş°> <yapı yanı°> <süzülme°>
+                        {
+                            var c = arg.Split(' '); var ci = System.Globalization.CultureInfo.InvariantCulture;
+                            Screens.MapScreen.CamPitch = float.Parse(c[0], ci);
+                            if (c.Length > 1) Screens.MapScreen.CamVillagePitch = float.Parse(c[1], ci);
+                            if (c.Length > 2) Screens.MapScreen.CamGlidePitch = float.Parse(c[2], ci);
+                        }
+                        break;
+                    case "mat":         // görünüş ayarı: mat <gölgelendirici> <özellik> <değer> [y z w] (1 sayı = sayı, 3-4 sayı = renk/vektör)
+                        {
+                            var c = arg.Split(' '); var ci = System.Globalization.CultureInfo.InvariantCulture; var n = 0;
+                            float F(int i, float d) => c.Length > i ? float.Parse(c[i], ci) : d;
+                            foreach (var m in Resources.FindObjectsOfTypeAll<Material>())
+                            {
+                                if (m.shader == null || m.shader.name != c[0] || !m.HasProperty(c[1])) continue;
+                                if (c.Length > 4) m.SetVector(c[1], new Vector4(F(2, 0f), F(3, 0f), F(4, 0f), F(5, 1f))); else m.SetFloat(c[1], F(2, 0f));
+                                n++;
+                            }
+                            Debug.Log("[Pofi] mat " + arg + " -> " + n);
+                        }
+                        break;
                     case "cam":         // kamera denemesi: cam <uzaklık çarpanı> <en az eğim°> <görüş eki°> <bakış yükselmesi m>
                         {
                             var c = arg.Split(' '); var ci = System.Globalization.CultureInfo.InvariantCulture;

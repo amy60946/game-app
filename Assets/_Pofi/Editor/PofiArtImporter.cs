@@ -142,7 +142,7 @@ namespace Pofi.EditorTools
                 gi.mipmapEnabled = false;
                 // tam ekran sahne arka planları (Art/, Games/*_bg — ör. Ceviz Yakala kumsalı, art/scripts/coconut_scene.py) 2048
                 var fullScreen = assetPath.Contains("/Resources/Art/") || Path.GetFileNameWithoutExtension(assetPath).EndsWith("_bg");
-                gi.maxTextureSize = fullScreen ? 2048 : 512;
+                gi.maxTextureSize = assetPath.EndsWith("/sky_clouds.png") ? 4096 : fullScreen ? 2048 : 512;      // gökyüzü panoraması 360°: 4096 × 1024
                 gi.npotScale = TextureImporterNPOTScale.None;
                 gi.sRGBTexture = true;
                 gi.textureCompression = TextureImporterCompression.Compressed;
