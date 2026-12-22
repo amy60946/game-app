@@ -508,7 +508,7 @@ namespace Pofi.Screens
             UpdateMaviNews(Time.deltaTime);
             UpdatePushOffer(Time.deltaTime);   // çocuğa bildirim daveti (K7 B)
             if (_world.Gate != null && _world.Gate.Approached == null) _world.Gate.Approached = OnGateNear;
-            if (!_spotHooked) { _spotHooked = true; var me = this; Spotlight.Suppress = () => me != null && me._world != null && me._world.Walker != null && (me._world.Walker.Moving || me._world.Walker.Steering || me._cine || StoryPlayer.Playing); }
+            if (!_spotHooked) { _spotHooked = true; var me = this; Spotlight.Suppress = () => me != null && me._world != null && me._world.Walker != null && (me._world.Walker.Moving || me._world.Walker.Steering || me._cine || StoryPlayer.Playing || ChestMoment.AnyMoment); }
         }
 
         // ------------------------------------------------------------------ dokunma

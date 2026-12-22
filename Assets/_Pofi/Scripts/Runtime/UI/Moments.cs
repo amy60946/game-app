@@ -22,6 +22,12 @@ namespace Pofi.UI
         private bool _held;
         private Coach _coach;
         private const float HoldFor = 1.1f, AutoAfter = 9f;
+        public const string TipId = "chest_hold";
+        private static int _alive;
+        private void OnEnable() => _alive++;
+        private void OnDisable() => _alive--;
+        /// <summary>Bir ödül anı ekranda: arkadaki ipuçları görünmez olur, bitince geri gelir.</summary>
+        public static bool AnyMoment => _alive > 0 || OysterMoment.Showing || Screens.LevelUpCelebration.Showing;
 
         /// <summary>Günlük sandık: basılı tut, sarsılsın, patlasın; içinden ödül kartı çıkar.</summary>
         public static void Play(Core.GameBootstrap app, Sprite prize, string label, Action done)
@@ -42,7 +48,7 @@ namespace Pofi.UI
             c._img = c._chest.gameObject.AddComponent<Image>(); c._img.sprite = closed; c._img.preserveAspect = true; c._img.raycastTarget = false;
             Bump.Play(c._chest, 0.5f);
             Audio.Sfx.Play(Audio.SfxKind.Pop);
-            c._coach = Coach.Show(root, "chest_hold", app.Loc.Get("chest.hold"), Logic.App.TipGesture.Tap,
+            c._coach = Coach.Show(root, TipId, app.Loc.Get("chest.hold"), Logic.App.TipGesture.Tap,
                 () => RectTransformUtility.WorldToScreenPoint(null, c._chest.position), null, 99);
         }
 

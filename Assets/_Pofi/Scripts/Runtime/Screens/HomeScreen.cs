@@ -123,6 +123,9 @@ namespace Pofi.Screens
         private PlaySession _play;
         private float _strokeSaid;
 
+        /// <summary>Hata ayıklama: evde "Oyna".</summary>
+        public string DebugPlay() { PlayBall(); return PlaySession.Current != null ? "evde başladı" : "evde başlamadı"; }
+
         /// <summary>Evin kalbi (K2 B): adadaki "Oyna" ile aynı top oyunu; bitince sayılır.</summary>
         private void PlayBall()
         {

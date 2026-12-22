@@ -143,7 +143,7 @@ namespace Pofi.Core
                         Moment(arg);
                         break;
                     case "toy":         // "Oyna" oyunları: toy ball|bubble|hide|act|state|close (boş: seçim)
-                        Debug.Log("[PofiDebug] toy " + (Object.FindAnyObjectByType<Screens.MapScreen>()?.DebugToy(arg) ?? UI.PlaySession.Current?.Debug(arg) ?? "yok"));
+                        Debug.Log("[PofiDebug] toy " + (Object.FindAnyObjectByType<Screens.MapScreen>()?.DebugToy(arg) ?? UI.PlaySession.Current?.Debug(arg) ?? Object.FindAnyObjectByType<Screens.HomeScreen>()?.DebugPlay() ?? "yok"));
                         break;
                     case "flow":        // GB17 akış durumu (Mavi zamanlayıcıları, hikâye, sinema)
                         Debug.Log("[PofiDebug] flow " + (Object.FindAnyObjectByType<Screens.MapScreen>()?.DebugFlow() ?? "ada yok"));

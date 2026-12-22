@@ -638,11 +638,17 @@ namespace Pofi.UI
                 case "act":
                     if (_toy == PlayToy.Ball) { _pad.Down?.Invoke(77, c); _pad.Up?.Invoke(77, c + new Vector2(UnityEngine.Random.Range(-0.3f, 0.3f), UnityEngine.Random.Range(0.1f, 0.5f)) * Screen.height); }
                     else if (_toy == PlayToy.Bubble) StartCoroutine(Blow(c));
-                    else for (var i = 0; i < 9; i++) _pad.Down?.Invoke(77, new Vector2(Screen.width * (0.1f + i * 0.1f), Screen.height * 0.45f));
+                    else StartCoroutine(Search());
                     break;
                 case "close": Close(); break;
             }
             return $"{_toy} sayı={_count} yer={_side:0.0},{_depth:0.0} alan={_a.Side:0.0}×{_a.Depth:0.0} baloncuk={_bubs.Count}";
+        }
+
+        private IEnumerator Search()
+        {
+            for (var i = 0; i < 9 && _toy == PlayToy.Hide; i++)
+            { _pad.Down?.Invoke(77, new Vector2(Screen.width * (0.1f + i * 0.1f), Screen.height * 0.45f)); yield return new WaitForSeconds(0.25f); }
         }
 
         private IEnumerator Blow(Vector2 c)

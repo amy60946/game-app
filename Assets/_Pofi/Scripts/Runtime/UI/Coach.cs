@@ -312,6 +312,7 @@ namespace Pofi.UI
         private void Update()
         {
             _life += Time.unscaledDeltaTime;
+            if (_cg != null && !_silent) _cg.alpha = Id != ChestMoment.TipId && ChestMoment.AnyMoment ? 0f : 1f;
             UpdateIdle();
             if (_asking) { _life = 0f; if (_bannerCg != null) _bannerCg.alpha = 1f; }   // soru açıkken yazı küçülmez
             UpdateCollapse();
