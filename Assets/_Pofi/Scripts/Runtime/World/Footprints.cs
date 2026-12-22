@@ -9,8 +9,8 @@ namespace Pofi.World
     /// </summary>
     public sealed class Footprints : MonoBehaviour
     {
-        private const int Max = 12;
-        private const float Life = 5f, Size = 0.24f, Side = 0.12f;   // pet ~1,75 m (PetModels.RealHeight)
+        private const int Max = 30;
+        private const float Life = 12f, Size = 0.24f, Side = 0.12f;   // pet ~1,75 m (PetModels.RealHeight)
         private readonly Vector3[] _pos = new Vector3[Max];
         private readonly float[] _yaw = new float[Max], _born = new float[Max];
         private int _next;

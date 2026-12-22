@@ -50,6 +50,16 @@
   "kaydi_var": false
  },
  {
+  "key": "481831e2a87fbed1",
+  "role": "okti",
+  "who": "okti",
+  "kalip": "oyun_yonerge",
+  "src": "tr:glide.first",
+  "text": "Bak, süzülüyorum! Tuşa basarsan inerim.",
+  "tts": "Bak, süzülüyorum! Tuşa basarsan inerim.",
+  "kaydi_var": false
+ },
+ {
   "key": "9ae0fc8a305c71ae",
   "role": "okti",
   "who": "okti",

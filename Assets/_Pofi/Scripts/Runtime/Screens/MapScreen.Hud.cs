@@ -1029,7 +1029,8 @@ namespace Pofi.Screens
             _actionRegion = null;
             string key = "hud.jump", icon = "act_jump";
             System.Action act = () => _world.Walker.Jump();
-            if (GatherAction(out var gk, out var gicon, out var gact)) { key = gk; icon = gicon; act = gact; }
+            if (_world.Walker.Gliding) key = "hud.glide_down";      // süzülürken tuş yalnız "İn"
+            else if (GatherAction(out var gk, out var gicon, out var gact)) { key = gk; icon = gicon; act = gact; }
 
             // yakında parıltı → Topla (ada aksiyonu yoksa)
             foreach (var kv in _sparkleObjs)

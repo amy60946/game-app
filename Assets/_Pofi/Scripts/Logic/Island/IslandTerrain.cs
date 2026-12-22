@@ -151,6 +151,7 @@ namespace Pofi.Logic.Island
                 }
             }
             BuildSwim();      // engellerden sonra: sığdaki kayanın içinden yüzülmez
+            BuildMain();
             if (_field != null) ResolveDoors();
         }
 
@@ -623,6 +624,126 @@ namespace Pofi.Logic.Island
                     cost[n] = c; _swim[n] = true; _ashore[n] = k; queue.Enqueue(n);
                 }
             }
+        }
+
+        // ------------------------------------------------------------------ süzülme (22 Aralık 2026)
+        private byte[] _near;
+        private bool[] _main;      // meydandan yürüyerek ya da yüzerek varılan hücreler: yalnız buralara inilir
+
+        private void BuildMain()
+        {
+            _main = new bool[_nx * _nz]; _near = new byte[_nx * _nz];
+            var s = NearestWalkable(PlazaX, PlazaZ, 12f);
+            if (float.IsNaN(s.x)) return;
+            var q = new Queue<int>();
+            var k0 = (int)Math.Round((s.z - MinZ) / Cell) * _nx + (int)Math.Round((s.x - MinX) / Cell);
+            _main[k0] = true; q.Enqueue(k0);
+            while (q.Count > 0)
+            {
+                var k = q.Dequeue(); int i = k % _nx, j = k / _nx;
+                if (i > 0) Go(k - 1); if (i < _nx - 1) Go(k + 1); if (j > 0) Go(k - _nx); if (j < _nz - 1) Go(k + _nx);
+            }
+            // süzülünecek alan: iniş yerine en çok 16 m uzak hücreler (açık denize doğru süzülüp kaybolunmaz)
+            for (var k = 0; k < _main.Length; k++) if (_main[k]) { _near[k] = 1; q.Enqueue(k); }
+            var most = (byte)Math.Min(250, 1 + (int)(16f / Cell));
+            while (q.Count > 0)
+            {
+                var k = q.Dequeue(); int i = k % _nx, j = k / _nx;
+                if (_near[k] >= most) continue;
+                var d = (byte)(_near[k] + 1);
+                if (i > 0) Near(k - 1, d); if (i < _nx - 1) Near(k + 1, d); if (j > 0) Near(k - _nx, d); if (j < _nz - 1) Near(k + _nx, d);
+            }
+            void Near(int n, byte d) { if (_near[n] == 0) { _near[n] = d; q.Enqueue(n); } }
+            void Go(int n) { if (!_main[n] && (_walk[n] || _swim[n])) { _main[n] = true; q.Enqueue(n); } }
+        }
+
+        private int CellAt(float x, float z)
+        {
+            var i = (int)Math.Round((x - MinX) / Cell); var j = (int)Math.Round((z - MinZ) / Cell);
+            return i < 0 || j < 0 || i >= _nx || j >= _nz ? -1 : j * _nx + i;
+        }
+
+        /// <summary>Süzülürken buraya inilir mi (adanın geri kalanına bağlı kara ya da su)?</summary>
+        public bool Landable(float x, float z) { var k = CellAt(x, z); return k >= 0 && _main[k]; }
+
+        /// <summary>Bu yükseklikte buranın üstünden süzülerek geçilir mi? Yarın üstünden evet; yapının ve tepenin içinden hayır.</summary>
+        public bool GlideOver(float x, float z, float y)
+        {
+            var k = CellAt(x, z);
+            if (k < 0 || _near[k] == 0) return false;
+            if (_main[k]) return Height(x, z) < y + 0.4f;
+            if (BuildingAt(x, z) != null || Height(x, z) > y - 0.3f) return false;
+            return !_solid[k] || y - Height(x, z) > 4.5f;      // ağacın, kayanın üstünden ancak yüksekten
+        }
+
+        /// <summary>İnilmez yerin üstünden kayarken en az yükseklik: kayanın, süsün üstünden geçsin.</summary>
+        public float GlideClear(float x, float z) { var k = CellAt(x, z); return k >= 0 && _solid[k] ? 2.4f : 0.6f; }
+
+        private bool CrossesBuilding(float x0, float z0, float x1, float z1)
+        {
+            var n = Math.Max(1, (int)(Dist(x0, z0, x1, z1) / Cell));
+            for (var i = 1; i <= n; i++) if (BuildingAt(x0 + (x1 - x0) * i / n, z0 + (z1 - z0) * i / n) != null) return true;
+            return false;
+        }
+
+        /// <summary>En yakın inilecek yer; arada yapı varsa o yön seçilmez. Yoksa NaN.</summary>
+        public (float x, float z) NearestLandable(float x, float z, float maxRadius = 25f, Func<float, float, bool> taken = null)
+        {
+            for (var r = 0f; r <= maxRadius; r += Cell)
+            {
+                var n = Math.Max(1, (int)(r * 12f));
+                for (var a = 0; a < n; a++)
+                {
+                    var t = a * 2.0 * Math.PI / n;
+                    float px = x + (float)Math.Cos(t) * r, pz = z + (float)Math.Sin(t) * r;
+                    if (Landable(px, pz) && (taken == null || !taken(px, pz)) && !CrossesBuilding(x, z, px, pz)) return (px, pz);
+                }
+            }
+            return (float.NaN, float.NaN);
+        }
+
+        /// <summary>
+        /// Yukarı esen rüzgârın yerleri: yürünerek varılan, altı en çok açılan yüksek yerler. Her biri ve baktığı yön (süzülünecek yar);
+        /// birbirinden ve yapılardan uzak.
+        /// </summary>
+        public List<(float x, float z, float dx, float dz, float drop)> WindSpots(int count)
+        {
+            var all = new List<(float x, float z, float dx, float dz, float drop)>();
+            for (var x = MinX + 4f; x < MaxX - 4f; x += 1.5f)
+            for (var z = MinZ + 4f; z < MaxZ - 4f; z += 1.5f)
+            {
+                if (!Walkable(x, z) || !Landable(x, z)) continue;
+                var h = Height(x, z);
+                if (h < 4f || Regions.Any(r => Dist(x, z, r.X, r.Z) < r.Size * 0.5f + 3f)) continue;
+                var ok = true;
+                for (var a = 0; a < 8 && ok; a++) ok = Walkable(x + (float)Math.Cos(a * Math.PI / 4) * 1.2f, z + (float)Math.Sin(a * Math.PI / 4) * 1.2f);
+                if (!ok) continue;
+                for (var a = 0; a < 12; a++)
+                {
+                    float dx = (float)Math.Cos(a * Math.PI / 6), dz = (float)Math.Sin(a * Math.PI / 6);
+                    // yakında yar, ileride inilecek geniş yer
+                    var drop = h - Height(x + dx * 9f, z + dz * 9f);
+                    if (drop <= 3f) continue;      // en ucuz eleme önce
+                    // önü kara: süzülürken altında açık deniz değil ada görünür, karaya inilir
+                    var dry = 0;
+                    for (var r = 12f; r <= 30f; r += 3f) if (Landable(x + dx * r, z + dz * r) && Height(x + dx * r, z + dz * r) > SeaLevel + 0.1f) dry++;
+                    if (dry < 5) continue;
+                    // yol açık: yükselip ileri süzülen Okti yapıya, ağaca, yamaca takılmaz
+                    var open = true;
+                    for (var r = 0.5f; r <= 30f && open; r += Cell * 0.8f) open = GlideOver(x + dx * r, z + dz * r, h + 7f - r * 0.3f);
+                    if (!open) continue;
+                    all.Add((x, z, dx, dz, drop));
+                }
+            }
+            var picked = new List<(float x, float z, float dx, float dz, float drop)>();
+            // ilki köye en yakın (herkes erken bulur), ötekiler en yüksek yarlar
+            var near = all.Where(s => s.drop > 4f).OrderBy(s => Dist(s.x, s.z, PlazaX, PlazaZ)).Take(1);
+            foreach (var s in near.Concat(all.OrderByDescending(s => s.drop)))
+            {
+                if (picked.Count >= count) break;
+                if (picked.All(p => Dist(p.x, p.z, s.x, s.z) > 24f)) picked.Add(s);
+            }
+            return picked;
         }
 
         /// <summary>Deniz (kıyıdaki ıslak kum şeridi dahil) ya da göl.</summary>

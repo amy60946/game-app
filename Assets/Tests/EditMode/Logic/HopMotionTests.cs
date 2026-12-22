@@ -127,6 +127,105 @@ namespace Pofi.Tests.Logic
         }
 
         [Test]
+        public void Yuksekten_suzulur_basinca_kapanir()
+        {
+            var h = new HopMotion(); h.Reset(10f);
+            var opened = 0; var t = 0f;
+            while (t < 1.2f) { if (h.Tick(0.02f, 0f) == HopMotion.Event.GlideOpened) opened++; t += 0.02f; }
+            Assert.AreEqual(1, opened); Assert.IsTrue(h.Gliding); Assert.Less(-h.Vy, 2.2f); Assert.Greater(h.Y, 6f);
+            Assert.AreEqual(HopMotion.Event.GlideClosed, h.Press()); Assert.IsFalse(h.Gliding);
+            for (t = 0f; t < 2f && h.Air; t += 0.02f) Assert.AreNotEqual(HopMotion.Event.GlideOpened, h.Tick(0.02f, 0f));
+            Assert.IsFalse(h.Air);
+        }
+
+        [Test]
+        public void Inilmez_yerde_havada_kalir_sonra_iner()
+        {
+            var h = new HopMotion(); h.Reset(3f);
+            for (var t = 0f; t < 6f; t += 0.02f) h.Tick(0.02f, 0f, false);
+            Assert.IsTrue(h.Air); Assert.Greater(h.Y, 0.3f);
+            for (var t = 0f; t < 3f && h.Air; t += 0.02f) h.Tick(0.02f, 0f);
+            Assert.IsFalse(h.Air); Assert.AreEqual(0f, h.Y, 1e-3f);
+        }
+
+        [Test]
+        public void Inilmez_yerde_kapatilsa_da_yere_gomulmez_ve_inince_biter()
+        {
+            var h = new HopMotion(); h.Reset(4f);
+            for (var t = 0f; t < 0.6f; t += 0.02f) h.Tick(0.02f, 0f, false);
+            h.Press();
+            for (var t = 0f; t < 5f; t += 0.02f) { h.Tick(0.02f, 0f, false, 2.4f); Assert.Greater(h.Y, -0.01f); }
+            Assert.Greater(h.Y, 1.5f);
+            for (var t = 0f; t < 4f && h.Air; t += 0.02f) h.Tick(0.02f, 0f);
+            Assert.IsFalse(h.Air); Assert.IsFalse(h.Gliding);
+        }
+
+        [Test]
+        public void Suzulunen_her_yerden_inilecek_yer_bulunur()
+        {
+            var t = TestData.Terrain(); var none = 0; var n = 0; var clock = System.Diagnostics.Stopwatch.StartNew();
+            for (var x = t.MinX + 2f; x < t.MaxX - 2f; x += 4f)
+            for (var z = t.MinZ + 2f; z < t.MaxZ - 2f; z += 4f)
+            {
+                if (t.Landable(x, z) || !t.GlideOver(x, z, 45f)) continue;
+                n++; if (float.IsNaN(t.NearestLandable(x, z).x)) { none++; TestContext.WriteLine($"iniş yok {x:0},{z:0}"); }
+            }
+            TestContext.WriteLine($"denenen {n}, iniş yok {none}, {clock.ElapsedMilliseconds} ms");
+            clock.Restart(); t.WindSpots(3); TestContext.WriteLine($"rüzgâr yerleri {clock.ElapsedMilliseconds} ms");
+            Assert.Greater(n, 20); Assert.AreEqual(0, none);
+        }
+
+        [Test]
+        public void Yardan_atlayinca_acilir_kapatilinca_acilmaz()
+        {
+            var h = new HopMotion(); h.Reset(5f); Assert.IsFalse(h.Open());
+            h.Press(); h.Tick(0.02f, 5f); Assert.IsTrue(h.Open()); Assert.IsFalse(h.Open());
+            h.Press(); Assert.IsFalse(h.Gliding); Assert.IsFalse(h.Open());
+        }
+
+        [Test]
+        public void Ruzgar_tavana_kadar_kaldirir()
+        {
+            var h = new HopMotion(); h.Reset(0f);
+            for (var t = 0f; t < 5f; t += 0.02f) { h.Lift(0.02f, 7f); h.Tick(0.02f, 0f); }
+            Assert.IsTrue(h.Gliding); Assert.Greater(h.Y, 5f); Assert.Less(h.Y, 7.5f);
+        }
+
+        [Test]
+        public void Ruzgar_yerleri_yuksekte_ve_inis_adaya_bagli()
+        {
+            var t = TestData.Terrain(); var w = t.WindSpots(3);
+            foreach (var s in w) TestContext.WriteLine($"rüzgâr {s.x:0.0},{s.z:0.0} yön {s.dx:0.0},{s.dz:0.0} yar {s.drop:0.0} yükseklik {t.Height(s.x, s.z):0.0}");
+            Assert.AreEqual(3, w.Count);
+            foreach (var s in w) Assert.IsTrue(t.Landable(s.x, s.z));
+            Assert.IsFalse(float.IsNaN(t.NearestLandable(0f, 30f).x));
+        }
+
+        [Test]
+        public void Ruzgarla_yukselip_ileri_suzulen_uzaga_ve_guvenli_yere_iner()
+        {
+            // PetWalker'ın sayıları: kalkışta 1,6 m/sn, süzülürken 6,2 m/sn, rüzgâr en çok 2,6 sn, tavan +9 m
+            var t = TestData.Terrain();
+            foreach (var s in t.WindSpots(3))
+            {
+                var h = new HopMotion(); h.Reset(t.Height(s.x, s.z)); float x = s.x, z = s.z, top = h.Y + 9f, lift = 2.6f, high = h.Y, time = 0f;
+                const float dt = 0.02f;
+                do
+                {
+                    if (lift > 0f) { lift -= dt; if (h.Y > top - 0.9f) lift = 0f; else h.Lift(dt, top); }
+                    var v = lift > 0f ? 1.6f : 6.2f; float nx = x + s.dx * v * dt, nz = z + s.dz * v * dt;
+                    if (t.GlideOver(nx, nz, h.Y)) { x = nx; z = nz; }
+                    var land = t.Landable(x, z); if (!land && h.Above < 2.6f) break;      // buradan sonrası otomatik iniş
+                    h.Tick(dt, t.Height(x, z), land, t.GlideClear(x, z)); high = System.Math.Max(high, h.Y); time += dt;
+                } while (h.Air && time < 40f);
+                var far = System.Math.Sqrt((x - s.x) * (x - s.x) + (z - s.z) * (z - s.z));
+                TestContext.WriteLine($"süzüldü {s.x:0},{s.z:0}: {far:0} m, {time:0.0} sn, yükseldi {high - t.Height(s.x, s.z):0.0} m");
+                Assert.Less(time, 40f); Assert.Greater(far, 14.0); Assert.Greater(high - t.Height(s.x, s.z), 6f);
+                Assert.IsFalse(float.IsNaN(t.NearestLandable(x, z).x));
+            }
+        }
+
+        [Test]
         public void Golde_yuzulur()
         {
             var t = TestData.Terrain(); var l = t.Baked.Layout.Lake;

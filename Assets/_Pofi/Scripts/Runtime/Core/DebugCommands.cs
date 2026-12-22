@@ -187,6 +187,9 @@ namespace Pofi.Core
                     case "sealife":     // kıyıda deniz dostu: sealife [dolphin|whale|turtle|fish]
                         Debug.Log("[PofiDebug] sealife " + Object.FindAnyObjectByType<World.SeaLife>()?.Now(arg));
                         break;
+                    case "wind":        // yukarı esen rüzgâr: wind [0-2] (yanına, yarına dönük) | wind state | wind caravan (yengeçlerin yanına)
+                        Debug.Log("[PofiDebug] wind " + Object.FindAnyObjectByType<Screens.MapScreen>()?.DebugWind(arg));
+                        break;
                     case "voyage":      // keşif teknesi: voyage tp | card | back
                         Debug.Log("[PofiDebug] voyage " + Object.FindAnyObjectByType<Screens.MapScreen>()?.DebugVoyage(arg));
                         break;
