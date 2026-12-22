@@ -48,7 +48,7 @@ namespace Pofi.World
         {
             for (var i = 0; i < N; i++)
             {
-                var fly = _up[i / PerPile] || _show >= 0f || _settle > 0f; var s = _spin[i]; var q = fly ? Quaternion.Euler(s * 1.3f, s, 40f * Mathf.Sin(s * 0.05f + _h[i] * 9f)) : Quaternion.Euler(6f + 16f * _h[i], s, 12f * (_h[i] - 0.5f)); var z = 0.13f + 0.08f * _h[i]; var x = z * 0.52f; var o = i * 6; var p = _p[i]; var up = q * Vector3.up;
+                var fly = _up[i / PerPile] || _show >= 0f || _settle > 0f; var s = _spin[i]; var q = fly ? Quaternion.Euler(s * 1.3f, s, 40f * Mathf.Sin(s * 0.05f + _h[i] * 9f)) : Quaternion.Euler(6f + 16f * _h[i], s, 12f * (_h[i] - 0.5f)); var z = (0.13f + 0.08f * _h[i]) * (_show >= 0f ? 1.6f : 1f); var x = z * 0.52f; var o = i * 6; var p = _p[i]; var up = q * Vector3.up;
                 _v[o] = p - q * new Vector3(0f, 0f, z); _v[o + 1] = p + q * new Vector3(-x, 0.03f, -z * 0.25f); _v[o + 2] = p + q * new Vector3(-x * 0.7f, 0.03f, z * 0.45f); _v[o + 3] = p + q * new Vector3(0f, 0f, z * 1.1f); _v[o + 4] = p + q * new Vector3(x * 0.7f, 0.03f, z * 0.45f); _v[o + 5] = p + q * new Vector3(x, 0.03f, -z * 0.25f); if (up.y < 0f) up = -up; for (var e = 0; e < 6; e++) _n[o + e] = up;
             }
         }
@@ -80,7 +80,7 @@ namespace Pofi.World
 
         private void Begin()
         {
-            _show = 0f; var cam = Camera.main; var f = cam != null ? cam.transform.forward : Vector3.forward; f.y = 0f; _fwd = f.sqrMagnitude > 0.01f ? f.normalized : Vector3.forward; _right = Vector3.Cross(Vector3.up, _fwd); _at = _okti.localPosition + _fwd * 9f + Vector3.up * 4.4f; Audio.Sfx.Play(Audio.SfxKind.Whoosh); Audio.Haptics.Medium(); _shown?.Invoke(_shape);
+            _show = 0f; var cam = Camera.main; var f = cam != null ? cam.transform.forward : Vector3.forward; f.y = 0f; _fwd = f.sqrMagnitude > 0.01f ? f.normalized : Vector3.forward; _right = Vector3.Cross(Vector3.up, _fwd); _at = _okti.localPosition + _fwd * 6.2f + Vector3.up * 3.7f; Audio.Sfx.Play(Audio.SfxKind.Whoosh); Audio.Haptics.Medium(); _shown?.Invoke(_shape);
         }
 
         private void Fall() { _show = -1f; _settle = 9f; Collected = 0; _idle = 0f; for (var k = 0; k < Piles; k++) _up[k] = false; _shape = (_shape + 1) % Shapes; }

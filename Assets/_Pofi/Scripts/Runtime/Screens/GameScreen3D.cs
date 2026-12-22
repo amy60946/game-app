@@ -152,6 +152,14 @@ namespace Pofi.Screens
             return go.transform;
         }
 
+        /// <summary>İnce yüzeyi (bez, kâğıt, şemsiye) arkadan da görünür yapar. Arka yüzün köşeleri ayrıdır: köşeler paylaşılırsa iki yüzün normalleri birbirini götürür ve yüzey simsiyah çizilir.</summary>
+        protected static Mesh BothSides(Mesh m)
+        {
+            var v = m.vertices; var uv = m.uv; var t = m.triangles; var n = v.Length; var vv = new Vector3[n * 2]; v.CopyTo(vv, 0); v.CopyTo(vv, n); var tt = new int[t.Length * 2]; t.CopyTo(tt, 0);
+            for (var i = 0; i < t.Length; i += 3) { tt[t.Length + i] = t[i] + n; tt[t.Length + i + 1] = t[i + 2] + n; tt[t.Length + i + 2] = t[i + 1] + n; }
+            m.vertices = vv; if (uv.Length == n) { var uu = new Vector2[n * 2]; uv.CopyTo(uu, 0); uv.CopyTo(uu, n); m.uv = uu; } m.triangles = tt; m.RecalculateNormals(); m.RecalculateBounds(); return m;
+        }
+
         /// <summary>Zemin düzlemi (iki üçgen; ayrıntı gölgelendiricide).</summary>
         protected Mesh Quad(float x0, float z0, float x1, float z1)
         {

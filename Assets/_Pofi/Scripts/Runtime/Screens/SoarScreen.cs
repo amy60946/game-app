@@ -94,7 +94,7 @@ namespace Pofi.Screens
             for (var i = 0; i < _run.Rings.Count; i++) { var g = _run.Rings[i]; var r = Ring(new Vector3(g.X, g.Y, g.Z), g.R, Hue(g.Tint), i * 0.31f); var nx = SoarRun.PathX((g.Z + 4f) / len, _run.Phase) - SoarRun.PathX((g.Z - 4f) / len, _run.Phase); r.T.localRotation = Quaternion.Euler(0f, Mathf.Atan2(nx, 8f) * Mathf.Rad2Deg, 0f); _rings.Add(r); }
             // deniz: üç yunus ve uzakta balina; kumsal: palmiyeler, şemsiye yerine çiçekli çalılar
             for (var i = 0; i < 3; i++) _dolphins.Add(Model("sf_dolphin", Set, new Vector3(0f, -4f, len * 0.8f), 1.5f, 0f, false, Theme.Hex("#5B8FC9"), 1f));
-            for (var i = 0; i < 9; i++) { var x = (i - 4) * 6.4f + R(-1.5f, 1.5f); var z = len + R(12f, 22f); Model("palm", Set, new Vector3(x, Ground(x, z) - 0.1f, z), R(4.5f, 6.2f), R(0f, 360f), true, Grass, 1.4f); }
+            for (var i = 0; i < 16; i++) { var x = (i - 7.5f) * 3.6f + R(-1.2f, 1.2f); var z = len + R(13f, 24f); Model("palm", Set, new Vector3(x, Ground(x, z) - 0.1f, z), R(1.1f, 1.7f), R(0f, 360f), true, Grass, 5f); }
             var green = new List<Plant>(); for (var i = 0; i < 60; i++) { float x = R(-26f, 26f), z = len + R(13f, 30f); green.Add(new Plant { Kind = i % 5 == 0 ? PlantKind.Shrub : i % 5 == 1 ? PlantKind.Lupin : i % 5 == 2 ? PlantKind.Daisy : PlantKind.TallGrass, X = x, Z = z, Yaw = R(0f, 360f), Scale = R(0.9f, 1.4f), Tone = R(0f, 1f) }); } Plants(green, Ground);
 
             _okti = Okti(Set, out _pet); if (_pet != null) { RealAssets.Play(_pet, "idle", false); _glide = GlidePose.Add(_pet); _glide.Open = true; }
