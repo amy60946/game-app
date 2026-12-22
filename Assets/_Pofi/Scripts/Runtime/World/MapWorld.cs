@@ -882,7 +882,6 @@ namespace Pofi.World
         /// <summary>Altı yar ya da ağaçsa: joystick bırakılınca ya da alçalınca en yakın inilecek yere kendiliğinden kayar.</summary>
         private void DriftToLand()
         {
-            _launch -= Time.deltaTime;
             if (!_homing && Hop.Gliding && _direct.sqrMagnitude > 0.0004f && (Hop.Above > 2.6f || _launch > 0f)) { _landT = 0f; return; }
             _homing = true;      // inene kadar joystick yön vermez: açık denize doğru iterek havada kalınmaz
             if ((_landT -= Time.deltaTime) <= 0f)
@@ -928,12 +927,13 @@ namespace Pofi.World
             if (_pocket && !land) land = _world.Terrain.Walkable(_x, _z) || _world.Terrain.Swimmable(_x, _z);
             if (_liftT > 0f)
             {
-                _liftT -= Time.deltaTime;
+                _liftT -= Mathf.Min(0.05f, Time.deltaTime);
                 if (Hop.Y > _liftTop - 0.9f || UI.StoryPlayer.Playing) _liftT = 0f; else Hop.Lift(Mathf.Min(0.05f, Time.deltaTime), _liftTop);
             }
             var ev = Hop.Tick(Time.deltaTime, ground, land || !Hop.Air, land ? 0f : _world.Terrain.GlideClear(_x, _z));
             if (_glide != null) _glide.Open = Hop.Gliding && !Performing;
             if (ev == Logic.Island.HopMotion.Event.GlideOpened) OpenedGlide();
+            _launch = Hop.Air ? _launch - Time.deltaTime : 0f;
             if (!Hop.Air || land) _homing = false;
             if (Hop.Air && !land && _route.Count == 0) DriftToLand(); else _landT = 0f;
             if (_twirl > 0f) _twirl = Mathf.Max(0f, _twirl - Time.deltaTime / 0.5f);
