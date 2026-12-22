@@ -11,16 +11,16 @@ namespace Pofi.World
     /// </summary>
     public static class SeaDepths
     {
-        /// <summary>Uzun yosun şeritleri: dipten yüzeye kıvrılarak çıkar, kenarı dalgalı, ucu açık yeşil.</summary>
-        public static Mesh Kelp(IList<Vector4> at, int seed)
+        /// <summary>Uzun yosun şeritleri: dipten yüzeye kıvrılarak çıkar, kenarı dalgalı, ucu açık yeşil. thin &lt; 1: ince, düz kenarlı çayır otu.</summary>
+        public static Mesh Kelp(IList<Vector4> at, int seed, float thin = 1f, int seg = 9)
         {
             var r = new System.Random(seed); float F(float a, float b) => a + (float)r.NextDouble() * (b - a); var v = new List<Vector3>(); var n = new List<Vector3>(); var c = new List<Color>(); var u = new List<Vector2>(); var t = new List<int>(); Color lo = Theme.Hex("#123F3C").linear, mid = Theme.Hex("#2E8B5E").linear, hi = Theme.Hex("#A9D86A").linear;
             foreach (var p in at)
             {
-                var yaw = F(0f, 6.283f); var bend = F(-0.9f, 0.9f); var wide = F(0.13f, 0.24f); var tone = F(0.75f, 1.15f); const int seg = 9; var s = v.Count;
+                var yaw = F(0f, 6.283f); var bend = F(-0.9f, 0.9f); var wide = F(0.13f, 0.24f) * thin; var sway = 0.32f * Mathf.Sqrt(thin); var tone = F(0.75f, 1.15f); var s = v.Count;
                 for (var i = 0; i <= seg; i++)
                 {
-                    var k = i / (float)seg; var a = yaw + k * bend * 2.2f; var w = wide * (0.55f + 0.45f * Mathf.Abs(Mathf.Sin(i * 1.7f + yaw))) * (1f - 0.85f * k * k * k); var m = new Vector3(p.x + Mathf.Sin(k * 2.6f + yaw) * 0.32f * k, p.y + p.w * k, p.z + Mathf.Cos(k * 2.1f + yaw) * 0.32f * k); var d = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * w; var col = (k < 0.5f ? Color.Lerp(lo, mid, k * 2f) : Color.Lerp(mid, hi, k * 2f - 1f)) * tone; col.a = 1f;
+                    var k = i / (float)seg; var a = yaw + k * bend * 2.2f; var w = wide * (thin < 1f ? 1f : 0.55f + 0.45f * Mathf.Abs(Mathf.Sin(i * 1.7f + yaw))) * (1f - 0.85f * k * k * k); var m = new Vector3(p.x + Mathf.Sin(k * 2.6f + yaw) * sway * k, p.y + p.w * k, p.z + Mathf.Cos(k * 2.1f + yaw) * sway * k); var d = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * w; var col = (k < 0.5f ? Color.Lerp(lo, mid, k * 2f) : Color.Lerp(mid, hi, k * 2f - 1f)) * tone; col.a = 1f;
                     foreach (var e in new[] { -1f, 1f }) { v.Add(m + d * e); n.Add(new Vector3(-d.z * 1.5f, 1f, d.x * 1.5f).normalized); c.Add(e < 0f ? col * 0.86f : col); u.Add(new Vector2(0f, k * 0.9f)); } if (i > 0) { var q = s + i * 2; t.AddRange(new[] { q - 2, q, q - 1, q - 1, q, q + 1 }); }
                 }
             }
