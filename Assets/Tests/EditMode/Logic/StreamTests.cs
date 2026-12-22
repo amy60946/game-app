@@ -57,5 +57,19 @@ namespace Pofi.Tests.Logic
             foreach (var r in T.Regions) if (!r.Water) Assert.IsFalse(T.InStream(r.X, r.Z), r.Id);
             Assert.IsFalse(T.InStream(-22f, -23f));
         }
+
+        [Test]
+        public void Kopru_tablasi_bastan_sona_yurunur()
+        {
+            foreach (var d in IslandTerrain.Decks)
+            {
+                var a = d.Yaw * System.Math.PI / 180.0; float c = (float)System.Math.Cos(a), s = (float)System.Math.Sin(a);
+                for (var al = -d.Length * 0.5f + 0.3f; al < d.Length * 0.5f - 0.3f; al += 0.2f) Assert.IsTrue(T.Walkable(d.X + al * c, d.Z - al * s), $"{d.X} köprüsü {al:0.0}");
+            }
+            var rope = IslandTerrain.Decks[1]; Assert.AreEqual(NatureShape.Sag(0f, rope.Length), rope.Arc, 0.001f, "görünen tahta = yürünen tahta");
+        }
+
+        [Test]
+        public void Yar_camlarinin_govdesinden_gecilmez() { Assert.Greater(T.CliffPines.Count, 10); foreach (var w in T.CliffPines) Assert.IsFalse(T.Walkable(w.X, w.Z)); }
     }
 }

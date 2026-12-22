@@ -466,7 +466,7 @@ namespace Pofi.Core
         public void OnSignedIn(ChildSession session, bool route = true)
         {
             NewSessionScope();   // önceki oturumun süren senkronu iptal, geç yanıtları atılır
-            Session = session;
+            Session = session; UI.Memories.Owner = session.ChildId;
             MapSpot = null;   // başka çocuk / yeni oturum: kapıdan başla
             Theme = Theme.For(session.AgeBand);
             Levels.UseBand(session.AgeBand);   // seviye eşikleri yaş grubuna göre (S1)
@@ -584,7 +584,7 @@ namespace Pofi.Core
             if (PushBridge.Native) PushBridge.TakeTap();   // Bekleyen dokunma başka hesaba taşınmasın.
             _pushRegistered = false; PushEnabledByParent = false; _pushReadAt = DateTime.MinValue;
             ClearSession();            // önce: otomatik kayıt silinen kaydı yeniden yazmasın
-            UI.Memories.Forget();      // anı resimleri de yalnız bu çocuğun
+            UI.Memories.Forget(id);    // anı resimleri de yalnız bu çocuğun
             Telemetry.Restart();       // oturum kapandı: bekleyen olaylar gönderilemez
             if (id != null) { Store.Delete(SaveKey(id)); Store.Delete(ServerKey(id)); Store.Delete(SupabaseGameService.SeenKeyPrefix + id); }
             Store.Delete(SupabaseGameService.LocalSaveKey);

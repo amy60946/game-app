@@ -177,6 +177,7 @@ namespace Pofi.Logic.Island
                     var a = w.Yaw * Math.PI / 180.0; for (var d = -w.Size * 0.5f; d <= w.Size * 0.5f; d += 0.4f) BlockDisc(w.X + (float)Math.Cos(a) * d, w.Z - (float)Math.Sin(a) * d, 0.55f);
                 }
             }
+            CliffPines = Wilds.Cliffs(this, _props); foreach (var w in CliffPines) BlockDisc(w.X, w.Z, 0.45f);      // gövdenin içinden geçilmez
             BuildSwim();      // engellerden sonra: sığdaki kayanın içinden yüzülmez
             BuildMain();
             if (_field != null) ResolveDoors();
@@ -263,11 +264,11 @@ namespace Pofi.Logic.Island
         public bool OnPlatform(float x, float z) => (_temple.HasValue && TempleHeight(x, z, out _)) || (Stream != null && Deck.At(Decks, x, z, out _));
 
         /// <summary>Dere ve üstündeki köprüler (23 Aralık 2026): kütük köprü batı patikasında, halat köprü vadicikte.</summary>
-        public Stream Stream => Baked?.Stream;
+        public Stream Stream => Baked?.Stream; private const float DeckSlope = 0.12f;
         public static readonly Deck[] Decks =
         {
             new Deck { X = -29.3f, Z = -19.3f, Yaw = 7f, Length = 5.4f, Width = 2.6f, Y = 6.42f, Slope = -0.055f, Arc = 0.12f },
-            new Deck { X = -25.85f, Z = -12.4f, Yaw = -6f, Length = 6.4f, Width = 1.5f, Y = 6.48f, Slope = -0.075f, Arc = -0.25f, Rope = true },
+            new Deck { X = -25.85f, Z = -12.4f, Yaw = -6f, Length = 6.4f, Width = 1.5f, Y = 6.48f, Slope = -0.075f, Arc = -6.4f * NatureShape.RopeSag, Rope = true },
         };
 
         private bool TempleHeight(float x, float z, out float h)
@@ -495,6 +496,7 @@ namespace Pofi.Logic.Island
 
         public float Slope(float x, float z)
         {
+            if (Deck.At(Decks, x, z, out _)) return DeckSlope;      // köprü tahtası: kenardaki örnek dere yatağına düşer, tabla kapanırdı
             const float e = 0.35f;
             var dx = (Height(x + e, z) - Height(x - e, z)) / (2f * e);
             var dz = (Height(x, z + e) - Height(x, z - e)) / (2f * e);
@@ -624,6 +626,7 @@ namespace Pofi.Logic.Island
         private readonly bool[] _solid;      // süs ve yapı engelleri: ne yürünür ne yüzülür
         /// <summary>Ormanın iri kaya, kütük ve mantarları (engeller işlenmiş).</summary>
         public IReadOnlyList<WildSpot> Wild { get; } = new List<WildSpot>();
+        public IReadOnlyList<WildSpot> CliffPines { get; } = new List<WildSpot>();
         private void BlockDisc(float x, float z, float r)
         {
             for (var j = (int)((z - r - MinZ) / Cell); j <= (int)((z + r - MinZ) / Cell) + 1; j++)

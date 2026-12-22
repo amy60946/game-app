@@ -713,7 +713,7 @@ namespace Pofi.World
                 }
                 if (w.Kind != WildKind.Mushrooms) clear?.Add(t, 0f, false);
             }
-            foreach (var w in Wilds.Cliffs(Terrain, Terrain.Props()))
+            foreach (var w in Terrain.CliffPines)
             {
                 var cell = culler != null ? culler.Cell(parent, w.X, w.Z) : parent; var tree = TreeMeshes.Create(w.Variant == 1 ? "t_pine_snow" : "t_pine0", cell, w.Size, w.Yaw); if (tree == null) continue;
                 tree.localPosition = new Vector3(w.X, Terrain.Height(w.X, w.Z) - 0.15f, w.Z) - cell.localPosition; clear?.Add(tree, 0f, false);

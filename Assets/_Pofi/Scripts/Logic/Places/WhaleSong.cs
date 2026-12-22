@@ -46,6 +46,9 @@ namespace Pofi.Logic.Places
 
         private void Sing(List<SongEvent> ev) { Lit = Now[Index]; _t = Beat; ev.Add(SongEvent.Note); }
 
+        /// <summary>Yeniden dinle: sınırsız, yanlış sayılmaz.</summary>
+        public bool Replay() { if (State != SongState.Turn) return false; Index = 0; Lit = -1; State = SongState.Wait; _t = 0.35f; return true; }
+
         public void Tap(int pad, List<SongEvent> ev)
         {
             if (State != SongState.Turn || pad < 0 || pad >= Pads) return; Lit = pad; _t = 0.35f;

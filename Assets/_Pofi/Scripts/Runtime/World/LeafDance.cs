@@ -63,7 +63,7 @@ namespace Pofi.World
                     if (_up[k]) { active = true; continue; } float px = ok.x - _pile[k].x, pz = ok.z - _pile[k].y; if (px * px + pz * pz > Reach * Reach || _busy()) continue; _up[k] = true; Collected++; if (Collected == 1) First?.Invoke(); _idle = 0f; active = true;
                     for (var i = k * PerPile; i < (k + 1) * PerPile; i++) _vel[i] = new Vector3((_h[i] - 0.5f) * 4f, 2.5f + 3f * _h[i], (Mathf.Repeat(_h[i] * 7f, 1f) - 0.5f) * 4f); Audio.Sfx.Play(Audio.SfxKind.Rustle); Audio.Sfx.Note(Collected - 1, false); Puff.Dust(_world.transform.TransformPoint(_rest[k * PerPile]), 0.6f, false);
                 }
-                if (Collected > 0) { _idle += dt; if (Collected == Piles && _idle > 1.1f) Begin(); else if (_idle > 26f) Fall(); }
+                if (Collected > 0) { _idle += dt; if (Collected == Piles && _idle > 1.1f) Begin(); else if (Collected < Piles && near > 32f * 32f) Fall(); }      // süre yok: yalnız avludan uzaklaşınca bırakılır
             }
             if (!active && _show < 0f && _settle <= 0f) return; if (_show >= 0f) { _show += dt; if (_show > 8.6f) { _show = -1f; Fall(); } } if (_settle > 0f) _settle -= dt;
             for (var i = 0; i < N; i++)

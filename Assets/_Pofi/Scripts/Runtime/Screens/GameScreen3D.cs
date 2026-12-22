@@ -42,7 +42,7 @@ namespace Pofi.Screens
         protected AgeBand Band => App.Session.AgeBand;
         protected float Aspect => Mathf.Max(0.5f, (float)Screen.width / Mathf.Max(1, Screen.height));
 
-        private readonly List<UnityEngine.Object> _owned = new List<UnityEngine.Object>();
+        private readonly List<UnityEngine.Object> _owned = new List<UnityEngine.Object>(), _run = new List<UnityEngine.Object>(); private bool _perRun;
         private readonly List<(Light L, Quaternion Rot, Color Col, float Int)> _lights = new List<(Light, Quaternion, Color, float)>();
         private Color _ambSky, _ambEq, _ambGround;
         private bool _musicLow;
@@ -89,6 +89,7 @@ namespace Pofi.Screens
             if (Current == this) Current = null;
             if (Root3 != null) Destroy(Root3.gameObject);
             foreach (var o in _owned) if (o != null) Destroy(o);
+            foreach (var o in _run) if (o != null) Destroy(o);
         }
 
         private void Update()
@@ -110,7 +111,11 @@ namespace Pofi.Screens
                 if (l.L != null && l.L.name == name) { l.L.transform.rotation = Quaternion.Euler(pitch, yaw, 0f); l.L.color = c; l.L.intensity = intensity; }
         }
 
-        protected T Own<T>(T o) where T : UnityEngine.Object { _owned.Add(o); return o; }
+        protected T Own<T>(T o) where T : UnityEngine.Object { (_perRun ? _run : _owned).Add(o); return o; }
+
+        /// <summary>Dünyasını her turda yeniden kuran oyun: önceki turun ağ, doku ve malzemeleri hemen bırakılır ("Tekrar" belleği büyütmez).
+        /// Hemen: saklanan başvurular aynı karede boş görünsün, yenisi üretilsin.</summary>
+        protected void FreeRun() { foreach (var o in _run) if (o != null) DestroyImmediate(o); _run.Clear(); _perRun = true; }
 
         protected Material Mat(Color c, float smooth = 0.2f) => Own(PetModels.NewMaterial(c, smooth));
 
@@ -131,7 +136,7 @@ namespace Pofi.Screens
                 var b = GameObject.CreatePrimitive(PrimitiveType.Sphere).transform; Destroy(b.GetComponent<Collider>());
                 b.SetParent(t, false); b.localScale = Vector3.one * fallbackSize * scale; b.localPosition = new Vector3(0f, fallbackSize * scale * 0.5f, 0f);
                 var fc = fallback ?? new Color(0.7f, 0.7f, 0.8f);
-                if (!_fallbacks.TryGetValue(fc, out var fm)) _fallbacks[fc] = fm = Mat(fc);
+                if (!_fallbacks.TryGetValue(fc, out var fm) || fm == null) _fallbacks[fc] = fm = Mat(fc);
                 b.GetComponent<Renderer>().sharedMaterial = fm;
             }
             t.localPosition = pos;

@@ -11,6 +11,7 @@ Shader "Pofi/Nature"
         _Fade ("Soldurma (kamera önü)", Float) = 1
         _Env ("Kışın karlanır", Float) = 1
         _Wet ("Su çizgisi (bu yüksekliğin altı ıslak)", Float) = -100
+        _WetUv ("Su çizgisi ikinci UV'de", Float) = 0
     }
     HLSLINCLUDE
     #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
@@ -21,7 +22,7 @@ Shader "Pofi/Nature"
         half _Moss;
         half _Fade;
         half _Env;
-        float _Wet;
+        float _Wet; half _WetUv;
     CBUFFER_END
     half _PofiSnow;
     ENDHLSL
@@ -44,7 +45,7 @@ Shader "Pofi/Nature"
             TEXTURE2D(_PofiNoise); SAMPLER(sampler_PofiNoise);
             #include "PofiRock.hlsl"
 
-            struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; float2 uv : TEXCOORD0; half4 color : COLOR; };
+            struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; float2 uv : TEXCOORD0; float2 level : TEXCOORD1; half4 color : COLOR; };
             struct Varyings
             {
                 float4 positionCS : SV_POSITION;
@@ -52,7 +53,7 @@ Shader "Pofi/Nature"
                 float3 normalWS : TEXCOORD1;
                 float2 uv : TEXCOORD2;
                 half4 color : TEXCOORD3;
-                float fogCoord : TEXCOORD4;
+                float2 fogWet : TEXCOORD4;
             };
 
             Varyings vert(Attributes v)
@@ -61,7 +62,7 @@ Shader "Pofi/Nature"
                 o.positionWS = TransformObjectToWorld(v.positionOS.xyz);
                 o.positionCS = TransformWorldToHClip(o.positionWS);
                 o.normalWS = TransformObjectToWorldNormal(v.normalOS);
-                o.uv = v.uv; o.color = v.color; o.fogCoord = ComputeFogFactor(o.positionCS.z);
+                o.uv = v.uv; o.color = v.color; o.fogWet = float2(ComputeFogFactor(o.positionCS.z), _WetUv > 0.5 ? v.level.x : _Wet);
                 return o;
             }
 
@@ -115,7 +116,7 @@ Shader "Pofi/Nature"
                 c = lerp(c, green, moss * 0.92); groove *= 1.0 - moss * 0.6; bump *= 1.0 - moss * 0.45;
                 // zemine değen yer koyulaşır; su çizgisinin altı ıslak
                 c *= lerp(0.42, 1.0, ao);
-                half wet = saturate((_Wet - w.y) * 6.0 + 0.5); c *= lerp(1.0, 0.52, wet);
+                half wet = saturate((i.fogWet.y - w.y) * 6.0 + 0.5); c *= lerp(1.0, 0.52, wet);
                 #if !defined(POFI_NO_SNOW)
                 half sn = smoothstep(0.35, 0.75, n.y + (Noise3(w.xz / 6.0).g - 0.5) * 0.5) * _PofiSnow * _Env; c = lerp(c, half3(0.86, 0.90, 0.96), sn);
                 #endif
@@ -127,7 +128,7 @@ Shader "Pofi/Nature"
                 // ıslak taşta kısa parıltı
                 float3 v = normalize(GetWorldSpaceViewDir(w)); half sp = pow(saturate(dot(n, normalize(l.direction + v))), 48.0) * wet * 0.45; col += l.color * sp * l.shadowAttenuation;
                 col = PofiHaze(col, w);
-                return half4(MixFog(col, i.fogCoord), 1.0);
+                return half4(MixFog(col, i.fogWet.x), 1.0);
             }
             ENDHLSL
         }
@@ -163,7 +164,7 @@ Shader "Pofi/Nature"
             #pragma vertex vert
             #pragma fragment frag
             float4 vert(float4 p : POSITION) : SV_POSITION { return TransformObjectToHClip(p.xyz); }
-            half4 frag() : SV_Target { return 0; }
+            half4 frag(float4 p : SV_POSITION) : SV_Target { clip(_Fade - frac(52.9829189 * frac(dot(p.xy, float2(0.06711056, 0.00583715)))) * step(_Fade, 0.999) - 0.001); return 0; }
             ENDHLSL
         }
     }

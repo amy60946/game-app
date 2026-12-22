@@ -342,6 +342,16 @@ namespace Pofi.World
             t.localPosition = Vector3.up * 0.07f; t.localRotation = Quaternion.Euler(90f, 0f, 0f); var g = t.gameObject.AddComponent<GroundGlow>(); g._size = size * 2.2f; g._seed = parent.position.x * 1.7f; t.localScale = Vector3.one * g._size; return g;
         }
 
-        private void Update() => transform.localScale = Vector3.one * (_size * (UI.Theme.ReduceMotion ? 1f : 1f + 0.10f * Mathf.Sin(Time.time * 5.24f + _seed)));
+        private Renderer _r; private float _look;
+
+        private void Update()
+        {
+            if ((_look -= Time.deltaTime) <= 0f)      // uzaktaki ışık çizilmez
+            {
+                _look = 0.4f + 0.05f * Mathf.Repeat(_seed, 4f); if (_r == null) _r = GetComponent<Renderer>(); var c = Camera.main;
+                if (_r != null && c != null) _r.enabled = (c.transform.position - transform.position).sqrMagnitude < 34f * 34f;
+            }
+            if (_r != null && !_r.enabled) return; transform.localScale = Vector3.one * (_size * (UI.Theme.ReduceMotion ? 1f : 1f + 0.10f * Mathf.Sin(Time.time * 5.24f + _seed)));
+        }
     }
 }

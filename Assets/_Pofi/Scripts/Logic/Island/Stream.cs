@@ -65,14 +65,17 @@ namespace Pofi.Logic.Island
         public float Edge(float x, float z, out Sample at)
         {
             at = default; if (x < _x0 || x > _x1 || z < _z0 || z > _z1) return 1000f;
-            var best = 1000f;
-            foreach (var l in new[] { Upper, Lower })
-                for (var i = 0; i < l.Count; i++)
-                {
-                    float dx = x - l[i].X, dz = z - l[i].Z; var d = (float)Math.Sqrt(dx * dx + dz * dz) - l[i].W;
-                    if (d < best) { best = d; at = l[i]; }
-                }
-            return best;
+            var best = 1000f; Near(Upper, x, z, ref best, ref at); Near(Lower, x, z, ref best, ref at); return best;
+        }
+
+        /// <summary>Her karede sorulur: bellek ayırmaz; karekök yalnız daha yakın olabilecek örnekte alınır.</summary>
+        private static void Near(IReadOnlyList<Sample> l, float x, float z, ref float best, ref Sample at)
+        {
+            for (var i = 0; i < l.Count; i++)
+            {
+                var s = l[i]; float dx = x - s.X, dz = z - s.Z, q = dx * dx + dz * dz, r = best + s.W; if (r <= 0f || q >= r * r) continue;
+                best = (float)Math.Sqrt(q) - s.W; at = s;
+            }
         }
 
         public float Edge(float x, float z) => Edge(x, z, out _);

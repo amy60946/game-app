@@ -940,7 +940,7 @@
     },
     {
      "who": "okti",
-     "text": "Üzülme, yenisini yaptık! Etrafında su bile var.",
+     "text": "Üzülme, birlikte yenisini yaptık!",
      "a": "Yenisini yaptık!",
      "mood": "happy"
     },
@@ -958,12 +958,12 @@
    "trigger": "event",
    "arg": "sail_played",
    "art": "load_mavi",
-   "summary": "Dağılan sakinlerden mektup var: sis yüzünden yolu bulamıyorlar.",
+   "summary": "Fırtınada uzaklara giden arkadaşlardan mektup var. Hepsi iyi!",
    "lines": [
     {
      "who": "mavi",
-     "text": "Bu mektuplar fırtınada dağılan sakinlerden. Hepsi iyi!",
-     "a": "Sakinlerden mektup var!",
+     "text": "Bu mektuplar fırtınada uzaklara giden arkadaşlarımızdan. Hepsi iyi!",
+     "a": "Uzaktaki arkadaşlardan mektup var!",
      "mood": "happy"
     },
     {
@@ -973,13 +973,13 @@
     },
     {
      "who": "mavi",
-     "text": "Fener sönük, deniz sisli. Adayı göremiyorlar.",
-     "a": "Sisten adayı göremiyorlar."
+     "text": "Fırtınada fener söndü, sis denizi sardı. Yolu kaybettiler.",
+     "a": "Siste yolu kaybettiler."
     },
     {
      "who": "okti",
-     "text": "Onlara yaz: her gün biraz daha sis kaldırıyoruz!",
-     "a": "Yaz: sisi kaldırıyoruz!",
+     "text": "Onlara yaz: ada onları bekliyor. Yolu birlikte aydınlatıyoruz!",
+     "a": "Yaz: ada onları bekliyor!",
      "mood": "happy"
     }
    ]
@@ -1068,7 +1068,8 @@
      "text": "Demek rüzgâr da adaya geri dönmüş. Ada uyanıyor, evlat.",
      "a": "Ada uyanıyor!"
     }
-   ]
+   ],
+   "after": "ch4_open"
   },
   {
    "id": "ex_peak",
@@ -1130,7 +1131,8 @@
      "text": "Bir zamanlar adayı saklayan sis, adanın yağmuru oldu.",
      "a": "Sis, adanın yağmuru oldu."
     }
-   ]
+   ],
+   "after": "ex_peak"
   }
  ],
  "pages": [

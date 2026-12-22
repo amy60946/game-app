@@ -25,6 +25,7 @@ namespace Pofi.Logic.Story
         [JsonProperty("chapter")] public int Chapter;
         [JsonProperty("trigger")] public string Trigger;   // intro | level | spot | event
         [JsonProperty("arg")] public string Arg;           // seviye no, onarım noktası kimliği ya da sayaç adı
+        [JsonProperty("after")] public string After;       // önce bu sahne izlenmiş olmalı (yan sahne ana hikâyenin önüne geçmesin)
         [JsonProperty("summary")] public string Summary;   // hikâye kapalıyken tek satırlık balon
         [JsonProperty("art")] public string Art;           // sahne/yükleme görseli (Resources/Art/Story/<art>)
         [JsonProperty("lines")] public List<StoryLine> Lines = new List<StoryLine>();
@@ -225,6 +226,7 @@ namespace Pofi.Logic.Story
             {
                 if (st.Seen.Contains(s.Id)) continue;
                 if (s.Trigger == Intro && st.IntroSeen) continue;
+                if (!string.IsNullOrEmpty(s.After) && !st.Seen.Contains(s.After)) continue;
                 if (Due(s, level, spots, ev)) return s;
             }
             return null;

@@ -41,6 +41,13 @@ namespace Pofi.Screens
 
         // ------------------------------------------------------------ yer
 
+        /// <summary>Yeni tur: eski dünya ve kaynakları gider, boş dünya kurulur.</summary>
+        protected void NewSet(string name)
+        {
+            if (Set != null) { Set.gameObject.SetActive(false); Destroy(Set.gameObject); } FreeRun();
+            Set = new GameObject(name).transform; Set.SetParent(Root3, false);
+        }
+
         protected static readonly Color Grass = new Color(0.40f, 0.60f, 0.20f), GrassDark = new Color(0.27f, 0.45f, 0.16f), Sand = new Color(0.93f, 0.82f, 0.60f), Earth = new Color(0.60f, 0.46f, 0.31f), Snow = new Color(0.95f, 0.97f, 1f);
 
         /// <summary>Yükseklik işlevinden arazi: dik yüz katmanlı kaya, düzlük boyanan renk (alfa = kum).</summary>

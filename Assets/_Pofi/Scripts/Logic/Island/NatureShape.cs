@@ -240,7 +240,8 @@ namespace Pofi.Logic.Island
         }
 
         /// <summary>Halat köprünün o noktadaki sarkması (yürüyen de bu eğriyi izler).</summary>
-        public static float Sag(float x, float length) { var q = 2f * x / length; return -length * 0.055f * Math.Max(0f, 1f - q * q); }
+        public static float Sag(float x, float length) { var q = 2f * x / length; return -length * RopeSag * Math.Max(0f, 1f - q * q); }
+        public const float RopeSag = 0.045f;
 
         /// <summary>Halat köprü: sarkan döşeme, aralıklı ve eğri tahtalar, iki el halatı, dikey bağlar, uçta dört direk ve taş ayak.</summary>
         public static TreeMesh RopeBridge(float length, float width)

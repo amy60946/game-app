@@ -281,7 +281,7 @@ namespace Pofi.World
                 var seg = low ? 3 : 5;
                 for (var i = 1; i <= seg; i++)
                 {
-                    var e = el - i / (float)seg * R(r, 0.5f, 0.85f); p += (d * Mathf.Cos(e) + Vector3.up * Mathf.Sin(e)) * (len / seg); if (i == seg || !low) Stem(m, last, p, 0.010f * (1.2f - i / (float)seg)); last = p; var s = i / (float)seg;
+                    var e = el - i / (float)seg * R(r, 0.5f, 0.85f); p += (d * Mathf.Cos(e) + Vector3.up * Mathf.Sin(e)) * (len / seg); Stem(m, last, p, (low ? 0.014f : 0.010f) * (1.2f - i / (float)seg)); last = p; var s = i / (float)seg;
                     for (var q = 0; q < (low ? 2 : 4); q++) Leaf(m, p, a + R(r, -1.7f, 1.7f), R(r, 0.10f, 0.17f), low ? 0.055f : 0.036f, R(r, 5f, 65f), R(r, -30f, 15f), low ? 1 : 2, false, s * 0.55f, 0.45f);
                 }
                 var heads = low ? 1 : 3; for (var q = 0; q < heads; q++) Bloom(m, r, last + new Vector3(R(r, -0.07f, 0.07f), R(r, -0.05f, 0.05f), R(r, -0.07f, 0.07f)), R(r, 0.045f, 0.065f) * (low ? 1.5f : 1f), low);

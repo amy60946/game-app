@@ -221,7 +221,7 @@ Shader "Pofi/Leaf"
             {
                 Varyings o; o.positionCS = TransformWorldToHClip(Wind(TransformObjectToWorld(v.positionOS.xyz), v.color.b * (1.0 - step(0.75, v.color.a)), v.color.g)); o.uv = v.uv; o.kind = v.color.a; return o;
             }
-            half frag(Varyings i) : SV_Target { if (i.kind < 0.25) clip(SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv).a - 0.4); return i.positionCS.z; }
+            half frag(Varyings i) : SV_Target { clip(_Fade - frac(52.9829189 * frac(dot(i.positionCS.xy, float2(0.06711056, 0.00583715)))) * step(_Fade, 0.999) - 0.001); if (i.kind < 0.25) clip(SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv).a - 0.4); return i.positionCS.z; }
             ENDHLSL
         }
     }

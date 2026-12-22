@@ -32,9 +32,11 @@ namespace Pofi.Logic.Places
 
         public static float PathX(float k, float ph) => 6.2f * (float)Math.Sin(k * 11f + ph) + 2.6f * (float)Math.Sin(k * 23f + ph * 2f);
         /// <summary>Yolun yüksekliği (0..1 pay): tepeden kanyona iner, bulutlara çıkar, denize süzülür, kumsala konar.</summary>
+        private float _wait = 5f;
+        private static readonly float[] PathAt = { 0f, 0.12f, 0.24f, 0.42f, 0.56f, 0.68f, 0.86f, 1f }, PathUp = { 17f, 15f, 8.5f, 8f, 19f, 21f, 6f, 1.2f };
         public static float PathY(float k)
         {
-            float[] at = { 0f, 0.12f, 0.24f, 0.42f, 0.56f, 0.68f, 0.86f, 1f }, y = { 17f, 15f, 8.5f, 8f, 19f, 21f, 6f, 1.2f };
+            float[] at = PathAt, y = PathUp;
             for (var i = 1; i < at.Length; i++) if (k <= at[i]) { var t = (k - at[i - 1]) / (at[i] - at[i - 1]); t = t * t * (3f - 2f * t); return y[i - 1] + (y[i] - y[i - 1]) * t; }
             return y[y.Length - 1];
         }
@@ -49,7 +51,7 @@ namespace Pofi.Logic.Places
             for (var i = 0; i < n; i++)
             {
                 var z = Length * 0.06f + i * gap; var k = z / Length; float ox = ((float)r.NextDouble() - 0.5f) * 3f, oy = ((float)r.NextDouble() - 0.5f) * 2f;
-                Rings.Add(new SoarRing { X = Clamp(PathX(k, Phase) + ox, -HalfW + 2f, HalfW - 2f), Y = Math.Max(2.4f, PathY(k) + oy), Z = z, R = size, Tint = i % 6 });
+                Rings.Add(new SoarRing { X = Clamp(PathX(k, Phase) + ox, -HalfW + 2f, HalfW - 2f), Y = Math.Max(2.4f, PathY(k) + oy), Z = z, R = i < 3 ? size * 1.2f : size, Tint = i % 6 });
             }
             var want = band == AgeBand.K ? 6 : band == AgeBand.A ? 9 : 13;
             for (var i = 0; i < want; i++)
@@ -62,7 +64,8 @@ namespace Pofi.Logic.Places
 
         public void Step(float dt, float? tx, float? ty, List<SoarEvent> ev)
         {
-            if (Done) return; Boost = Math.Max(0f, Boost - dt * 0.35f); _bump = Math.Max(0f, _bump - dt); var k = Z / Length; float py = PathY(k), wx = tx ?? X, wy = ty ?? py;
+            if (Done) return; if (_wait > 0f) { if (tx.HasValue || ty.HasValue) _wait = 0f; else { _wait -= dt; return; } }      // ilk dokunuşa kadar yerinde süzülür (en çok 5 sn)
+            Boost = Math.Max(0f, Boost - dt * 0.35f); _bump = Math.Max(0f, _bump - dt); var k = Z / Length; float py = PathY(k), wx = tx ?? X, wy = ty ?? py;
             // parmak nereyi gösterirse oraya doğru yumuşakça yatar; dokunulmuyorsa yolun yüksekliğini izler
             wx = Clamp(wx, -HalfW, HalfW); wy = Clamp(wy, Math.Max(1.4f, py - 6f), py + 6f); float ax = (wx - X) * 9f - VX * 5.2f, ay = (wy - Y) * 9f - VY * 5.2f; VX = Clamp(VX + ax * dt, -11f, 11f); VY = Clamp(VY + ay * dt, -8f, 8f); X += VX * dt; Y += VY * dt; Z += Speed * (1f + 0.35f * Boost - (_bump > 0f ? 0.4f : 0f)) * dt;
             for (var i = 0; i < Rings.Count; i++)

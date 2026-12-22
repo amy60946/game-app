@@ -98,5 +98,27 @@ namespace Pofi.Tests
             Assert.IsTrue(p.Put(SandTool.Decor, 0.1f, 1.6f, ev)); Assert.AreEqual(p.Parts[0].Y + SandPlay.Top(0), p.Parts[1].Y, 0.001f, "süs kulenin tepesine oturur"); Assert.IsFalse(p.Put(SandTool.Bucket, 40f, 1f, ev));
             for (var i = 0; i < 80; i++) p.Put(SandTool.Decor, -3f + i * 0.07f, 0.8f, ev); Assert.AreEqual(SandPlay.MaxParts, p.Parts.Count); CollectionAssert.Contains(ev, SandEvent.Full); Assert.IsTrue(p.CanFinish);
         }
+
+        [Test]
+        public void Kumsal_hep_bitirilebilir_ve_geri_alinir()
+        {
+            var ev = new List<SandEvent>(); var p = new SandPlay(); for (var i = 0; i < 80; i++) p.Put(SandTool.Decor, -3f + i * 0.07f, 0.8f, ev); Assert.AreEqual(SandPlay.MaxParts - 1, p.Parts.Count, "son yer ilk kulenin");
+            Assert.IsTrue(p.Put(SandTool.Bucket, 0f, 1.8f, ev)); Assert.IsTrue(p.CanFinish); Assert.IsFalse(p.Put(SandTool.Bucket, 2f, 1.8f, ev));
+            Assert.IsTrue(p.Undo()); Assert.AreEqual(0, p.Towers); Assert.IsFalse(p.CanFinish); while (p.Undo()) { } Assert.AreEqual(0, p.Decors); Assert.IsFalse(p.Undo());
+        }
+
+        [Test]
+        public void Once_kanal_sonra_kule_de_hendek_sayilir()
+        {
+            var ev = new List<SandEvent>(); var p = new SandPlay(); p.Dig(-1.4f, 5f, -1.4f, 1.6f); p.Dig(1.4f, 5f, 1.4f, 1.6f); p.Dig(-1.4f, 1.6f, 1.4f, 1.6f); p.Dig(-1.4f, 1.6f, 1.4f, 1.6f); p.Dig(-1.4f, 5f, -1.4f, 1.6f); p.Dig(1.4f, 5f, 1.4f, 1.6f); p.Dig(-1.4f, 5f, -1.4f, 1.6f);
+            for (var i = 0; i < 900; i++) p.Step(0.05f, ev); Assume.That(p.WetDug, Is.GreaterThanOrEqualTo(SandPlay.MoatCells)); Assert.IsFalse(p.Moat); ev.Clear(); Assert.IsTrue(p.Put(SandTool.Bucket, 0f, 2.6f, ev)); CollectionAssert.Contains(ev, SandEvent.Moat);
+        }
+
+        [Test]
+        public void Sarki_yeniden_dinlenir_ve_yanlis_sayilmaz()
+        {
+            var ev = new List<SongEvent>(); var s = new WhaleSong(AgeBand.A, 3); Assert.IsFalse(s.Replay()); for (var i = 0; i < 400 && s.State != SongState.Turn; i++) s.Step(0.05f, ev);
+            Assert.IsTrue(s.Replay()); Assert.AreEqual(0, s.Repeats); for (var i = 0; i < 400 && s.State != SongState.Turn; i++) s.Step(0.05f, ev); Assert.AreEqual(SongState.Turn, s.State);
+        }
 }
 }

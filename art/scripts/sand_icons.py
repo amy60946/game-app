@@ -104,5 +104,15 @@ def shovel():
     e.rotation_euler = (0.25, 0.62, 0.2); scene(3.6, (0, 0, 0.2)); shoot("tool_shovel")
 
 
-for fn in (bucket, shovel):
+def undo():
+    """Geri al: sola kıvrılan kalın ok."""
+    teal = mat("#22B8B0"); pts = [(0.75 * math.cos(math.radians(a)), 0, 0.75 * math.sin(math.radians(a))) for a in range(-125, 151, 25)]
+    parts = [tube(pts, 0.20, teal)]; a = math.radians(152); at = (0.75 * math.cos(a), 0, 0.75 * math.sin(a))
+    head = lathe([(0.0, 0.80), (0.05, 0.72), (0.58, 0.06), (0.58, -0.04), (0.0, -0.04)], teal, 32, 1); head.location = at; head.rotation_euler = (0, math.radians(-152), 0); parts.append(head)
+    e = bpy.data.objects.new("e", None); bpy.context.collection.objects.link(e)
+    for p in parts: p.parent = e
+    e.rotation_euler = (0.1, 0.0, 0.2); scene(2.8, (0, 0, 0)); shoot("tool_undo")
+
+
+for fn in [globals()[n] for n in os.environ.get("ONLY", "bucket shovel undo").split()]:
     bpy.ops.wm.read_factory_settings(use_empty=True); fn()

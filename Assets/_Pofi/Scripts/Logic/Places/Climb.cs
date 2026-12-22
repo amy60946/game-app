@@ -64,6 +64,8 @@ namespace Pofi.Logic.Places
         public int Seeds { get; private set; }
         /// <summary>Bu basamakta üst üste kaç kez buluta düştü (ipucu için; kaydedilmez).</summary>
         public int Slips { get; private set; }
+        /// <summary>Uzun atlama için gereken basış: aynı basamakta iki kez kayınca kısalır (takılıp kalan olmasın).</summary>
+        public float Need => Slips >= 2 ? Enough * 0.6f : Enough;
         public Ledge Here => Path[At];
         public Ledge Next => At + 1 < Path.Count ? Path[At + 1] : null;
         public bool Done => State == ClimbState.Done;
@@ -75,7 +77,7 @@ namespace Pofi.Logic.Places
 
         public void Release(List<ClimbEvent> ev)
         {
-            if (State != ClimbState.Charge) return; Leaping = Charge >= Enough; T = 0f; var ok = Leaping || !Next.Far;
+            if (State != ClimbState.Charge) return; Leaping = Charge >= Need; T = 0f; var ok = Leaping || !Next.Far;
             State = ok ? ClimbState.Air : ClimbState.Fall; _time = ok ? Leaping ? 0.85f : 0.55f : 1.9f; ev.Add(Leaping ? ClimbEvent.Leap : ClimbEvent.Hop); Charge = 0f;
         }
 
@@ -83,7 +85,7 @@ namespace Pofi.Logic.Places
         {
             switch (State)
             {
-                case ClimbState.Charge: Charge = Math.Min(1f, Charge + dt / FullTime); if (Charge >= Enough && !_full) { _full = true; ev.Add(ClimbEvent.Full); } break;
+                case ClimbState.Charge: Charge = Math.Min(1f, Charge + dt / FullTime); if (Charge >= Need && !_full) { _full = true; ev.Add(ClimbEvent.Full); } break;
                 case ClimbState.Fall:
                     var was = T; T = Math.Min(1f, T + dt / _time); if (was < 0.42f && T >= 0.42f) ev.Add(ClimbEvent.Slip); if (T >= 1f) { Slips++; State = ClimbState.Stand; ev.Add(ClimbEvent.Back); } break;
                 case ClimbState.Air:

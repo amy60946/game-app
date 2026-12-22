@@ -15,7 +15,10 @@ namespace Pofi.UI
         /// <summary>Defter'deki sıra: oyun kimliği.</summary>
         public static readonly string[] Ids = { "sail", "soar", "whale", "climb", "sand", "reef", "beam" };
         private const int W = 640, H = 360;
-        private static string Dir => Path.Combine(Application.persistentDataPath, "anilar");
+        /// <summary>Oturumdaki çocuk: her çocuğun resimleri kendi klasöründe (aynı cihazda kardeşler karışmaz).</summary>
+        public static string Owner { get; set; }
+        private static string DirOf(string child) => Path.Combine(Application.persistentDataPath, "anilar", Pofi.Logic.Audio.VoiceKey.Of(child ?? "yok"));
+        private static string Dir => DirOf(Owner);
         private static string At(string id) => Path.Combine(Dir, id + ".jpg");
 
         public static Texture2D Take(Camera cam)
@@ -42,7 +45,7 @@ namespace Pofi.UI
 
         public static DateTime When(string id) => File.GetLastWriteTime(At(id));
 
-        public static void Forget() { try { if (Directory.Exists(Dir)) Directory.Delete(Dir, true); } catch (Exception e) { Debug.LogWarning("Anı resimleri silinemedi: " + e.Message); } }
+        public static void Forget(string child) { try { var d = DirOf(child); if (Directory.Exists(d)) Directory.Delete(d, true); } catch (Exception e) { Debug.LogWarning("Anı resimleri silinemedi: " + e.Message); } }
 
         /// <summary>Beyaz kenarlı, hafif eğik fotoğraf.</summary>
         public static RectTransform Frame(RectTransform parent, Texture photo, Vector2 anchor, float width, float tilt)

@@ -37,7 +37,7 @@ namespace Pofi.Screens
 
         protected override void Restart()
         {
-            if (Set != null) Destroy(Set.gameObject); Set = new GameObject("Soar").transform; Set.SetParent(Root3, false); Rnd = new System.Random(DaySeed); _run = new SoarRun(Band, DaySeed); _rings.Clear(); _path.Clear(); _dolphins.Clear(); _end = 0f; _photo = false; _moved = false; _shown = -1; _maviK = 0f; _ribbonK = 0f; _ribbon = null; _tint = Color.white;
+            NewSet("Soar"); Rnd = new System.Random(DaySeed); _run = new SoarRun(Band, DaySeed); _rings.Clear(); _path.Clear(); _dolphins.Clear(); _end = 0f; _photo = false; _moved = false; _shown = -1; _maviK = 0f; _ribbonK = 0f; _ribbon = null; _tint = Color.white;
             var len = _run.Length;
             Land("Ground", Ground, (x, z, y) =>
             {

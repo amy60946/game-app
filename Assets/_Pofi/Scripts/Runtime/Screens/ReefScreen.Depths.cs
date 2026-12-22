@@ -38,8 +38,8 @@ namespace Pofi.Screens
 
         private void Depths(float dt)
         {
-            _plunge = Mathf.MoveTowards(_plunge, 0f, dt / 1.7f); _whaleT += dt; var go = _whaleT > 0f && _whaleT < 22f; if (_whale != null && _whale.gameObject.activeSelf != go) _whale.gameObject.SetActive(go);
-            if (go) { var k = _whaleT / 22f; _whale.localPosition = new Vector3(Mathf.Lerp(-27f, 27f, k), 4.2f + 0.8f * Mathf.Sin(k * 7f), _dive.Z + 17f); _whale.localRotation = Quaternion.Euler(4f * Mathf.Cos(k * 7f), 90f + 180f, 5f * Mathf.Sin(_whaleT * 1.1f)); if (!_whaleSaid && k > 0.18f) { _whaleSaid = true; Audio.Sfx.Note(1, true); if (!_ending) Say.Say(T("reef.whale"), 2.8f); } } else if (_whaleT > 60f) _whaleT = -20f;
+            _plunge = Mathf.MoveTowards(_plunge, 0f, dt / 1.7f); if (Playing || _whaleT > 0f) _whaleT += dt; var go = _whaleT > 0f && _whaleT < 22f; if (_whale != null && _whale.gameObject.activeSelf != go) _whale.gameObject.SetActive(go);
+            if (go) { var k = _whaleT / 22f; _whale.localPosition = new Vector3(Mathf.Lerp(-27f, 27f, k), 4.2f + 0.8f * Mathf.Sin(k * 7f), _dive.Z + 17f); _whale.localRotation = Quaternion.Euler(4f * Mathf.Cos(k * 7f), 90f + 180f, 5f * Mathf.Sin(_whaleT * 1.1f)); if (!_whaleSaid && k > 0.18f) { _whaleSaid = true; Audio.Sfx.Note(1, true); if (!_ending && Playing) Say.Say(T("reef.whale"), 2.8f); } } else if (_whaleT > 60f) _whaleT = -20f;
             if (!_scareSaid && _school != null && _school.Startled && Playing && !_ending) { _scareSaid = true; Audio.Sfx.Play(Audio.SfxKind.Whoosh); Say.Say(T("reef.school"), 2.6f); }
             if (_ending && !_snapped && _endTimer < 2.4f) { _snapped = true; Photo(); }
         }

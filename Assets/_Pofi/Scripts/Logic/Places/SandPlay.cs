@@ -73,12 +73,12 @@ namespace Pofi.Logic.Places
         /// <summary>Kova: kule ters çevrilir. Süs: bayrak, denizyıldızı, kabuk… Kulenin üstüne denk gelen süs tepesine oturur.</summary>
         public bool Put(SandTool tool, float x, float z, List<SandEvent> ev)
         {
-            if (tool == SandTool.Shovel || !Inside(x, z)) return false; if (Parts.Count >= MaxParts) { ev.Add(SandEvent.Full); return false; }
+            if (tool == SandTool.Shovel || !Inside(x, z)) return false; if (Parts.Count >= (tool != SandTool.Bucket && Towers == 0 ? MaxParts - 1 : MaxParts)) { ev.Add(SandEvent.Full); return false; }      // son yer ilk kulenin
             var y = Height(x, z);
             if (tool == SandTool.Bucket)
             {
                 var kind = Towers % Molds; if (y < Tide - 0.05f || Under(x, z, Radius(kind) * 0.80f)) { ev.Add(SandEvent.Taken); return false; }
-                Parts.Add(new SandPart { Tool = tool, Kind = kind, X = x, Z = z, Y = y }); Towers++; ev.Add(SandEvent.Tower); if (Towers % GuestAt == 0 && Guests < 4) { Guests++; ev.Add(SandEvent.Guest); } Dirty = true; return true;
+                Parts.Add(new SandPart { Tool = tool, Kind = kind, X = x, Z = z, Y = y }); Towers++; ev.Add(SandEvent.Tower); if (Guests < 4 && Towers / GuestAt > Guests) { Guests++; ev.Add(SandEvent.Guest); } Dirty = true; Surrounded(ev); return true;
             }
             foreach (var p in Parts) if (p.Tool == SandTool.Bucket && (p.X - x) * (p.X - x) + (p.Z - z) * (p.Z - z) < Radius(p.Kind) * Radius(p.Kind)) { x = p.X; z = p.Z; y = p.Y + Top(p.Kind); break; }
             Parts.Add(new SandPart { Tool = tool, Kind = Decors % DecorKinds, X = x, Z = z, Y = y }); Decors++; ev.Add(SandEvent.Decor); return true;
@@ -96,7 +96,17 @@ namespace Pofi.Logic.Places
                 if ((i > 0 && Fill[k - 1] > 0.6f) || (i < W && Fill[k + 1] > 0.6f) || (j > 0 && Fill[k - W - 1] > 0.6f) || (j < D && Fill[k + W + 1] > 0.6f)) { Fill[k] = Math.Min(1f, Fill[k] + 0.35f); moved = true; }
             }
             if (!moved) return; Dirty = true; var wet = 0; for (var j = 0; j <= D; j++) for (var i = 0; i <= W; i++) { var k = At(i, j); if (Fill[k] > 0.5f && Base(X(i), Z(j)) > Tide + 0.01f) wet++; } WetDug = wet;
-            if (!_wet && wet > 6) { _wet = true; ev.Add(SandEvent.Water); } if (!Moat && wet >= MoatCells && Towers > 0) { Moat = true; ev.Add(SandEvent.Moat); }
+            if (!_wet && wet > 6) { _wet = true; ev.Add(SandEvent.Water); } Surrounded(ev);
+        }
+
+        /// <summary>Kale suyla çevrildi mi: önce kanal sonra kule de olur, önce kule sonra kanal da.</summary>
+        private void Surrounded(List<SandEvent> ev) { if (!Moat && WetDug >= MoatCells && Towers > 0) { Moat = true; ev.Add(SandEvent.Moat); } }
+
+        /// <summary>Son koyulanı geri alır (kazılan kum kalır). Misafir yengeç gitmez.</summary>
+        public bool Undo()
+        {
+            if (Parts.Count == 0) return false; var p = Parts[Parts.Count - 1]; Parts.RemoveAt(Parts.Count - 1);
+            if (p.Tool == SandTool.Bucket) Towers--; else Decors--; Dirty = true; return true;
         }
 
         public bool CanFinish => Towers >= 1 && Parts.Count >= 3;

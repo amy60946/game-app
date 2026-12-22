@@ -54,7 +54,7 @@ namespace Pofi.Screens
 
         protected override void Restart()
         {
-            if (Set != null && Set.name == "Climb") Destroy(Set.gameObject); Set = new GameObject("Climb").transform; Set.SetParent(Root3, false);
+            NewSet("Climb");
             Rnd = new System.Random(DaySeed); _run = new ClimbRun(ClimbCourse.Build(Band, DaySeed)); _marks.Clear(); _seeds.Clear(); _blooms.Clear(); _shake.Clear(); _end = 0f; _photo = false; _held = false; _spin = 0f; _shown = -1; Mood(0f);
             var path = _run.Path; var caveTop = path.Find(l => l.Kind == LedgeKind.Gust).Y + 3f; var top = path[path.Count - 1];
             Wall(caveTop, top.Y);

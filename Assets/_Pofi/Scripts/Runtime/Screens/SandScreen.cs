@@ -18,7 +18,7 @@ namespace Pofi.Screens
         protected override Vector3 Origin => new Vector3(-1500f, 0f, -1700f);
 
         private SandPlay _play; private readonly List<SandEvent> _ev = new List<SandEvent>(); private Mesh _sand, _water; private Vector3[] _sv, _wv; private Texture2D _tint; private Color32[] _tp; private Material _sandM, _clothM;
-        private Transform _okti, _pet, _boat; private readonly List<Transform> _crabs = new List<Transform>(); private readonly List<float> _crabK = new List<float>(); private readonly List<Button> _tools = new List<Button>(); private readonly List<Transform> _flags = new List<Transform>(); private Button _done; private HandHint _hand;
+        private Transform _okti, _pet, _boat; private readonly List<Transform> _crabs = new List<Transform>(); private readonly List<float> _crabK = new List<float>(); private readonly List<Button> _tools = new List<Button>(); private readonly List<Transform> _shown = new List<Transform>(); private Button _undo; private readonly List<Transform> _flags = new List<Transform>(); private Button _done; private HandHint _hand;
         private SandTool _tool; private Vector2? _last; private float _end, _sun, _boatK, _digT, _side = -1f, _walk, _bot; private bool _photo, _ending; private Vector3 _oktiTo; private int _botN; private static readonly Mesh[] Molds = new Mesh[SandPlay.Molds];
 
         protected override void BuildWorld() { Mood(0f); Haze("#CDE8F4", 0.55f, 30f, 70f); }
@@ -37,7 +37,7 @@ namespace Pofi.Screens
 
         protected override void Restart()
         {
-            if (Set != null) Destroy(Set.gameObject); Set = new GameObject("Sand").transform; Set.SetParent(Root3, false); Rnd = new System.Random(DaySeed); _play = new SandPlay(); _boatAt = Vector3.zero; _boatNext = 0f; _camK = 0f; _crabs.Clear(); _crabK.Clear(); _flags.Clear(); _end = 0f; _photo = _ending = false; _last = null; _boatK = 0f; _tool = SandTool.Shovel; _sun = 0f; _botN = 0; Mood(0f);
+            NewSet("Sand"); Rnd = new System.Random(DaySeed); _play = new SandPlay(); _boatAt = Vector3.zero; _boatNext = 0f; _camK = 0f; _crabs.Clear(); _shown.Clear(); _crabK.Clear(); _flags.Clear(); _end = 0f; _photo = _ending = false; _last = null; _boatK = 0f; _tool = SandTool.Shovel; _sun = 0f; _botN = 0; Mood(0f);
             float H(float x, float z) => Mathf.Abs(x) < SandPlay.HalfX - 0.5f && z > 0.5f && z < SandPlay.Depth - 0.4f ? -0.8f : Around(x, z) - (Mathf.Abs(x) < SandPlay.HalfX + 0.05f && z > -0.05f && z < SandPlay.Depth + 0.05f ? 0.035f : 0f);
             Color Paint(float x, float z, float y) { var n = Mathf.PerlinNoise(x * 0.5f + 3f, z * 0.5f); var c = Color.Lerp(Sand, Sand * 0.93f, n); c = Color.Lerp(c, new Color(0.72f, 0.60f, 0.42f), Mathf.InverseLerp(0.10f, 0.0f, y) * 0.75f); c = Color.Lerp(c, Color.Lerp(GrassDark, Grass, n), Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.95f, 1.2f, y + n * 0.25f))); c.a = c.g > c.r ? 0f : 1f; return c; }
             Land("Beach", H, Paint, -30f, 30f, -17f, 12f, 0.5f, 256);
@@ -122,7 +122,7 @@ namespace Pofi.Screens
             if (p.Tool == SandTool.Bucket) { t = Shape("Tower", Set, Mold(p.Kind), SandCloth(), at); var r = t.GetComponent<MeshRenderer>(); r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On; r.receiveShadows = true; t.localRotation = Quaternion.Euler(0f, p.Kind == 1 ? R(-20f, 20f) : R(0f, 360f), 0f); Puff.Dust(Root3.position + at, 0.8f, true); }
             else if (p.Kind == 0) { t = Shape("Flag", Set, Flag(), Mat(Hue(_flags.Count * 2 + 1), 0.1f), at); size = 1.25f; _flags.Add(t); }
             else { t = Model(p.Kind == 1 ? "p_starfish" : p.Kind == 2 ? "rf_coral_a" : p.Kind == 3 ? "p_flowers" : "p_coconut", Set, at - Vector3.up * 0.03f, p.Kind == 1 ? 0.42f : p.Kind == 2 ? 0.26f : p.Kind == 3 ? 0.40f : 0.32f, R(0f, 360f), true, Hue(p.Kind), 0.2f); Puff.Pop(Root3.position + at + Vector3.up * 0.2f, 0.2f, Color.white); }
-            StartCoroutine(Pop(t, size, p.Tool == SandTool.Bucket));
+            _shown.Add(t); StartCoroutine(Pop(t, size, p.Tool == SandTool.Bucket));
         }
 
         private System.Collections.IEnumerator Pop(Transform t, float size, bool sand) { for (var k = 0f; k < 1f; k += Time.deltaTime / 0.38f) { if (t == null) yield break; var e = 1f + 2.2f * Mathf.Pow(k - 1f, 3f) + 1.2f * Mathf.Pow(k - 1f, 2f); t.localScale = sand ? new Vector3(size * (1.12f - 0.12f * e), size * e, size * (1.12f - 0.12f * e)) : Vector3.one * size * e; yield return null; } if (t != null) t.localScale = Vector3.one * size; }
@@ -133,7 +133,15 @@ namespace Pofi.Screens
         {
             _tools.Clear(); var icons = new[] { "tool_shovel", "tool_bucket", "shell_starfish" }; for (var i = 0; i < 3; i++) { var k = (SandTool)i; var b = Candy.Round(Hud, Candy.White, icons[i], 132f, new Vector2(0f, 0.5f), new Vector2(112f, 150f - i * 150f), () => Pick(k)); _tools.Add(b); }
             _done = Candy.Round(Hud, Candy.Green, "ui_check", 128f, new Vector2(1f, 0f), new Vector2(-116f, 116f), Finish); _done.gameObject.SetActive(false); Pick(SandTool.Shovel, false);
+            _undo = Candy.Round(Hud, Candy.White, "tool_undo", 100f, new Vector2(0f, 0.5f), new Vector2(112f, -290f), Undo); _undo.gameObject.SetActive(false);
             Say.Say(T("sand.idea." + (1 + DaySeed % 5)), 4f); _hand = Hand(() => (Anchor(new Vector3(1.6f, 0.1f, 4.6f)), Anchor(new Vector3(1.2f, 0.2f, 2.0f))));
+        }
+
+        private void Undo()
+        {
+            if (_ending || !Playing || _shown.Count == 0 || !_play.Undo()) return; var t = _shown[_shown.Count - 1]; _shown.RemoveAt(_shown.Count - 1);
+            if (t != null) { _flags.Remove(t); Puff.Dust(t.position + Vector3.up * 0.1f, 0.6f, true); Destroy(t.gameObject); } Audio.Sfx.Play(Audio.SfxKind.Whoosh); Audio.Haptics.Light();
+            if (_done != null && !_play.CanFinish) _done.gameObject.SetActive(false);
         }
 
         private void Pick(SandTool t, bool say = true)
@@ -173,12 +181,13 @@ namespace Pofi.Screens
                 case SandEvent.Moat: Audio.Sfx.Play(Audio.SfxKind.Success); _boatK = 0.01f; Say.Say(T("sand.moat"), 2.8f); if (_pet != null) RealAssets.Play(_pet, "happy"); break;
                 case SandEvent.Guest: Audio.Sfx.Play(Audio.SfxKind.Chime); var c = Model("p_crab", Set, new Vector3((_crabs.Count % 2 == 0 ? 1f : -1f) * 6.4f, 0.2f, 3.2f), _crabs.Count == 0 ? 0.95f : 0.72f, 180f, true, Theme.Hex("#FF6B4A"), 0.3f); _crabs.Add(c); _crabK.Add(0f); if (_crabs.Count == 1) Say.Say(T("sand.crab"), 2.6f); break;
             }
-            if (_ev.Count > 0 && _done != null && !_done.gameObject.activeSelf && _play.CanFinish) { _done.gameObject.SetActive(true); Bump.Play(_done.transform, 0.3f); }
+            if (_undo != null && !_ending && _undo.gameObject.activeSelf != _play.Parts.Count > 0) _undo.gameObject.SetActive(_play.Parts.Count > 0);
+            if (_ev.Count > 0 && !_ending && _done != null && !_done.gameObject.activeSelf && _play.CanFinish) { _done.gameObject.SetActive(true); Bump.Play(_done.transform, 0.3f); }
         }
 
         private void Finish()
         {
-            if (_ending || !Playing) return; _ending = true; _end = 0f; foreach (var b in _tools) if (b != null) b.gameObject.SetActive(false); if (_done != null) _done.gameObject.SetActive(false); if (_hand != null) { Destroy(_hand.gameObject); _hand = null; }
+            if (_ending || !Playing) return; _ending = true; _end = 0f; foreach (var b in _tools) if (b != null) b.gameObject.SetActive(false); if (_done != null) _done.gameObject.SetActive(false); if (_undo != null) _undo.gameObject.SetActive(false); if (_hand != null) { Destroy(_hand.gameObject); _hand = null; }
             Audio.Sfx.Play(Audio.SfxKind.Success); Audio.Haptics.Medium(); if (_pet != null) RealAssets.Play(_pet, "happy", false); Say.Say(T("sand.finale"), 3f); Earn(-1, 18); while (_crabs.Count < 2) { _ev.Clear(); _ev.Add(SandEvent.Guest); Handle(); }
         }
 

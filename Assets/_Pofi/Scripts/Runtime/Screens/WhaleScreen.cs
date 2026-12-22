@@ -31,7 +31,7 @@ namespace Pofi.Screens
 
         protected override void Restart()
         {
-            if (Set != null) Destroy(Set.gameObject); Set = new GameObject("Whale").transform; Set.SetParent(Root3, false); Rnd = new System.Random(DaySeed); _song = new WhaleSong(Band, DaySeed); _pads.Clear(); _friends.Clear(); _friendK.Clear(); _end = 0f; _photo = false; _shown = -1; _nod = _spout = _idle = _dive = _bow = 0f; _rainbow = null;
+            NewSet("Whale"); Rnd = new System.Random(DaySeed); _song = new WhaleSong(Band, DaySeed); _pads.Clear(); _friends.Clear(); _friendK.Clear(); _end = 0f; _photo = false; _shown = -1; _nod = _spout = _idle = _dive = _bow = 0f; _rainbow = null;
             float Shore(float x, float z) => z < -9f ? 0f : (z + 9f) * 1.1f + 1.4f * Mathf.Sin(x * 0.2f); var sea = Sea(-150f, 150f, -20f, 170f, 2.4f, Shore, 0.10f).GetComponent<MeshRenderer>().sharedMaterial;
             sea.SetColor("_Deep", Theme.Hex("#2E6E9E")); sea.SetColor("_Shallow", Theme.Hex("#4FB5B8")); sea.SetColor("_Sky", Theme.Hex("#F3B79A")); sea.SetFloat("_SpecStrength", 0.75f); sea.SetFloat("_Gloss", 90f);
             Land("Beach", (x, z) => -1.6f + Mathf.Max(0f, -6.5f - z + 1.4f * Mathf.Sin(x * 0.2f)) * 0.42f, (x, z, y) => { var c = Color.Lerp(Sand, GrassDark, Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(2.2f, 3f, y))); c.a = c.g > c.r ? 0f : 1f; return c; }, -40f, 40f, -26f, -4f, 1.1f, 128);
@@ -80,7 +80,19 @@ namespace Pofi.Screens
             }
         }
 
-        protected override void BuildHud() { _count = Pill("sea_whale"); _shown = -1; Say.Say(T("whale.go"), 3.4f); }
+        protected override void BuildHud()
+        {
+            _count = Pill("sea_whale"); _shown = -1; Say.Say(T("whale.go"), 3.4f);
+            _again = Candy.Round(Hud, Candy.White, "sea_whale", 124f, new Vector2(1f, 0f), new Vector2(-116f, 116f), () => { if (_song.Replay()) { _idle = 0f; Audio.Sfx.Play(Audio.SfxKind.Tap); Say.Say(T("whale.listen"), 1.8f); } });
+        }
+
+        private Button _again; private float _againT;
+        /// <summary>"Yeniden dinle" yalnız sıra çocuktayken; 4 saniye dokunulmazsa hafifçe zıplar.</summary>
+        private void Again(float dt)
+        {
+            if (_again == null) return; var on = _song.State == SongState.Turn; if (_again.gameObject.activeSelf != on) _again.gameObject.SetActive(on);
+            if (on && _idle > 4f && (_againT -= dt) <= 0f) { _againT = 2.6f; Bump.Play(_again.transform, 0.16f); }
+        }
 
         protected override void Tick(float dt)
         {
@@ -92,7 +104,7 @@ namespace Pofi.Screens
                 if (_hand != null && _song.State != SongState.Turn) { Destroy(_hand.gameObject); _hand = null; }
             }
             else if (Playing) End(dt);
-            Draw(dt); PlaceCamera();
+            Again(dt); Draw(dt); PlaceCamera();
         }
 
         private int Hit(Vector2 pos)
@@ -108,8 +120,9 @@ namespace Pofi.Screens
                 case SongEvent.YourTurn: Say.Say(T("whale.turn"), 1.8f); if (_pet != null) RealAssets.Play(_pet, "wave"); break;
                 case SongEvent.Right: _bow = 1f; for (var i = 0; i < 3; i++) if (_song.Lit >= 0) Puff.Pop(Root3.position + _pads[_song.Lit].At + Random.insideUnitSphere * 0.6f, R(0.10f, 0.2f), Color.Lerp(Theme.Hex(PadColors[_song.Lit]), Color.white, 0.4f)); break;
                 case SongEvent.Again: Say.Say(T("whale.again"), 2.2f); break;
-                case SongEvent.Verse: _spout = 2.6f; _idle = 0f; Audio.Sfx.Play(Audio.SfxKind.Success); Audio.Haptics.Medium(); RealAssets.Play(_pet, "happy"); if (_song.Verse < _friendK.Count) _friendK[_song.Verse] = Mathf.Max(0.01f, _friendK[_song.Verse]); Say.Say(T("whale.verse." + Mathf.Min(3, _song.Verse + 1)), 2.6f); break;
-                case SongEvent.All: _end = 0f; Say.Say(T("whale.finale"), 2.6f); foreach (var p in _pads) p.Bounce = 1f; Earn(-1, 22); break;
+                case SongEvent.Verse: if (_song.Verse >= _song.Verses.Count - 1) Earn(-1, 22);      // ödül son ezgi tamamlanınca: gösteriyi beklemeden çıkan da alır
+                    _spout = 2.6f; _idle = 0f; Audio.Sfx.Play(Audio.SfxKind.Success); Audio.Haptics.Medium(); RealAssets.Play(_pet, "happy"); if (_song.Verse < _friendK.Count) _friendK[_song.Verse] = Mathf.Max(0.01f, _friendK[_song.Verse]); Say.Say(T("whale.verse." + Mathf.Min(3, _song.Verse + 1)), 2.6f); break;
+                case SongEvent.All: _end = 0f; Say.Say(T("whale.finale"), 2.6f); foreach (var p in _pads) p.Bounce = 1f; break;
             }
         }
 
@@ -132,6 +145,8 @@ namespace Pofi.Screens
             var m = Own(new Mesh { name = "rainbow" }); m.SetVertices(all); m.SetUVs(0, au); m.SetColors(ac); m.SetTriangles(tri, 0); m.RecalculateBounds(); _rainbowM = ShaderMat("Pofi/Trail", Color.white); _rainbowM.SetColor("_Color", new Color(1f, 1f, 1f, 0f)); _rainbow = Shape("Rainbow", Set, m, _rainbowM, Vector3.zero);
         }
 
+        private static readonly float[] FriendX = { -8.2f, 9.6f, 7.0f };
+
         private void Draw(float dt)
         {
             var t = Time.time; var singing = _song.State == SongState.Listen; _nod = Mathf.MoveTowards(_nod, 0f, dt * 1.8f); _spout = Mathf.MoveTowards(_spout, 0f, dt); _bow = Mathf.MoveTowards(_bow, 0f, dt * 2.2f);
@@ -143,7 +158,7 @@ namespace Pofi.Screens
             if (_spout > 0f && Random.value < dt * 34f) { var top = Root3.position + _whale.localPosition + new Vector3(0f, 2.8f, -0.8f); var h = R(0f, 1f); Puff.Pop(top + new Vector3((h - 0.5f) * 2.6f, 0.4f + 3.4f * Mathf.Sin(R(0.2f, 1f) * Mathf.PI * 0.5f), 0f), R(0.16f, 0.42f), Color.Lerp(Hue((int)(h * 6f)), Color.white, 0.35f)); }
             for (var i = 0; i < _friends.Count; i++)      // her dörtlükten sonra bir dost katılır
             {
-                if (_friendK[i] <= 0f) continue; _friendK[i] = Mathf.MoveTowards(_friendK[i], 1f, dt * 0.7f); var k = Mathf.Repeat(t * (i == 1 ? 0.22f : 0.42f) + i * 0.4f, 1f); var x = new[] { -8.2f, 9.6f, 7.0f }[i]; var hop = Mathf.Sin(k * Mathf.PI * 2f); var f = _friends[i];
+                if (_friendK[i] <= 0f) continue; _friendK[i] = Mathf.MoveTowards(_friendK[i], 1f, dt * 0.7f); var k = Mathf.Repeat(t * (i == 1 ? 0.22f : 0.42f) + i * 0.4f, 1f); var x = FriendX[i]; var hop = Mathf.Sin(k * Mathf.PI * 2f); var f = _friends[i];
                 f.localPosition = new Vector3(x + (i == 1 ? 0f : Mathf.Cos(k * Mathf.PI * 2f) * -1.6f), Mathf.Lerp(-6f, i == 1 ? -0.55f + 0.25f * hop : -0.5f + 1.7f * hop, _friendK[i]), 12f + i * 2f); f.localRotation = i == 1 ? Quaternion.Euler(-4f * hop, 215f, 0f) : Quaternion.Euler(-Mathf.Cos(k * Mathf.PI * 2f) * 44f, 90f, 0f);
             }
             for (var i = 0; i < _pads.Count; i++)
