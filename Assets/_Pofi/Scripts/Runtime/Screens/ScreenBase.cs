@@ -484,7 +484,7 @@ namespace Pofi.Screens
         private CandyBanner _banner;
         private CanvasGroup _group;
         private VoiceButton _voice;
-        private float _left;
+        private float _left, _scale = 1f;   // ölçek burada tutulur: Hover'ın nefesi geri okunursa her karede birikir (yüksek kare hızında balon küçülür/büyür)
 
         public static SpeechBubble Create(Transform parent, Theme th, Vector2 anchor)
         {
@@ -506,7 +506,7 @@ namespace Pofi.Screens
             _voice.SetText(text);
             if (Audio.Voice.Say(text)) seconds = Mathf.Max(seconds, 4.5f);   // okunurken balon erken solmasın
             _left = seconds;
-            transform.localScale = Vector3.one * 0.85f;
+            _scale = 0.85f; transform.localScale = Vector3.one * _scale;
         }
 
         private void Update()
@@ -514,8 +514,8 @@ namespace Pofi.Screens
             _left -= Time.deltaTime;
             var target = _left > 0f ? 1f : 0f;
             _group.alpha = Mathf.MoveTowards(_group.alpha, target, Time.deltaTime * 5f);
-            var s = Mathf.Lerp(transform.localScale.x, 1f, 1f - Mathf.Exp(-12f * Time.deltaTime));
-            transform.localScale = new Vector3(s, s, 1f);
+            _scale = Mathf.Lerp(_scale, 1f, 1f - Mathf.Exp(-12f * Time.deltaTime));
+            transform.localScale = new Vector3(_scale, _scale, 1f);
         }
     }
 

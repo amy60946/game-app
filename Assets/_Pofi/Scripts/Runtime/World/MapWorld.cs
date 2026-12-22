@@ -387,11 +387,12 @@ namespace Pofi.World
             r.sharedMaterial = m;
             r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
 
-            // ufka kadar düz deniz (dalga ağı bitince boşluk görünmesin)
+            // ufka kadar düz deniz (dalga ağı bitince boşluk görünmesin). Aralıklı köşeleri de dalgalandığı için
+            // iki dalganın toplamından (±0,14 m) derinde durur; yoksa kıyıda dalga ağını delip keskin koyu yama bırakır.
             var far = GameObject.CreatePrimitive(PrimitiveType.Plane);
             far.name = "FarWater";
             far.transform.SetParent(transform, false);
-            far.transform.localPosition = new Vector3(0f, -0.06f, t.Baked != null ? 0f : t.Def.Cz);
+            far.transform.localPosition = new Vector3(0f, -0.36f, t.Baked != null ? 0f : t.Def.Cz);
             far.transform.localScale = new Vector3(80f, 1f, 80f);
             var fr = far.GetComponent<Renderer>();
             fr.sharedMaterial = m;
@@ -644,6 +645,7 @@ namespace Pofi.World
                 var t = p.Scaled ? RealAssets.EnvScaled(p.Asset, cell, size, p.Yaw) : RealAssets.EnvFootprint(p.Asset, cell, size, p.Yaw);
                 if (t == null) continue;
                 if (p.Asset == "p_crab") AddCrabMate(cell, p);
+                RealAssets.AddLod(t, p.Asset, p.Asset == "t_bush" || p.Asset.StartsWith("r_"));
                 t.localPosition = new Vector3(p.X, float.IsNaN(p.Y) ? Terrain.Height(p.X, p.Z) : p.Y, p.Z) - cell.localPosition;
                 if (clear != null && (p.Asset.StartsWith("t_") || p.Asset == "palm" || (p.Asset.StartsWith("r_boulder") && p.Size > 1.6f))) clear.Add(t);
                 SeasonLook.Mark(t, p.Asset.StartsWith("t_round") || p.Asset == "t_birch" || p.Asset == "t_bush");

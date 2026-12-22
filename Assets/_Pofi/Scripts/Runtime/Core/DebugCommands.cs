@@ -136,6 +136,9 @@ namespace Pofi.Core
                     case "run":         // Gezegen Koşusu: run start | auto 1 | auto 0 | left | right | jump | slide | state
                         Debug.Log("[PofiDebug] run " + (Screens.RunnerScreen.Current?.Debug(arg) ?? "koşu ekranı yok"));
                         break;
+                    case "game":        // yer oyunları (fener, mağara, koy): game start | auto 1 | state | finish | hint | room N
+                        Debug.Log("[PofiDebug] game " + (Screens.GameScreen3D.Current?.Debug(arg) ?? "oyun ekranı yok"));
+                        break;
                     case "flow":        // GB17 akış durumu (Mavi zamanlayıcıları, hikâye, sinema)
                         Debug.Log("[PofiDebug] flow " + (Object.FindAnyObjectByType<Screens.MapScreen>()?.DebugFlow() ?? "ada yok"));
                         break;
@@ -174,6 +177,12 @@ namespace Pofi.Core
                         break;
                     case "audio":       // müzik durumu, adım sesi ve titreşim sayısı
                         Debug.Log($"[PofiDebug] audio {Audio.Music.Describe()} adım={Audio.Sfx.Steps} titreşim={Audio.Haptics.Count}");
+                        break;
+                    case "sealife":     // kıyıda deniz dostu: sealife [dolphin|whale|turtle|fish]
+                        Debug.Log("[PofiDebug] sealife " + Object.FindAnyObjectByType<World.SeaLife>()?.Now(arg));
+                        break;
+                    case "voyage":      // keşif teknesi: voyage tp | card | back
+                        Debug.Log("[PofiDebug] voyage " + Object.FindAnyObjectByType<Screens.MapScreen>()?.DebugVoyage(arg));
                         break;
                     case "surprise":    // test: "surprise N" — N. sürprizin yanına ışınlan; liste günlüğe
                         Debug.Log("[PofiDebug] surprise " + Object.FindAnyObjectByType<Screens.MapScreen>()?.DebugSurprise(int.Parse(string.IsNullOrEmpty(arg) ? "0" : arg)));

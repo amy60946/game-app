@@ -83,12 +83,14 @@ namespace Pofi.Logic.Story
     {
         public const int MaxOpen = 2;
 
-        public static void Refresh(StoryState st, IList<RequestDef> defs, int day, int level, string childId)
+        public static void Refresh(StoryState st, IList<RequestDef> defs, int day, int level, string childId, Func<string, bool> canMeet = null)
         {
             if (st.RequestDay == day) return;
             st.RequestDay = day;
-            if (st.Requests.Count >= MaxOpen) return;
-            var pool = defs.Where(d => d.MinLevel <= level && st.Requests.All(o => o.Id != d.Id)).ToList();
+            // yeri henüz açılmamış adalının isteği görünmez: ne seçilir ne de iki açık istek sınırını doldurur; bir adalının tek açık isteği olur
+            var open = st.Requests.Select(o => defs.FirstOrDefault(d => d.Id == o.Id)).Where(d => d != null).ToList();
+            if (open.Count(d => canMeet == null || canMeet(d.Who)) >= MaxOpen) return;
+            var pool = defs.Where(d => d.Id != App.Guide.CoconutRequest && d.MinLevel <= level && open.All(o => o.Id != d.Id && o.Who != d.Who) && (canMeet == null || canMeet(d.Who))).ToList();
             if (pool.Count == 0) return;
             var pick = pool[(int)((uint)StableHash((childId ?? "") + ":" + day) % (uint)pool.Count)];
             st.Requests.Add(new OpenRequest { Id = pick.Id, Day = day });
@@ -103,6 +105,22 @@ namespace Pofi.Logic.Story
             if (st.Requests.Any(o => o.Id == id) || defs.All(d => d.Id != id)) return false;
             st.Requests.Add(new OpenRequest { Id = id, Day = day });
             return true;
+        }
+
+        /// <summary>
+        /// Adada görünen istekler: hikâyenin açtığı istek (story) önce, sonra günlükler; bir adalıdan tek istek, en çok iki günlük istek.
+        /// Eskiden kalma ya da yeri yeni açılan fazla istek silinmez, sırası gelince görünür.
+        /// </summary>
+        public static List<RequestDef> Visible(StoryState st, IList<RequestDef> defs, string story, Func<string, bool> canMeet = null)
+        {
+            var list = new List<RequestDef>(); var daily = 0;
+            foreach (var d in st.Requests.Select(o => defs.FirstOrDefault(x => x.Id == o.Id)).Where(d => d != null).OrderBy(d => d.Id == story ? 0 : 1))
+            {
+                if (list.Any(x => x.Who == d.Who) || (canMeet != null && !canMeet(d.Who))) continue;
+                if (d.Id != story && ++daily > MaxOpen) continue;
+                list.Add(d);
+            }
+            return list;
         }
 
         public static bool CanFulfill(RequestDef d, Func<string, int> have) => d != null && have(d.Need) >= d.Count;
@@ -190,7 +208,7 @@ namespace Pofi.Logic.Story
     public static class SurprisePlaces
     {
         /// <summary>Kıyıda durması gerekenler (kumsal: deniz seviyesine yakın yürünebilir yer).</summary>
-        public static bool Shore(string kind) => kind == "bottle" || kind == "crabs" || kind == "shells" || kind == "starfish";
+        public static bool Shore(string kind) => kind == "bottle" || kind == "crabs" || kind == "shells" || kind == "starfish" || kind == "turtles" || kind == "castle";
 
         public const float ShoreTop = 0.9f;
 

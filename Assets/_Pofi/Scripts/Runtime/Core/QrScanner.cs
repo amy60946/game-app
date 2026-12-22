@@ -22,8 +22,9 @@ namespace Pofi.Core
         [DllImport("__Internal")] private static extern void PofiQrScan(string receiver, string title, string cancel);
         public static bool Available { get { try { return PofiQrAvailable() == 1; } catch { return false; } } }
 #elif UNITY_ANDROID && !UNITY_EDITOR
-        // Android (docs/android/README.md): Google Play hizmetlerinin hazır QR okuyucusu (Plugins/Android PofiQr.java); kamera izni
-        // istenmez. Play hizmetleri yoksa false. Sonuç Java iş parçacığından gelir, Update'te ana iş parçacığına alınır.
+        // Android (docs/android/README.md): uygulama içi ZXing okuyucusu (Plugins/Android PofiQr.java + PofiQrActivity; ağa çıkmaz,
+        // görüntü kaydetmez; ortak hukuk/11 §7.1). Kamera izni okuyucu açılınca istenir (ebeveyn kapısından sonra, LoginScreen.ScanQr).
+        // Kamerası olmayan cihazda false. Sonuç Java iş parçacığından gelir, Update'te ana iş parçacığına alınır.
         private static bool? _android;
         public static bool Available
         {
@@ -50,7 +51,7 @@ namespace Pofi.Core
             while (_results.TryDequeue(out var r))
             {
                 if (r.text != null) OnQrScanned(r.text);
-                else OnQrCancel(r.reason == "failed" ? "failed" : "cancel");
+                else OnQrCancel(r.reason == "failed" || r.reason == "denied" ? r.reason : "cancel");
             }
         }
 #else
@@ -67,11 +68,15 @@ namespace Pofi.Core
                 DontDestroyOnLoad(go);
                 _inst = go.AddComponent<QrScanner>();
             }
+#if UNITY_ANDROID && !UNITY_EDITOR
+            // okuyucu açıkken ikinci dokunuş yeni istek başlatmaz (ilk isteğin sonucu kaybolmasın)
+            if (_inst._done != null) return;
+#endif
             _inst._done = done;
 #if UNITY_IOS && !UNITY_EDITOR
             PofiQrScan(Receiver, title, cancel);
 #elif UNITY_ANDROID && !UNITY_EDITOR
-            try { using (var c = new AndroidJavaClass("com.gameapp.pofi.PofiQr")) using (var a = AndroidActivity.Current()) c.CallStatic("scan", a, new AndroidResult(_inst)); }
+            try { using (var c = new AndroidJavaClass("com.gameapp.pofi.PofiQr")) using (var a = AndroidActivity.Current()) c.CallStatic("scan", a, title, new AndroidResult(_inst)); }
             catch { _inst.OnQrCancel("failed"); }
 #endif
         }

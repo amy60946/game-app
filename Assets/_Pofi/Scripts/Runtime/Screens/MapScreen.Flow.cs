@@ -33,7 +33,9 @@ namespace Pofi.Screens
         /// <summary>Saniyede birkaç kez: rehber adımına göre adadaki tetikler.</summary>
         private void UpdateFlow(float dt)
         {
-            if (_world.Walker == null || _overview || _cine || StoryPlayer.Playing) return;
+            if (_world.Walker == null) return;
+            UpdateVoyage();
+            if (_overview || _cine || StoryPlayer.Playing) return;
             UpdateMaviArrival(dt);
             if ((_flowT -= dt) > 0f) return;
             _flowT = 0.25f;

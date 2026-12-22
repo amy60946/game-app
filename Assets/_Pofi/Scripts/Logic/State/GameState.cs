@@ -22,6 +22,7 @@ namespace Pofi.Logic.State
     [Serializable]
     public sealed class PlayerSettings
     {
+        [Newtonsoft.Json.JsonExtensionData] public IDictionary<string, Newtonsoft.Json.Linq.JToken> Unknown;   // yeni sürümün alanları kaybolmasın
         public float MusicVolume = 0.7f;
         public float SfxVolume = 1f;
         public bool VoiceOn = true;
@@ -46,6 +47,8 @@ namespace Pofi.Logic.State
         public const int CurrentSchema = 1;
 
         public int Schema = CurrentSchema;
+        /// <summary>Bu sürümün tanımadığı alanlar (daha yeni sürümün kaydı) yeniden kaydedilirken korunur.</summary>
+        [JsonExtensionData] public IDictionary<string, JToken> Unknown;
         public string ChildId;
         public string PetId;            // pet_01 … pet_12; null = henüz seçilmedi
         public string PetName;

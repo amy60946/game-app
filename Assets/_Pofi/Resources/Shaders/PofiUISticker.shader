@@ -100,7 +100,8 @@ Shader "Pofi/UISticker"
                 half4 tex = tex2D(_MainTex, IN.texcoord) + _TextureSampleAdd;
                 half4 color;
                 color.rgb = lerp(tex.rgb * IN.color.rgb, IN.color.rgb, IN.flat.x);
-                color.a = tex.a * IN.color.a;
+                // kopyalar üst üste binince sıkıştırılmış dokunun boş yerindeki çok hafif saydamlık gri kareye dönüşüyordu: kopyada eşik altı silinir
+                color.a = lerp(tex.a, saturate((tex.a - 0.04) / 0.96), IN.flat.x) * IN.color.a;
                 if (_HoleOn > 0.5)
                 {
                     float2 b = IN.flat.yz;

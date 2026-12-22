@@ -972,6 +972,20 @@ namespace Pofi.Screens
                 _coach = Coach.Show(Root, "quest_go", T(food ? "guide.feed" : "guide.wash", PetDat), TipGesture.Tap, PetScreen, null, 4,
                     null, null, null, null, new[] { Ui.Icon(food ? "food_apple" : "clean_soap") });
             }
+            else if (kind == Logic.Meta.QuestGo.Kind.Place)
+            {
+                var me = _world.Walker.Position; Vector2? at = null;
+                if (arg == "voyage") { if (_boat != null) at = new Vector2(_boat.parent.localPosition.x, _boat.parent.localPosition.z); }
+                else
+                    foreach (var s in _world.GetComponentsInChildren<SurpriseView>())
+                    {
+                        var p = _world.Local(s.transform.position);
+                        if (at == null || Vector2.Distance(me, p) < Vector2.Distance(me, at.Value)) at = p;
+                    }
+                if (at == null) { _toast.Say(T(arg == "voyage" ? "voyage.not_yet" : "surprise.none")); return; }
+                _questGoAt = at.Value; _questGoT = 90f;
+                Audio.Sfx.Play(Audio.SfxKind.Chime);
+            }
             else if (kind == Logic.Meta.QuestGo.Kind.Region)
             {
                 var r = App.Map.Find(arg);

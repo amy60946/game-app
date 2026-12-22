@@ -19,6 +19,7 @@ Shader "Pofi/Toon"
         _Fade ("Soldurma (kamera önü)", Float) = 1
         _Foliage ("Yaprak (mevsim tonu)", Float) = 0
         _Env ("Ada süsü/yapısı (kışın karlanır)", Float) = 0
+        _Pale ("Solgunluk (Mercan Koyu: 1 = rengi kaçmış)", Float) = 0
     }
 
     HLSLINCLUDE
@@ -35,6 +36,7 @@ Shader "Pofi/Toon"
         half _Fade;
         half _Foliage;
         half _Env;
+        half _Pale;
     CBUFFER_END
     // mevsim (H6, World/SeasonLook): 0..1, Shader.SetGlobalFloat; gerçek takvimden
     half _PofiAutumn;
@@ -113,8 +115,16 @@ Shader "Pofi/Toon"
                     albedo = lerp(albedo, autumn, green * _PofiAutumn * _Foliage * step(0.25, cell));
                 }
                 // kış: ada süslerinin ve yapıların üste bakan yüzleri karla örtülür (pet ve eşya karlanmaz)
+                // (22 Aralık 2026) düz gri levha gibi duruyordu: kenarı dalgalı ve yumuşak, içinden dal/yaprak seçilir, gölgesi mavi, ışıkta ince pırıltı
+                half snow = 0.0;
                 if (_PofiSnow * _Env > 0.001)
-                    albedo = lerp(albedo, half3(0.93, 0.96, 1.0), _PofiSnow * _Env * smoothstep(0.55, 0.85, n.y));
+                {
+                    float3 sp3 = i.positionWS;
+                    float wob = sin(sp3.x * 3.1 + sin(sp3.z * 2.3) * 1.7) * sin(sp3.z * 3.7 + sin(sp3.x * 1.9) * 1.4);
+                    half leaf = dot(albedo, half3(0.3, 0.55, 0.15));
+                    snow = _PofiSnow * _Env * smoothstep(0.52, 0.86, n.y + wob * 0.13 + (leaf - 0.35) * 0.35);
+                    albedo = lerp(albedo, half3(0.95, 0.975, 1.0), snow * 0.9);
+                }
             #if defined(_NORMALMAP)
                 // doku ayrıntısı: pet/eşyada yarım güç (boyalı yüzey sakin), taslaktan pişmiş çevre modellerinde tam (RealAssets)
                 half3 nts = UnpackNormalScale(SAMPLE_TEXTURE2D(_BumpMap, sampler_BumpMap, i.uv), _BumpScale);
@@ -137,6 +147,14 @@ Shader "Pofi/Toon"
                 half3 shadowCol = albedo * (amb * 0.82 + shadowTint * 0.16);
                 half3 litCol = albedo * (amb * 0.38 + light.color * (0.78 + 0.10 * lit2));
                 half3 col = lerp(shadowCol, litCol, lit);
+                float cells = length(fwidth(i.positionWS)) * 16.0;      // piksel başına parıltı hücresi: uzakta titremesin diye söner
+                if (snow > 0.001)
+                {
+                    col += snow * half3(0.05, 0.11, 0.22) * (1.0 - lit);
+                    float3 cellP = floor(i.positionWS * 16.0);
+                    float glint = frac(sin(dot(cellP, float3(12.9898, 78.233, 37.719))) * 43758.5453);
+                    col += snow * lit * step(0.988, glint) * 0.35 * saturate(1.6 - cells * 2.4);
+                }
 
                 // vinyl parlaması: küçük, yumuşak kenarlı; pürüzsüzlük arttıkça belirginleşir
                 float3 h = normalize(light.direction + v);
@@ -148,6 +166,7 @@ Shader "Pofi/Toon"
                 float fres = pow(1.0 - saturate(dot(n, v)), 3.0);
                 col += half3(0.55, 0.75, 1.0) * smoothstep(0.45, 0.85, fres) * 0.14 * _Rim * (0.35 + 0.65 * lit);
 
+                col = lerp(col, dot(col, half3(0.3, 0.55, 0.15)) * half3(0.80, 0.86, 0.90) + 0.06, _Pale);
                 col = MixFog(col, i.fog);
                 return half4(col, 1);
             }
@@ -194,6 +213,7 @@ Shader "Pofi/Toon"
                 half lum = dot(albedo, half3(0.3, 0.59, 0.11));
                 half3 sat = saturate(lerp(lum.xxx, albedo, 1.35));
                 half3 col = sat * half3(0.30, 0.24, 0.26) + half3(0.04, 0.03, 0.05);
+                col = lerp(col, dot(col, half3(0.3, 0.55, 0.15)) * half3(0.80, 0.86, 0.90) + 0.06, _Pale);
                 col = MixFog(col, i.fog);
                 return half4(col, 1);
             }

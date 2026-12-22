@@ -178,7 +178,7 @@ namespace Pofi.UI
             if (_go != null)
             {
                 _go.gameObject.SetActive(false);
-                ((RectTransform)_go.transform).anchoredPosition = new Vector2(x + _box.sizeDelta.x * 0.5f - 190f, BoxBottom + _box.sizeDelta.y + 70f);
+                ((RectTransform)_go.transform).anchoredPosition = new Vector2(x + _box.sizeDelta.x * 0.5f - 190f, BoxBottom + _box.sizeDelta.y + (_box.sizeDelta.x < 740f ? 112f : 70f));   // kısa cümlede kutu dar: düğme ad etiketine binmesin
             }
             Audio.Sfx.Play(Audio.SfxKind.Tap);
         }

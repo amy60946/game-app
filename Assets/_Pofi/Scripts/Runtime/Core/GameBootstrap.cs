@@ -355,6 +355,7 @@ namespace Pofi.Core
         private async void Awake()
         {
             Application.targetFrameRate = 60;
+            QualitySettings.lodBias = 1f;   // uzak görünüm eşikleri (RealAssets.AddLod) her platformda aynı
             Events = new EventBus();
             gameObject.AddComponent<AndroidBack>().Init(this);   // yalnız Android'de çalışır
 
@@ -745,7 +746,7 @@ namespace Pofi.Core
         }
 
         private LevelUp _deferredUp;
-        private static bool DefersLevelUp(AppPage p) => p == AppPage.MiniGame || p == AppPage.Cards;
+        private static bool DefersLevelUp(AppPage p) => p == AppPage.MiniGame || p == AppPage.Cards || p == AppPage.Lighthouse;
 
         /// <summary>Ertelenmiş seviye kutlaması (oyundan dönüşte).</summary>
         private void ShowDeferredLevelUp()
@@ -916,11 +917,25 @@ namespace Pofi.Core
             MailUnread = 0;
         }
 
+        private int _saveHold;
+
+        /// <summary>
+        /// Birlikte anlamlı değişiklikler (ödülün alındı işareti + XP + sayaç) tek kayıtta yazılır: arada uygulama kapanırsa ya hepsi vardır
+        /// ya hiçbiri; "alındı" yazılıp ödülün kaybolduğu bir ara kayıt oluşmaz.
+        /// </summary>
+        public void SaveTogether(Action change)
+        {
+            _saveHold++;
+            try { change(); }
+            finally { _saveHold--; Save(); }
+        }
+
         public void Save() => SaveChecked();
 
         /// <summary>Kaydeder; kayıt depoya gerçekten yazıldıysa true (WebGL'de dolu depolama yazmayı sessizce geri alır).</summary>
         private bool SaveChecked()
         {
+            if (_saveHold > 0) return false;   // SaveTogether sonunda bir kez yazar
             if (Session == null || State == null) return false;
             var key = SaveKey(Session.ChildId);
             var json = SaveCodec.Serialize(State, UtcNow);
@@ -966,7 +981,10 @@ namespace Pofi.Core
                         case AppPage.Wardrobe: _screen = root.gameObject.AddComponent<WardrobeScreen>(); break;
                         case AppPage.Map: _screen = root.gameObject.AddComponent<MapScreen>(); break;
                         case AppPage.MiniGame:   // Oyun Kulübesi koşusu kendi 3B ekranında (25 Ekim 2026)
-                            _screen = MiniGameId == Logic.Runner.RunnerTheme.Id ? root.gameObject.AddComponent<RunnerScreen>() : (ScreenBase)root.gameObject.AddComponent<MiniGameScreen>();
+                            if (MiniGameId == Logic.Runner.RunnerTheme.Id) _screen = root.gameObject.AddComponent<RunnerScreen>();
+                            else if (MiniGameId == "cave") _screen = root.gameObject.AddComponent<CrystalScreen>();   // 22 Aralık 2026: yerlerin kendi 3B oyunları
+                            else if (MiniGameId == "swim") _screen = root.gameObject.AddComponent<ReefScreen>();
+                            else _screen = root.gameObject.AddComponent<MiniGameScreen>();
                             break;
                         case AppPage.Cards: _screen = root.gameObject.AddComponent<CardsScreen>(); break;
                         case AppPage.Garden: _screen = root.gameObject.AddComponent<GardenScreen>(); break;
@@ -974,8 +992,8 @@ namespace Pofi.Core
                         case AppPage.Mail: _screen = root.gameObject.AddComponent<MailScreen>(); break;
                         case AppPage.Settings: _screen = root.gameObject.AddComponent<SettingsScreen>(); break;
                         case AppPage.Decorate: _screen = root.gameObject.AddComponent<DecorateScreen>(); break;
-                        case AppPage.Festival:
-                        case AppPage.Lighthouse: _screen = root.gameObject.AddComponent<EventScreen>(); break;
+                        case AppPage.Lighthouse: _screen = root.gameObject.AddComponent<LightWatchScreen>(); break;
+                        case AppPage.Festival: _screen = root.gameObject.AddComponent<EventScreen>(); break;
                         default: _screen = root.gameObject.AddComponent<HomeScreen>(); break;
                     }
                     break;

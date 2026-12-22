@@ -98,7 +98,7 @@ namespace Pofi.Screens
         private void Intro()
         {
             Ui.Clear(Root);
-            var root = Modal(880f, out var box, closeOutside: false);
+            var root = Modal(840f, out var box, closeOutside: false);   // 4:3 tablette kart müzik düğmesine değmesin
             ModalTitle(box, Title);
             // GB20-12a (kullanıcı, 2 Kasım 2026: "çok uzun yazı → çok kısa, sesli hikâye"; benchmark WarioWare tek fiil, Subway Surfers
             // yazısız kovalamaca): tek kısa cümle, sesli; kaydırma hareketleri ilk iki koşudaki yavaş öğreticide gösterilir
@@ -115,7 +115,8 @@ namespace Pofi.Screens
                 var on = Suits[i][0] == SuitChoice;
                 var b = Candy.Round(box, on ? new Color(1f, 0.9f, 0.55f) : Candy.White, Suits[i][0], on ? 170f : 145f, new Vector2(0.5f, 0.45f),
                     new Vector2((i - 1) * 230f, 0f), () => { SuitChoice = Suits[k][0]; Audio.Sfx.Play(Audio.SfxKind.Tap); WearSuit(); Destroy(root.gameObject); Intro(); });
-                Candy.Caption(b.transform, App.Data.Item(Suits[i][0])?.Name ?? "", 20, new Vector2(0.5f, 0f), new Vector2(210f, 34f), new Vector2(0f, -24f));
+                var cap = Ui.Label(b.transform, App.Data.Item(Suits[i][0])?.Name ?? "", Th.Font(26), Th.Text, new Vector2(0.5f, 0f), new Vector2(210f, 66f), FontStyle.Bold, TextAnchor.UpperCenter, new Vector2(0f, -40f));
+                cap.lineSpacing = 0.82f; cap.raycastTarget = false;
             }
             // GB20-12b: düğmeler üst üste binmesin — Başla (yeşil, büyük) sağda, Çık solda, ikisi de kutunun içinde aynı hizada
             Ui.Button(box, Th, T("mg.start"), new Vector2(0.62f, 0.13f), new Vector2(430f, 112f), () => { Destroy(root.gameObject); Play(); },

@@ -1,0 +1,1172 @@
+[
+ {
+  "key": "f1c7a42036d23cf3",
+  "role": "adali",
+  "who": "nur",
+  "kalip": "hikaye",
+  "src": "story:ch9_keeper:0:text",
+  "text": "Dün gece ışığın sayesinde kimse yolunu kaybetmedi.",
+  "tts": "Dün gece ışığın sayesinde kimse yolunu kaybetmedi.",
+  "kaydi_var": false
+ },
+ {
+  "key": "6a43afae1849d20c",
+  "role": "adali",
+  "who": "nur",
+  "kalip": "hikaye",
+  "src": "story:ch9_keeper:0:a",
+  "text": "Işığın çok işe yaradı!",
+  "tts": "Işığın çok işe yaradı!",
+  "kaydi_var": false
+ },
+ {
+  "key": "7071881f37911565",
+  "role": "okti",
+  "who": "okti",
+  "kalip": "hikaye",
+  "src": "story:ch9_keeper:1:text",
+  "text": "Tekneler bana el salladı!",
+  "tts": "Tekneler bana el salladı!",
+  "kaydi_var": false
+ },
+ {
+  "key": "5ac73db566bcaa6b",
+  "role": "okti",
+  "who": "okti",
+  "kalip": "hikaye",
+  "src": "story:ch9_keeper:1:a",
+  "text": "Tekneler el salladı!",
+  "tts": "Tekneler el salladı!",
+  "kaydi_var": false
+ },
+ {
+  "key": "dc5f71e5542023f8",
+  "role": "adali",
+  "who": "nur",
+  "kalip": "hikaye",
+  "src": "story:ch9_keeper:2:text",
+  "text": "Fenerin bir bekçiye daha ihtiyacı var. Anahtarı sana veriyorum.",
+  "tts": "Fenerin bir bekçiye daha ihtiyacı var. Anahtarı sana veriyorum.",
+  "kaydi_var": false
+ },
+ {
+  "key": "f7549f64867a246f",
+  "role": "adali",
+  "who": "nur",
+  "kalip": "hikaye",
+  "src": "story:ch9_keeper:2:a",
+  "text": "Artık sen de bekçisin!",
+  "tts": "Artık sen de bekçisin!",
+  "kaydi_var": false
+ },
+ {
+  "key": "0f4d364f960bc53b",
+  "role": "okti",
+  "who": "okti",
+  "kalip": "hikaye",
+  "src": "story:ch9_keeper:3:text",
+  "text": "Söz veriyorum, ışığı söndürmem.",
+  "tts": "Söz veriyorum, ışığı söndürmem.",
+  "kaydi_var": false
+ },
+ {
+  "key": "6b80fc6c13a8d702",
+  "role": "okti",
+  "who": "okti",
+  "kalip": "hikaye",
+  "src": "story:ch9_keeper:3:a",
+  "text": "Işığı söndürmem!",
+  "tts": "Işığı söndürmem!",
+  "kaydi_var": false
+ },
+ {
+  "key": "8523013fa3fabb30",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "hikaye",
+  "src": "story:ch9_keeper:4:text",
+  "text": "Ada artık her gece ışıl ışıl. Deniz ise yeni hikâyelerle dolu.",
+  "tts": "Ada artık her gece ışıl ışıl. Deniz ise yeni hikâyelerle dolu.",
+  "kaydi_var": false
+ },
+ {
+  "key": "8ca8ce77eead688e",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "hikaye",
+  "src": "story:ch9_keeper:4:a",
+  "text": "Ada ışıl ışıl!",
+  "tts": "Ada ışıl ışıl!",
+  "kaydi_var": false
+ },
+ {
+  "key": "67cfa8ca21202bec",
+  "role": "okti",
+  "who": "okti",
+  "kalip": "hikaye",
+  "src": "story:ex_cave:0:text",
+  "text": "Kristaller ışığı elden ele taşıyor gibi!",
+  "tts": "Kristaller ışığı elden ele taşıyor gibi!",
+  "kaydi_var": false
+ },
+ {
+  "key": "b1fa770318d7b5b6",
+  "role": "okti",
+  "who": "okti",
+  "kalip": "hikaye",
+  "src": "story:ex_cave:0:a",
+  "text": "Kristaller parladı!",
+  "tts": "Kristaller parladı!",
+  "kaydi_var": false
+ },
+ {
+  "key": "07cff2f22b9184cb",
+  "role": "adali",
+  "who": "tosbi",
+  "kalip": "hikaye",
+  "src": "story:ex_cave:1:text",
+  "text": "Nur fener camını burada parlatırdı. Işığı çiçekler saklardı.",
+  "tts": "Nur fener camını burada parlatırdı. Işığı çiçekler saklardı.",
+  "kaydi_var": false
+ },
+ {
+  "key": "faa5437b1c2581d6",
+  "role": "adali",
+  "who": "tosbi",
+  "kalip": "hikaye",
+  "src": "story:ex_cave:1:a",
+  "text": "Nur buraya gelirdi.",
+  "tts": "Nur buraya gelirdi.",
+  "kaydi_var": false
+ },
+ {
+  "key": "3ec5c550ce157c45",
+  "role": "okti",
+  "who": "okti",
+  "kalip": "hikaye",
+  "src": "story:ex_cave:2:text",
+  "text": "O zaman burada başka izleri de vardır. Yine geleceğim!",
+  "tts": "O zaman burada başka izleri de vardır. Yine geleceğim!",
+  "kaydi_var": false
+ },
+ {
+  "key": "1b1193897c9313ad",
+  "role": "okti",
+  "who": "okti",
+  "kalip": "hikaye",
+  "src": "story:ex_cave:2:a",
+  "text": "Yine geleceğim!",
+  "tts": "Yine geleceğim!",
+  "kaydi_var": false
+ },
+ {
+  "key": "9bcb28273fca1a4f",
+  "role": "adali",
+  "who": "mavi",
+  "kalip": "hikaye",
+  "src": "story:ex_reef:0:text",
+  "text": "Yukarıdan gördüm: koyun rengi değişti!",
+  "tts": "Yukarıdan gördüm: koyun rengi değişti!",
+  "kaydi_var": false
+ },
+ {
+  "key": "a5f3daddb17905cf",
+  "role": "adali",
+  "who": "mavi",
+  "kalip": "hikaye",
+  "src": "story:ex_reef:0:a",
+  "text": "Koy renklendi!",
+  "tts": "Koy renklendi!",
+  "kaydi_var": false
+ },
+ {
+  "key": "d1b56089a4254b74",
+  "role": "okti",
+  "who": "okti",
+  "kalip": "hikaye",
+  "src": "story:ex_reef:1:text",
+  "text": "Çöpleri topladık, balıklar geri geldi.",
+  "tts": "Çöpleri topladık, balıklar geri geldi.",
+  "kaydi_var": false
+ },
+ {
+  "key": "fbe1a7e41b2875a7",
+  "role": "okti",
+  "who": "okti",
+  "kalip": "hikaye",
+  "src": "story:ex_reef:1:a",
+  "text": "Balıklar geldi!",
+  "tts": "Balıklar geldi!",
+  "kaydi_var": false
+ },
+ {
+  "key": "ce79294ef7a1e544",
+  "role": "adali",
+  "who": "mavi",
+  "kalip": "hikaye",
+  "src": "story:ex_reef:2:text",
+  "text": "Haberi açık denize götürüyorum. Belki başkaları da döner!",
+  "tts": "Haberi açık denize götürüyorum. Belki başkaları da döner!",
+  "kaydi_var": false
+ },
+ {
+  "key": "daeee4343ca03075",
+  "role": "adali",
+  "who": "mavi",
+  "kalip": "hikaye",
+  "src": "story:ex_reef:2:a",
+  "text": "Haberi götürüyorum!",
+  "tts": "Haberi götürüyorum!",
+  "kaydi_var": false
+ },
+ {
+  "key": "25f443e4f8715ee7",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "hikaye",
+  "src": "story:ex_friends:0:text",
+  "text": "Bir akşam koyda sekiz gölge birden belirdi.",
+  "tts": "Bir akşam koyda sekiz gölge birden belirdi.",
+  "kaydi_var": false
+ },
+ {
+  "key": "4bc6b2369171278d",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "hikaye",
+  "src": "story:ex_friends:0:a",
+  "text": "Sekiz dost geldi!",
+  "tts": "Sekiz dost geldi!",
+  "kaydi_var": false
+ },
+ {
+  "key": "233797fca318648d",
+  "role": "okti",
+  "who": "okti",
+  "kalip": "hikaye",
+  "src": "story:ex_friends:1:text",
+  "text": "Hepiniz mi geldiniz?",
+  "tts": "Hepiniz mi geldiniz?",
+  "kaydi_var": false
+ },
+ {
+  "key": "fadfd82b87061701",
+  "role": "okti",
+  "who": "okti",
+  "kalip": "hikaye",
+  "src": "story:ex_friends:1:a",
+  "text": "Hepiniz geldiniz!",
+  "tts": "Hepiniz geldiniz!",
+  "kaydi_var": false
+ },
+ {
+  "key": "5cac74e8db4613d2",
+  "role": "adali",
+  "who": "nur",
+  "kalip": "hikaye",
+  "src": "story:ex_friends:2:text",
+  "text": "Sis varken yollarını bulamamışlardı. Şimdi ada onların da evi.",
+  "tts": "Sis varken yollarını bulamamışlardı. Şimdi ada onların da evi.",
+  "kaydi_var": false
+ },
+ {
+  "key": "ced1c7aa9453a79b",
+  "role": "adali",
+  "who": "nur",
+  "kalip": "hikaye",
+  "src": "story:ex_friends:2:a",
+  "text": "Ada onların da evi.",
+  "tts": "Ada onların da evi.",
+  "kaydi_var": false
+ },
+ {
+  "key": "a6e88ee0536629b3",
+  "role": "adali",
+  "who": "tosbi",
+  "kalip": "hikaye",
+  "src": "story:ex_curio:0:text",
+  "text": "Bu dolap bana gençliğimi hatırlattı. Nur da hatıra toplardı.",
+  "tts": "Bu dolap bana gençliğimi hatırlattı. Nur da hatıra toplardı.",
+  "kaydi_var": false
+ },
+ {
+  "key": "e37b2df7a3bbb78e",
+  "role": "adali",
+  "who": "tosbi",
+  "kalip": "hikaye",
+  "src": "story:ex_curio:0:a",
+  "text": "Nur da toplardı.",
+  "tts": "Nur da toplardı.",
+  "kaydi_var": false
+ },
+ {
+  "key": "c29f633ca0d6f357",
+  "role": "okti",
+  "who": "okti",
+  "kalip": "hikaye",
+  "src": "story:ex_curio:1:text",
+  "text": "Nur nerelere gitmiş?",
+  "tts": "Nur nerelere gitmiş?",
+  "kaydi_var": false
+ },
+ {
+  "key": "217e396cd39ad62e",
+  "role": "okti",
+  "who": "okti",
+  "kalip": "hikaye",
+  "src": "story:ex_curio:1:a",
+  "text": "Nereye gitmiş?",
+  "tts": "Nereye gitmiş?",
+  "kaydi_var": false
+ },
+ {
+  "key": "0be8d1d9e24b3fca",
+  "role": "adali",
+  "who": "tosbi",
+  "kalip": "hikaye",
+  "src": "story:ex_curio:2:text",
+  "text": "Merak ettiği her yere. Merak iyi bir pusuladır.",
+  "tts": "Merak ettiği her yere. Merak iyi bir pusuladır.",
+  "kaydi_var": false
+ },
+ {
+  "key": "a7d187a855fd09e8",
+  "role": "adali",
+  "who": "tosbi",
+  "kalip": "hikaye",
+  "src": "story:ex_curio:2:a",
+  "text": "Merak iyi bir pusuladır.",
+  "tts": "Merak iyi bir pusuladır.",
+  "kaydi_var": false
+ },
+ {
+  "key": "02e6dd3b1242ef10",
+  "role": "adali",
+  "who": "kiskac",
+  "kalip": "adali_istek",
+  "src": "request:req_kiskac_branch",
+  "text": "Tezgâhın gölgeliği uçtu! 3 dal bulur musun?",
+  "tts": "Tezgâhın gölgeliği uçtu! 3 dal bulur musun?",
+  "kaydi_var": false
+ },
+ {
+  "key": "f97daa71e884ac0d",
+  "role": "adali",
+  "who": "kiskac",
+  "kalip": "adali_istek",
+  "src": "request:req_kiskac_tomato",
+  "text": "Bugün çorba günü! Bahçenden 2 domates verir misin?",
+  "tts": "Bugün çorba günü! Bahçenden 2 domates verir misin?",
+  "kaydi_var": false
+ },
+ {
+  "key": "8336e2e320f817e6",
+  "role": "adali",
+  "who": "mavi",
+  "kalip": "adali_istek",
+  "src": "request:req_mavi_apple",
+  "text": "Uzun uçuşa çıkıyorum. Yanıma 1 elma alabilir miyim?",
+  "tts": "Uzun uçuşa çıkıyorum. Yanıma 1 elma alabilir miyim?",
+  "kaydi_var": false
+ },
+ {
+  "key": "a853f15401a9478e",
+  "role": "adali",
+  "who": "mavi",
+  "kalip": "adali_istek",
+  "src": "request:req_mavi_wood",
+  "text": "Rüzgâr posta direğimi eğdi. 3 odunla düzeltelim mi?",
+  "tts": "Rüzgâr posta direğimi eğdi. 3 odunla düzeltelim mi?",
+  "kaydi_var": false
+ },
+ {
+  "key": "7e6486039b2ddedd",
+  "role": "adali",
+  "who": "pitir",
+  "kalip": "adali_istek",
+  "src": "request:req_pitir_stone",
+  "text": "Köklerimizin çevresine 4 taş dizelim mi? Çok şık olur!",
+  "tts": "Köklerimizin çevresine 4 taş dizelim mi? Çok şık olur!",
+  "kaydi_var": false
+ },
+ {
+  "key": "1fe0536a7fcc20dc",
+  "role": "adali",
+  "who": "pitir",
+  "kalip": "adali_istek",
+  "src": "request:req_pitir_corn",
+  "text": "Rüzgâr mısır kokusu getirdi. 1 mısır tadabilir miyiz?",
+  "tts": "Rüzgâr mısır kokusu getirdi. 1 mısır tadabilir miyiz?",
+  "kaydi_var": false
+ },
+ {
+  "key": "f95f653f47314ca7",
+  "role": "adali",
+  "who": "hisir",
+  "kalip": "adali_istek",
+  "src": "request:req_hisir_branch",
+  "text": "...kuşlara yuva yapacağız. 4 dal lazım.",
+  "tts": "...kuşlara yuva yapacağız. 4 dal lazım.",
+  "kaydi_var": false
+ },
+ {
+  "key": "6f21d86e8ee28211",
+  "role": "adali",
+  "who": "hisir",
+  "kalip": "adali_istek",
+  "src": "request:req_hisir_coconut",
+  "text": "...yengeçlere 3 hindistan cevizi versek sevinirler.",
+  "tts": "...yengeçlere 3 hindistan cevizi versek sevinirler.",
+  "kaydi_var": false
+ },
+ {
+  "key": "7cb7b1671b1149bc",
+  "role": "adali",
+  "who": "tosbi",
+  "kalip": "adali_istek",
+  "src": "request:req_tosbi_stone",
+  "text": "İskelede oturacak düz bir yer yapalım. 5 taş yeter.",
+  "tts": "İskelede oturacak düz bir yer yapalım. 5 taş yeter.",
+  "kaydi_var": false
+ },
+ {
+  "key": "f18921fa9394a4bd",
+  "role": "adali",
+  "who": "tosbi",
+  "kalip": "adali_istek",
+  "src": "request:req_tosbi_watermelon",
+  "text": "Nur ile hep karpuz yerdik. 1 karpuz bulur muyuz?",
+  "tts": "Nur ile hep karpuz yerdik. 1 karpuz bulur muyuz?",
+  "kaydi_var": false
+ },
+ {
+  "key": "778065f717d748a2",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:voyage.not_yet",
+  "text": "Tekne kulübe bitince kıyıya gelecek.",
+  "tts": "Tekne kulübe bitince kıyıya gelecek.",
+  "kaydi_var": false
+ },
+ {
+  "key": "26ebcd99e84fc5ec",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:voyage.pick",
+  "text": "Tekne nereye gitsin? Dönünce sana bir hatıra getirir.",
+  "tts": "Tekne nereye gitsin? Dönünce sana bir hatıra getirir.",
+  "kaydi_var": false
+ },
+ {
+  "key": "39b65b714eef30f4",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:voyage.no_snack",
+  "text": "Tekneye bir atıştırmalık gerek. Kumsalda hindistan cevizi bulabilirsin.",
+  "tts": "Tekneye bir atıştırmalık gerek. Kumsalda hindistan cevizi bulabilirsin.",
+  "kaydi_var": false
+ },
+ {
+  "key": "4a7ec8f042988424",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:voyage.full",
+  "text": "Buradaki hatıraların hepsi sende. Başka bir yer seç!",
+  "tts": "Buradaki hatıraların hepsi sende. Başka bir yer seç!",
+  "kaydi_var": false
+ },
+ {
+  "key": "b77a133fab59c11b",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:voyage.away_soon",
+  "text": "Tekne ufukta göründü! Az kaldı.",
+  "tts": "Tekne ufukta göründü! Az kaldı.",
+  "kaydi_var": false
+ },
+ {
+  "key": "5eab84167d236914",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:voyage.back_news",
+  "text": "Keşif teknesi kıyıya döndü!",
+  "tts": "Keşif teknesi kıyıya döndü!",
+  "kaydi_var": false
+ },
+ {
+  "key": "0499857c29f69455",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:garden.rain",
+  "text": "Pus bahçene yağmur yağdırdı!",
+  "tts": "Pus bahçene yağmur yağdırdı!",
+  "kaydi_var": false
+ },
+ {
+  "key": "59b972d6cb7fbb2d",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:mg.beam.howto",
+  "text": "Işığı parmağınla denizde gezdir. Tekneler ışığı takip eder, onları limana getir!",
+  "tts": "Işığı parmağınla denizde gezdir. Tekneler ışığı takip eder, onları limana getir!",
+  "kaydi_var": false
+ },
+ {
+  "key": "022997d156555569",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:beam.first",
+  "text": "Fener yıllardır karanlık. Hadi {0} ile ışığını yakalım ve teknelere yol gösterelim!",
+  "tts": "Fener yıllardır karanlık. Hadi {0} ile ışığını yakalım ve teknelere yol gösterelim!",
+  "kaydi_var": false
+ },
+ {
+  "key": "22b1f39290708937",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:beam.lit",
+  "text": "Fener yandı! Tekneler ışığını görüyor.",
+  "tts": "Fener yandı! Tekneler ışığını görüyor.",
+  "kaydi_var": false
+ },
+ {
+  "key": "f8d03b75673b9140",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:beam.home.1",
+  "text": "Bir tekne limanda!",
+  "tts": "Bir tekne limanda!",
+  "kaydi_var": false
+ },
+ {
+  "key": "caaa78ea7bf48fec",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:beam.home.2",
+  "text": "Teşekkürler, fenerci!",
+  "tts": "Teşekkürler, fenerci!",
+  "kaydi_var": false
+ },
+ {
+  "key": "6e67246ea74df97d",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:beam.home.3",
+  "text": "Hoş geldin tekne!",
+  "tts": "Hoş geldin tekne!",
+  "kaydi_var": false
+ },
+ {
+  "key": "26a4e5112d87b070",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:beam.bump",
+  "text": "Kaya! Işığı kayanın yanından dolaştır.",
+  "tts": "Kaya! Işığı kayanın yanından dolaştır.",
+  "kaydi_var": false
+ },
+ {
+  "key": "206f89c3028e983d",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:beam.all_home",
+  "text": "Bütün tekneler evinde! Günaydın!",
+  "tts": "Bütün tekneler evinde! Günaydın!",
+  "kaydi_var": false
+ },
+ {
+  "key": "4f7602a5a58ee036",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:beam.dawn",
+  "text": "Gün doğdu, kalan tekneler yolunu gördü. Günaydın!",
+  "tts": "Gün doğdu, kalan tekneler yolunu gördü. Günaydın!",
+  "kaydi_var": false
+ },
+ {
+  "key": "29847bc2420b8e20",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "tanitim_karti",
+  "src": "tr:beam.fact.1",
+  "text": "Her deniz fenerinin kendine özgü bir yanıp sönmesi vardır. Denizciler feneri böyle tanır.",
+  "tts": "Her deniz fenerinin kendine özgü bir yanıp sönmesi vardır. Denizciler feneri böyle tanır.",
+  "kaydi_var": false
+ },
+ {
+  "key": "725f32e9855a4b6f",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "tanitim_karti",
+  "src": "tr:beam.fact.2",
+  "text": "Eskiden fenerlerde ateş yakılırdı. Bugün çoğunda elektrikli lamba yanar.",
+  "tts": "Eskiden fenerlerde ateş yakılırdı. Bugün çoğunda elektrikli lamba yanar.",
+  "kaydi_var": false
+ },
+ {
+  "key": "d5cec546680894b5",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "tanitim_karti",
+  "src": "tr:beam.fact.3",
+  "text": "Fener merceği ışığı toplar ve çok uzağa gönderir. Işık kilometrelerce öteden görünür.",
+  "tts": "Fener merceği ışığı toplar ve çok uzağa gönderir. Işık kilometrelerce öteden görünür.",
+  "kaydi_var": false
+ },
+ {
+  "key": "51cf9cc49cf630e4",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "tanitim_karti",
+  "src": "tr:beam.fact.4",
+  "text": "Yakamoz, denizdeki minik canlıların dokununca parlamasıdır.",
+  "tts": "Yakamoz, denizdeki minik canlıların dokununca parlamasıdır.",
+  "kaydi_var": false
+ },
+ {
+  "key": "cf5b1bff0e125fb7",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "tanitim_karti",
+  "src": "tr:beam.fact.5",
+  "text": "Limana girerken bir yanda kırmızı, öbür yanda yeşil ışık yanar. Tekneler arasından geçer.",
+  "tts": "Limana girerken bir yanda kırmızı, öbür yanda yeşil ışık yanar. Tekneler arasından geçer.",
+  "kaydi_var": false
+ },
+ {
+  "key": "efec032f81cd9bb8",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "tanitim_karti",
+  "src": "tr:beam.fact.6",
+  "text": "İskenderiye Feneri iki bin yıldan daha önce yapıldı. Dünyanın yedi harikasından biri sayılır.",
+  "tts": "İskenderiye Feneri iki bin yıldan daha önce yapıldı. Dünyanın yedi harikasından biri sayılır.",
+  "kaydi_var": false
+ },
+ {
+  "key": "1a5d88fc8fc4d71b",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:mg.crystal.howto",
+  "text": "Aynalara dokun, dönsünler. Işığı kristal çiçeklere ulaştır, mağara aydınlansın!",
+  "tts": "Aynalara dokun, dönsünler. Işığı kristal çiçeklere ulaştır, mağara aydınlansın!",
+  "kaydi_var": false
+ },
+ {
+  "key": "ca936b0d8d30b738",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:crystal.good.1",
+  "text": "Çiçekler açtı!",
+  "tts": "Çiçekler açtı!",
+  "kaydi_var": false
+ },
+ {
+  "key": "56945b04db107461",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:crystal.good.2",
+  "text": "Işık yolunu buldu!",
+  "tts": "Işık yolunu buldu!",
+  "kaydi_var": false
+ },
+ {
+  "key": "8225f6c62e50cd6b",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:crystal.good.3",
+  "text": "Mağara parlıyor!",
+  "tts": "Mağara parlıyor!",
+  "kaydi_var": false
+ },
+ {
+  "key": "15c2f12aa27a20b4",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "tanitim_karti",
+  "src": "tr:crystal.fact.1",
+  "text": "Işık dümdüz gider. Aynaya çarpınca yön değiştirir, buna yansıma denir.",
+  "tts": "Işık dümdüz gider. Aynaya çarpınca yön değiştirir, buna yansıma denir.",
+  "kaydi_var": false
+ },
+ {
+  "key": "10f8a223ac67fd3b",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "tanitim_karti",
+  "src": "tr:crystal.fact.2",
+  "text": "Prizma beyaz ışığı renklerine ayırır. Gökkuşağında bu işi yağmur damlaları yapar.",
+  "tts": "Prizma beyaz ışığı renklerine ayırır. Gökkuşağında bu işi yağmur damlaları yapar.",
+  "kaydi_var": false
+ },
+ {
+  "key": "c82367d4c7cc0e2b",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "tanitim_karti",
+  "src": "tr:crystal.fact.3",
+  "text": "Mağara tavanından sarkan taşlara sarkıt, yerden yükselenlere dikit denir.",
+  "tts": "Mağara tavanından sarkan taşlara sarkıt, yerden yükselenlere dikit denir.",
+  "kaydi_var": false
+ },
+ {
+  "key": "980cc6c217217dba",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "tanitim_karti",
+  "src": "tr:crystal.fact.4",
+  "text": "Bir sarkıtın birkaç santimetre uzaması yüzlerce yıl sürebilir.",
+  "tts": "Bir sarkıtın birkaç santimetre uzaması yüzlerce yıl sürebilir.",
+  "kaydi_var": false
+ },
+ {
+  "key": "180e08894568fc3c",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "tanitim_karti",
+  "src": "tr:crystal.fact.5",
+  "text": "Kristaller çok yavaş büyür. Tuz ve şeker taneleri de minik kristallerdir.",
+  "tts": "Kristaller çok yavaş büyür. Tuz ve şeker taneleri de minik kristallerdir.",
+  "kaydi_var": false
+ },
+ {
+  "key": "4d42404701990d1c",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "tanitim_karti",
+  "src": "tr:crystal.fact.6",
+  "text": "Yarasalar karanlıkta ses çıkarır ve yankısını dinleyerek yolunu bulur.",
+  "tts": "Yarasalar karanlıkta ses çıkarır ve yankısını dinleyerek yolunu bulur.",
+  "kaydi_var": false
+ },
+ {
+  "key": "d367d112a4ae1021",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "tanitim_karti",
+  "src": "tr:crystal.fact.7",
+  "text": "Işık çok hızlıdır. Ay'dan Dünya'ya yaklaşık bir saniyede gelir.",
+  "tts": "Işık çok hızlıdır. Ay'dan Dünya'ya yaklaşık bir saniyede gelir.",
+  "kaydi_var": false
+ },
+ {
+  "key": "ad8d31a6d386b02b",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "tanitim_karti",
+  "src": "tr:crystal.fact.8",
+  "text": "Periskop iki aynayla çalışır. Denizaltındakiler suyun üstünü onunla görür.",
+  "tts": "Periskop iki aynayla çalışır. Denizaltındakiler suyun üstünü onunla görür.",
+  "kaydi_var": false
+ },
+ {
+  "key": "a9b3b3bb514f8759",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:mg.reef.howto",
+  "text": "Parmağını denizde gezdir, {0} oraya yüzsün. Çöpleri topla, mercanlar yeniden renklensin!",
+  "tts": "Parmağını denizde gezdir, {0} oraya yüzsün. Çöpleri topla, mercanlar yeniden renklensin!",
+  "kaydi_var": false
+ },
+ {
+  "key": "a149af55df77eff1",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:reef.friends",
+  "text": "Deniz dostları {0} / {1}",
+  "tts": "Deniz dostları {0} / {1}",
+  "kaydi_var": false
+ },
+ {
+  "key": "bf58579ad015ec38",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:reef.all",
+  "text": "Bütün koy canlandı! Deniz dostların çok mutlu.",
+  "tts": "Bütün koy canlandı! Deniz dostların çok mutlu.",
+  "kaydi_var": false
+ },
+ {
+  "key": "a5a58a04917707bd",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:sea.hello:whale",
+  "text": "Mavi balina geldi!",
+  "tts": "Mavi balina geldi!",
+  "kaydi_var": false
+ },
+ {
+  "key": "ab5b9d7b0b2f7131",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "tanitim_karti",
+  "src": "tr:sea.whale.fact",
+  "text": "Mavi balina dünyanın en büyük hayvanıdır. Kalbi küçük bir araba kadar olabilir.",
+  "tts": "Mavi balina dünyanın en büyük hayvanıdır. Kalbi küçük bir araba kadar olabilir.",
+  "kaydi_var": false
+ },
+ {
+  "key": "d90874f44ae82113",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:sea.hello:dolphin",
+  "text": "Yunus geldi!",
+  "tts": "Yunus geldi!",
+  "kaydi_var": false
+ },
+ {
+  "key": "0130f9c4130b9982",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "tanitim_karti",
+  "src": "tr:sea.dolphin.fact",
+  "text": "Yunuslar ıslıkla konuşur. Her yunusun adı gibi kendine özel bir ıslığı vardır.",
+  "tts": "Yunuslar ıslıkla konuşur. Her yunusun adı gibi kendine özel bir ıslığı vardır.",
+  "kaydi_var": false
+ },
+ {
+  "key": "ba4a18b1d48bee52",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:sea.hello:turtle",
+  "text": "Deniz kaplumbağası geldi!",
+  "tts": "Deniz kaplumbağası geldi!",
+  "kaydi_var": false
+ },
+ {
+  "key": "878e1d9c930d0ca2",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "tanitim_karti",
+  "src": "tr:sea.turtle.fact",
+  "text": "Caretta caretta kaplumbağaları Akdeniz kumsallarına yuva yapar. Yavrular denize ışığı izleyerek gider.",
+  "tts": "Caretta caretta kaplumbağaları Akdeniz kumsallarına yuva yapar. Yavrular denize ışığı izleyerek gider.",
+  "kaydi_var": false
+ },
+ {
+  "key": "1e5f55e519c2f42f",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:sea.hello:jelly",
+  "text": "Denizanası geldi!",
+  "tts": "Denizanası geldi!",
+  "kaydi_var": false
+ },
+ {
+  "key": "5ceb7b9d1813228e",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "tanitim_karti",
+  "src": "tr:sea.jelly.fact",
+  "text": "Denizanasının beyni ve kemiği yoktur. Dinozorlardan bile önce denizlerdeydi.",
+  "tts": "Denizanasının beyni ve kemiği yoktur. Dinozorlardan bile önce denizlerdeydi.",
+  "kaydi_var": false
+ },
+ {
+  "key": "640b8c17d29b9f5d",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:sea.hello:ray",
+  "text": "Vatoz geldi!",
+  "tts": "Vatoz geldi!",
+  "kaydi_var": false
+ },
+ {
+  "key": "cd81363bd3b644df",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "tanitim_karti",
+  "src": "tr:sea.ray.fact",
+  "text": "Vatozun iskeleti kemik değil, burnun gibi kıkırdaktır. Yüzerken kanat çırpar gibi görünür.",
+  "tts": "Vatozun iskeleti kemik değil, burnun gibi kıkırdaktır. Yüzerken kanat çırpar gibi görünür.",
+  "kaydi_var": false
+ },
+ {
+  "key": "3e9da4a4cd6c6335",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:sea.hello:seahorse",
+  "text": "Denizatı geldi!",
+  "tts": "Denizatı geldi!",
+  "kaydi_var": false
+ },
+ {
+  "key": "935bcc98ddee39fd",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "tanitim_karti",
+  "src": "tr:sea.seahorse.fact",
+  "text": "Denizatlarında yavruları baba taşır. Uyurken kuyruğuyla bitkilere tutunur.",
+  "tts": "Denizatlarında yavruları baba taşır. Uyurken kuyruğuyla bitkilere tutunur.",
+  "kaydi_var": false
+ },
+ {
+  "key": "7307f50337a727ad",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:sea.hello:fish",
+  "text": "Palyaço balığı geldi!",
+  "tts": "Palyaço balığı geldi!",
+  "kaydi_var": false
+ },
+ {
+  "key": "01f7028807a2d89a",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "tanitim_karti",
+  "src": "tr:sea.fish.fact",
+  "text": "Palyaço balığı deniz şakayığının içinde yaşar. İkisi birbirini korur.",
+  "tts": "Palyaço balığı deniz şakayığının içinde yaşar. İkisi birbirini korur.",
+  "kaydi_var": false
+ },
+ {
+  "key": "3c1cd5c479dec431",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:sea.hello:fish_b",
+  "text": "Mavi çizgili balık geldi!",
+  "tts": "Mavi çizgili balık geldi!",
+  "kaydi_var": false
+ },
+ {
+  "key": "add58c43ca7561ee",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "tanitim_karti",
+  "src": "tr:sea.fish_b.fact",
+  "text": "Mercanlar bitki değil, minik hayvanlardır. Pek çok balık orada saklanır.",
+  "tts": "Mercanlar bitki değil, minik hayvanlardır. Pek çok balık orada saklanır.",
+  "kaydi_var": false
+ },
+ {
+  "key": "0a32ce2e7c96f957",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "tanitim_karti",
+  "src": "curio:cu_urchin",
+  "text": "Denizkestanesinin yüzlerce dikeni vardır. Ağzı ise vücudunun altındadır.",
+  "tts": "Denizkestanesinin yüzlerce dikeni vardır. Ağzı ise vücudunun altındadır.",
+  "kaydi_var": false
+ },
+ {
+  "key": "62e04443b9a0e318",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "tanitim_karti",
+  "src": "curio:cu_oyster",
+  "text": "İçine giren küçücük bir parçayı kat kat sedefle sarar. İnci böyle oluşur.",
+  "tts": "İçine giren küçücük bir parçayı kat kat sedefle sarar. İnci böyle oluşur.",
+  "kaydi_var": false
+ },
+ {
+  "key": "783a9d2da16e3ed9",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "tanitim_karti",
+  "src": "curio:cu_seaglass",
+  "text": "Kırık camı dalgalar ve kum yıllarca yuvarlar. Köşeleri yumuşar, cam pürüzsüz olur.",
+  "tts": "Kırık camı dalgalar ve kum yıllarca yuvarlar. Köşeleri yumuşar, cam pürüzsüz olur.",
+  "kaydi_var": false
+ },
+ {
+  "key": "f918aa0f99b97f6c",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "tanitim_karti",
+  "src": "curio:cu_ammonite",
+  "text": "Ammonitler dinozorlar zamanında denizlerde yaşardı. Kabukları taşa dönüşüp bugüne kaldı.",
+  "tts": "Ammonitler dinozorlar zamanında denizlerde yaşardı. Kabukları taşa dönüşüp bugüne kaldı.",
+  "kaydi_var": false
+ },
+ {
+  "key": "402321bdb0e19915",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "tanitim_karti",
+  "src": "curio:cu_pinecone",
+  "text": "Kozalak yağmurda kapanır, kuru havada açılır. Tohumlarını böyle korur.",
+  "tts": "Kozalak yağmurda kapanır, kuru havada açılır. Tohumlarını böyle korur.",
+  "kaydi_var": false
+ },
+ {
+  "key": "93868afc6e86e678",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "tanitim_karti",
+  "src": "curio:cu_acorn",
+  "text": "Sincapların gömüp unuttuğu palamutlardan yeni meşe ağaçları büyür.",
+  "tts": "Sincapların gömüp unuttuğu palamutlardan yeni meşe ağaçları büyür.",
+  "kaydi_var": false
+ },
+ {
+  "key": "8480fdeba6e8ddde",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "tanitim_karti",
+  "src": "curio:cu_amber",
+  "text": "Kehribar taş değil, çok eski ağaç reçinesidir. İçinde bazen minik böcekler kalır.",
+  "tts": "Kehribar taş değil, çok eski ağaç reçinesidir. İçinde bazen minik böcekler kalır.",
+  "kaydi_var": false
+ },
+ {
+  "key": "ac68a202ec8a418b",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "tanitim_karti",
+  "src": "curio:cu_feather",
+  "text": "Kuşlar tüylerini her yıl yeniler. Düşen tüyün yerine yenisi çıkar.",
+  "tts": "Kuşlar tüylerini her yıl yeniler. Düşen tüyün yerine yenisi çıkar.",
+  "kaydi_var": false
+ },
+ {
+  "key": "f6f5e7b4d335e1ee",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "tanitim_karti",
+  "src": "curio:cu_ice",
+  "text": "Su donunca genişler ve daha çok yer kaplar. Bu yüzden buz suda yüzer.",
+  "tts": "Su donunca genişler ve daha çok yer kaplar. Bu yüzden buz suda yüzer.",
+  "kaydi_var": false
+ },
+ {
+  "key": "19e1af44a54912f3",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "tanitim_karti",
+  "src": "curio:cu_snowflake",
+  "text": "Bazı kar taneleri altı kollu yıldızlara, bazıları ince iğnelere benzer.",
+  "tts": "Bazı kar taneleri altı kollu yıldızlara, bazıları ince iğnelere benzer.",
+  "kaydi_var": false
+ },
+ {
+  "key": "3f52fa9c09305469",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "tanitim_karti",
+  "src": "curio:cu_mitten",
+  "text": "Eldiven ısı üretmez, elinin sıcaklığını içeride tutar.",
+  "tts": "Eldiven ısı üretmez, elinin sıcaklığını içeride tutar.",
+  "kaydi_var": false
+ },
+ {
+  "key": "c283d6b70513de03",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "tanitim_karti",
+  "src": "curio:cu_iceberg",
+  "text": "Buzdağının yalnız küçük bir parçası görünür. Büyük kısmı suyun altındadır.",
+  "tts": "Buzdağının yalnız küçük bir parçası görünür. Büyük kısmı suyun altındadır.",
+  "kaydi_var": false
+ },
+ {
+  "key": "28105a0d0d01b1dc",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "tanitim_karti",
+  "src": "curio:cu_obsidian",
+  "text": "Lav çok hızlı soğuyunca doğal cam olur. Adı obsidyendir.",
+  "tts": "Lav çok hızlı soğuyunca doğal cam olur. Adı obsidyendir.",
+  "kaydi_var": false
+ },
+ {
+  "key": "5b4733213f75e6ee",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "tanitim_karti",
+  "src": "curio:cu_pumice",
+  "text": "Ponza taşının içi hava kabarcığı doludur. Bu yüzden suda yüzebilir.",
+  "tts": "Ponza taşının içi hava kabarcığı doludur. Bu yüzden suda yüzebilir.",
+  "kaydi_var": false
+ },
+ {
+  "key": "d90c74b3585ffd23",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "tanitim_karti",
+  "src": "curio:cu_volcano",
+  "text": "Yerin altındaki erimiş kayaya magma denir. Dışarı çıkınca adı lav olur.",
+  "tts": "Yerin altındaki erimiş kayaya magma denir. Dışarı çıkınca adı lav olur.",
+  "kaydi_var": false
+ },
+ {
+  "key": "383e0e2f83b88574",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "tanitim_karti",
+  "src": "curio:cu_geode",
+  "text": "Dışı sıradan bir taş, içi mor kristal dolu! Kristaller boşlukta yavaş yavaş büyür.",
+  "tts": "Dışı sıradan bir taş, içi mor kristal dolu! Kristaller boşlukta yavaş yavaş büyür.",
+  "kaydi_var": false
+ },
+ {
+  "key": "757bd828ca626220",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "tanitim_karti",
+  "src": "curio:cu_meteorite",
+  "text": "Uzaydan gelen taşların çoğu havada yanar. Yere ulaşana gök taşı denir.",
+  "tts": "Uzaydan gelen taşların çoğu havada yanar. Yere ulaşana gök taşı denir.",
+  "kaydi_var": false
+ },
+ {
+  "key": "7d675cb1cb725621",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "tanitim_karti",
+  "src": "curio:cu_compass",
+  "text": "Dünya kocaman bir mıknatıs gibidir. Pusulanın iğnesi bu yüzden kuzeyi gösterir.",
+  "tts": "Dünya kocaman bir mıknatıs gibidir. Pusulanın iğnesi bu yüzden kuzeyi gösterir.",
+  "kaydi_var": false
+ },
+ {
+  "key": "02b602f17d8e645f",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "tanitim_karti",
+  "src": "curio:cu_spyglass",
+  "text": "İçindeki mercekler ışığı büker. Uzaktaki şeyler yakında gibi görünür.",
+  "tts": "İçindeki mercekler ışığı büker. Uzaktaki şeyler yakında gibi görünür.",
+  "kaydi_var": false
+ },
+ {
+  "key": "22e60c03c72a60e4",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "tanitim_karti",
+  "src": "curio:cu_starmap",
+  "text": "Büyük Ayı yedi parlak yıldızıyla cezveye benzer. Denizciler yön bulmak için bakardı.",
+  "tts": "Büyük Ayı yedi parlak yıldızıyla cezveye benzer. Denizciler yön bulmak için bakardı.",
+  "kaydi_var": false
+ }
+]
