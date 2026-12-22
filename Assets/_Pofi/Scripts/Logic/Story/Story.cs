@@ -214,7 +214,8 @@ namespace Pofi.Logic.Story
             st.Initialized = true;
             if (!existingPlayer) return;
             st.IntroSeen = true;
-            var due = book.Scenes.Where(s => s.Trigger != Intro && Due(s, level, spots, ev)).ToList();
+            var due = new List<StoryScene>();      // öncülü yaşanmamış yan sahne izlenmiş sayılmaz; zamanı gelince oynar
+            foreach (var s in book.Scenes) if (s.Trigger != Intro && Due(s, level, spots, ev) && (string.IsNullOrEmpty(s.After) || due.Any(d => d.Id == s.After))) due.Add(s);
             foreach (var s in due.Take(Math.Max(0, due.Count - 1))) st.Seen.Add(s.Id);
             foreach (var s in book.Scenes.Where(s => s.Trigger == Intro)) st.Seen.Add(s.Id);
         }

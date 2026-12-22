@@ -39,14 +39,17 @@ namespace Pofi.Screens
             Set = null;      // uzak manzara turdan tura kalır
         }
 
+        private static Color[] Tones(params string[] h) { var c = new Color[h.Length]; for (var i = 0; i < c.Length; i++) c[i] = Theme.Hex(h[i]); return c; }
+        private static readonly Color[] SkyT = Tones("#5C86C8", "#5FB4F0", "#7DB7F2"), MidT = Tones("#86B2E2", "#9AD3F7", "#FFD9B0"), HorT = Tones("#BBD5EE", "#D9F0FB", "#FFE9CC"), AmbSky = Tones("#7C97CC", "#A9CBE6", "#D9CBE6"), AmbMid = Tones("#6680AE", "#93A9B4", "#D8BFB4"), AmbLow = Tones("#4C5E80", "#6F7A68", "#B79F96"), SunT = Tones("#BFD8FF", "#FFF1D6", "#FFDDB0"), RimT = Tones("#7FA8FF", "#BFE4FF", "#FFC7D6");
+        private static readonly float[] SunPower = { 1.15f, 1.25f, 1.2f };
+
         private void Mood(float k)
         {
             // 0 mağara (ay ışığı) · 1 yar (ikindi) · 2 bulut üstü (altın saat)
-            _light = k; string[] sky = { "#5C86C8", "#5FB4F0", "#7DB7F2" }, mid = { "#86B2E2", "#9AD3F7", "#FFD9B0" }, hor = { "#BBD5EE", "#D9F0FB", "#FFE9CC" };
-            Color C(string[] a) { var i = Mathf.Min(1, (int)k); return Color.Lerp(Theme.Hex(a[i]), Theme.Hex(a[i + 1]), k - i); }
-            App.Stage.SetSkyTones(C(sky), C(mid), C(hor), C(hor), 0.6f, k > 0.5f ? 0.8f : 0.2f);
-            RenderSettings.ambientSkyColor = C(new[] { "#7C97CC", "#A9CBE6", "#D9CBE6" }); RenderSettings.ambientEquatorColor = C(new[] { "#6680AE", "#93A9B4", "#D8BFB4" }); RenderSettings.ambientGroundColor = C(new[] { "#4C5E80", "#6F7A68", "#B79F96" });
-            Lamp("Sun", 46f, C(new[] { "#BFD8FF", "#FFF1D6", "#FFDDB0" }), new[] { 1.15f, 1.25f, 1.2f }, k); Lamp("Rim", 24f, 200f, C(new[] { "#7FA8FF", "#BFE4FF", "#FFC7D6" }), 0.5f);
+            _light = k; var at = Mathf.Min(1, (int)k); Color C(Color[] a) => Color.Lerp(a[at], a[at + 1], k - at);
+            App.Stage.SetSkyTones(C(SkyT), C(MidT), C(HorT), C(HorT), 0.6f, k > 0.5f ? 0.8f : 0.2f);
+            RenderSettings.ambientSkyColor = C(AmbSky); RenderSettings.ambientEquatorColor = C(AmbMid); RenderSettings.ambientGroundColor = C(AmbLow);
+            Lamp("Sun", 46f, C(SunT), SunPower, k); Lamp("Rim", 24f, 200f, C(RimT), 0.5f);
         }
 
         private void Lamp(string name, float pitch, Color c, float[] power, float k) { var i = Mathf.Min(1, (int)k); Lamp(name, pitch, 28f, c, Mathf.Lerp(power[i], power[i + 1], k - i)); }
@@ -187,10 +190,10 @@ namespace Pofi.Screens
             _okti.localPosition = new Vector3(x, y, z); _spin = Mathf.MoveTowards(_spin, 0f, dt / 0.80f); var yaw = Mathf.Lerp(180f, 105f, Mathf.Abs(_face)) * (_face < 0f ? -1f : 1f); if (_run.Done) yaw = 180f + 30f * Mathf.Sin(t * 0.8f) * 0.3f;
             var gust = st == ClimbState.Walk && _run.Here.Kind == LedgeKind.Gust; if (gust) yaw += _run.T * 540f; var flip = _spin > 0f ? 360f * (1f - Mathf.SmoothStep(0f, 1f, 1f - _spin)) : 0f;
             _okti.localRotation = Quaternion.Euler(0f, yaw, 0f) * Quaternion.Euler(-flip, 0f, 0f); if (_spin > 0f) _okti.localPosition += Vector3.up * 0.8f - _okti.localRotation * Vector3.up * 0.8f;
-            _squash = Mathf.Lerp(_squash, st == ClimbState.Charge ? Mathf.Lerp(0.94f, 0.70f, _run.Charge) : 1f, 1f - Mathf.Exp(-dt * 11f)); var wide = 1f + (1f - _squash) * 0.55f; if (st == ClimbState.Charge && _run.Charge >= ClimbRun.Enough) wide += 0.02f * Mathf.Sin(t * 42f); _okti.localScale = new Vector3(wide, _squash, wide);
+            _squash = Mathf.Lerp(_squash, st == ClimbState.Charge ? Mathf.Lerp(0.94f, 0.70f, _run.Charge) : 1f, 1f - Mathf.Exp(-dt * 11f)); var wide = 1f + (1f - _squash) * 0.55f; if (st == ClimbState.Charge && _run.Charge >= _run.Need) wide += 0.02f * Mathf.Sin(t * 42f); _okti.localScale = new Vector3(wide, _squash, wide);
             if (_glide != null) _glide.Open = gust || (st == ClimbState.Fall && _run.T > 0.12f);
             // dolan halka: yetince altın olur
-            var ck = st == ClimbState.Charge ? _run.Charge : 0f; _charge.T.localPosition = _okti.localPosition + Vector3.up * 0.09f; _charge.T.localScale = Vector3.one * Mathf.Lerp(0.55f, 1.35f, ck); _charge.M.SetColor("_Color", ck >= ClimbRun.Enough ? Theme.Hex("#FFC23D") : Color.white); _charge.Tint(0f, Mathf.Clamp01(ck * 3f));
+            var ck = st == ClimbState.Charge ? _run.Charge : 0f; _charge.T.localPosition = _okti.localPosition + Vector3.up * 0.09f; _charge.T.localScale = Vector3.one * Mathf.Lerp(0.55f, 1.35f, ck); _charge.M.SetColor("_Color", _run.Charge >= _run.Need ? Theme.Hex("#FFC23D") : Color.white); _charge.Tint(0f, Mathf.Clamp01(ck * 3f));
             for (var i = 0; i < _marks.Count; i++) { var on = i == _run.At + 1 && !_run.Done && st != ClimbState.Air ? 1f : 0f; var m = _marks[i]; m.Gone = Mathf.MoveTowards(m.Gone, on, dt * 3.5f); m.Tint(0f, m.Gone * 0.95f); if (m.Gone > 0f) m.T.localPosition = new Vector3(_run.Path[i].X, _run.Path[i].Y + 0.07f + 0.05f * Mathf.Sin(t * 3f), _run.Path[i].Z); }
             foreach (var kv in _seeds) { if (kv.Value == null) continue; if (kv.Key <= _run.At || (kv.Key == _run.At + 1 && st == ClimbState.Air && _run.T > 0.45f)) { var to = _okti.localPosition + Vector3.up; kv.Value.localPosition = Vector3.Lerp(kv.Value.localPosition, to, 1f - Mathf.Exp(-dt * 12f)); kv.Value.localScale = Vector3.MoveTowards(kv.Value.localScale, Vector3.zero, dt * 2.2f); } else kv.Value.localScale = Vector3.one * (0.62f + 0.08f * Mathf.Sin(t * 4f + kv.Key)); }
             if (st == ClimbState.Fall && _run.T > 0.2f) { var target = _okti.localPosition + new Vector3(0f, -0.95f, 0f); _cloud.localPosition = _cloud.localPosition.y < _okti.localPosition.y - 8f ? target + new Vector3(0f, -4f, 0f) : Vector3.Lerp(_cloud.localPosition, target, 1f - Mathf.Exp(-dt * 13f)); } else _cloud.localPosition += Vector3.down * dt * 5f;

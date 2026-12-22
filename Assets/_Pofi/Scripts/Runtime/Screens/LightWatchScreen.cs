@@ -108,8 +108,7 @@ namespace Pofi.Screens
 
         protected override void Restart()
         {
-            if (_set != null) Destroy(_set.gameObject);
-            _set = new GameObject("Night").transform; _set.SetParent(Root3, false); Set = _set;
+            NewSet("Night"); _set = Set;
             _boats.Clear(); _sparks.Clear(); _rocks.Clear(); _fogs.Clear();
             _watch = new LightWatch(Band, Night, Environment.TickCount);
             for (var i = 0; i < _rockData.Length; i++) _rockData[i] = Vector4.zero;

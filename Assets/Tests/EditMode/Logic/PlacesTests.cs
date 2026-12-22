@@ -108,10 +108,17 @@ namespace Pofi.Tests
         }
 
         [Test]
+        public void Her_yeri_kazan_cocuk_da_kule_dikebilir()
+        {
+            var ev = new List<SandEvent>(); var p = new SandPlay(); for (var pass = 0; pass < 4; pass++) for (var z = 0.4f; z < 5.3f; z += 0.2f) p.Dig(-4.1f, z, 4.1f, z); for (var i = 0; i < 1200; i++) p.Step(0.05f, ev); Assert.Less(p.Height(0f, 2f), SandPlay.Tide - 0.05f);
+            for (var i = 0; i < 3; i++) Assert.IsTrue(p.Put(SandTool.Bucket, -2f + 2f * i, 2f, ev)); Assert.IsTrue(p.CanFinish); Assert.Greater(p.Height(0f, 2f), SandPlay.Tide); Assert.AreEqual(1, p.Guests); Assert.IsTrue(p.Undo()); Assert.AreEqual(0, p.Guests, "kulesi kalmayan yengeç gider");
+        }
+
+        [Test]
         public void Once_kanal_sonra_kule_de_hendek_sayilir()
         {
             var ev = new List<SandEvent>(); var p = new SandPlay(); p.Dig(-1.4f, 5f, -1.4f, 1.6f); p.Dig(1.4f, 5f, 1.4f, 1.6f); p.Dig(-1.4f, 1.6f, 1.4f, 1.6f); p.Dig(-1.4f, 1.6f, 1.4f, 1.6f); p.Dig(-1.4f, 5f, -1.4f, 1.6f); p.Dig(1.4f, 5f, 1.4f, 1.6f); p.Dig(-1.4f, 5f, -1.4f, 1.6f);
-            for (var i = 0; i < 900; i++) p.Step(0.05f, ev); Assume.That(p.WetDug, Is.GreaterThanOrEqualTo(SandPlay.MoatCells)); Assert.IsFalse(p.Moat); ev.Clear(); Assert.IsTrue(p.Put(SandTool.Bucket, 0f, 2.6f, ev)); CollectionAssert.Contains(ev, SandEvent.Moat);
+            for (var i = 0; i < 900; i++) p.Step(0.05f, ev); Assert.That(p.WetDug, Is.GreaterThanOrEqualTo(SandPlay.MoatCells)); Assert.IsFalse(p.Moat); ev.Clear(); Assert.IsTrue(p.Put(SandTool.Bucket, 0f, 2.6f, ev)); CollectionAssert.Contains(ev, SandEvent.Moat);
         }
 
         [Test]

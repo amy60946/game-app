@@ -77,7 +77,8 @@ namespace Pofi.Logic.Places
             var y = Height(x, z);
             if (tool == SandTool.Bucket)
             {
-                var kind = Towers % Molds; if (y < Tide - 0.05f || Under(x, z, Radius(kind) * 0.80f)) { ev.Add(SandEvent.Taken); return false; }
+                var kind = Towers % Molds; if (Under(x, z, Radius(kind) * 0.80f) || Base(x, z) < Tide - 0.05f) { ev.Add(SandEvent.Taken); return false; }
+                if (y < Tide - 0.05f) { Refill(x, z, Radius(kind) + 0.12f); y = Height(x, z); }      // kova önce çukuru doldurur: her yeri kazan çocuk da kule dikebilir
                 Parts.Add(new SandPart { Tool = tool, Kind = kind, X = x, Z = z, Y = y }); Towers++; ev.Add(SandEvent.Tower); if (Guests < 4 && Towers / GuestAt > Guests) { Guests++; ev.Add(SandEvent.Guest); } Dirty = true; Surrounded(ev); return true;
             }
             foreach (var p in Parts) if (p.Tool == SandTool.Bucket && (p.X - x) * (p.X - x) + (p.Z - z) * (p.Z - z) < Radius(p.Kind) * Radius(p.Kind)) { x = p.X; z = p.Z; y = p.Y + Top(p.Kind); break; }
@@ -100,13 +101,25 @@ namespace Pofi.Logic.Places
         }
 
         /// <summary>Kale suyla çevrildi mi: önce kanal sonra kule de olur, önce kule sonra kanal da.</summary>
+        /// <summary>Çukuru kumla doldurur; dolan yerden su çekilir.</summary>
+        private void Refill(float x, float z, float r)
+        {
+            var wet = 0; for (var j = 0; j <= D; j++) for (var i = 0; i <= W; i++)
+            {
+                var k = At(i, j); float dx = X(i) - x, dz = Z(j) - z, b = Base(X(i), Z(j)), d = (float)Math.Sqrt(dx * dx + dz * dz);
+                if (d < r + 0.15f) { var want = H[k] + (b - H[k]) * Smooth((r + 0.15f - d) / 0.15f); if (want > H[k]) H[k] = want; if (H[k] >= Tide) Fill[k] = 0f; }
+                if (Fill[k] > 0.5f && b > Tide + 0.01f) wet++;
+            }
+            WetDug = wet;
+        }
+
         private void Surrounded(List<SandEvent> ev) { if (!Moat && WetDug >= MoatCells && Towers > 0) { Moat = true; ev.Add(SandEvent.Moat); } }
 
-        /// <summary>Son koyulanı geri alır (kazılan kum kalır). Misafir yengeç gitmez.</summary>
+        /// <summary>Son koyulanı geri alır (kazılan kum kalır). Kulesi kalmayan misafir yengeç de gider.</summary>
         public bool Undo()
         {
             if (Parts.Count == 0) return false; var p = Parts[Parts.Count - 1]; Parts.RemoveAt(Parts.Count - 1);
-            if (p.Tool == SandTool.Bucket) Towers--; else Decors--; Dirty = true; return true;
+            if (p.Tool == SandTool.Bucket) { Towers--; Guests = Math.Min(Guests, Towers / GuestAt); } else Decors--; Dirty = true; return true;
         }
 
         public bool CanFinish => Towers >= 1 && Parts.Count >= 3;

@@ -120,7 +120,7 @@ namespace Pofi.Screens
         {
             var at = new Vector3(p.X, p.Y, p.Z); Transform t; var size = 1f;
             if (p.Tool == SandTool.Bucket) { t = Shape("Tower", Set, Mold(p.Kind), SandCloth(), at); var r = t.GetComponent<MeshRenderer>(); r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On; r.receiveShadows = true; t.localRotation = Quaternion.Euler(0f, p.Kind == 1 ? R(-20f, 20f) : R(0f, 360f), 0f); Puff.Dust(Root3.position + at, 0.8f, true); }
-            else if (p.Kind == 0) { t = Shape("Flag", Set, Flag(), Mat(Hue(_flags.Count * 2 + 1), 0.1f), at); size = 1.25f; _flags.Add(t); }
+            else if (p.Kind == 0) { t = Shape("Flag", Set, Flag(), FlagCloth(_flags.Count * 2 + 1), at); size = 1.25f; _flags.Add(t); }
             else { t = Model(p.Kind == 1 ? "p_starfish" : p.Kind == 2 ? "rf_coral_a" : p.Kind == 3 ? "p_flowers" : "p_coconut", Set, at - Vector3.up * 0.03f, p.Kind == 1 ? 0.42f : p.Kind == 2 ? 0.26f : p.Kind == 3 ? 0.40f : 0.32f, R(0f, 360f), true, Hue(p.Kind), 0.2f); Puff.Pop(Root3.position + at + Vector3.up * 0.2f, 0.2f, Color.white); }
             _shown.Add(t); StartCoroutine(Pop(t, size, p.Tool == SandTool.Bucket));
         }
@@ -137,10 +137,13 @@ namespace Pofi.Screens
             Say.Say(T("sand.idea." + (1 + DaySeed % 5)), 4f); _hand = Hand(() => (Anchor(new Vector3(1.6f, 0.1f, 4.6f)), Anchor(new Vector3(1.2f, 0.2f, 2.0f))));
         }
 
+        private readonly Dictionary<Color, Material> _flagM = new Dictionary<Color, Material>();
+        private Material FlagCloth(int i) { var c = Hue(i); if (!_flagM.TryGetValue(c, out var m) || m == null) _flagM[c] = m = Mat(c, 0.1f); return m; }
+
         private void Undo()
         {
             if (_ending || !Playing || _shown.Count == 0 || !_play.Undo()) return; var t = _shown[_shown.Count - 1]; _shown.RemoveAt(_shown.Count - 1);
-            if (t != null) { _flags.Remove(t); Puff.Dust(t.position + Vector3.up * 0.1f, 0.6f, true); Destroy(t.gameObject); } Audio.Sfx.Play(Audio.SfxKind.Whoosh); Audio.Haptics.Light();
+            if (t != null) { _flags.Remove(t); Puff.Dust(t.position + Vector3.up * 0.1f, 0.6f, true); Destroy(t.gameObject); } while (_crabs.Count > _play.Guests) { var q = _crabs.Count - 1; if (_crabs[q] != null) { Puff.Dust(_crabs[q].position, 0.4f, true); Destroy(_crabs[q].gameObject); } _crabs.RemoveAt(q); _crabK.RemoveAt(q); } Audio.Sfx.Play(Audio.SfxKind.Whoosh); Audio.Haptics.Light();
             if (_done != null && !_play.CanFinish) _done.gameObject.SetActive(false);
         }
 
