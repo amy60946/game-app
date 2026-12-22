@@ -992,6 +992,7 @@ namespace Pofi.Core
                             else if (MiniGameId == "ski") _screen = root.gameObject.AddComponent<SoarScreen>();
                             else if (MiniGameId == "surf") _screen = root.gameObject.AddComponent<SailScreen>();
                             else if (MiniGameId == "fishing") _screen = root.gameObject.AddComponent<WhaleScreen>();
+                            else if (MiniGameId == "sand") _screen = root.gameObject.AddComponent<SandScreen>();      // kumsaldaki kova (bölge değil, MapScreen.Wonders)
                             else _screen = root.gameObject.AddComponent<MiniGameScreen>();
                             break;
                         case AppPage.Cards: _screen = root.gameObject.AddComponent<CardsScreen>(); break;

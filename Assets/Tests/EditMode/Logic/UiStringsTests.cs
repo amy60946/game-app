@@ -63,7 +63,9 @@ namespace Pofi.Tests.Logic
                 .Concat(Pofi.Logic.App.CardSession.Games.SelectMany(g => new[] { "cards.game." + g, "cards.desc." + g }))
                 .Concat(new[] { "Red", "Yellow", "Green", "Blue" }.Select(c => "cards.color." + c))
                 .Concat(new[] { "Skip", "Reverse", "DrawTwo", "Wild", "WildDrawFour" }.Select(k => "cards.kind." + k))
-                .Concat(new[] { "coconut", "help_pet", "swim", "surf", "ski", "fishing" }.Select(g => "mg." + g + ".title"));
+                .Concat(new[] { "coconut", "help_pet", "swim", "surf", "ski", "fishing" }.Select(g => "mg." + g + ".title"))
+                .Concat(Enumerable.Range(1, 5).Select(i => "sand.idea." + i)).Concat(Enumerable.Range(0, 3).Select(i => "sand.tool." + i)).Concat(Enumerable.Range(1, 4).Select(i => "sand.fact." + i))
+                .Concat(Enumerable.Range(0, 4).Select(i => "leaves.shape." + i));
             foreach (var k in keys) Assert.IsTrue(loc.Has(k), k);
         }
     }

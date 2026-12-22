@@ -59,6 +59,12 @@ namespace Pofi.World
             return root;
         }
 
+        /// <summary>Manzaranın önünde sivri kaya durmasın: aynı kaya, alçak kalıba düşen yönle.</summary>
+        public static float LowYaw(string asset, float size, float yaw)
+        {
+            for (var i = 0; i < 12; i++, yaw += 1.37f) if (!NatureShape.Of(asset, size, Mathf.Abs((int)(yaw * 97f) ^ (int)(size * 1013f)), out var k) || k != RockKind.Spire) break; return yaw;
+        }
+
         /// <summary>Yerleşimdeki r_* süsü (yoksa null).</summary>
         public static Transform Prop(string asset, Transform parent, float size, float yaw)
         {

@@ -386,8 +386,8 @@ namespace Pofi.Screens
             // görüşüne girer (kullanıcı GB17-14: 3 m'de kadrajın üstünde kalıyordu); meydanın kenarında, yürüyüş yolunun yanında.
             if (seen.Contains("ch1_close") || App.Level >= 2)
             {
-                var x = _terrain.PlazaX + 7f; var z = _terrain.PlazaZ + 5f;
-                _pus = Resident3D.Create(_world.transform, "pus", "res_pus", new Vector3(x, _terrain.Height(x, z) + 1.6f, z), 1.6f, 200f, ground, pet);
+                var rain = RainToday; var at = rain ? PusRain.Today(_terrain, Day) : new Vector2(_terrain.PlazaX + 7f, _terrain.PlazaZ + 5f); var x = at.x; var z = at.y;      // fener yandıysa Pus her gün başka bir köşeyi sular
+                _pus = Resident3D.Create(_world.transform, "pus", "res_pus", new Vector3(x, _terrain.Height(x, z) + (rain ? 3.1f : 1.6f), z), 1.6f, 200f, ground, pet);
             }
             // GB18-1: konuşan palmiyeler Pıtır (uzun, cıvıl cıvıl) ve Hışır (kısa, utangaç) Hindistan Cevizi Bahçesi'nin girişinde,
             // yolun iki yanında birbirine hafif dönük; Tosbi Dede 4. bölümden sonra iskelenin girişinde (kırık köprünün ucunda)

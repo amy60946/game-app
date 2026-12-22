@@ -136,7 +136,8 @@ Shader "Pofi/Leaf"
                         albedo = tx.rgb * _BaseColor.rgb;
                     }
                     // ağaç ağaç ve dal dal ton: kimi mavimsi koyu, kimi sarımsı
-                    half3 warm = half3(1.22, 1.08, 0.70), cool = half3(0.78, 0.94, 1.04);
+                    half3 warm = half3(1.12, 1.12, 0.66), cool = half3(0.74, 0.98, 1.00);
+                    half fresh = saturate((albedo.g - max(albedo.r * 0.92, albedo.b)) * 9.0); albedo *= lerp(half3(1, 1, 1), half3(0.90, 1.20, 0.78), fresh);      // canlı, zeytine kaçmayan yeşil; pembe ve beyaz çiçekler aynı kalır
                     albedo *= lerp(half3(1.0, 1.0, 1.0), lerp(cool, warm, i.tree.x), _Tone * 1.6) * lerp(1.0, lerp(0.80, 1.20, tone), _Tone * 2.6);
                     if (_PofiAutumn * _Foliage > 0.001)
                     {

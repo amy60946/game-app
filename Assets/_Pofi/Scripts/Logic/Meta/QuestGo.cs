@@ -22,6 +22,8 @@ namespace Pofi.Logic.Meta
                 case "pet_fed": return (Kind.Pet, "food");
                 case "pet_washed": return (Kind.Pet, "soap");
                 case "voyage_sent": return (Kind.Place, "voyage");          // kıyıdaki keşif teknesi
+                case "sand_played": return (Kind.Place, "sand");            // kumsaldaki kova
+                case "leaves_danced": return (Kind.Place, "leaves");        // tapınak avlusu
                 case "surprise_found": return (Kind.Place, "surprise");     // en yakın sürpriz
             }
             var list = regions as IList<RegionDef> ?? regions.ToList();

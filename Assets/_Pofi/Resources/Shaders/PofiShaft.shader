@@ -67,8 +67,8 @@ Shader "Pofi/Shaft"
                     float3 rel = c * box; w = cam + rel;
                     float d = length(rel);
                     float3 f = normalize(rel), r = normalize(cross(float3(0, 1, 0), f) + float3(1e-4, 0, 0)), u = cross(f, r);
-                    w += (r * v.uv.x + u * v.uv.y) * lerp(0.008, 0.020, v.k.x);
-                    a = step(_FloorY, w.y) * smoothstep(1.2, 2.6, d) * smoothstep(8.0, 5.0, d) * (0.45 + 0.55 * sin(t * (0.8 + v.k.x) + v.k.z * 90.0));
+                    w += (r * v.uv.x + u * v.uv.y) * lerp(0.007, 0.015, v.k.x);
+                    a = step(_FloorY, w.y) * smoothstep(2.2, 4.2, d) * smoothstep(8.0, 5.4, d) * (0.45 + 0.55 * sin(t * (0.8 + v.k.x) + v.k.z * 90.0));
                 }
                 o.positionCS = TransformWorldToHClip(w);
                 o.uv = v.uv; o.a = float2(a, v.k.z);

@@ -86,5 +86,17 @@ namespace Pofi.Tests
             for (var i = 1; i <= 3; i++) { keys.Add("soar.zone." + i); keys.Add("whale.verse." + i); } foreach (var w in new[] { "kiskac", "tosbi", "pitir", "hisir", "mavi" }) keys.Add("sail.thanks." + w);
             foreach (var k in keys) Assert.IsTrue(loc.Has(k), k);
         }
+
+        [Test]
+        public void Kumda_kanal_denizden_dolar_kule_yerinde_kalir()
+        {
+            var p = new SandPlay(); var ev = new System.Collections.Generic.List<SandEvent>(); Assert.IsTrue(SandPlay.Base(0f, 0.5f) > SandPlay.Tide && SandPlay.Base(0f, SandPlay.Depth) < SandPlay.Tide, "kara burada, deniz uzakta");
+            Assert.IsTrue(p.Put(SandTool.Bucket, 0f, 1.6f, ev)); Assert.IsFalse(p.Put(SandTool.Bucket, 0.1f, 1.6f, ev), "kulenin üstüne kule gelmez"); var y = p.Height(0f, 1.6f);
+            p.Dig(1.2f, 1.6f, 1.2f, 2.4f); for (var i = 0; i < 400; i++) p.Step(0.05f, ev); Assert.AreEqual(0, p.WetDug, "denize bağlı olmayan çukur kuru kalır");
+            p.Dig(1.2f, 2.2f, 1.2f, SandPlay.Depth - 0.15f); for (var i = 0; i < 400; i++) p.Step(0.05f, ev); Assert.IsTrue(p.WetDug > 20, "kanal doldu: " + p.WetDug); CollectionAssert.Contains(ev, SandEvent.Water);
+            p.Dig(-1.4f, 1.6f, 1.4f, 1.6f); p.Dig(-1.4f, 1.6f, -1.4f, 3f); for (var i = 0; i < 400; i++) p.Step(0.05f, ev); Assert.IsTrue(p.Moat, "hendek: " + p.WetDug); Assert.AreEqual(y, p.Height(0f, 1.6f), 0.02f, "kazma kulenin altını oymaz");
+            Assert.IsTrue(p.Put(SandTool.Decor, 0.1f, 1.6f, ev)); Assert.AreEqual(p.Parts[0].Y + SandPlay.Top(0), p.Parts[1].Y, 0.001f, "süs kulenin tepesine oturur"); Assert.IsFalse(p.Put(SandTool.Bucket, 40f, 1f, ev));
+            for (var i = 0; i < 80; i++) p.Put(SandTool.Decor, -3f + i * 0.07f, 0.8f, ev); Assert.AreEqual(SandPlay.MaxParts, p.Parts.Count); CollectionAssert.Contains(ev, SandEvent.Full); Assert.IsTrue(p.CanFinish);
+        }
 }
 }

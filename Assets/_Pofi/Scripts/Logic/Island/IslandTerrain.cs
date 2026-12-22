@@ -256,6 +256,8 @@ namespace Pofi.Logic.Island
         // s3 sol önde (x −12,5, eni 3) yerden 1,0'a; s2 (x 0, eni 4) 1,0'dan 2,1'e. Basamak derinliği 4 × 0,45 = 1,8 m.
         private (float X, float Z, float Y)? _temple;
         private const float StepDepth = 1.8f;
+        /// <summary>Tapınağın merkezi (yoksa null): avlu bunun güneyindeki alt terastır.</summary>
+        public (float X, float Z, float Y)? Temple => _temple;
 
         /// <summary>Nokta tapınak terası ya da basamağı üstünde mi (yerleşim: toplama noktası, sürpriz buraya konmaz)?</summary>
         public bool OnPlatform(float x, float z) => (_temple.HasValue && TempleHeight(x, z, out _)) || (Stream != null && Deck.At(Decks, x, z, out _));

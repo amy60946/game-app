@@ -16,6 +16,8 @@
     { "id": "dq_sail_1", "text": "Yelkenliyle posta götür", "counter": "sail_played", "target": 1, "xp": 20, "unlock": "minigame_surf" },
     { "id": "dq_soar_1", "text": "Halkaların içinden süzül", "counter": "soar_played", "target": 1, "xp": 20, "unlock": "minigame_ski" },
     { "id": "dq_climb_1", "text": "Bulut basamaklarını tırman", "counter": "climb_played", "target": 1, "xp": 20, "unlock": "minigame_hike" },
+    { "id": "dq_sand_1",     "text": "Kumsalda bir kale kur",                       "counter": "sand_played",      "target": 1, "xp": 15, "unlock": "real_rewards" },
+    { "id": "dq_leaves_1",     "text": "Tapınakta yaprakları dans ettir",                       "counter": "leaves_danced",      "target": 1, "xp": 15, "unlock": "minigame_ski" },
     { "id": "dq_tidy_1",     "text": "Evini düzenle",                       "counter": "home_tidied",      "target": 1, "xp": 10, "unlock": "region_home" },
     { "id": "dq_surprise_1", "text": "Adada bir sürpriz bul",               "counter": "surprise_found",   "target": 1, "xp": 10, "unlock": "region_home" },
     { "id": "dq_voyage_1",   "text": "Keşif teknesini yola çıkar",          "counter": "voyage_sent",      "target": 1, "xp": 15, "unlock": "real_rewards" },

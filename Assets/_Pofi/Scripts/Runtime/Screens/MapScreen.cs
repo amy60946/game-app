@@ -110,6 +110,7 @@ namespace Pofi.Screens
             }
 
             BuildResidents();   // K: Kıskaç, Mavi, Pus (3B)
+            BuildWonders();     // kumsaldaki kova, tapınakta yaprak dansı, Pus'un yağmuru (23 Aralık 2026)
             BuildVoyage();      // keşif teknesi (22 Aralık 2026)
             _world.gameObject.AddComponent<World.SeaLife>().Init(_world, id => App.State.Counters.Total("friend_" + id) > 0,
                 () => _overview || _cine || StoryPlayer.Playing);   // tanışılan deniz dostları açıkta görünür
@@ -1545,7 +1546,7 @@ namespace Pofi.Screens
                 w.Hop.Above, w.Hop.Air, w.Gliding, _terrain.Landable(w.Position.x, w.Position.y), car != null ? car.Describe() : "yok");
         }
 
-        private void BindWalker() { _world.Walker.EnteredWater = OnEnteredWater; _world.Walker.GlideStarted = OnGlideStarted; _world.Walker.Viewer = App.Stage.Camera != null ? App.Stage.Camera.transform : null; }
+        private void BindWalker() { RebindWonders(); _world.Walker.EnteredWater = OnEnteredWater; _world.Walker.GlideStarted = OnGlideStarted; _world.Walker.Viewer = App.Stage.Camera != null ? App.Stage.Camera.transform : null; }
 
         private System.Collections.IEnumerator PlayWhenLanded(PlayToy? toy, bool moved)
         {

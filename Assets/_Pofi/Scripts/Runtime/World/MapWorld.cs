@@ -672,7 +672,8 @@ namespace Pofi.World
                 var cell = culler != null ? culler.Cell(parent, p.X, p.Z) : parent;
                 // yengeç v2 (26 Ekim 2026): gerçek boyda Okti'nin yanında ayrıntısı görünmüyordu → iki kat; her yengecin yanına bir eş
                 var size = p.Asset == "p_crab" ? p.Size * CrabScale : p.Size;
-                var t = p.Scaled ? RealAssets.EnvScaled(p.Asset, cell, size, p.Yaw) : RealAssets.EnvFootprint(p.Asset, cell, size, p.Yaw);
+                var lake = Terrain.Baked?.Layout?.Lake; var yaw = lake != null && Vector2.Distance(new Vector2(p.X, p.Z), new Vector2(lake.X, lake.Z)) < lake.R + 11f ? NatureMeshes.LowYaw(p.Asset, size, p.Yaw) : p.Yaw;      // göl manzarası açık kalsın
+                var t = p.Scaled ? RealAssets.EnvScaled(p.Asset, cell, size, yaw) : RealAssets.EnvFootprint(p.Asset, cell, size, p.Yaw);
                 if (t == null) continue;
                 if (p.Asset == "p_crab") AddCrabMate(cell, p);
                 RealAssets.AddLod(t, p.Asset, p.Asset == "t_bush" || p.Asset.StartsWith("r_"));
