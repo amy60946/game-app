@@ -171,6 +171,22 @@ namespace Pofi.EditorTools
                 t.maxTextureSize = 256;
                 return;
             }
+            if (Path.GetFileName(assetPath).StartsWith("leaf_"))
+            {
+                // dal ve yaprak kartları (art/code3d/foliage/yaprak_atlasi.py): küçülen resimde dallar incelip kaybolmasın (kapsama korunur)
+                t.maxTextureSize = 1024;
+                t.mipmapEnabled = true;
+                t.mipMapsPreserveCoverage = true;
+                t.alphaTestReferenceValue = 0.4f;
+                t.alphaSource = TextureImporterAlphaSource.FromInput;
+                t.alphaIsTransparency = true;
+                t.sRGBTexture = true;
+                t.wrapMode = TextureWrapMode.Clamp;
+                t.anisoLevel = 2;
+                t.textureCompression = TextureImporterCompression.Compressed;
+                t.crunchedCompression = false;
+                return;
+            }
             if (Path.GetFileName(assetPath).StartsWith("ground_"))
             {
                 // v6 ada zemini (art/code3d/v6/bake_game.py): 200 m'ye 2048 px (10 cm/px); alfa = kum ağırlığı (gölgelendirici)

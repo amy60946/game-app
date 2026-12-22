@@ -13,8 +13,7 @@ namespace Pofi.World
         private static readonly Dictionary<Transform, List<PropSpot>> Cells = new Dictionary<Transform, List<PropSpot>>();
 
         /// <summary>Gövde yarıçapı / süs boyu; kökü olmayan türde 0.</summary>
-        private static float Trunk(string asset) =>
-            asset.StartsWith("t_round") ? 0.070f : asset.StartsWith("t_pine") ? 0.036f : asset == "t_cypress" ? 0.032f : 0f;
+        private static float Trunk(string asset) => TreeMeshes.Trunk(asset);
 
         public static bool Has(string asset) => asset != null && Trunk(asset) > 0f;
 
