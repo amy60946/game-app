@@ -10,36 +10,6 @@
   "kaydi_var": false
  },
  {
-  "key": "9ae0fc8a305c71ae",
-  "role": "anlatici",
-  "who": "narrator",
-  "kalip": "oyun_yonerge",
-  "src": "tr:play.ball_tip",
-  "text": "Topu parmağınla yukarı kaydır, bana at!",
-  "tts": "Topu parmağınla yukarı kaydır, bana at!",
-  "kaydi_var": false
- },
- {
-  "key": "b52ba3d77db4f593",
-  "role": "anlatici",
-  "who": "narrator",
-  "kalip": "oyun_yonerge",
-  "src": "tr:play.bubble_tip",
-  "text": "Basılı tut, baloncuk büyüsün. Bırak, uçsun!",
-  "tts": "Basılı tut, baloncuk büyüsün. Bırak, uçsun!",
-  "kaydi_var": false
- },
- {
-  "key": "59e3ace9562e6b36",
-  "role": "anlatici",
-  "who": "narrator",
-  "kalip": "oyun_yonerge",
-  "src": "tr:play.hide_tip",
-  "text": "Kıkırdayan yere dokun, beni bul!",
-  "tts": "Kıkırdayan yere dokun, beni bul!",
-  "kaydi_var": false
- },
- {
   "key": "01f61025d3a66330",
   "role": "anlatici",
   "who": "narrator",
@@ -67,6 +37,36 @@
   "src": "tr:daypath.done",
   "text": "Bugünün yolu tamam! Okti çok mutlu.",
   "tts": "Bugünün yolu tamam! Okti çok mutlu.",
+  "kaydi_var": false
+ },
+ {
+  "key": "9ae0fc8a305c71ae",
+  "role": "okti",
+  "who": "okti",
+  "kalip": "oyun_yonerge",
+  "src": "tr:play.ball_tip",
+  "text": "Topu parmağınla yukarı kaydır, bana at!",
+  "tts": "Topu parmağınla yukarı kaydır, bana at!",
+  "kaydi_var": false
+ },
+ {
+  "key": "b52ba3d77db4f593",
+  "role": "okti",
+  "who": "okti",
+  "kalip": "oyun_yonerge",
+  "src": "tr:play.bubble_tip",
+  "text": "Basılı tut, baloncuk büyüsün. Bırak, uçsun!",
+  "tts": "Basılı tut, baloncuk büyüsün. Bırak, uçsun!",
+  "kaydi_var": false
+ },
+ {
+  "key": "59e3ace9562e6b36",
+  "role": "okti",
+  "who": "okti",
+  "kalip": "oyun_yonerge",
+  "src": "tr:play.hide_tip",
+  "text": "Kıkırdayan yere dokun, beni bul!",
+  "tts": "Kıkırdayan yere dokun, beni bul!",
   "kaydi_var": false
  }
 ]
