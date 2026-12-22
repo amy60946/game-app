@@ -177,6 +177,7 @@ namespace Pofi.World
             return root;
         }
 
+        public static bool HasEnv(string id) => Resources.Load<GameObject>($"Env/{id}/{id}") != null;
         public static bool HasItem(string id) => Resources.Load<GameObject>($"Items/{id}/{id}") != null;
 
         /// <summary>Eşya modeli (Resources/Items/&lt;id&gt;), ölçeklenmemiş. Yoksa null.</summary>

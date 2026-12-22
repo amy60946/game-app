@@ -1,5 +1,7 @@
 {
  "_doc": "v6 modellerinin gerçek boyu (m, ölçek 1); art/code3d/v6/measure_sizes.py",
+ "ad_hammock": 1.64,
+ "ad_perch": 1.18,
  "b_cave_v6": 9.1847,
  "b_ski_v6": 1.97,
  "b_summit_v6": 5.4883,
