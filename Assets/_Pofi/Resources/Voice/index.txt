@@ -511,6 +511,7 @@ d70ad867fa2ce083	okti	Çok yakıştı!
 f8a30038bdcbafd8	okti	Ayy, ne güzel sevdin!
 bd17168e4eba9a5c	adali	Ailenden yeni bir macera var! Yapınca Güneş Taşı kazanırsın.
 f31f54d52f6d2a6c	adali	Bu Yıldız Kapısı! İçinden geçince Ay'da koşarsın. Hazır mısın?
+48264c0455c63c2a	anlatici	Yeni bir yer keşfettin!
 424a097946aee840	anlatici	Okti şu an tok. Acıkınca yine besle, görevin seni bekliyor!
 bf02fabcfabfe673	anlatici	Okti şu an tertemiz. Biraz oynayınca yine yıka, görevin seni bekliyor!
 e2e0d46008012fe4	anlatici	Ayakkabıya dokun: yürümeye dön!

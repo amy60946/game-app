@@ -2044,9 +2044,9 @@
    "role": "okti",
    "src": "story:ch9_keeper:3:a",
    "who": "okti",
-   "sec": 1.38,
+   "sec": 1.39,
    "seed": "marketing",
-   "cer": 0.2,
+   "cer": 0.0,
    "tts": "Işığı söndürmem!"
   },
   {
@@ -2110,7 +2110,7 @@
    "role": "adali",
    "src": "story:ex_cave:1:a",
    "who": "tosbi",
-   "sec": 1.41,
+   "sec": 1.4,
    "seed": "marketing",
    "cer": 0.0,
    "tts": "Nur buraya gelirdi."
@@ -2275,7 +2275,7 @@
    "role": "adali",
    "src": "story:ex_curio:0:text",
    "who": "tosbi",
-   "sec": 4.37,
+   "sec": 4.94,
    "seed": "marketing",
    "cer": 0.0,
    "tts": "Bu dolap bana gençliğimi hatırlattı. Nur da hatıra toplardı."
@@ -2407,7 +2407,7 @@
    "role": "adali",
    "src": "request:req_kiskac_branch",
    "who": "kiskac",
-   "sec": 3.89,
+   "sec": 3.78,
    "seed": "marketing",
    "cer": 0.0,
    "tts": "Tezgâhın gölgeliği uçtu! 3 dal bulur musun?"
@@ -2418,7 +2418,7 @@
    "role": "adali",
    "src": "request:req_kiskac_tomato",
    "who": "kiskac",
-   "sec": 4.02,
+   "sec": 3.85,
    "seed": "marketing",
    "cer": 0.0,
    "tts": "Bugün çorba günü! Bahçenden 2 domates verir misin?"
@@ -2429,7 +2429,7 @@
    "role": "adali",
    "src": "request:req_mavi_apple",
    "who": "mavi",
-   "sec": 3.84,
+   "sec": 3.85,
    "seed": "marketing",
    "cer": 0.0,
    "tts": "Uzun uçuşa çıkıyorum. Yanıma 1 elma alabilir miyim?"
@@ -2451,7 +2451,7 @@
    "role": "adali",
    "src": "request:req_pitir_stone",
    "who": "pitir",
-   "sec": 4.62,
+   "sec": 4.34,
    "seed": "marketing",
    "cer": 0.0,
    "tts": "Köklerimizin çevresine 4 taş dizelim mi? Çok şık olur!"
@@ -5651,7 +5651,11 @@
    "text": "Yeni bir yer keşfettin!",
    "role": "anlatici",
    "src": "tr:place.found",
-   "who": "narrator"
+   "who": "narrator",
+   "sec": 1.7,
+   "seed": "marketing",
+   "cer": 0.0,
+   "tts": "Yeni bir yer keşfettin!"
   },
   {
    "key": "424a097946aee840",
