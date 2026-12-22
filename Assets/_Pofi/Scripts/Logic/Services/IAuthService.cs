@@ -18,7 +18,7 @@ namespace Pofi.Logic.Services
         }
     }
 
-    public enum AuthErrorKind { None, InvalidCode, Revoked, Network, Throttled, Unknown, CodeExpired, CodeUsed }   // süresi doldu / kullanıldı: sunucu reason (ortak codes_15min)
+    public enum AuthErrorKind { None, InvalidCode, Revoked, Network, Throttled, Unknown, CodeExpired, CodeUsed, SessionEnded }   // SessionEnded: yenileme anahtarı kalıcı reddedildi, kodla yeniden girilmeli   // süresi doldu / kullanıldı: sunucu reason (ortak codes_15min)
 
     public sealed class AuthResult
     {

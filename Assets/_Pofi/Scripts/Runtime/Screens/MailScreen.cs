@@ -47,7 +47,12 @@ namespace Pofi.Screens
             if (list == null) return;
             if (MailBox.UnreadCount(list) > 0)
             {
-                try { await App.Mail.MarkReadAsync(); } catch (System.Exception) { return; }   // çevrimdışı: sonra yeniden denenir
+                // Yalnız ekranda gösterilen (en yeni 60) mesajlar okundu olur: gösterilen en yeni mesajın zamanına kadar
+                var shown = list.Skip(System.Math.Max(0, list.Count - 60)).ToList();
+                var until = shown.Count > 0 ? shown.Max(m => m.CreatedAt) : (System.DateTime?)null;
+                int? n;
+                try { n = await App.Mail.MarkReadAsync(until); } catch (System.Exception) { return; }   // çevrimdışı: sonra yeniden denenir
+                if (n == null || this == null) return;   // hata: sayaç değişmez
                 App.MailRead();
             }
         }

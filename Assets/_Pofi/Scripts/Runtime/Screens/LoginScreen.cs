@@ -238,6 +238,7 @@ namespace Pofi.Screens
                     var secs = (int)Math.Ceiling(App.Router.ThrottleRemaining(DateTime.UtcNow).TotalSeconds);
                     return T("auth.throttled", Math.Max(1, secs));
                 case AuthErrorKind.Revoked: return T("auth.revoked");
+                case AuthErrorKind.SessionEnded: return T("auth.session_ended");
                 case AuthErrorKind.Network: return T("auth.offline");
                 case AuthErrorKind.CodeExpired: return T("auth.expired");
                 case AuthErrorKind.CodeUsed: return T("auth.used");
