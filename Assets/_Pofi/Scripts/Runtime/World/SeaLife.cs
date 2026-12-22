@@ -97,7 +97,7 @@ namespace Pofi.World
                 for (var t = 0f; t < 1f; t += Time.deltaTime / total)
                 {
                     var up = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t * 4f)) * Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((1f - t) * 4f));
-                    m.localPosition = new Vector3(0f, Mathf.Lerp(-1.6f * size, big ? -1.75f : -0.3f, up) + Mathf.Sin(Time.time * 1.7f) * 0.06f, (t - 0.5f) * (big ? 5f : 3f));
+                    m.localPosition = new Vector3(0f, Mathf.Lerp(-1.6f * size, big ? -1.35f : -0.3f, up) + Mathf.Sin(Time.time * 1.7f) * 0.06f, (t - 0.5f) * (big ? 5f : 3f));
                     m.localRotation = Quaternion.Euler(Mathf.Lerp(16f, 0f, up) * (t < 0.5f ? -1f : 1f), 0f, Mathf.Sin(Time.time * 1.3f) * 3f);
                     if (!blown && t > 0.32f)
                     {
