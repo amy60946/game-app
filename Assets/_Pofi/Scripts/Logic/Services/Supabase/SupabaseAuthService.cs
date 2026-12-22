@@ -82,8 +82,8 @@ namespace Pofi.Logic.Services.Supabase
             var r = await _http.SendAsync("POST", _url + "/auth/v1/token?grant_type=refresh_token", Headers(false),
                 JsonConvert.SerializeObject(new { refresh_token = refresh }), ct);
             Current = JsonConvert.DeserializeObject<StoredChild>(child)?.ToSession();
-            if (r.Status == 0 || r.Status >= 500) return Current;   // çevrimdışı ya da geçici sunucu hatası: yerel oturumla devam (FR-AUTH-2, çevrimdışı dayanıklılık)
-            if (r.Status >= 400) { Current = null; return null; }
+            if (!SessionGone(r.Status)) { if (r.Status < 200 || r.Status >= 300) return Current; }   // çevrimdışı, geçici hata (408/429/5xx): yerel oturumla devam (FR-AUTH-2)
+            else { Current = null; return null; }   // yalnız 400/401/403: yenileme anahtarı geçersiz
             TakeSession(JObject.Parse(r.Body));
             return Current;
         }
@@ -98,12 +98,23 @@ namespace Pofi.Logic.Services.Supabase
             if (AccessToken != null && _clock() < AccessExpiresUtc - TimeSpan.FromMinutes(5)) return true;
             var refresh = _store.Get(RefreshKey);
             if (string.IsNullOrEmpty(refresh)) return false;
+            var owner = Current;
             var r = await _http.SendAsync("POST", _url + "/auth/v1/token?grant_type=refresh_token", Headers(false),
                 JsonConvert.SerializeObject(new { refresh_token = refresh }), ct);
+            // Yanıt gelene dek çıkış ya da başka çocuk girişi olduysa sonuç uygulanmaz (yeni oturumun anahtarı ezilmez)
+            if (Current != owner || _store.Get(RefreshKey) != refresh) return false;
+            if (SessionGone(r.Status)) { RefreshRejected = true; return false; }   // kalıcı ret: yeniden kodla girilmeli
             if (r.Status < 200 || r.Status >= 300) return false;
+            RefreshRejected = false;
             TakeSession(JObject.Parse(r.Body));
             return true;
         }
+
+        /// <summary>Oyun açıkken yenileme anahtarı kalıcı reddedildi (400/401/403): oyun giriş ekranına döner.</summary>
+        public bool RefreshRejected { get; private set; }
+
+        /// <summary>Yalnız 400/401/403 oturumu bitirir; 408, 429 ve 5xx geçicidir.</summary>
+        public static bool SessionGone(int status) => status == 400 || status == 401 || status == 403;
 
         public async Task<AuthResult> SignInWithCodeAsync(string code, CancellationToken ct = default)
         {
@@ -115,15 +126,21 @@ namespace Pofi.Logic.Services.Supabase
             if (AccessToken == null)
             {
                 var anon = await _http.SendAsync("POST", _url + "/auth/v1/signup", Headers(false), "{}", ct);
-                if (anon.Status == 0) return AuthResult.Fail(AuthErrorKind.Network);
+                if (anon.Status == 0 || anon.Status >= 500 || anon.Status == 408 || anon.Status == 401) return AuthResult.Fail(AuthErrorKind.Network);
+                if (anon.Status == 429) return AuthResult.Fail(AuthErrorKind.Throttled);
                 if (anon.Status >= 400) return AuthResult.Fail(AuthErrorKind.Unknown);
                 TakeSession(JObject.Parse(anon.Body));
             }
 
             var r = await _http.SendAsync("POST", _url + "/rest/v1/rpc/redeem_child_code", Headers(),
                 JsonConvert.SerializeObject(new { p_code = normalized }), ct);
-            if (r.Status == 0) return AuthResult.Fail(AuthErrorKind.Network);
+            if (r.Status == 0 || r.Status >= 500 || r.Status == 408) return AuthResult.Fail(AuthErrorKind.Network);   // ağ/sunucu: deneme sayılmaz
             if (r.Status == 429) return AuthResult.Fail(AuthErrorKind.Throttled);   // sunucu deneme sınırı (15 dk'da 10 hata)
+            if (r.Status == 401 || r.Status == 403)
+            {
+                AccessToken = null;   // geçici anonim oturum geçersiz: sonraki denemede yenisi alınır; kod yanlış sayılmaz
+                return AuthResult.Fail(AuthErrorKind.Network);
+            }
             if (r.Status >= 400)
             {
                 _throttle.RecordFailure(now);
@@ -147,6 +164,7 @@ namespace Pofi.Logic.Services.Supabase
 
         public async Task<AuthErrorKind> ValidateAsync(CancellationToken ct = default)
         {
+            if (RefreshRejected && Current != null) return AuthErrorKind.SessionEnded;
             if (Current == null || AccessToken == null) return AuthErrorKind.InvalidCode;
             // RLS: çocuk yalnızca user_id'si kendisine bağlı kaydı görür. Ebeveyn bağlantıyı kaldırınca boş liste döner.
             var r = await _http.SendAsync("GET", $"{_url}/rest/v1/children?select=id&user_id=eq.{UserId}", Headers(), null, ct);
@@ -173,7 +191,7 @@ namespace Pofi.Logic.Services.Supabase
                 }
             }
             catch (Exception) { /* ağ hatası ya da süre doldu: yerel çıkış yine yapılır */ }
-            AccessToken = null; UserId = null; Current = null; AccessExpiresUtc = DateTime.MinValue;
+            AccessToken = null; UserId = null; Current = null; AccessExpiresUtc = DateTime.MinValue; RefreshRejected = false;
             _store.Delete(RefreshKey);
             _store.Delete(ChildKey);
             // oyun kaydı silinmez (FR-AUTH-4)

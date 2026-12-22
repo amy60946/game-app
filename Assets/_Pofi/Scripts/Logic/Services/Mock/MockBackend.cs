@@ -297,11 +297,12 @@ namespace Pofi.Logic.Services.Mock
             return Task.FromResult(Messages.OrderBy(m => m.CreatedAt).Skip(Math.Max(0, Messages.Count - limit)).ToList());
         }
 
-        public Task<int> MarkReadAsync(CancellationToken ct = default)
+        public Task<int?> MarkReadAsync(DateTime? until = null, CancellationToken ct = default)
         {
+            if (Offline) return Task.FromResult<int?>(null);
             var n = 0;
-            foreach (var m in Messages) if (m.Unread) { m.ReadAt = DateTime.UtcNow; n++; }
-            return Task.FromResult(n);
+            foreach (var m in Messages) if (m.Unread && (until == null || m.CreatedAt <= until.Value)) { m.ReadAt = DateTime.UtcNow; n++; }
+            return Task.FromResult<int?>(n);
         }
 
         public Task<Mail.MailSend> SendAsync(string kind, string body, CancellationToken ct = default)

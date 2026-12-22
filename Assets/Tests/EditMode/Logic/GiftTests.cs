@@ -52,6 +52,8 @@ namespace Pofi.Tests.Logic
             Assert.IsFalse(GiftBook.Open(st, data, gone));
 
             Assert.AreEqual(0, GiftBook.Unopened(st.Gifts, pending, id => data.Item(id) != null).Count);
+            Assert.AreEqual(0, GiftBook.NeedsClaim(st.Gifts, pending).Count, "yedek gitmeden kapatılmaz");
+            st.Gifts.Unsaved.Clear();   // yedek gitti
             CollectionAssert.AreEquivalent(new[] { "g1", "g2" }, GiftBook.NeedsClaim(st.Gifts, pending).Select(g => g.Id));
         }
 
