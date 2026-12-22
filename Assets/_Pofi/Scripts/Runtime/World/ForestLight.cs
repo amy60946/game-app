@@ -10,7 +10,7 @@ namespace Pofi.World
     /// </summary>
     public static class ForestLight
     {
-        public static Material Shafts, Motes;
+        public static Material Shafts, Motes, Mist;
 
         public static void Create(MapWorld world, Flora flora)
         {
@@ -35,6 +35,16 @@ namespace Pofi.World
                 Quad(new Vector3(px, t.Height(px, pz) - 0.2f, pz), len, half, seed, 0f); n++;
             }
             if (n > 0) Shafts = Layer(world, sh, "LightShafts", v, uv, k, tri, 0f, new Color(1f, 0.93f, 0.70f), 0.13f, false);
+            // ağaç diplerinde ince sis: 12 m'lik gözde en çok iki şerit, yakına gelince söner
+            v.Clear(); uv.Clear(); k.Clear(); tri.Clear(); n = 0;
+            for (var z = t.MinZ; z < t.MaxZ && n < 90; z += 8.5f)
+            for (var x = t.MinX; x < t.MaxX && n < 90; x += 8.5f)
+            {
+                float px = x + (float)rnd.NextDouble() * 8.5f, pz = z + (float)rnd.NextDouble() * 8.5f, wide = 3.2f + (float)rnd.NextDouble() * 3f, tall = 0.9f + (float)rnd.NextDouble() * 0.9f, seed = (float)rnd.NextDouble();
+                var wet = t.InStream(px, pz) || t.InLake(px, pz); if ((flora.Shade(px, pz) < 0.40f && !wet) || t.BuildingAt(px, pz) != null || t.Height(px, pz) < 0.6f) continue;
+                Quad(new Vector3(px, t.Height(px, pz) - 0.15f, pz), wide, tall, seed, 0f); n++;
+            }
+            if (n > 0) Mist = Layer(world, sh, "ForestMist", v, uv, k, tri, 2f, new Color(0.88f, 0.95f, 0.93f), 0.30f, false);
             v.Clear(); uv.Clear(); k.Clear(); tri.Clear();
             for (var i = 0; i < 70; i++)
                 Quad(new Vector3((float)rnd.NextDouble(), (float)rnd.NextDouble(), (float)rnd.NextDouble()), (float)rnd.NextDouble(), 0f, (float)rnd.NextDouble(), -1f);
@@ -49,7 +59,7 @@ namespace Pofi.World
             // köşeler gölgelendiricide yer değiştirir: sınır payı (demette boy kadar, polende her yer) olmazsa kenarda kaybolur
             var b = mesh.bounds; if (around) b = new Bounds(Vector3.zero, Vector3.one * 4000f); else b.Expand(24f);
             mesh.bounds = b;
-            var m = new Material(sh); m.SetColor("_Color", c); m.SetFloat("_Power", power); m.SetFloat("_Kind", kind);
+            var m = new Material(sh); m.SetColor("_Color", c); m.SetFloat("_Power", power); m.SetFloat("_Kind", kind); m.SetFloat("_Dst", kind > 1.5f ? 10f : 1f);
             var go = new GameObject(name);
             go.transform.SetParent(world.transform, false);
             go.AddComponent<MeshFilter>().sharedMesh = mesh;

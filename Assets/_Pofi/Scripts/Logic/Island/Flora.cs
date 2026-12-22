@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace Pofi.Logic.Island
 {
-    public enum PlantKind { Fern, TallGrass, Lupin, Daisy, Poppy, Broadleaf, Reed }
+    public enum PlantKind { Fern, TallGrass, Lupin, Daisy, Poppy, Broadleaf, Reed, Shrub, Clover, Clod }
 
     /// <summary>Tek bitki öbeği: yer (ada metresi), yön (derece), boy çarpanı, ton (0..1; renk çeşidi).</summary>
     public struct Plant
@@ -99,7 +99,7 @@ namespace Pofi.Logic.Island
             var h = _t.Height(x, z);
             if (h < 0.35f) return false;
             var path = _t.PathDistance(x, z);
-            if (path < PathClear) return false;
+            if (path < PathClear) return Clod(gx, gz, x, z, path, out plant);
 
             var lake = LakeEdge(x, z);                                   // kıyıdan karaya uzaklık (m), göl yoksa sonsuz
             if (lake < 0.15f) return false;
@@ -111,7 +111,8 @@ namespace Pofi.Logic.Island
             var shore = lake < 2.4f ? Smooth(2.4f, 1.0f, lake) : 0f;
             d = Math.Max(d * clump, shore * 0.75f * (0.5f + 0.5f * clump));
             d *= Village(x, z);
-            if (roll > d) return false;
+            var carpet = roll > d;                                       // ağaç altında boş kalan yer yonca halısıyla dolar: koyu, sık orman zemini
+            if (carpet && (shade < 0.30f || roll > 0.25f + shade * 0.75f)) return false;
 
             foreach (var (kx, kz, kr) in _keep)
             {
@@ -124,6 +125,8 @@ namespace Pofi.Logic.Island
 
             var pick = Hash(gx - 31, gz + 47);
             var kind = Pick(x, z, pick, shade, edge, shore);
+            if (carpet) kind = PlantKind.Clover;
+            if (kind == PlantKind.Shrub && (path < 1.9f || TooClose(gx, gz))) kind = PlantKind.TallGrass;
             if ((kind == PlantKind.Lupin || kind == PlantKind.Reed || kind == PlantKind.Fern) && path < PathClearTall) kind = PlantKind.Daisy;
             var size = Hash(gx + 5, gz - 13);
             plant = new Plant
@@ -135,16 +138,29 @@ namespace Pofi.Logic.Island
             return true;
         }
 
+        /// <summary>Çalılar iç içe girmesin: 4×4 gözde yalnız biri çalı olabilir.</summary>
+        private static bool TooClose(int gx, int gz) => (gx & 3) != (int)(Hash(gx >> 2, gz >> 2) * 3.99f) || (gz & 3) != (int)(Hash(gz >> 2, (gx >> 2) + 9) * 3.99f);
+
+        /// <summary>Toprak patikanın üstündeki kesekler ve çakıllar: seyrek, alçak, çoğu kenara yakın (basılınca engel değil).</summary>
+        private bool Clod(int gx, int gz, float x, float z, float path, out Plant plant)
+        {
+            plant = default; if (Hash(gx + 23, gz - 61) > 0.10f + 0.34f * Smooth(0.1f, 0.8f, path)) return false;
+            foreach (var (kx, kz, kr) in _keep) { float dx = x - kx, dz = z - kz; if (dx * dx + dz * dz < kr * kr) return false; }
+            var mix = _t.MixAt(x, z); if (mix.Path < 0.35f || mix.Water > 0.02f || mix.Snow > 0.3f || _t.OnPlatform(x, z) || _t.BuildingAt(x, z) != null) return false;
+            plant = new Plant { Kind = PlantKind.Clod, X = x, Z = z, Yaw = Hash(gx - 7, gz - 7) * 360f, Scale = 0.6f + 0.7f * Hash(gx + 5, gz - 13), Tone = Hash(gx + 97, gz + 3) };
+            return true;
+        }
+
         private static PlantKind Pick(float x, float z, float pick, float shade, float edge, float shore)
         {
             if (shore > 0.3f) return pick < 0.6f ? PlantKind.Reed : PlantKind.TallGrass;
             if (shade > 0.42f)
-                return pick < 0.50f ? PlantKind.Fern : pick < 0.76f ? PlantKind.Broadleaf : pick < 0.90f ? PlantKind.TallGrass : PlantKind.Lupin;
+                return pick < 0.50f ? PlantKind.Fern : pick < 0.72f ? PlantKind.Broadleaf : pick < 0.82f ? PlantKind.TallGrass : pick < 0.90f ? PlantKind.Shrub : PlantKind.Lupin;
             // çiçekler tek tek değil, tür tür öbeklenir
             var s = Noise(x * 0.13f + 40f, z * 0.13f + 9f);
             var flower = s < 0.38f ? PlantKind.Daisy : s < 0.5f ? PlantKind.Poppy : s < 0.68f ? PlantKind.Lupin : PlantKind.Daisy;
-            if (edge > 0.4f) return pick < 0.52f ? PlantKind.TallGrass : pick < 0.88f ? flower : PlantKind.Fern;
-            return pick < 0.34f ? PlantKind.TallGrass : pick < 0.92f ? flower : PlantKind.Broadleaf;
+            if (edge > 0.4f) return pick < 0.52f ? PlantKind.TallGrass : pick < 0.84f ? flower : pick < 0.92f ? PlantKind.Shrub : PlantKind.Fern;
+            return pick < 0.34f ? PlantKind.TallGrass : pick < 0.86f ? flower : pick < 0.95f ? PlantKind.Shrub : PlantKind.Broadleaf;
         }
 
         /// <summary>Yapıların çevresi bakımlı bahçe gibi seyrek kalır (kapı, tabela, eylem yeri okunur).</summary>

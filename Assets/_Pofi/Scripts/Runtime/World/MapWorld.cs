@@ -885,7 +885,7 @@ namespace Pofi.World
         /// <summary>Okti suda yüzüyor mu (bel hizasından derin)?</summary>
         public bool Swimming => _swimK > 0.6f;
         private float _swimK, _splashT, _twirl, _dip, _wet;
-        private static readonly int FootId = Shader.PropertyToID("_PofiFoot");
+        private static readonly int FootId = Shader.PropertyToID("_PofiFoot"), SwimId = Shader.PropertyToID("_PofiSwim");
 
         // ------------------------------------------------------------------ süzülme (22 Aralık 2026)
         private GlidePose _glide;
@@ -1035,6 +1035,7 @@ namespace Pofi.World
                 _wet = 0f;
             }
             Shader.SetGlobalVector(FootId, new Vector4(at.x, at.y, at.z, Hop.Air ? 0f : 0.95f));   // çimen Okti'nin ayağından yana yatar
+            Shader.SetGlobalVector(SwimId, new Vector4(at.x, at.y, at.z, Hop.Air ? 0f : Mathf.Clamp01(_swimK * 1.6f - 0.6f)));
             if (_swimK > 0.5f && !Hop.Air)
             {
                 var going = _direct.sqrMagnitude > 0.0004f || _route.Count > 0;

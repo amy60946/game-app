@@ -40,7 +40,7 @@ def main():
     model('res_kiskac', (-1.62, -.75, H(-1.62, -.75) - .01), h=.98, yaw=26, rough=.42, coat=.35); model('res_tosbi', (1.62, -.62, H(1.62, -.62) - .01), h=1.12, yaw=-28, rough=.55)
     model('res_pitir', (-2.75, 1.5, H(-2.75, 1.5) - .04), h=2.75, yaw=16, rough=.6); model('res_hisir', (3.05, 1.7, H(3.05, 1.7) - .04), h=2.45, yaw=-18, rough=.6)
     pus = model('res_pus', (.95, .75, 2.55), h=.86, yaw=-12, rough=.85, sss=.2, sss_col='#dfefff', glow=0) if False else model('res_pus', (.95, .75, 2.5), h=.88, yaw=-12, rough=.85)
-    mv = model('res_mavi', (-1.35, .55, 2.35), h=.80, yaw=34, tilt=(6, -10), rough=.6); [setattr(o, 'rotation_euler', (o.rotation_euler[0], o.rotation_euler[1] + (math.radians(-38) if o.name.startswith('wing_l') else math.radians(38)), o.rotation_euler[2])) for o in parts(mv) if o.name.startswith('wing')]
+    mv = model('res_mavi', (-1.35, .55, 2.35), h=.80, yaw=34, tilt=(6, -10), rough=.6); [setattr(o, 'rotation_euler', (o.rotation_euler[0], o.rotation_euler[1] + (math.radians(-38) if k_.startswith('wing_l') else math.radians(38)), o.rotation_euler[2])) for k_, o in parts(mv).items() if k_.startswith('wing')]
     log('oyuncular')
     # yağmur: ince çizgiler + çiçeklerde sıçrama
     rm, g = new_mat('yagmur'); g.out('#bfe6ff', .05); g._in(g.b.inputs['Emission Color'], '#d8f2ff'); g.b.inputs['Emission Strength'].default_value = .55; g.b.inputs['Alpha'].default_value = .55; bpy.ops.mesh.primitive_uv_sphere_add(segments=8, ring_count=6, radius=1); dr = bpy.context.object; dr.hide_render = True; dr.data.materials.append(rm); R = random.Random(3)
