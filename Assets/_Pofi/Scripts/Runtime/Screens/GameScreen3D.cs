@@ -346,18 +346,18 @@ namespace Pofi.Screens
             Ui.Clear(Root);
             var root = Modal(900f, out var box, closeOutside: false);
             ModalTitle(box, title);
-            var pops = new List<RectTransform>();
+            var pops = new List<RectTransform>(); var low = false;      // resim varsa satır onun altına iner
             if (stars < 0)
             {
                 // yıldızsız sonuç: oyunun kendi hatırası (resim) ortada açılır; ölçü değil, anı
-                var mem = Memory(box); if (mem != null) { mem.localScale = Vector3.zero; pops.Add(mem); }
+                var mem = Memory(box); if (mem != null) { low = mem.name == "Photo"; mem.localScale = Vector3.zero; pops.Add(mem); }
             }
             else for (var i = 0; i < 3; i++)
             {
                 var st = Ui.IconImage(box, "ui_star", new Vector2(0.5f, 0.83f), i == 1 ? 132f : 108f, new Vector2((i - 1) * 140f, i == 1 ? 8f : -8f), i < stars ? Color.white : new Color(0.55f, 0.5f, 0.45f, 0.35f));
                 if (st != null && i < stars) { st.localScale = Vector3.zero; pops.Add(st); }
             }
-            var line = Ui.Rect(box, "Row", new Vector2(0.5f, 0.675f), new Vector2(860f, 84f));
+            var line = Ui.Rect(box, "Row", new Vector2(0.5f, low ? 0.635f : 0.675f), new Vector2(860f, 84f));
             var n = row.Count + 1;
             for (var i = 0; i < row.Count; i++)
             {
@@ -367,7 +367,7 @@ namespace Pofi.Screens
             }
             Ui.Label(line, T("xp.gain", xp.Grant.Granted), Th.Font(50), Th.Primary, new Vector2((n - 0.5f) / n, 0.5f), new Vector2(260f, 84f), FontStyle.Bold);
             if (xp.Grant.CapReached || xp.Grant.Granted < xp.Grant.Requested)
-                Ui.Label(box, T("mg.cap"), Th.Font(28), Th.SubtleText, new Vector2(0.5f, 0.6f), new Vector2(860f, 44f));
+                Ui.Label(box, T("mg.cap"), Th.Font(28), Th.SubtleText, new Vector2(0.5f, low ? 0.562f : 0.6f), new Vector2(860f, 44f));
             var card = Ui.Rect(box, "Fact", new Vector2(0.5f, 0.41f), new Vector2(840f, 230f));
             var ci = card.gameObject.AddComponent<Image>(); ci.sprite = GoldKit.Capsule(GoldKit.CreamTop, GoldKit.CreamBot); ci.type = Image.Type.Sliced; ci.raycastTarget = false; ci.pixelsPerUnitMultiplier = 0.8f;
             var icon = !string.IsNullOrEmpty(factIcon) && Ui.IconImage(card, factIcon, new Vector2(0.11f, 0.5f), 150f) != null;

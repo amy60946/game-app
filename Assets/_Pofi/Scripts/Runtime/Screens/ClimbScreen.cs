@@ -36,6 +36,7 @@ namespace Pofi.Screens
                 var l = new List<(Vector3, float, float)>(); for (var i = 0; i < 80; i++) { float x = R(-125f, 125f), z = R(36f, 100f), y = Hill(x, z); if (y > -13f) l.Add((new Vector3(x, y - 0.3f, z), R(6f, 10f), R(0f, 360f))); } Forest(kind, l);
             }
             Clouds.Spawn(far, new Vector3(0f, 12f, 40f), 95f, 9, -8f, 26f, 9f, 21, 10f, 170f);
+            Set = null;      // uzak manzara turdan tura kalır
         }
 
         private void Mood(float k)
@@ -44,8 +45,8 @@ namespace Pofi.Screens
             _light = k; string[] sky = { "#5C86C8", "#5FB4F0", "#7DB7F2" }, mid = { "#86B2E2", "#9AD3F7", "#FFD9B0" }, hor = { "#BBD5EE", "#D9F0FB", "#FFE9CC" };
             Color C(string[] a) { var i = Mathf.Min(1, (int)k); return Color.Lerp(Theme.Hex(a[i]), Theme.Hex(a[i + 1]), k - i); }
             App.Stage.SetSkyTones(C(sky), C(mid), C(hor), C(hor), 0.6f, k > 0.5f ? 0.8f : 0.2f);
-            RenderSettings.ambientSkyColor = C(new[] { "#5E77A8", "#A9CBE6", "#D9CBE6" }); RenderSettings.ambientEquatorColor = C(new[] { "#4A5F86", "#93A9B4", "#D8BFB4" }); RenderSettings.ambientGroundColor = C(new[] { "#38465F", "#6F7A68", "#B79F96" });
-            Lamp("Sun", 46f, C(new[] { "#BFD8FF", "#FFF1D6", "#FFDDB0" }), new[] { 0.85f, 1.25f, 1.2f }, k); Lamp("Rim", 24f, 200f, C(new[] { "#7FA8FF", "#BFE4FF", "#FFC7D6" }), 0.5f);
+            RenderSettings.ambientSkyColor = C(new[] { "#7C97CC", "#A9CBE6", "#D9CBE6" }); RenderSettings.ambientEquatorColor = C(new[] { "#6680AE", "#93A9B4", "#D8BFB4" }); RenderSettings.ambientGroundColor = C(new[] { "#4C5E80", "#6F7A68", "#B79F96" });
+            Lamp("Sun", 46f, C(new[] { "#BFD8FF", "#FFF1D6", "#FFDDB0" }), new[] { 1.15f, 1.25f, 1.2f }, k); Lamp("Rim", 24f, 200f, C(new[] { "#7FA8FF", "#BFE4FF", "#FFC7D6" }), 0.5f);
         }
 
         private void Lamp(string name, float pitch, Color c, float[] power, float k) { var i = Mathf.Min(1, (int)k); Lamp(name, pitch, 28f, c, Mathf.Lerp(power[i], power[i + 1], k - i)); }
@@ -91,7 +92,7 @@ namespace Pofi.Screens
             if (pines.Count > 0) Forest("t_pine0", pines, false, true);
             // zirveye yaklaşırken çevreyi saran bulut denizi ve mağara ağzının iki yanındaki karanlık kayalar (derinlik)
             var cy = path.Find(l => l.Zone == ClimbZone.Cloud).Y; Clouds.Spawn(Set, new Vector3(0f, cy - 3.2f, 6f), 17f, 12, -1.5f, 1.2f, 3.6f, 77, 0f, 180f); Clouds.Spawn(Set, new Vector3(0f, cy - 4.5f, 0f), 13f, 6, -1f, 0.5f, 2.2f, 78, 200f, 340f);
-            Rock(RockKind.Spire, 1, new Vector3(-8.6f, caveTop - 7f, -3.2f), 3.0f, 40f); Rock(RockKind.Boulder, 2, new Vector3(9.4f, caveTop - 5f, -3.6f), 2.6f, 80f); Rock(RockKind.Boulder, 3, new Vector3(-9.6f, caveTop - 1f, -2.4f), 2.3f, 10f);
+            Rock(RockKind.Spire, 1, new Vector3(-11.5f, caveTop - 7f, 0.2f), 3.0f, 40f); Rock(RockKind.Boulder, 2, new Vector3(11.5f, caveTop - 5f, -0.4f), 2.6f, 80f); Rock(RockKind.Boulder, 3, new Vector3(-11.8f, caveTop - 1f, 0.2f), 2.3f, 10f);
 
             _okti = Okti(Set, out _pet); if (_pet != null) { RealAssets.Play(_pet, "idle", false); _glide = GlidePose.Add(_pet); }
             _cloud = Model("res_pus", Set, new Vector3(0f, -50f, 0f), 1.15f, 180f, false, Color.white, 0.8f);
@@ -111,13 +112,13 @@ namespace Pofi.Screens
                 v[j * (nx + 1) + i] = new Vector3(x, y, z); c[j * (nx + 1) + i] = new Color(Mathf.Lerp(0.95f, 0.62f, cave), 0.5f, Mathf.Lerp(0.75f, 0.45f, cave), 0f);
             }
             for (var j = 0; j < ny; j++) for (var i = 0; i < nx; i++) { int a = j * (nx + 1) + i, b = a + 1, d = a + nx + 1, e = d + 1; if (v[a].z > 60f && v[b].z > 60f) continue; tri.Add(a); tri.Add(d); tri.Add(b); tri.Add(b); tri.Add(d); tri.Add(e); }
-            var m = Own(new Mesh { name = "cliff", vertices = v, colors = c }); m.SetTriangles(tri, 0); m.RecalculateNormals(); m.RecalculateBounds(); var r = NatureMeshes.Put(Set, "Cliff", m); r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            var m = Own(new Mesh { name = "cliff", vertices = v, colors = c }); m.SetTriangles(tri, 0); m.RecalculateNormals(); m.RecalculateBounds(); var face = Own(new Material(NatureMeshes.Mat)); face.SetFloat("_Scale", 0.8f); face.SetColor("_BaseColor", new Color(1.22f, 1.20f, 1.18f)); var r = NatureMeshes.Put(Set, "Cliff", m, face); r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         }
 
         private void Summit(Vector3 at)
         {
             var body = NatureShape.Shape(RockKind.Slab, 1); Rock(RockKind.Slab, 1, at + new Vector3(0f, -body.Top * 4.4f, 1.2f), 4.4f, 20f);
-            var flag = Model("b_summit_v6", Set, at + new Vector3(-1.5f, -0.1f, 1.9f), 2.6f, 0f, true, Theme.Hex("#C9B08A"), 1.4f); _shake.Add(flag);
+            var flag = Model("b_summit_v6", Set, at + new Vector3(-2.3f, -0.1f, 2.4f), 1.7f, 0f, true, Theme.Hex("#C9B08A"), 1.4f); _shake.Add(flag);
             for (var i = 0; i < 16; i++)      // toplanan ışıklar burada çiçek açar
             {
                 var a = i * 2.399f; var d = 0.9f + 0.55f * Mathf.Sqrt(i); var root = new GameObject("Bloom").transform; root.SetParent(Set, false); root.localPosition = at + new Vector3(Mathf.Cos(a) * d, 0f, 0.9f + Mathf.Abs(Mathf.Sin(a)) * d * 0.7f); var keep = Set; Set = root;
@@ -125,10 +126,13 @@ namespace Pofi.Screens
             }
         }
 
+        /// <summary>El sıradaki basamağı gösterir; Okti'nin üstünü örtmez.</summary>
+        private (Vector2, Vector2) HandAt() { var n = _run.Next; var p = Anchor(n != null ? new Vector3(n.X, n.Y + 0.1f, n.Z - 0.3f) : _okti.localPosition + Vector3.up * 0.8f); return (p, p); }
+
         protected override void BuildHud()
         {
             _seedText = Pill("ui_cflower"); _shown = -1; _told = false; Say.Say(T("climb.tap"), 3.2f);
-            _hand = Hand(() => { var p = Anchor(_okti.localPosition + Vector3.up * 0.8f); return (p, p); });
+            _hand = Hand(HandAt);
         }
 
         protected override void Tick(float dt)
@@ -157,7 +161,7 @@ namespace Pofi.Screens
                 case ClimbEvent.Leap: Audio.Sfx.Play(Audio.SfxKind.Whoosh); Audio.Haptics.Medium(); RealAssets.Play(_pet, "jump"); _spin = 1f; if (_hand != null) { Destroy(_hand.gameObject); _hand = null; } break;
                 case ClimbEvent.Land:
                     Audio.Sfx.Step(true); _squash = 0.72f; Puff.Dust(Root3.position + _okti.localPosition, _run.Leaping ? 1f : 0.6f, _run.Here.Kind == LedgeKind.Cloud); if (_run.At == 1 && _hand != null) { Destroy(_hand.gameObject); _hand = null; }
-                    if (_run.Next != null && _run.Next.Far && !_told) { _told = true; Say.Say(T("climb.hold"), 3.6f); _hand = Hand(() => { var p = Anchor(_okti.localPosition + Vector3.up * 0.8f); return (p, p); }); }
+                    if (_run.Next != null && _run.Next.Far && !_told) { _told = true; Say.Say(T("climb.hold"), 3.6f); _hand = Hand(HandAt); }
                     break;
                 case ClimbEvent.Seed: Audio.Sfx.Play(Audio.SfxKind.Sparkle); if (_seedText != null) Bump.Play(_seedText.transform.parent, 0.16f); break;
                 case ClimbEvent.Slip: Audio.Sfx.Play(Audio.SfxKind.Pop); if (_run.Slips == 0) Say.Say(T("climb.pus"), 2.4f); break;
@@ -196,7 +200,7 @@ namespace Pofi.Screens
 
         private void PlaceCamera(float k)
         {
-            var p = _okti.localPosition; _look = Mathf.Lerp(_look, _face, k * 0.4f); var end = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(_end / 3f)); var back = Mathf.Lerp(9.4f, 11.4f, Mathf.InverseLerp(1.9f, 1.33f, Aspect)) + end * 3.5f;
+            var p = _okti.localPosition; _look = Mathf.Lerp(_look, _face, k * 0.4f); var end = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(_end / 3f)); var back = Mathf.Lerp(8.0f, 9.8f, Mathf.InverseLerp(1.9f, 1.33f, Aspect)) + end * 1.4f;
             var want = new Vector3(p.x * 0.9f + _look * 1.0f, p.y + 1.35f, 0f); _cam = Vector3.Lerp(_cam, want, k); var side = Mathf.Sin(Time.time * 0.21f) * 0.25f - _look * 1.5f * (1f - end) + end * 4.2f;
             var eye = _cam + new Vector3(side, 1.7f + end * 0.9f, -back); var to = _cam + new Vector3(0f, 0.15f + end * 0.2f, 0.6f); Cam.transform.SetPositionAndRotation(Root3.position + eye, Quaternion.LookRotation(to - eye)); Cam.fieldOfView = 44f;
         }

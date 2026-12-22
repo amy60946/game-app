@@ -66,7 +66,7 @@ namespace Pofi.Screens
         protected Transform Sea(float x0, float x1, float z0, float z1, float step, Func<float, float, float> shore, float amp = 0.12f)
         {
             int nx = Mathf.CeilToInt((x1 - x0) / step) + 1, nz = Mathf.CeilToInt((z1 - z0) / step) + 1; var v = new Vector3[nx * nz]; var tri = new int[(nx - 1) * (nz - 1) * 6]; var q = 0;
-            for (var j = 0; j < nz; j++) for (var i = 0; i < nx; i++) v[j * nx + i] = new Vector3(Mathf.Lerp(x0, x1, i / (float)(nx - 1)), 0f, Mathf.Lerp(z0, z1, j / (float)(nz - 1)));
+            for (var j = 0; j < nz; j++) for (var i = 0; i < nx; i++) v[j * nx + i] = new Vector3(Mathf.Lerp(x0, x1, i / (float)(nx - 1)) + (i == 0 ? -420f : i == nx - 1 ? 420f : 0f), 0f, Mathf.Lerp(z0, z1, j / (float)(nz - 1)) + (j == nz - 1 ? 420f : 0f));      // kenar ufka uzanır: köşesi görünmez
             for (var j = 0; j < nz - 1; j++) for (var i = 0; i < nx - 1; i++) { int a = j * nx + i, c = a + nx; tri[q++] = a; tri[q++] = c; tri[q++] = a + 1; tri[q++] = a + 1; tri[q++] = c; tri[q++] = c + 1; }
             var m = Own(new Mesh { name = "sea", vertices = v }); if (v.Length > 65000) m.indexFormat = IndexFormat.UInt32; m.triangles = tri; m.RecalculateNormals(); m.bounds = new Bounds(new Vector3((x0 + x1) * 0.5f, 0f, (z0 + z1) * 0.5f), new Vector3(x1 - x0, 3f, z1 - z0));
             const int n = 192; var px = new Color32[n * n]; for (var j = 0; j < n; j++) for (var i = 0; i < n; i++) { var d = shore != null ? shore(Mathf.Lerp(x0, x1, (i + 0.5f) / n), Mathf.Lerp(z0, z1, (j + 0.5f) / n)) : 99f; px[j * n + i] = new Color32((byte)(255f * Mathf.Pow(Mathf.Clamp01(1f - d / 13f), 1.3f)), (byte)(255f * Mathf.Pow(Mathf.Clamp01(1f - d / 2.2f), 2f)), 0, 255); }
@@ -133,7 +133,7 @@ namespace Pofi.Screens
             _photo = Memories.Take(Cam); if (_photo != null) { Memories.Keep(Id, _photo); Audio.Sfx.Play(Audio.SfxKind.Pop); }
         }
 
-        protected override RectTransform Memory(RectTransform box) => _photo == null ? base.Memory(box) : Memories.Frame(box, _photo, new Vector2(0.5f, 0.80f), 330f, -3f);
+        protected override RectTransform Memory(RectTransform box) => _photo == null ? base.Memory(box) : Memories.Frame(box, _photo, new Vector2(0.5f, 0.825f), 310f, -3f);
 
         protected override void OnDestroy() { if (_photo != null) Destroy(_photo); base.OnDestroy(); }
     }
