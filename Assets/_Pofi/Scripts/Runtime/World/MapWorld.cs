@@ -670,7 +670,8 @@ namespace Pofi.World
                 RealAssets.AddLod(t, p.Asset, p.Asset == "t_bush" || p.Asset.StartsWith("r_"));
                 t.localPosition = new Vector3(p.X, float.IsNaN(p.Y) ? Terrain.Height(p.X, p.Z) : p.Y, p.Z) - cell.localPosition;
                 if (clear != null && (p.Asset.StartsWith("t_") || p.Asset == "palm" || (p.Asset.StartsWith("r_boulder") && p.Size > 1.6f))) clear.Add(t);
-                SeasonLook.Mark(t, p.Asset.StartsWith("t_round") || p.Asset == "t_birch" || p.Asset == "t_bush");
+                if (p.Asset != "p_crab")      // canlı: sırtı karlanmasın (kervan da aynı malzemeyi kullanır)
+                    SeasonLook.Mark(t, p.Asset.StartsWith("t_round") || p.Asset == "t_birch" || p.Asset == "t_bush");
                 if (p.Asset.StartsWith("t_") || p.Asset == "palm")
                     Reactive.Add((new Vector2(p.X, p.Z), Mathf.Max(1.2f, p.Size * 0.45f), Wobble.Add(t, p.Asset == "t_bush" ? Wobble.Kind.Shake : Wobble.Kind.Sway)));
                 else if (p.Asset == "p_starfish") Reactive.Add((new Vector2(p.X, p.Z), 1.0f, Wobble.Add(t, Wobble.Kind.Flip)));
