@@ -61,7 +61,7 @@ namespace Pofi.World
             if (_head != null)
             {
                 var pulse = UI.Theme.ReduceMotion ? 0f : Mathf.Sin(Time.time * 5.2f);
-                float wide = 1f + k * (0.2f + 0.045f * pulse), tall = 1f - k * (0.09f + 0.03f * pulse);
+                float wide = 1f + k * (0.3f + 0.06f * pulse), tall = 1f - k * (0.1f + 0.04f * pulse);
                 var s = new Vector3(wide, wide, wide); s[_upAxis] = tall;
                 _head.localScale = Vector3.Scale(_headRest, s);
             }

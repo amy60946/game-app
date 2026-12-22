@@ -850,6 +850,7 @@ namespace Pofi.World
         // ------------------------------------------------------------------ süzülme (22 Aralık 2026)
         private GlidePose _glide;
         private bool _pocket, _homing;
+        private float _launch;      // yardan atlayınca kenarı aşana kadar otomatik dönüş bekler
         /// <summary>Son sağlam bastığı (ya da yüzdüğü) yer: havadayken ekran kapanırsa buradan sürer.</summary>
         public Vector2 SafeSpot { get; private set; }
         /// <summary>Yürünecek bir hedefi var mı (rüzgâr yoldan geçeni kaldırmaz)?</summary>
@@ -877,7 +878,8 @@ namespace Pofi.World
         /// <summary>Altı yar ya da ağaçsa: joystick bırakılınca ya da alçalınca en yakın inilecek yere kendiliğinden kayar.</summary>
         private void DriftToLand()
         {
-            if (!_homing && Hop.Gliding && _direct.sqrMagnitude > 0.0004f && Hop.Above > 2.6f) { _landT = 0f; return; }
+            _launch -= Time.deltaTime;
+            if (!_homing && Hop.Gliding && _direct.sqrMagnitude > 0.0004f && (Hop.Above > 2.6f || _launch > 0f)) { _landT = 0f; return; }
             _homing = true;      // inene kadar joystick yön vermez: açık denize doğru iterek havada kalınmaz
             if ((_landT -= Time.deltaTime) <= 0f)
             {
@@ -1228,11 +1230,11 @@ namespace Pofi.World
                 var sp = Mathf.Lerp(WalkSpeed * 0.6f, RunSpeed, _direct.magnitude) * Mathf.Lerp(1f, 0.72f, _swimK) * (Hop.Gliding ? 1.2f : 1f);
                 var nx = _x + _direct.x * sp * Time.deltaTime; var nz = _z + _direct.y * sp * Time.deltaTime;
                 var moved = true;
-                if (Hop.Air && !Hop.Gliding && !Free(nx, nz) && _world.Terrain.GlideOver(nx, nz, Hop.Y))
+                if (Hop.Air && !Hop.Gliding && (Blocked == null || !Blocked(nx, nz)) && !Free(nx, nz) && _world.Terrain.GlideOver(nx, nz, Hop.Y))
                 {
                     // yarın kenarında zıplayıp ileri itiyor: önü 2,5 m'den derinse şemsiye hemen açılır
                     var e = Position + _direct.normalized * 2f;
-                    if (Hop.Y - _world.Terrain.Height(e.x, e.y) > 2.5f && Hop.Open()) OpenedGlide();
+                    if (Hop.Y - _world.Terrain.Height(e.x, e.y) > 2.5f && Hop.Open()) { _launch = 0.9f; OpenedGlide(); }
                 }
                 if (_homing) moved = true;
                 else if (Pass(nx, nz)) { _x = nx; _z = nz; }
