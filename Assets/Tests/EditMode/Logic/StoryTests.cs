@@ -137,6 +137,7 @@ namespace Pofi.Tests.Logic
             var s = new StoryState(); Assert.IsTrue(s.CanRain(100)); s.Rained(100);
             Assert.IsFalse(s.CanRain(100)); Assert.IsFalse(s.CanRain(98)); Assert.IsTrue(s.CanRain(101));
             s.Rained(400);   // saat yanlışlıkla çok ileri
+            Assert.IsFalse(s.CanRain(100), "ileri gitmeden önceki gün de kullanılmış sayılır");
             Assert.IsTrue(s.CanRain(101), "yanlış kurulmuş ileri tarih yağmuru sonsuza dek kapatmaz"); s.Rained(101);
             Assert.IsFalse(s.CanRain(101)); Assert.IsFalse(s.CanRain(90)); Assert.IsTrue(s.CanRain(102));
             Assert.IsFalse(s.CanRain(400), "geri dönünce aynı gün yeniden yağmaz");
