@@ -531,16 +531,18 @@ namespace Pofi.Core
             if (epoch != _sessionEpoch || State == null) return false;
             if (Router.Server.RefreshRejected) return false;   // oturum sunucuda bitti: senkron yok, CheckRevoked giriş ekranına döndürür
             if (_remoteChecked) return true;
-            var r = await SaveRestore.CheckAsync(_remote, session.ChildId, State.HasPet, State.LastSavedUtcTicks, ct, UtcNow.Ticks, State.Xp.TotalXp);
+            var xpBefore = State.Xp.TotalXp;
+            var r = await SaveRestore.CheckAsync(_remote, session.ChildId, State.HasPet, State.LastSavedUtcTicks, ct, UtcNow.Ticks, xpBefore);
             if (!r.Reached || epoch != _sessionEpoch || State == null) return false;
             _remoteChecked = true;
             if (r.Unreadable && Sync != null) Sync.BackupLocked = true;   // sunucudaki yedek bu sürümde okunamıyor: üstüne yazılmaz
-            if (r.Adopt != null)
+            // Yanıt beklenirken çocuk XP kazandıysa karar eski anlık görüntüye göreydi: yedek alınmaz, sonraki açılışta yeniden bakılır
+            if (r.Adopt != null && State.Xp.TotalXp == xpBefore)
             {
                 Adopt(r.Adopt);
-                Save();
-                // zaman ancak alınan yedek yerele yazıldıktan sonra işlenir (arada kapanırsa yeniden karşılaştırılır)
-                if (r.AdoptedUpdatedAt != null && _remote is ISaveServerClock clock) clock.MarkSeen(session.ChildId, r.AdoptedUpdatedAt);
+                // Zaman ancak alınan yedek yerele gerçekten yazıldıysa işlenir (kapanma ya da dolu depolama: yeniden karşılaştırılır)
+                if (SaveChecked() && r.AdoptedUpdatedAt != null && _remote is ISaveServerClock clock)
+                    clock.MarkSeen(session.ChildId, r.AdoptedUpdatedAt);
                 Route();
             }
             return true;
@@ -914,12 +916,18 @@ namespace Pofi.Core
             MailUnread = 0;
         }
 
-        public void Save()
+        public void Save() => SaveChecked();
+
+        /// <summary>Kaydeder; kayıt depoya gerçekten yazıldıysa true (WebGL'de dolu depolama yazmayı sessizce geri alır).</summary>
+        private bool SaveChecked()
         {
-            if (Session == null || State == null) return;
-            Store.Set(SaveKey(Session.ChildId), SaveCodec.Serialize(State, UtcNow));
+            if (Session == null || State == null) return false;
+            var key = SaveKey(Session.ChildId);
+            var json = SaveCodec.Serialize(State, UtcNow);
+            Store.Set(key, json);
             RememberChapter();   // sonraki açılışın yükleme görseli havuzu
             _autosave = 0f;
+            return Store.Get(key) == json;
         }
 
         public void Route()
