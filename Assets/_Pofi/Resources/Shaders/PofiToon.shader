@@ -84,30 +84,24 @@ Shader "Pofi/Toon"
                 float fog : TEXCOORD4;
             };
 
-            float bh(float2 p) { float3 p3 = frac(p.xyx * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return frac((p3.x + p3.y) * p3.z); }
-            float bn(float2 x)
+            TEXTURE2D(_PofiNoise); SAMPLER(sampler_PofiNoise);      // ortak gürültü (World/NoiseMap): r 8, g 28, b 80 göz / karo
+
+            // oluk derinliği: 1 sırt, 0 çatlak. x gövde çevresi, y boyu (m); w çatlakları dalgalandırır
+            float Ridge(float2 p, float w)
             {
-                float2 c = floor(x), f = x - c, u = f * f * (3.0 - 2.0 * f);
-                float a = bh(c), b = bh(c + float2(1, 0)), d = bh(c + float2(0, 1)), e = bh(c + float2(1, 1));
-                return a + (b - a) * u.x + (d - a) * u.y + (a - b - d + e) * u.x * u.y;
-            }
-            // oluk derinliği: 1 sırt, 0 çatlak. u gövde çevresi, v boyu (m)
-            float Ridge(float2 p)
-            {
-                float w = bn(p * float2(2.3, 0.9)) * 1.6;
-                float a = abs(bn(float2(p.x * 9.0 + w, p.y * 1.5)) * 2.0 - 1.0), b = abs(bn(float2(p.x * 21.0 - w, p.y * 4.2 + 7.0)) * 2.0 - 1.0);
+                float a = abs(SAMPLE_TEXTURE2D(_PofiNoise, sampler_PofiNoise, float2(p.x * 9.0 + w, p.y * 1.5) / 8.0).r * 2.0 - 1.0);
+                float b = abs(SAMPLE_TEXTURE2D(_PofiNoise, sampler_PofiNoise, float2(p.x * 21.0 - w, p.y * 4.2 + 7.0) / 8.0).r * 2.0 - 1.0);
                 return saturate(sqrt(a) * 0.72 + b * 0.38);
             }
             half3 Bark(half3 albedo, float3 ws, float3 n, float rootH, float nearK, half wood, out float height)
             {
                 float3 k = abs(n); k = k * k * k; k /= k.x + k.y + k.z + 1e-4;
-                float r = (Ridge(ws.zy) * k.x + Ridge(ws.xy + 31.0) * k.z + (bn(ws.xz * 9.0) * 0.6 + 0.3) * k.y);
-                // iri ton farkı: gövdenin bir yüzü açık, bir yüzü koyu
-                float tone = bn(ws.xz * 0.7 + ws.y * 0.35);
-                half3 c = albedo * lerp(0.38, 1.34, r) * lerp(0.82, 1.16, tone);
+                float3 q = SAMPLE_TEXTURE2D(_PofiNoise, sampler_PofiNoise, (ws.xz * 0.7 + ws.y * float2(0.35, 0.52)) / 8.0).rgb;      // r iri ton, g yosun öbeği, b ince tane
+                float r = Ridge(ws.zy, q.g * 1.6) * k.x + Ridge(ws.xy + 31.0, q.g * 1.6) * k.z + (q.b * 0.6 + 0.3) * k.y;
+                half3 c = albedo * lerp(0.38, 1.34, r) * lerp(0.82, 1.16, q.r);
                 c = lerp(c, c.ggg * half3(1.25, 1.05, 0.88), 0.35);                     // kızıl kahve biraz griye: eski ağaç
-                float moss = smoothstep(0.42, 0.66, bn(ws.xz * 1.9 + ws.y * 1.1) + 0.24 * saturate(n.y) + 0.16 * saturate(-n.x)) * smoothstep(2.2, 0.1, rootH);
-                c = lerp(c, half3(0.105, 0.19, 0.035) * lerp(0.6, 1.35, bn(ws.xy * 26.0 + ws.z * 19.0)), moss * 0.85);
+                float moss = smoothstep(0.42, 0.66, q.g + 0.24 * saturate(n.y) + 0.16 * saturate(-n.x)) * smoothstep(2.2, 0.1, rootH);
+                c = lerp(c, half3(0.105, 0.19, 0.035) * lerp(0.6, 1.35, q.b), moss * 0.85);
                 c *= lerp(0.62, 1.0, smoothstep(-0.05, 0.55, rootH));                    // dip gölgesi: gövde toprağa oturur
                 height = r * 0.020 * nearK * wood * (1.0 - moss * 0.6);
                 return lerp(albedo, c, wood * saturate(nearK * 1.3 + 0.35));

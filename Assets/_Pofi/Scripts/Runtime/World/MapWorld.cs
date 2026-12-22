@@ -145,6 +145,7 @@ namespace Pofi.World
             mat.SetFloat("_RockStrata", 1f);   // dik yüzlerde tabaka bantları + dikey oluklar (taslaktaki kaya)
             var mask = Resources.Load<Texture2D>("Env/ground_v6/ground_v6_mask");   // r: kanyon kaldırımı (bake_game.py)
             if (mask != null) { mat.SetTexture("_MaskMap", mask); mat.SetFloat("_Cobble", 1f); }
+            NoiseMap.Ensure();
             var detail = Resources.Load<Texture2D>("Env/ground_v6/ground_v6_detail_mask");   // yola uzaklık, ağaç gölgesi, göl kıyısı (tools/flora-bake)
             if (detail != null && mat.HasProperty("_Detail")) { mat.SetTexture("_DetailMap", detail); mat.SetFloat("_Detail", 1f); }
             _owned.Add(mat);
@@ -896,6 +897,10 @@ namespace Pofi.World
         public bool Under => _under > 0f;
         /// <summary>Çocuğun gözü (kamera): Okti durunca ona döner. Boşsa dönmez.</summary>
         public Transform Viewer;
+        /// <summary>Çocuk kamerayı çeviriyor ya da kamera yerine dönüyor: Okti o sırada dönmez (karşılıklı dönüp durmasınlar).</summary>
+        public bool HoldTurn;
+        /// <summary>Şu an yüzü çocuğa dönük (kamera arkasına geçmeye çalışmaz).</summary>
+        public bool FacingChild { get; private set; }
         /// <summary>Kıpırdamadan geçen süre (sn).</summary>
         public float IdleFor => _idleFor;
 
@@ -984,6 +989,7 @@ namespace Pofi.World
                 _diving = false;
             }
             if (_gust > 0f) _gust -= Time.deltaTime;
+            if (_under > 0f && swim < 0.35f) _under = 0f;      // dalarken kıyıya çıktı: dalış biter
             if (_under > 0f)
             {
                 if ((_bubbleT -= Time.deltaTime) <= 0f) { _bubbleT = 0.13f; Puff.Pop(at + new Vector3(Random.Range(-0.2f, 0.2f), 0.04f, Random.Range(-0.2f, 0.2f)), 0.16f, new Color(0.88f, 0.98f, 1f)); Ripple.Quiet(at, 0.4f, 0.3f); }
@@ -1197,11 +1203,12 @@ namespace Pofi.World
         private void Fidget()
         {
             var still = _route.Count == 0 && _direct.sqrMagnitude <= 0.0004f && _hold <= 0f && _jump <= 0f && _clip == "idle";
-            if (!still) { _idleFor = 0f; return; }
+            if (!still) { _idleFor = 0f; FacingChild = false; return; }
             _idleFor += Time.deltaTime;
             // dururken çocuğa döner (referans: kahraman ekrandakine bakıyor); yürüyünce yönü kendiliğinden düzelir
-            if (Viewer != null && _idleFor > 2.8f && !UI.StoryPlayer.Playing && !Hop.Air)
+            if (Viewer != null && !HoldTurn && _idleFor > 2.8f && !UI.StoryPlayer.Playing && !Hop.Air)
             {
+                FacingChild = true;
                 var v = Viewer.position - transform.position;
                 _yaw = Mathf.MoveTowardsAngle(_yaw, Mathf.Atan2(v.x, v.z) * Mathf.Rad2Deg, 150f * Time.deltaTime * Mathf.Clamp01((_idleFor - 2.8f) * 2.5f));
             }

@@ -39,6 +39,7 @@ namespace Pofi.World
             for (var i = 0; i < 70; i++)
                 Quad(new Vector3((float)rnd.NextDouble(), (float)rnd.NextDouble(), (float)rnd.NextDouble()), (float)rnd.NextDouble(), 0f, (float)rnd.NextDouble(), -1f);
             Motes = Layer(world, sh, "Motes", v, uv, k, tri, 1f, new Color(1f, 0.96f, 0.80f), 0.55f, true);
+            Motes.SetFloat("_FloorY", world.transform.position.y + IslandTerrain.SeaLevel + 0.1f);
         }
 
         private static Material Layer(MapWorld world, Shader sh, string name, List<Vector3> v, List<Vector2> uv, List<Vector3> k, List<int> tri, float kind, Color c, float power, bool around)
@@ -79,6 +80,9 @@ namespace Pofi.World
         private ReflectionProbe _probe;
         private int _id = -1;
         private float _wait, _k, _radius;
+        private bool _was, _set;
+
+        private void OnDestroy() { if (_set) QualitySettings.realtimeReflectionProbes = _was; }
 
         public static void Create(MapWorld world, Material water, Vector3 at, float radius)
         {
@@ -98,6 +102,7 @@ namespace Pofi.World
                 if ((new Vector2(at.x, at.z) - new Vector2(p.x, p.z)).sqrMagnitude > Near * Near) return;
                 _wait += Time.deltaTime;
                 if (_wait < 0.6f) return;                              // çevredeki bitkiler ve süsler kurulsun
+                _was = QualitySettings.realtimeReflectionProbes; _set = true;
                 QualitySettings.realtimeReflectionProbes = true;
                 _probe = gameObject.AddComponent<ReflectionProbe>();
                 _probe.mode = UnityEngine.Rendering.ReflectionProbeMode.Realtime;

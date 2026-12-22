@@ -147,7 +147,7 @@ Shader "Pofi/Water"
                 [branch] if (_Reflect > 0.01)
                 {
                     float3 rn = normalize(float3(-rip.x * 0.55, 1.0, -rip.y * 0.55));
-                    float3 r = reflect(-viewDir, rn); r.y = max(r.y, 0.03);
+                    float3 r = reflect(-viewDir, rn); r.y = max(r.y, 0.03); r = normalize(r);
                     float3 q = i.positionWS - _EnvAt.xyz; float qb = dot(q, r), qc = dot(q, q) - _EnvAt.w * _EnvAt.w;
                     float3 hit = q + r * (-qb + sqrt(max(qb * qb - qc, 0.0)));
                     float3 env = SAMPLE_TEXTURECUBE_LOD(_EnvCube, sampler_EnvCube, hit, 0.0).rgb;

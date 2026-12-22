@@ -353,6 +353,8 @@ namespace Pofi.Screens
             // gittiği yeri göremiyordu): yürürken kamera Okti'nin arkasına döner; kameraya doğru yürürken önce görüş açılır.
             var byStick = _stickFinger != int.MinValue && w.Steering;
             _follow.SpeedScale = App.State?.Settings != null && App.State.Settings.SlowCamera ? 0.5f : 1f;
+            if (w.FacingChild) _lookReturn = false;
+            w.HoldTurn = _lookReturn || _lookHold > 0f || CountRole(Role.Look) > 0;
             if (_lookHold <= 0f && _lookReturn && !running && CountRole(Role.Look) == 0)
             {
                 // elle baktıktan sonra (Okti dururken) kamera yavaşça arkasına döner
@@ -1653,6 +1655,7 @@ namespace Pofi.Screens
         {
             Spotlight.Suppress = () => false;
             HudDestroy();
+            if (_pickMat != null) Destroy(_pickMat);
             if (_world != null) Destroy(_world.gameObject);
             if (App != null && App.Stage != null) App.Stage.AllowDrag = true;
         }

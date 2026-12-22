@@ -15,7 +15,7 @@ namespace Pofi.World
         /// <summary>Görünen uzaklık ve ayrıntılı biçimin sınırı (m). Ayıklama ve zayıf cihaz için değiştirilebilir.</summary>
         public static float Reach = 46f, Detail = 20f;
         private const float Hyst = 4f;
-        private const int PerStep = 40;          // karede en çok bu kadar bitki birleştirilir
+        private const int PerStep = 10;          // karede en çok bu kadar bitki birleştirilir
 
         private sealed class Patch
         {
@@ -76,37 +76,39 @@ namespace Pofi.World
         {
             if (_flora == null || _world.Walker == null) return;
             var p = _world.Walker.Position;
-            if (_work != null)
+            if (_work == null)
             {
-                if (_work.MoveNext()) return;
-                _work = null;
+                Drop(p);
+                var next = Pick(p, _filled ? Reach : Detail);
+                if (next == null) { _filled = true; return; }
+                _urgent = !_filled || (next.Go == null && Far(next, p) < 9f);
+                _work = Build(next, Far(next, p) > Detail + (next.Go != null && !next.Low ? Hyst : 0f));
             }
-            Drop(p);
-            var next = Pick(p, _filled ? Reach : Detail);
-            if (next == null) { _filled = true; return; }
-            _work = Build(next, Far(next, p) > Detail + (next.Go != null && !next.Low ? Hyst : 0f));
-            // ışınlanınca ve ada açılırken yakın çevre bekletmeden hazır olsun
-            if (!_filled || Far(next, p) < 9f) { while (_work.MoveNext()) { } _work = null; }
+            // kare başına süre payı: ada açılırken ve ışınlanınca yakın çevre çabuk hazır olur, yürürken kare takılmaz
+            var until = Time.realtimeSinceStartup + (!_filled ? 0.010f : _urgent ? 0.006f : 0.002f);
+            do { if (!_work.MoveNext()) { _work = null; return; } } while (Time.realtimeSinceStartup < until);
         }
 
+        private bool _urgent;
+
+        private static float Far(int i, int j, Vector2 p) => Mathf.Max(0f, Vector2.Distance(new Vector2((i + 0.5f) * Flora.Chunk, (j + 0.5f) * Flora.Chunk), p) - Flora.Chunk * 0.5f);
         private static float Far(Patch c, Vector2 p) => Mathf.Max(0f, Vector2.Distance(c.Mid, p) - Flora.Chunk * 0.5f);
 
         /// <summary>En yakın kurulmamış ya da ayrıntısı değişecek kare.</summary>
         private Patch Pick(Vector2 p, float reach)
         {
-            Patch best = null; var bestD = float.MaxValue;
+            Patch best = null; var bestD = float.MaxValue; int bi = 0, bj = 0; var any = false;
             int ci = Mathf.FloorToInt(p.x / Flora.Chunk), cj = Mathf.FloorToInt(p.y / Flora.Chunk), n = Mathf.CeilToInt(reach / Flora.Chunk);
             for (var j = cj - n; j <= cj + n; j++)
             for (var i = ci - n; i <= ci + n; i++)
             {
-                _patches.TryGetValue(Key(i, j), out var c);
-                c = c ?? new Patch { I = i, J = j };
-                var d = Far(c, p);
+                var d = Far(i, j, p);
                 if (d > reach || d >= bestD) continue;
-                if (c.Plants != null && (c.Plants.Count == 0 || (c.Go != null && c.Low == d > Detail + (c.Low ? 0f : Hyst)))) continue;
-                best = c; bestD = d;
+                _patches.TryGetValue(Key(i, j), out var c);
+                if (c != null && c.Plants != null && (c.Plants.Count == 0 || (c.Go != null && c.Low == d > Detail + (c.Low ? 0f : Hyst)))) continue;
+                best = c; bestD = d; bi = i; bj = j; any = true;
             }
-            if (best != null) _patches[Key(best.I, best.J)] = best;
+            if (any && best == null) _patches[Key(bi, bj)] = best = new Patch { I = bi, J = bj };
             return best;
         }
 

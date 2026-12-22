@@ -36,6 +36,7 @@ Shader "Pofi/Ground"
             TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
             TEXTURE2D(_MaskMap); SAMPLER(sampler_MaskMap);
             TEXTURE2D(_DetailMap); SAMPLER(sampler_DetailMap);
+            TEXTURE2D(_PofiNoise); SAMPLER(sampler_PofiNoise);      // ortak gürültü (World/NoiseMap)
 
             struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; float2 uv : TEXCOORD0; };
             struct Varyings { float4 positionCS : SV_POSITION; float3 positionWS : TEXCOORD0; float3 normalWS : TEXCOORD1; float2 uv : TEXCOORD2; };
@@ -149,13 +150,12 @@ Shader "Pofi/Ground"
 
             // (22 Aralık 2026, kullanıcı: "patika yol") yolun kenarı düz şerit değil: çimen girinti çıkıntıyla taşar; yolda gömülü taş, tekerlek izi
             // gibi basılmış orta, kenarda koyu toprak; ağaç altında yaprak döküntülü koyu orman tabanı; göl kıyısında ıslak çamur
-            float3 Detailed(float3 albedo, float3 dm, float2 uv, float2 p, float camd, float steep, float sand, inout float3 n)
+            float3 Detailed(float3 albedo, float3 dm, float big, float3 nz, float2 uv, float2 p, float camd, float steep, float sand, inout float3 n)
             {
                 float keep = _Detail * (1.0 - steep) * (1.0 - sand);
                 float nearK = saturate(1.5 - camd / 13.0), midK = saturate(1.6 - camd / 34.0);
-                float n1 = vnoise(p * 0.9), n2 = vnoise(p * 3.1 + 9.0), n3 = vnoise(p * 9.0 + 3.0);
+                float n1 = nz.r, n2 = nz.g, n3 = nz.b;
                 // çimen: iri ton dalgası + orta ölçekte tutam gölgesi (düz yeşil halı durmasın)
-                float big = vnoise(p * 0.085 + 40.0);
                 float3 g = albedo * lerp(float3(0.86, 0.94, 0.80), float3(1.16, 1.06, 0.92), big);
                 g *= 1.0 + ((n2 - 0.5) * 0.26 + (n3 - 0.5) * 0.20 * midK);
                 // orman tabanı
@@ -164,7 +164,7 @@ Shader "Pofi/Ground"
                 g = lerp(g, humus, shade * 0.62);
                 [branch] if (nearK > 0.01 && shade > 0.02)
                 {
-                    float pile = smoothstep(0.35, 0.75, vnoise(p * 1.6 + 21.0));                 // döküntü yer yer birikir
+                    float pile = smoothstep(0.35, 0.75, SAMPLE_TEXTURE2D_LOD(_PofiNoise, sampler_PofiNoise, p / 5.0 + 0.3, 0.0).r);                 // döküntü yer yer birikir
                     float4 lf = Scatter(p, 0.17, 0.12 + 0.45 * pile, 0.18, 0.40); float4 l2 = Scatter(p.yx + 3.7, 0.12, 0.10 + 0.40 * pile, 0.18, 0.40); if (l2.w > lf.w) lf = l2;
                     float3 lc = lf.z < 0.4 ? Lin(float3(0.50, 0.35, 0.18)) : lf.z < 0.8 ? Lin(float3(0.36, 0.25, 0.14)) : Lin(float3(0.60, 0.50, 0.24));
                     lc *= 0.8 + 0.4 * smoothstep(0.02, 0.10, abs(lf.x)) ;
@@ -201,7 +201,7 @@ Shader "Pofi/Ground"
                     soil *= 1.0 - 0.35 * nearK * smoothstep(0.0, 0.5, st.w) * (1.0 - st.w);          // taşın dibinde ince gölge
                     soil = lerp(soil, sc * (0.70 + 0.42 * dome), st.w * nearK);
                     soil = lerp(soil, sc * (0.75 + 0.4 * gr.z), gr.w * nearK * 0.55 * (1.0 - st.w));
-                    n = normalize(n + float3(st.x, 0.0, st.y) * 0.55 * st.w * nearK * path);
+                    n = normalize(n + float3(st.x, 0.0, st.y) * 0.55 * st.w * nearK * path * keep);
                 }
                 float3 col = lerp(g, soil, path);
                 // göl kıyısı: çimenden çamura
@@ -244,8 +244,14 @@ Shader "Pofi/Ground"
                 albedo = lerp(albedo, lerp(Lin(float3(0.26, 0.29, 0.72)), Lin(float3(0.40, 0.37, 0.82)), speck), saturate(mk.g * 1.4) * lerp(0.55, 0.9, speck) * farF);
                 albedo = lerp(albedo, Lin(float3(0.90, 0.56, 0.26)), saturate(mk.b * 1.2) * speck * 0.6 * farF);
                 float3 dm = SAMPLE_TEXTURE2D(_DetailMap, sampler_DetailMap, i.uv).rgb;
-                [branch] if (_Detail > 0.5 && camd < 90.0)
-                    albedo = lerp(albedo, Detailed(albedo, dm, i.uv, p, camd, steep, sand, n), smoothstep(90.0, 60.0, camd) * (1.0 - smoothstep(0.02, 0.3, mk.r)) * smoothstep(0.85, 0.6, dot(albedo, float3(0.333, 0.333, 0.333))));
+                float big = SAMPLE_TEXTURE2D(_PofiNoise, sampler_PofiNoise, p / 94.0 + 0.4).r;
+                float3 nz = SAMPLE_TEXTURE2D(_PofiNoise, sampler_PofiNoise, p / 9.0 + (big - 0.5) * 0.35).rgb;      // iri dalga karoyu kaydırır: yineleme seçilmez
+                float dk = smoothstep(90.0, 60.0, camd) * (1.0 - smoothstep(0.02, 0.3, mk.r)) * smoothstep(0.85, 0.6, dot(albedo, float3(0.333, 0.333, 0.333)));
+                [branch] if (_Detail > 0.5 && dk > 0.01)
+                {
+                    float3 dn = n; float3 dc = Detailed(albedo, dm, big, nz, i.uv, p, camd, steep, sand, dn);
+                    albedo = lerp(albedo, dc, dk); n = normalize(lerp(n, dn, dk));
+                }
                 cob *= smoothstep(38.0, 18.0, camd);
                 if (cob > 0.001)
                 {

@@ -8,6 +8,7 @@ Shader "Pofi/Shaft"
         _Color ("Renk", Color) = (1, 0.93, 0.70, 1)
         _Power ("Güç", Float) = 0.14
         _Kind ("0 demet, 1 polen", Float) = 0
+        _FloorY ("Su yüzeyi: polen altına inmez", Float) = -1000
     }
     SubShader
     {
@@ -26,7 +27,7 @@ Shader "Pofi/Shaft"
 
             CBUFFER_START(UnityPerMaterial)
                 float4 _Color;
-                float _Power, _Kind;
+                float _Power, _Kind, _FloorY;
             CBUFFER_END
 
             // demet: konum = dip noktası; uv = (-1..1, 0..1); k = (boy, yarı en, tohum). Polen: konum = 0..1 tohum, k.z = tohum
@@ -41,7 +42,7 @@ Shader "Pofi/Shaft"
                 if (_Kind < 0.5)
                 {
                     float3 at = TransformObjectToWorld(v.positionOS.xyz);
-                    float3 ax = normalize(_MainLightPosition.xyz * float3(1.0, 1.35, 1.0));
+                    float3 ax = normalize(_MainLightPosition.xyz * float3(1.0, 1.35, 1.0) + float3(0.0, 1e-3, 0.0));
                     float3 mid = at + ax * v.k.x * 0.5;
                     float3 side = normalize(cross(ax, cam - mid) + 1e-4);
                     w = at + ax * v.uv.y * v.k.x + side * v.uv.x * v.k.y;
@@ -55,9 +56,9 @@ Shader "Pofi/Shaft"
                     float3 c = frac(v.positionOS.xyz + drift / box - cam / box) - 0.5;
                     float3 rel = c * box; w = cam + rel;
                     float d = length(rel);
-                    float3 f = normalize(rel), r = normalize(cross(float3(0, 1, 0), f)), u = cross(f, r);
+                    float3 f = normalize(rel), r = normalize(cross(float3(0, 1, 0), f) + float3(1e-4, 0, 0)), u = cross(f, r);
                     w += (r * v.uv.x + u * v.uv.y) * lerp(0.008, 0.020, v.k.x);
-                    a = smoothstep(1.2, 2.6, d) * smoothstep(8.0, 5.0, d) * (0.45 + 0.55 * sin(t * (0.8 + v.k.x) + v.k.z * 90.0));
+                    a = step(_FloorY, w.y) * smoothstep(1.2, 2.6, d) * smoothstep(8.0, 5.0, d) * (0.45 + 0.55 * sin(t * (0.8 + v.k.x) + v.k.z * 90.0));
                 }
                 o.positionCS = TransformWorldToHClip(w);
                 o.uv = v.uv; o.a = float2(a, v.k.z);
