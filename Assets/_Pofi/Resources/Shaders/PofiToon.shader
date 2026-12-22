@@ -129,13 +129,22 @@ Shader "Pofi/Toon"
                 return o;
             }
 
+            float4 _PofiRootFade[8];      // World/CameraClear: x, z, görünürlük, dolu mu
+
             half4 frag(Varyings i) : SV_Target
             {
                 // kamerayla pet arasına giren süs (World/CameraClear): ekran uzayı titreşimli soldurma, saydam geçiş gerekmez
-                if (_Fade < 0.999)
+                float vis = _Fade;
+                if (_Bark > 1.5)      // kök: ağacıyla birlikte solar
+                    for (int q = 0; q < 8; q++)
+                    {
+                        float2 rd = i.uv - _PofiRootFade[q].xy;
+                        if (_PofiRootFade[q].w > 0.5 && dot(rd, rd) < 0.04) vis = min(vis, _PofiRootFade[q].z);
+                    }
+                if (vis < 0.999)
                 {
                     float dz = frac(52.9829189 * frac(dot(i.positionCS.xy, float2(0.06711056, 0.00583715))));
-                    clip(_Fade - dz - 0.001);
+                    clip(vis - dz - 0.001);
                 }
                 half3 albedo = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv).rgb * _BaseColor.rgb;
                 float3 n = normalize(i.normalWS);
