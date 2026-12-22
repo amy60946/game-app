@@ -107,6 +107,22 @@ namespace Pofi.Logic.Story
             return true;
         }
 
+        /// <summary>
+        /// Adada görünen istekler: hikâyenin açtığı istek (story) önce, sonra günlükler; bir adalıdan tek istek, en çok iki günlük istek.
+        /// Eskiden kalma ya da yeri yeni açılan fazla istek silinmez, sırası gelince görünür.
+        /// </summary>
+        public static List<RequestDef> Visible(StoryState st, IList<RequestDef> defs, string story, Func<string, bool> canMeet = null)
+        {
+            var list = new List<RequestDef>(); var daily = 0;
+            foreach (var d in st.Requests.Select(o => defs.FirstOrDefault(x => x.Id == o.Id)).Where(d => d != null).OrderBy(d => d.Id == story ? 0 : 1))
+            {
+                if (list.Any(x => x.Who == d.Who) || (canMeet != null && !canMeet(d.Who))) continue;
+                if (d.Id != story && ++daily > MaxOpen) continue;
+                list.Add(d);
+            }
+            return list;
+        }
+
         public static bool CanFulfill(RequestDef d, Func<string, int> have) => d != null && have(d.Need) >= d.Count;
 
         /// <summary>İsteği yerine getirir: malzemeyi alır (take), dostluğu artırır, isteği kapatır. Olmazsa null.</summary>

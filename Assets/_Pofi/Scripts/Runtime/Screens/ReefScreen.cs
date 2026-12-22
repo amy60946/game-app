@@ -68,6 +68,7 @@ namespace Pofi.Screens
         {
             if (_set != null) Destroy(_set.gameObject);
             _set = new GameObject("Dive").transform; _set.SetParent(Root3, false);
+            _swimAnim = null;   // önceki turun kutlama duruşunda kalmasın
             _beds.Clear(); _litter.Clear(); _shells.Clear(); _jets.Clear();
             var seed = Environment.TickCount; _dive = new ReefDive(Band, Played + 1, seed, SeaFriends.Order(App, seed));
             var rng = new System.Random(seed); float R(float a, float b) => a + (float)rng.NextDouble() * (b - a);

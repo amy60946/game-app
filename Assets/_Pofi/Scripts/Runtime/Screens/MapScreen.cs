@@ -725,13 +725,12 @@ namespace Pofi.Screens
         {
             var book = App.Data.Story;
             if (book == null || book.Requests.Count == 0) return;
-            Logic.Story.ResidentRequests.Refresh(App.State.Story, book.Requests, Day, App.Level, App.State.ChildId,
-                who => who != null && Logic.Story.Residents.Home.TryGetValue(who, out var home) && _views.Any(x => x.Region.Id == home && x.Unlocked));
+            System.Func<string, bool> canMeet = who => who != null && Logic.Story.Residents.Home.TryGetValue(who, out var home) && _views.Any(x => x.Region.Id == home && x.Unlocked);
+            Logic.Story.ResidentRequests.Refresh(App.State.Story, book.Requests, Day, App.Level, App.State.ChildId, canMeet);
             App.Save();
-            foreach (var open in App.State.Story.Requests)
+            foreach (var d in Logic.Story.ResidentRequests.Visible(App.State.Story, book.Requests, Logic.App.Guide.CoconutRequest, canMeet))
             {
-                var d = book.Requests.FirstOrDefault(r => r.Id == open.Id);
-                if (d == null || d.Who == null || !Logic.Story.Residents.Home.TryGetValue(d.Who, out var regionId)) continue;
+                if (d.Who == null || !Logic.Story.Residents.Home.TryGetValue(d.Who, out var regionId)) continue;
                 var v = _views.FirstOrDefault(x => x.Region.Id == regionId);
                 if (v == null || !v.Unlocked) continue;
                 var (dx, dz) = _terrain.Door(v.Region);

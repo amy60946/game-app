@@ -138,10 +138,13 @@ namespace Pofi.Screens
         {
             var got = Voyage.Collect(App.Data.Story, Trip, DateTime.UtcNow); if (!got.HasValue) return;
             var c = got.Value.Curio;
-            App.RecordActivity("voyage_done");
-            if (Trip.Found.Count >= 10) App.State.Counters.SetMax("curio_10", 1);
-            App.GrantXp(Voyage.Xp, XpSource.Achievement);   // hatırayla birlikte: pencere kapanmadan çıkılsa da kaybolmaz, iki kez verilmez
-            App.Save(); if (_boatGlow != null) _boatGlow.localScale = Vector3.zero;
+            App.SaveTogether(() =>   // hatıra + XP tek kayıtta: pencere kapanmadan çıkılsa da kaybolmaz, iki kez verilmez
+            {
+                App.RecordActivity("voyage_done");
+                if (Trip.Found.Count >= 10) App.State.Counters.SetMax("curio_10", 1);
+                App.GrantXp(Voyage.Xp, XpSource.Achievement);
+            });
+            if (_boatGlow != null) _boatGlow.localScale = Vector3.zero;
             Audio.Sfx.Play(Audio.SfxKind.Success); Audio.Haptics.Medium();
             var root = Modal(820f, out var box, closeOutside: false); ModalTitle(box, T(got.Value.IsNew ? "voyage.new" : "voyage.again"));
             var rays = Ui.Rect(box, "Rays", new Vector2(0.5f, 0.62f), new Vector2(460f, 460f)); var ri = rays.gameObject.AddComponent<RawImage>(); ri.texture = LevelUpCelebration.RaysTex(); ri.color = new Color(1f, 0.85f, 0.4f, 0.55f); ri.raycastTarget = false;

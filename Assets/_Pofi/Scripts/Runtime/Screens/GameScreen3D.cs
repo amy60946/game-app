@@ -317,12 +317,14 @@ namespace Pofi.Screens
         protected XpResult Earn(int stars, int xpWanted)
         {
             if (_earned != null) return _earned;
-            var xp = App.GrantXp(xpWanted, XpSource.MiniGame); _earned = xp;
-            App.RecordActivity(Id + "_played");
-            App.RecordActivity("minigames_played");
-            App.State.Counters.SetMax(Id + "_best", stars);
-            App.Save();
-            return xp;
+            App.SaveTogether(() =>
+            {
+                _earned = App.GrantXp(xpWanted, XpSource.MiniGame);
+                App.RecordActivity(Id + "_played");
+                App.RecordActivity("minigames_played");
+                App.State.Counters.SetMax(Id + "_best", stars);
+            });
+            return _earned;
         }
 
         /// <summary>
