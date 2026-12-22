@@ -539,6 +539,8 @@ namespace Pofi.Core
             {
                 Adopt(r.Adopt);
                 Save();
+                // zaman ancak alınan yedek yerele yazıldıktan sonra işlenir (arada kapanırsa yeniden karşılaştırılır)
+                if (r.AdoptedUpdatedAt != null && _remote is ISaveServerClock clock) clock.MarkSeen(session.ChildId, r.AdoptedUpdatedAt);
                 Route();
             }
             return true;

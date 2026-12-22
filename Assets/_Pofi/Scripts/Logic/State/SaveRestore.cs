@@ -13,6 +13,8 @@ namespace Pofi.Logic.State
         public GameState Adopt;
         /// <summary>Sunucuda yedek var ama bu sürüm okuyamıyor (daha yeni sürümün kaydı ya da bozuk): üstüne yazılmaz.</summary>
         public bool Unreadable;
+        /// <summary>Alınan yedeğin sunucu zamanı: yerel kayda yazıldıktan SONRA <see cref="ISaveServerClock.MarkSeen"/> ile işlenir.</summary>
+        public string AdoptedUpdatedAt;
     }
 
     /// <summary>
@@ -64,15 +66,16 @@ namespace Pofi.Logic.State
                 && localTotalXp >= 0 && remote.Xp != null)
             {
                 var seen = clock.SeenFor(childId);
-                adopt = seen == null ? remote.Xp.TotalXp > localTotalXp
-                    : clock.RemoteUpdatedAt != seen && remote.Xp.TotalXp >= localTotalXp;
+                if (seen != null) adopt = clock.RemoteUpdatedAt != seen && remote.Xp.TotalXp >= localTotalXp;
+                else if (remote.Xp.TotalXp != localTotalXp) adopt = remote.Xp.TotalXp > localTotalXp;
+                // hiç görülmemiş ve XP eşit: eski kural (kayıt zamanı, ileri tarih payıyla) karar verir
             }
-            if (adopt && clock?.RemoteUpdatedAt != null) clock.MarkSeen(childId, clock.RemoteUpdatedAt);
             return new RemoteRestoreResult
             {
                 Reached = true,
                 Unreadable = remote == null && hasJson,   // "yedek yok" ile "okunamadı" ayrı
                 Adopt = adopt ? remote : null,
+                AdoptedUpdatedAt = adopt ? clock?.RemoteUpdatedAt : null,
             };
         }
     }

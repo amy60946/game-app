@@ -436,7 +436,7 @@ namespace Pofi.Tests.Logic
             Assert.IsNotNull((await Check(T1, 20, 10)).Adopt, "arada başka cihaz daha çok ilerlemiş: alınır");
             Assert.IsNull((await Check(T1, 5, 10)).Adopt, "arada yazan cihaz daha geride: yerel kalır");
             Assert.IsNotNull((await Check(null, 20, 10)).Adopt, "zaman hiç görülmemiş: daha ilerisi alınır");
-            Assert.IsNull((await Check(null, 10, 10)).Adopt, "zaman hiç görülmemiş, eşit: yerel kalır");
+            Assert.IsNull((await Check(null, 10, 10)).Adopt, "zaman hiç görülmemiş, eşit XP: eski kural; ileri tarihli yedek tek başına kazanmaz");
         }
 
         [Test]
@@ -447,7 +447,8 @@ namespace Pofi.Tests.Logic
                 ? R(200, "{\"data\":" + SaveJson("child-a", 50, 1) + ",\"updated_at\":\"" + T2 + "\"}") : R(200, "null") };
             var r = await SaveRestore.CheckAsync(new SupabaseGameService("https://p", "ANON", http, () => "A", store), "child-a", true, Utc.Ticks, default, Utc.Ticks, 10);
             Assert.IsNotNull(r.Adopt);
-            Assert.AreEqual(T2, store.Get(SupabaseGameService.SeenKeyPrefix + "child-a"), "alınan yedeğin zamanı artık bu cihazın da");
+            Assert.IsNull(store.Get(SupabaseGameService.SeenKeyPrefix + "child-a"), "yerele yazılmadan zaman işlenmez");
+            Assert.AreEqual(T2, r.AdoptedUpdatedAt, "yerele yazınca işlenecek zaman");
 
             var petless = "{\"Schema\":1,\"ChildId\":\"child-a\",\"Xp\":{\"TotalXp\":99},\"LastSavedUtcTicks\":1}";
             var h2 = new Http { ServerClock = true, Handler = (fn, a) => fn == "game_save_read"
