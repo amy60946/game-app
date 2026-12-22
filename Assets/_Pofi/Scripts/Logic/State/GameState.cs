@@ -87,6 +87,18 @@ namespace Pofi.Logic.State
 
         public bool HasPet => !string.IsNullOrEmpty(PetId) && !string.IsNullOrEmpty(PetName);
 
+        /// <summary>
+        /// Varsayılanı dolu olan iç nesneler kayıtta da var mı (bozuk ya da elle değiştirilmiş yedekte null olabilir; WebGL'de null başvuru ölümcül).
+        /// Metin alanları sayılmaz.
+        /// </summary>
+        public bool IsComplete()
+        {
+            var fresh = new GameState();   // varsayılanı dolu olan alanlar kayıtta da dolu olmalı
+            foreach (var f in typeof(GameState).GetFields(System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public))
+                if (!f.FieldType.IsValueType && f.FieldType != typeof(string) && f.GetValue(fresh) != null && f.GetValue(this) == null) return false;
+            return true;
+        }
+
         public static GameState NewFor(string childId, DateTime nowUtc) =>
             new GameState { ChildId = childId, Stats = PetStats.New(nowUtc) };
     }

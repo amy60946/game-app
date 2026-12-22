@@ -39,7 +39,9 @@ namespace Pofi.Logic.Mail
     public interface IMailService
     {
         Task<List<MailMessage>> MessagesAsync(int limit = 100, CancellationToken ct = default);
-        Task<int> MarkReadAsync(CancellationToken ct = default);
+        /// <summary>Okundu yap: <paramref name="until"/> verilirse yalnız o zamana kadarki mesajlar (ekranda gösterilen en yeni).
+        /// Dönen: okundu yapılan sayı; null = ağ/sunucu hatası (sayaç değişmez, sonra yeniden denenir).</summary>
+        Task<int?> MarkReadAsync(DateTime? until = null, CancellationToken ct = default);
         Task<MailSend> SendAsync(string kind, string body, CancellationToken ct = default);
         /// <summary>Fotoğraf/ses için kısa ömürlü imzalı adres (yoksa null).</summary>
         Task<string> MediaUrlAsync(string mediaPath, CancellationToken ct = default);

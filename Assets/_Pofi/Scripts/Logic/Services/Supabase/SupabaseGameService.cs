@@ -413,10 +413,21 @@ namespace Pofi.Logic.Services.Supabase
             return (r.Body ?? "").Trim() == "true";
         }
 
-        public async Task<int> MarkReadAsync(CancellationToken ct = default)
+        /// <summary>
+        /// Mesajları okundu yap. <paramref name="until"/> verilirse yalnız o zamana kadarki (ekranda gösterilen en yeni) mesajlar;
+        /// sunucu bu alanı henüz tanımıyorsa (PGRST202 / 404) eski çağrıya döner. null = ağ ya da sunucu hatası (sayaç değişmez).
+        /// </summary>
+        public async Task<int?> MarkReadAsync(DateTime? until = null, CancellationToken ct = default)
         {
-            var r = await Rpc("mark_messages_read", null, ct);
-            return Ok(r) && int.TryParse((r.Body ?? "").Trim(), out var n) ? n : 0;
+            HttpReply r;
+            if (until.HasValue)
+            {
+                r = await Rpc("mark_messages_read", new { p_until = until.Value.ToUniversalTime().ToString("o", CultureInfo.InvariantCulture) }, ct);
+                if (r.Status == 404 || (r.Body ?? "").Contains("PGRST202")) r = await Rpc("mark_messages_read", null, ct);
+            }
+            else r = await Rpc("mark_messages_read", null, ct);
+            if (!Ok(r)) return null;
+            return int.TryParse((r.Body ?? "").Trim(), out var n) ? n : (int?)null;   // anlaşılmayan yanıt: okundu sayılmaz
         }
 
         public async Task<Mail.MailSend> SendAsync(string kind, string body, CancellationToken ct = default)
@@ -476,7 +487,8 @@ namespace Pofi.Logic.Services.Supabase
             try { data = JToken.Parse(json); }
             catch (JsonException) { return ServiceError.Rejected; }
             var r = await Rpc("game_save_put", new { p_data = data }, ct);
-            if (r.Status == 0 || r.Status >= 500) return ServiceError.Network;
+            if (r.Status == 0 || r.Status >= 500 || r.Status == 408 || r.Status == 429) return ServiceError.Network;   // geçici: sonra yeniden
+            if (r.Status == 401 || r.Status == 403) return ServiceError.Unauthorized;   // oturum yenilenince yeniden
             return Ok(r) ? ServiceError.None : ServiceError.Rejected;
         }
     }
