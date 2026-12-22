@@ -105,12 +105,13 @@ namespace Pofi.Screens
                     App.RecordActivity("voyage_sent"); App.Save();
                     Destroy(root.gameObject); StartCoroutine(SailAway(pl.Name));
                 });
-                Candy.Caption(b.transform, can ? pl.Name : T("voyage.level", pl.MinLevel), 24, new Vector2(0.5f, 0f), new Vector2(200f, 40f), new Vector2(0f, -22f));
-                if (can) Ui.Label(b.transform, Voyage.FoundIn(book, Trip, pl.Id) + "/" + book.Curios.Count(c => c.Place == pl.Id), Th.Font(28), Th.SubtleText, new Vector2(0.5f, 0f), new Vector2(160f, 40f), FontStyle.Bold, TextAnchor.MiddleCenter, new Vector2(0f, -66f));
+                var cap = Ui.Label(b.transform, (can ? pl.Name : T("voyage.level", pl.MinLevel)).Replace(' ', '\n'), Th.Font(26), Th.Text, new Vector2(0.5f, 0f), new Vector2(168f, 72f), FontStyle.Bold, TextAnchor.MiddleCenter, new Vector2(0f, -44f));
+                cap.lineSpacing = 0.82f; cap.resizeTextForBestFit = true; cap.resizeTextMinSize = 18; cap.resizeTextMaxSize = cap.fontSize;   // yan yana beş ad birbirine binmesin
+                if (can) Ui.Label(b.transform, Voyage.FoundIn(book, Trip, pl.Id) + "/" + book.Curios.Count(c => c.Place == pl.Id), Th.Font(28), Th.SubtleText, new Vector2(0.5f, 0f), new Vector2(160f, 40f), FontStyle.Bold, TextAnchor.MiddleCenter, new Vector2(0f, -98f));
             }
             if (snack != null)
             {
-                Ui.IconImage(box, snack, new Vector2(0.4f, 0.12f), 96f);
+                Ui.IconImage(box, snack, new Vector2(0.34f, 0.12f), 92f);
                 Ui.Label(box, T("voyage.snack", App.Data.Item(snack)?.Name ?? ""), Th.Font(32), Th.Text, new Vector2(0.62f, 0.12f), new Vector2(420f, 60f), FontStyle.Bold, TextAnchor.MiddleLeft);
             }
         }
