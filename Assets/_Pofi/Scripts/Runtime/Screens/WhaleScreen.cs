@@ -117,7 +117,7 @@ namespace Pofi.Screens
 
         private void End(float dt)
         {
-            var was = _end; _end += dt; if (was < 2.15f && _end >= 2.15f) { Audio.Sfx.Play(Audio.SfxKind.Whoosh); Audio.Haptics.Medium(); Big(new Vector3(-5.6f, 0.1f, 15f)); RealAssets.Play(_pet, "happy", false); Rainbow_(); }
+            var was = _end; _end += dt; if (was < 2.15f && _end >= 2.15f) { Audio.Sfx.Play(Audio.SfxKind.Splash); Audio.Haptics.Medium(); Big(new Vector3(-5.6f, 0.1f, 15f)); RealAssets.Play(_pet, "happy", false); Rainbow_(); }
             if (!_photo && _end > 3.25f) { _photo = true; Photo(); }
             if (was < 4.25f && _end >= 4.25f) { Big(new Vector3(7.8f, 0.1f, 15f)); Audio.Sfx.Play(Audio.SfxKind.Success); Confetti.Burst(App.Overlay.transform, 60, 2.6f); }
             if (_end > 6.2f) Results(T("whale.done"), -1, new[] { ("sea_whale", _song.Verses.Count.ToString()) }, 22, T("whale.fact_title"), T("whale.fact." + (1 + Played % 4)), "sea_whale");

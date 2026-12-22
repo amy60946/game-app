@@ -38,9 +38,15 @@ namespace Pofi.World
                 var a = i * 2.399f; var d = 0.75f + 0.44f * Mathf.Sqrt(i) * 0.9f; float x = Mathf.Cos(a) * d, z = Mathf.Sin(a) * d; if (!_world.Terrain.Walkable(_at.x + x, _at.z + z)) continue; var kind = kinds[i % kinds.Length]; var pm = PlantMeshes.Get(kind, i % PlantMeshes.Variants, false); PlantMeshes.Palette(kind, F(0f, 1f), slots); var col = new List<Color>(); foreach (var s in pm.S) { var q = slots[(int)s.x]; col.Add(new Color(q.r, q.g, q.b, s.y)); }
                 var m = new Mesh { name = "bloom" }; m.SetVertices(pm.V); m.SetNormals(pm.N); m.SetUVs(0, pm.U); m.SetColors(col); m.SetTriangles(pm.T, 0); m.RecalculateBounds(); _own.Add(m); var t = Part("Bloom", m, _flora, transform); t.localPosition = new Vector3(x, _world.Terrain.Height(_at.x + x, _at.z + z) - _at.y - 0.02f, z); t.localRotation = Quaternion.Euler(0f, F(0f, 360f), 0f); t.localScale = Vector3.zero; _fl.Add(t);
             }
+            _arc = Arc(2.35f, 0.13f); _own.Add(_arc); _arcM = new Material(Shader.Find("Pofi/Trail")); _arcM.SetColor("_Color", new Color(1f, 1f, 1f, 0f)); _root = Part("Arc", _arc, _arcM, transform);
+        }
+
+        /// <summary>Altı renkli yarım gökkuşağı (Pofi/Trail ile çizilir; uçları söner).</summary>
+        public static Mesh Arc(float radius, float band)
+        {
             var av = new List<Vector3>(); var au = new List<Vector2>(); var ac = new List<Color>(); var at = new List<int>(); string[] hue = { "#FF6B6B", "#FFA94D", "#FFE066", "#69DB7C", "#4DABF7", "#B197FC" };
-            for (var b = 0; b < 6; b++) for (var i = 0; i < 28; i++) { var a = Mathf.PI * i / 27f; var h = Theme.Hex(hue[b]); foreach (var e in new[] { 0f, 1f }) { var rr = 2.35f - b * 0.13f + e * 0.17f; av.Add(new Vector3(Mathf.Cos(a) * rr, Mathf.Sin(a) * rr * 1.12f, 0.9f)); au.Add(new Vector2(i / 14f, e)); ac.Add(new Color(h.r, h.g, h.b, 0.75f * Mathf.Sin(a))); } if (i > 0) { var q = (b * 28 + i) * 2; at.AddRange(new[] { q - 2, q - 1, q, q, q - 1, q + 1 }); } }
-            _arc = new Mesh { name = "arc" }; _arc.SetVertices(av); _arc.SetUVs(0, au); _arc.SetColors(ac); _arc.SetTriangles(at, 0); _arc.RecalculateBounds(); _own.Add(_arc); _arcM = new Material(Shader.Find("Pofi/Trail")); _arcM.SetColor("_Color", new Color(1f, 1f, 1f, 0f)); _root = Part("Arc", _arc, _arcM, transform);
+            for (var b = 0; b < 6; b++) for (var i = 0; i < 28; i++) { var a = Mathf.PI * i / 27f; var h = Theme.Hex(hue[b]); foreach (var e in new[] { 0f, 1f }) { var rr = radius - b * band + e * band * 1.3f; av.Add(new Vector3(Mathf.Cos(a) * rr, Mathf.Sin(a) * rr * 1.12f, 0.9f)); au.Add(new Vector2(i / 14f, e)); ac.Add(new Color(h.r, h.g, h.b, 0.75f * Mathf.Sin(a))); } if (i > 0) { var q = (b * 28 + i) * 2; at.AddRange(new[] { q - 2, q - 1, q, q, q - 1, q + 1 }); } }
+            var m = new Mesh { name = "arc" }; m.SetVertices(av); m.SetUVs(0, au); m.SetColors(ac); m.SetTriangles(at, 0); m.RecalculateBounds(); return m;
         }
 
         private static Transform Part(string name, Mesh m, Material mat, Transform parent) { var go = new GameObject(name); go.transform.SetParent(parent, false); go.AddComponent<MeshFilter>().sharedMesh = m; var r = go.AddComponent<MeshRenderer>(); r.sharedMaterial = mat; r.shadowCastingMode = ShadowCastingMode.Off; r.receiveShadows = false; return go.transform; }

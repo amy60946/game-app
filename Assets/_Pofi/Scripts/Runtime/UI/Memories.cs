@@ -13,7 +13,7 @@ namespace Pofi.UI
     public static class Memories
     {
         /// <summary>Defter'deki sıra: oyun kimliği.</summary>
-        public static readonly string[] Ids = { "sail", "soar", "whale", "climb", "sand" };
+        public static readonly string[] Ids = { "sail", "soar", "whale", "climb", "sand", "reef", "beam" };
         private const int W = 640, H = 360;
         private static string Dir => Path.Combine(Application.persistentDataPath, "anilar");
         private static string At(string id) => Path.Combine(Dir, id + ".jpg");

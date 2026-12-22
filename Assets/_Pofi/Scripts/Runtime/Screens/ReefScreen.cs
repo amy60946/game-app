@@ -14,7 +14,7 @@ namespace Pofi.Screens
     /// dalga dalga renklenir, balıklar döner ve bir deniz dostu gelir. Serbest keşif: can, süre, ceza yok. Eski üç şeritli yüzme
     /// ekranının yerine. Kurallar: Pofi.Logic.Reef.
     /// </summary>
-    public sealed class ReefScreen : GameScreen3D
+    public sealed partial class ReefScreen : OutdoorGame
     {
         protected override string Id => "reef";
         protected override Vector3 Origin => new Vector3(-1500f, 0f, 0f);
@@ -50,11 +50,11 @@ namespace Pofi.Screens
 
         protected override void BuildWorld()
         {
-            App.Stage.SetSkyTones(Theme.Hex("#2FA3C8"), Theme.Hex("#1E7FAE"), Theme.Hex("#1A73A6"), Theme.Hex("#176A9C"), 0f, 0f);
             Ambient("#A9DDE8", "#7FBFD0", "#5C93A0");
             Lamp("Sun", 58f, 24f, new Color(0.96f, 1f, 0.92f), 1.15f);
             Lamp("Rim", 20f, 190f, new Color(0.45f, 0.85f, 1f), 0.6f);
             _bedMat = ShaderMat("Pofi/Seabed", Theme.Hex("#D8CB98")); _bedMat.SetVector("_Origin", Origin); _bedMat.SetFloat("_HalfW", ReefDive.HalfW);
+            DepthTones();
             Shape("Sand", Root3, Quad(-60f, -30f, 60f, 150f), _bedMat, Vector3.zero).GetComponent<MeshRenderer>().receiveShadows = true;
             _column = ShaderMat("Pofi/Beam", Theme.Hex("#BFF4FF")); _column.SetColor("_Color", new Color(0.75f, 1f, 0.92f)); _column.SetFloat("_Intensity", 0.34f); _column.SetFloat("_Soft", 1.8f); _column.SetFloat("_Fade", 0.9f);
             _cone = Cone(1f, 0.55f, 20);
@@ -67,7 +67,7 @@ namespace Pofi.Screens
         protected override void Restart()
         {
             if (_set != null) Destroy(_set.gameObject);
-            _set = new GameObject("Dive").transform; _set.SetParent(Root3, false);
+            _set = new GameObject("Dive").transform; _set.SetParent(Root3, false); Set = _set;
             _swimAnim = null;   // önceki turun kutlama duruşunda kalmasın
             _beds.Clear(); _litter.Clear(); _shells.Clear(); _jets.Clear();
             var seed = Environment.TickCount; _dive = new ReefDive(Band, Played + 1, seed, SeaFriends.Order(App, seed));
@@ -118,7 +118,7 @@ namespace Pofi.Screens
                 _jets.Add((root, j));
             }
             _heading = 0f; _ending = false; _moved = false; _camAt = new Vector3(0f, 0f, 3f);
-            Draw(0f); PlaceCamera(1f);
+            BuildDepths(); Draw(0f); PlaceCamera(1f);
         }
 
         private Item Pick(Transform t, Func<bool> taken, bool spin) => new Item { T = t, Taken = taken, Home = t.localPosition, Spin = spin ? 1f : 0f };
@@ -143,8 +143,8 @@ namespace Pofi.Screens
 
         private void PlaceCamera(float k)
         {
-            const float pitch = 50f, fov = 40f; var back = Mathf.Lerp(15.5f, 19f, Mathf.InverseLerp(1.9f, 1.33f, Aspect));
-            var want = new Vector3(Mathf.Clamp(_dive.X * 0.72f, -7f, 7f), 0f, _dive.Z + 2.2f + _dive.VZ * 0.25f);
+            const float pitch = 31f, fov = 47f; var back = Mathf.Lerp(12.2f, 14.6f, Mathf.InverseLerp(1.9f, 1.33f, Aspect));
+            var want = new Vector3(Mathf.Clamp(_dive.X * 0.72f, -7f, 7f), 0f, _dive.Z + 1.6f + _dive.VZ * 0.25f);
             _camAt = Vector3.Lerp(_camAt, want, k);
             var rot = Quaternion.Euler(pitch, 0f, 0f); Cam.transform.SetPositionAndRotation(Root3.position + _camAt + Vector3.up * 0.8f - rot * Vector3.forward * back, rot); Cam.fieldOfView = fov;
         }
@@ -162,7 +162,7 @@ namespace Pofi.Screens
                 if (_hudLitter != _dive.LitterCount || _hudShell != _dive.ShellCount) UpdateHud();   // metin yalnız değişince
             }
             else if (_ending) { _endTimer -= dt; if (_endTimer <= 0f && Playing) Finish(); }
-            Draw(dt); PlaceCamera(1f - Mathf.Exp(-dt * 3.2f));
+            Depths(dt); Draw(dt); PlaceCamera(1f - Mathf.Exp(-dt * 3.2f));
         }
 
         private void On(ReefEvent e)
@@ -202,8 +202,8 @@ namespace Pofi.Screens
             else if (_ending) _heading = Mathf.LerpAngle(_heading, 180f, 1f - Mathf.Exp(-dt * 3f));
             // yüzüş: hızlandıkça öne yatar, kulaç ritmiyle hafif yuvarlanır; dururken dik ve süzülür
             var k = Mathf.Clamp01(speed / _dive.Config.Speed); if (_ending) k = 0f;
-            _okti.localPosition = new Vector3(_dive.X, 0.55f + Mathf.Sin(t * 1.6f) * 0.10f + k * 0.35f, _dive.Z);
-            _okti.localRotation = Quaternion.Euler(k * 62f, _heading, 0f);
+            _okti.localPosition = new Vector3(_dive.X, 0.55f + Mathf.Sin(t * 1.6f) * 0.10f + k * 0.35f + 4.6f * _plunge * _plunge, _dive.Z);
+            _okti.localRotation = Quaternion.Euler(Mathf.Lerp(k * 62f, 74f, Mathf.Clamp01(_plunge * 1.4f)), _heading, 0f);
             _tilt.localRotation = Quaternion.Euler(0f, 180f + Mathf.Sin(t * 7f) * 9f * k, Mathf.Sin(t * 3.5f) * 6f * k);
             var swim = k > 0.12f;
             if (!_ending && _pet != null && _swimAnim != swim) { _swimAnim = swim; RealAssets.Play(_pet, swim ? "walk" : "idle"); }
@@ -252,6 +252,7 @@ namespace Pofi.Screens
         /// <summary>Ağızdan çıkan hava kabarcıkları: yüzerken sık, dururken seyrek.</summary>
         private void Air(float dt, float k)
         {
+            if (_plunge > 0.05f) k = 1f;      // suya dalarken baloncuk izi
             _airTimer -= dt;
             if (_airTimer <= 0f) { _airTimer = Mathf.Lerp(0.9f, 0.22f, k); var b = _air[_airNext++ % _air.Count]; b.localPosition = _okti.localPosition + new Vector3(Mathf.Sin(Time.time * 9f) * 0.2f, 1f, 0.1f); b.localScale = Vector3.one * 0.34f; }
             foreach (var b in _air) { if (b.localScale.x <= 0f) continue; b.localPosition += new Vector3(Mathf.Sin(Time.time * 4f + b.GetSiblingIndex()) * 0.25f, 1.5f, 0f) * dt; b.localScale = Vector3.one * Mathf.Max(0f, b.localScale.x - dt * 0.16f); }

@@ -1007,7 +1007,7 @@ namespace Pofi.World
                 if (swim > 0.5f)
                 {
                     var deep = _diving || Hop.LandSpeed > 6.5f;       // yunus dalışı ya da yardan atlayış: suyun altından geçip çıkar
-                    Puff.Splash(at, deep ? 1.7f : 1.2f); Ripple.Spawn(at, deep ? 1.5f : 1f, 2, null); Audio.Sfx.Play(Audio.SfxKind.Whoosh);
+                    Puff.Splash(at, deep ? 1.7f : 1.2f); Ripple.Spawn(at, deep ? 1.5f : 1f, 2, null); Audio.Sfx.Play(Audio.SfxKind.Splash);
                     if (deep) { _under = _underFor = 1.15f; _bubbleT = 0f; }
                 }
                 else { Puff.Dust(at, Mathf.Clamp(Hop.LandSpeed / 8f, 0.5f, 1.3f), _world.Terrain.Height(_x, _z) < 1.4f); Audio.Sfx.Step(true); }
@@ -1020,7 +1020,7 @@ namespace Pofi.World
             if (_under > 0f)
             {
                 if ((_bubbleT -= Time.deltaTime) <= 0f) { _bubbleT = 0.13f; Puff.Pop(at + new Vector3(Random.Range(-0.2f, 0.2f), 0.04f, Random.Range(-0.2f, 0.2f)), 0.16f, new Color(0.88f, 0.98f, 1f)); Ripple.Quiet(at, 0.4f, 0.3f); }
-                if (_under < 0.18f && !_out) { _out = true; Puff.Splash(at, 1f); Audio.Sfx.Play(Audio.SfxKind.Pop); PlayFor("happy", 0.8f); }   // neşeyle çıkar
+                if (_under < 0.18f && !_out) { _out = true; Puff.Splash(at, 1f); Audio.Sfx.Play(Audio.SfxKind.Splash); PlayFor("happy", 0.8f); }   // neşeyle çıkar
             }
             else _out = false;
             if (was < 0.5f && _swimK >= 0.5f)
