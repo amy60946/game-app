@@ -75,7 +75,10 @@ def fill_pet(s):
 
 
 # tip./guide. dışında okunan metinler: anahtar → {0} yerine konacak sabit (yoksa boş)
-SPOKEN_EXTRA = {"welcome.coins": "20", "rewards.pick": "", "rewards.first_sent": "", "rewards.new_map": "", "gather.coconut_ready": "",
+SPOKEN_EXTRA = {# 22 Aralık 2026 (canlı ada): yüzme, "Oyna" oyunları, sandık, günün yolu
+                "swim.first": "", "play.ball_tip": "", "play.bubble_tip": "", "play.hide_tip": "", "chest.hold": "",
+                "daypath.done": "Okti", "daypath.set.say": "",
+                "welcome.coins": "20", "rewards.pick": "", "rewards.first_sent": "", "rewards.new_map": "", "gather.coconut_ready": "",
                 "gather.coconut_got": "",
                 # Moyo Oyun 8 ve 12 (30 Kasım 2026): 4. seviye tanıtımları (Gerçek ödüller, ilk süsleme)
                 "rewards.tour_tab": "", "rewards.tour_pick": "", "rewards.tour_ask": "", "rewards.tour_goal": "",
@@ -94,7 +97,7 @@ TOSBI = ("bridge.tour_place", "bridge.tour_need.say", "bridge.tour_first.say")
 
 
 # GB20: sabit (değişen bilgisi olmayan) konuşma ve yönlendirme cümleleri — kim söylüyorsa onun sesiyle
-GB20_OKTI = ("care.clean", "care.ok.feed", "care.ok.wash", "care.ok.play", "care.ok.tidy", "care.full", "care.no_item", "care.sad.fullness",
+GB20_OKTI = ("play.ball_tip", "play.bubble_tip", "play.hide_tip", "care.clean", "care.ok.feed", "care.ok.wash", "care.ok.play", "care.ok.tidy", "care.full", "care.no_item", "care.sad.fullness",
              "care.sad.cleanliness", "care.sad.happiness", "care.sad.home", "care.sleeping", "pet.welcome", "wardrobe.looks_good",
              "runner.out_bubble", "runner.oops",
              "care.resting", "care.petted")   # K2 B (3 Kasım 2026): top oyunu arası, okşama
