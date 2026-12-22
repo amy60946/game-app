@@ -18,7 +18,7 @@ namespace Pofi.World
         private MapWorld _world; private Action<int> _shown; private Func<bool> _busy; private Transform _okti; private Material _mat; private Mesh _mesh; private readonly Vector3[] _v = new Vector3[N * 6], _n = new Vector3[N * 6]; private readonly Color[] _c = new Color[N * 6];
         private readonly Vector3[] _p = new Vector3[N], _vel = new Vector3[N], _rest = new Vector3[N]; private readonly float[] _h = new float[N], _spin = new float[N]; private readonly Vector2[] _pile = new Vector2[Piles]; private readonly bool[] _up = new bool[Piles];
         private float _idle, _show = -1f, _settle, _t; private int _shape; private Vector3 _at, _fwd = Vector3.forward, _right = Vector3.right; public int Collected { get; private set; }
-        public Vector2 Centre { get; private set; }
+        public Vector2 Centre { get; private set; } public Action First;
 
         public static LeafDance Create(MapWorld world, Transform okti, int firstShape, Func<bool> busy, Action<int> shown)
         {
@@ -59,7 +59,7 @@ namespace Pofi.World
             {
                 for (var k = 0; k < Piles; k++)
                 {
-                    if (_up[k]) { active = true; continue; } float px = ok.x - _pile[k].x, pz = ok.z - _pile[k].y; if (px * px + pz * pz > Reach * Reach || _busy()) continue; _up[k] = true; Collected++; _idle = 0f; active = true;
+                    if (_up[k]) { active = true; continue; } float px = ok.x - _pile[k].x, pz = ok.z - _pile[k].y; if (px * px + pz * pz > Reach * Reach || _busy()) continue; _up[k] = true; Collected++; if (Collected == 1) First?.Invoke(); _idle = 0f; active = true;
                     for (var i = k * PerPile; i < (k + 1) * PerPile; i++) _vel[i] = new Vector3((_h[i] - 0.5f) * 4f, 2.5f + 3f * _h[i], (Mathf.Repeat(_h[i] * 7f, 1f) - 0.5f) * 4f); Audio.Sfx.Play(Audio.SfxKind.Rustle); Audio.Sfx.Note(Collected - 1, false); Puff.Dust(_world.transform.TransformPoint(_rest[k * PerPile]), 0.6f, false);
                 }
                 if (Collected > 0) { _idle += dt; if (Collected == Piles && _idle > 1.1f) Begin(); else if (_idle > 26f) Fall(); }

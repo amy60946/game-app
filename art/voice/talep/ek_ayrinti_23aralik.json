@@ -1,0 +1,1372 @@
+[
+ {
+  "key": "716eacc0f871f7f0",
+  "role": "okti",
+  "who": "okti",
+  "kalip": "hikaye",
+  "src": "story:ch3_open:3:text",
+  "text": "O zaman tepeden süzülme zamanı!",
+  "tts": "O zaman tepeden süzülme zamanı!",
+  "kaydi_var": false
+ },
+ {
+  "key": "6b0592df22b2f8c3",
+  "role": "okti",
+  "who": "okti",
+  "kalip": "hikaye",
+  "src": "story:ch3_open:3:a",
+  "text": "Süzülme zamanı!",
+  "tts": "Süzülme zamanı!",
+  "kaydi_var": false
+ },
+ {
+  "key": "05c6a0bccbf8cfd8",
+  "role": "adali",
+  "who": "kiskac",
+  "kalip": "hikaye",
+  "src": "story:ex_sand:0:text",
+  "text": "Fırtına gecesi dalgalar bütün kalelerimizi aldı.",
+  "tts": "Fırtına gecesi dalgalar bütün kalelerimizi aldı.",
+  "kaydi_var": false
+ },
+ {
+  "key": "66e2953e2492fbe8",
+  "role": "adali",
+  "who": "kiskac",
+  "kalip": "hikaye",
+  "src": "story:ex_sand:0:a",
+  "text": "Dalgalar kaleleri aldı.",
+  "tts": "Dalgalar kaleleri aldı.",
+  "kaydi_var": false
+ },
+ {
+  "key": "5ee02268e7fe93b7",
+  "role": "okti",
+  "who": "okti",
+  "kalip": "hikaye",
+  "src": "story:ex_sand:1:text",
+  "text": "Üzülme, yenisini yaptık! Etrafında su bile var.",
+  "tts": "Üzülme, yenisini yaptık! Etrafında su bile var.",
+  "kaydi_var": false
+ },
+ {
+  "key": "b861d100556ea2a8",
+  "role": "okti",
+  "who": "okti",
+  "kalip": "hikaye",
+  "src": "story:ex_sand:1:a",
+  "text": "Yenisini yaptık!",
+  "tts": "Yenisini yaptık!",
+  "kaydi_var": false
+ },
+ {
+  "key": "674c67566afca132",
+  "role": "adali",
+  "who": "kiskac",
+  "kalip": "hikaye",
+  "src": "story:ex_sand:2:text",
+  "text": "Kum gider, yine gelir. Birlikte yaptın mı hep daha güzel olur.",
+  "tts": "Kum gider, yine gelir. Birlikte yaptın mı hep daha güzel olur.",
+  "kaydi_var": false
+ },
+ {
+  "key": "9347eb766bb7d813",
+  "role": "adali",
+  "who": "kiskac",
+  "kalip": "hikaye",
+  "src": "story:ex_sand:2:a",
+  "text": "Birlikte daha güzel!",
+  "tts": "Birlikte daha güzel!",
+  "kaydi_var": false
+ },
+ {
+  "key": "bf7b8b95a3b98bd8",
+  "role": "adali",
+  "who": "mavi",
+  "kalip": "hikaye",
+  "src": "story:ex_sail:0:text",
+  "text": "Bu mektuplar fırtınada dağılan sakinlerden. Hepsi iyi!",
+  "tts": "Bu mektuplar fırtınada dağılan sakinlerden. Hepsi iyi!",
+  "kaydi_var": false
+ },
+ {
+  "key": "dd49c9899a8f7c2b",
+  "role": "adali",
+  "who": "mavi",
+  "kalip": "hikaye",
+  "src": "story:ex_sail:0:a",
+  "text": "Sakinlerden mektup var!",
+  "tts": "Sakinlerden mektup var!",
+  "kaydi_var": false
+ },
+ {
+  "key": "02cbaf3a9acab49d",
+  "role": "okti",
+  "who": "okti",
+  "kalip": "hikaye",
+  "src": "story:ex_sail:1:text",
+  "text": "O zaman neden geri dönmüyorlar?",
+  "tts": "O zaman neden geri dönmüyorlar?",
+  "kaydi_var": false
+ },
+ {
+  "key": "926967b1406d2b32",
+  "role": "okti",
+  "who": "okti",
+  "kalip": "hikaye",
+  "src": "story:ex_sail:1:a",
+  "text": "Neden dönmüyorlar?",
+  "tts": "Neden dönmüyorlar?",
+  "kaydi_var": false
+ },
+ {
+  "key": "8e591d349723a42f",
+  "role": "adali",
+  "who": "mavi",
+  "kalip": "hikaye",
+  "src": "story:ex_sail:2:text",
+  "text": "Fener sönük, deniz sisli. Adayı göremiyorlar.",
+  "tts": "Fener sönük, deniz sisli. Adayı göremiyorlar.",
+  "kaydi_var": false
+ },
+ {
+  "key": "b9b1482acfa3dd79",
+  "role": "adali",
+  "who": "mavi",
+  "kalip": "hikaye",
+  "src": "story:ex_sail:2:a",
+  "text": "Sisten adayı göremiyorlar.",
+  "tts": "Sisten adayı göremiyorlar.",
+  "kaydi_var": false
+ },
+ {
+  "key": "f521b09d1b808508",
+  "role": "okti",
+  "who": "okti",
+  "kalip": "hikaye",
+  "src": "story:ex_sail:3:text",
+  "text": "Onlara yaz: her gün biraz daha sis kaldırıyoruz!",
+  "tts": "Onlara yaz: her gün biraz daha sis kaldırıyoruz!",
+  "kaydi_var": false
+ },
+ {
+  "key": "c8bf214a9e3fa301",
+  "role": "okti",
+  "who": "okti",
+  "kalip": "hikaye",
+  "src": "story:ex_sail:3:a",
+  "text": "Yaz: sisi kaldırıyoruz!",
+  "tts": "Yaz: sisi kaldırıyoruz!",
+  "kaydi_var": false
+ },
+ {
+  "key": "07eb93bfebd414a2",
+  "role": "okti",
+  "who": "okti",
+  "kalip": "hikaye",
+  "src": "story:ex_soar:0:text",
+  "text": "Yukarıdan gördüm! Sis tek parça değil, küçük küçük bulutlar gibi.",
+  "tts": "Yukarıdan gördüm! Sis tek parça değil, küçük küçük bulutlar gibi.",
+  "kaydi_var": false
+ },
+ {
+  "key": "aeba5ef49b27cd8f",
+  "role": "okti",
+  "who": "okti",
+  "kalip": "hikaye",
+  "src": "story:ex_soar:0:a",
+  "text": "Sis küçük bulutlar gibi!",
+  "tts": "Sis küçük bulutlar gibi!",
+  "kaydi_var": false
+ },
+ {
+  "key": "f10481b02dd5dafc",
+  "role": "adali",
+  "who": "pitir",
+  "kalip": "hikaye",
+  "src": "story:ex_soar:1:text",
+  "text": "Eskiden zirvede kocaman beyaz bir bulut yaşardı!",
+  "tts": "Eskiden zirvede kocaman beyaz bir bulut yaşardı!",
+  "kaydi_var": false
+ },
+ {
+  "key": "30b7c83e67be24d8",
+  "role": "adali",
+  "who": "pitir",
+  "kalip": "hikaye",
+  "src": "story:ex_soar:1:a",
+  "text": "Zirvede büyük bir bulut vardı!",
+  "tts": "Zirvede büyük bir bulut vardı!",
+  "kaydi_var": false
+ },
+ {
+  "key": "34a89ff23da9d1ba",
+  "role": "adali",
+  "who": "hisir",
+  "kalip": "hikaye",
+  "src": "story:ex_soar:2:text",
+  "text": "...fırtınadan beri onu gören olmadı.",
+  "tts": "...fırtınadan beri onu gören olmadı.",
+  "kaydi_var": false
+ },
+ {
+  "key": "71139fd948d5567b",
+  "role": "adali",
+  "who": "hisir",
+  "kalip": "hikaye",
+  "src": "story:ex_soar:2:a",
+  "text": "...artık yok.",
+  "tts": "...artık yok.",
+  "kaydi_var": false
+ },
+ {
+  "key": "d6e5cbb809522c4e",
+  "role": "okti",
+  "who": "okti",
+  "kalip": "hikaye",
+  "src": "story:ex_soar:3:text",
+  "text": "Belki de hâlâ buralardadır...",
+  "tts": "Belki de hâlâ buralardadır...",
+  "kaydi_var": false
+ },
+ {
+  "key": "f873c4a4ba0e074a",
+  "role": "okti",
+  "who": "okti",
+  "kalip": "hikaye",
+  "src": "story:ex_soar:3:a",
+  "text": "Belki buradadır...",
+  "tts": "Belki buradadır...",
+  "kaydi_var": false
+ },
+ {
+  "key": "273a3297526d3019",
+  "role": "adali",
+  "who": "tosbi",
+  "kalip": "hikaye",
+  "src": "story:ex_whale:0:text",
+  "text": "Bu şarkıyı tanıyorum. Balina onu fırtına gecesi de söylemişti.",
+  "tts": "Bu şarkıyı tanıyorum. Balina onu fırtına gecesi de söylemişti.",
+  "kaydi_var": false
+ },
+ {
+  "key": "0a142702b03181b7",
+  "role": "adali",
+  "who": "tosbi",
+  "kalip": "hikaye",
+  "src": "story:ex_whale:0:a",
+  "text": "Bu şarkıyı tanıyorum.",
+  "tts": "Bu şarkıyı tanıyorum.",
+  "kaydi_var": false
+ },
+ {
+  "key": "88141ed51ba1c0a7",
+  "role": "okti",
+  "who": "okti",
+  "kalip": "hikaye",
+  "src": "story:ex_whale:1:text",
+  "text": "Kime söylüyordu?",
+  "tts": "Kime söylüyordu?",
+  "kaydi_var": false
+ },
+ {
+  "key": "bbb5e7e622f9f8e7",
+  "role": "okti",
+  "who": "okti",
+  "kalip": "hikaye",
+  "src": "story:ex_whale:1:a",
+  "text": "Kime söyledi?",
+  "tts": "Kime söyledi?",
+  "kaydi_var": false
+ },
+ {
+  "key": "13a5eac8515520be",
+  "role": "adali",
+  "who": "tosbi",
+  "kalip": "hikaye",
+  "src": "story:ex_whale:2:text",
+  "text": "Gökte korkmuş, küçük bir buluta. Sesi duyunca titremesi durmuş.",
+  "tts": "Gökte korkmuş, küçük bir buluta. Sesi duyunca titremesi durmuş.",
+  "kaydi_var": false
+ },
+ {
+  "key": "e734b24e1fea2462",
+  "role": "adali",
+  "who": "tosbi",
+  "kalip": "hikaye",
+  "src": "story:ex_whale:2:a",
+  "text": "Korkmuş bir buluta.",
+  "tts": "Korkmuş bir buluta.",
+  "kaydi_var": false
+ },
+ {
+  "key": "5991e4425bdf55d3",
+  "role": "okti",
+  "who": "okti",
+  "kalip": "hikaye",
+  "src": "story:ex_whale:3:text",
+  "text": "Pus! Demek hep yalnız değilmiş.",
+  "tts": "Pus! Demek hep yalnız değilmiş.",
+  "kaydi_var": false
+ },
+ {
+  "key": "ac8edeab718a8906",
+  "role": "okti",
+  "who": "okti",
+  "kalip": "hikaye",
+  "src": "story:ex_whale:3:a",
+  "text": "Pus'a söylemiş!",
+  "tts": "Pus'a söylemiş!",
+  "kaydi_var": false
+ },
+ {
+  "key": "ff73dcab6d659ce0",
+  "role": "adali",
+  "who": "tosbi",
+  "kalip": "hikaye",
+  "src": "story:ex_leaf:0:text",
+  "text": "Tapınağın avlusunda rüzgâr eskiden her sabah dans ederdi.",
+  "tts": "Tapınağın avlusunda rüzgâr eskiden her sabah dans ederdi.",
+  "kaydi_var": false
+ },
+ {
+  "key": "26f10840caf4c5e6",
+  "role": "adali",
+  "who": "tosbi",
+  "kalip": "hikaye",
+  "src": "story:ex_leaf:0:a",
+  "text": "Rüzgâr burada dans ederdi.",
+  "tts": "Rüzgâr burada dans ederdi.",
+  "kaydi_var": false
+ },
+ {
+  "key": "93a7cc94b669aa31",
+  "role": "okti",
+  "who": "okti",
+  "kalip": "hikaye",
+  "src": "story:ex_leaf:1:text",
+  "text": "Yapraklar yine dans etti! Gökte resim bile çizdiler.",
+  "tts": "Yapraklar yine dans etti! Gökte resim bile çizdiler.",
+  "kaydi_var": false
+ },
+ {
+  "key": "9ac4ea92f44ad18d",
+  "role": "okti",
+  "who": "okti",
+  "kalip": "hikaye",
+  "src": "story:ex_leaf:1:a",
+  "text": "Yapraklar dans etti!",
+  "tts": "Yapraklar dans etti!",
+  "kaydi_var": false
+ },
+ {
+  "key": "e5dccc8dea2d1def",
+  "role": "adali",
+  "who": "tosbi",
+  "kalip": "hikaye",
+  "src": "story:ex_leaf:2:text",
+  "text": "Demek rüzgâr da adaya geri dönmüş. Ada uyanıyor, evlat.",
+  "tts": "Demek rüzgâr da adaya geri dönmüş. Ada uyanıyor, evlat.",
+  "kaydi_var": false
+ },
+ {
+  "key": "aeb2d0a3104f046e",
+  "role": "adali",
+  "who": "tosbi",
+  "kalip": "hikaye",
+  "src": "story:ex_leaf:2:a",
+  "text": "Ada uyanıyor!",
+  "tts": "Ada uyanıyor!",
+  "kaydi_var": false
+ },
+ {
+  "key": "878e5a1d2ea3bc7d",
+  "role": "adali",
+  "who": "pus",
+  "kalip": "hikaye",
+  "src": "story:ex_peak:0:text",
+  "text": "Burası benim evimdi. Zirvede, güneşin yanında.",
+  "tts": "Burası benim evimdi. Zirvede, güneşin yanında.",
+  "kaydi_var": false
+ },
+ {
+  "key": "4b310fdcefe95f1a",
+  "role": "adali",
+  "who": "pus",
+  "kalip": "hikaye",
+  "src": "story:ex_peak:0:a",
+  "text": "Burası benim evimdi.",
+  "tts": "Burası benim evimdi.",
+  "kaydi_var": false
+ },
+ {
+  "key": "8b3ea0583daccd8d",
+  "role": "adali",
+  "who": "pus",
+  "kalip": "hikaye",
+  "src": "story:ex_peak:1:text",
+  "text": "Fırtına gelince çok korktum. Parçalara ayrılıp adaya düştüm. Sis... bendim.",
+  "tts": "Fırtına gelince çok korktum. Parçalara ayrılıp adaya düştüm. Sis... bendim.",
+  "kaydi_var": false
+ },
+ {
+  "key": "4f9b63bd147251d7",
+  "role": "adali",
+  "who": "pus",
+  "kalip": "hikaye",
+  "src": "story:ex_peak:1:a",
+  "text": "Korktum, parçalandım. Sis bendim.",
+  "tts": "Korktum, parçalandım. Sis bendim.",
+  "kaydi_var": false
+ },
+ {
+  "key": "28196f0e5cf13366",
+  "role": "okti",
+  "who": "okti",
+  "kalip": "hikaye",
+  "src": "story:ex_peak:2:text",
+  "text": "Biz de seni parça parça bulduk! Kaldırdığımız her sis sana geri döndü.",
+  "tts": "Biz de seni parça parça bulduk! Kaldırdığımız her sis sana geri döndü.",
+  "kaydi_var": false
+ },
+ {
+  "key": "0e958fd12cc7096c",
+  "role": "okti",
+  "who": "okti",
+  "kalip": "hikaye",
+  "src": "story:ex_peak:2:a",
+  "text": "Seni parça parça bulduk!",
+  "tts": "Seni parça parça bulduk!",
+  "kaydi_var": false
+ },
+ {
+  "key": "7761b4a9dbcd38f5",
+  "role": "adali",
+  "who": "pus",
+  "kalip": "hikaye",
+  "src": "story:ex_peak:3:text",
+  "text": "Ondan artık korkmuyorum. Korkunca bir arkadaşa söylüyorum.",
+  "tts": "Ondan artık korkmuyorum. Korkunca bir arkadaşa söylüyorum.",
+  "kaydi_var": false
+ },
+ {
+  "key": "0913f36c8fe4058e",
+  "role": "adali",
+  "who": "pus",
+  "kalip": "hikaye",
+  "src": "story:ex_peak:3:a",
+  "text": "Artık korkmuyorum!",
+  "tts": "Artık korkmuyorum!",
+  "kaydi_var": false
+ },
+ {
+  "key": "91195e92327ff980",
+  "role": "adali",
+  "who": "pus",
+  "kalip": "hikaye",
+  "src": "story:ex_rain:0:text",
+  "text": "Artık yolları kapatmıyorum. Çiçekleri uyandırıyorum!",
+  "tts": "Artık yolları kapatmıyorum. Çiçekleri uyandırıyorum!",
+  "kaydi_var": false
+ },
+ {
+  "key": "45d185e8909eb224",
+  "role": "adali",
+  "who": "pus",
+  "kalip": "hikaye",
+  "src": "story:ex_rain:0:a",
+  "text": "Çiçekleri uyandırıyorum!",
+  "tts": "Çiçekleri uyandırıyorum!",
+  "kaydi_var": false
+ },
+ {
+  "key": "e12ddf261eeebe43",
+  "role": "adali",
+  "who": "nur",
+  "kalip": "hikaye",
+  "src": "story:ex_rain:1:text",
+  "text": "Eskiden yolumuzu yalnız ışıkla bulurduk.",
+  "tts": "Eskiden yolumuzu yalnız ışıkla bulurduk.",
+  "kaydi_var": false
+ },
+ {
+  "key": "4d7136fa84ba05a1",
+  "role": "adali",
+  "who": "nur",
+  "kalip": "hikaye",
+  "src": "story:ex_rain:1:a",
+  "text": "Yolumuzu ışıkla bulurduk.",
+  "tts": "Yolumuzu ışıkla bulurduk.",
+  "kaydi_var": false
+ },
+ {
+  "key": "3580cea1c57f082d",
+  "role": "okti",
+  "who": "okti",
+  "kalip": "hikaye",
+  "src": "story:ex_rain:2:text",
+  "text": "Şimdi çiçeklerin kokusu da yol gösteriyor!",
+  "tts": "Şimdi çiçeklerin kokusu da yol gösteriyor!",
+  "kaydi_var": false
+ },
+ {
+  "key": "f4ea24bf355a965e",
+  "role": "okti",
+  "who": "okti",
+  "kalip": "hikaye",
+  "src": "story:ex_rain:2:a",
+  "text": "Şimdi çiçekler de var!",
+  "tts": "Şimdi çiçekler de var!",
+  "kaydi_var": false
+ },
+ {
+  "key": "c712aeb3e1fcc86a",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "hikaye",
+  "src": "story:ex_rain:3:text",
+  "text": "Bir zamanlar adayı saklayan sis, adanın yağmuru oldu.",
+  "tts": "Bir zamanlar adayı saklayan sis, adanın yağmuru oldu.",
+  "kaydi_var": false
+ },
+ {
+  "key": "d51d6cca513e0927",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "hikaye",
+  "src": "story:ex_rain:3:a",
+  "text": "Sis, adanın yağmuru oldu.",
+  "tts": "Sis, adanın yağmuru oldu.",
+  "kaydi_var": false
+ },
+ {
+  "key": "c1040fd193d99096",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:mg.climb.howto",
+  "text": "Dokun: yakına atla. Basılı tut, bırak: uzağa atla. Ayağın kayarsa Pus'un bulutu seni tutar.",
+  "tts": "Dokun: yakına atla. Basılı tut, bırak: uzağa atla. Ayağın kayarsa Pus'un bulutu seni tutar.",
+  "kaydi_var": false
+ },
+ {
+  "key": "093aeafb9e91adbb",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:climb.tap",
+  "text": "Dokun, yakındaki basamağa atla!",
+  "tts": "Dokun, yakındaki basamağa atla!",
+  "kaydi_var": false
+ },
+ {
+  "key": "86841be44d3cf30e",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:climb.hold",
+  "text": "Bu uzakta! Basılı tut, halka altın olunca bırak.",
+  "tts": "Bu uzakta! Basılı tut, halka altın olunca bırak.",
+  "kaydi_var": false
+ },
+ {
+  "key": "4f10e5e20a1bb6d5",
+  "role": "adali",
+  "who": "pus",
+  "kalip": "oyun_yonerge",
+  "src": "tr:climb.pus",
+  "text": "Hop, tuttum seni!",
+  "tts": "Hop, tuttum seni!",
+  "kaydi_var": false
+ },
+ {
+  "key": "a7e7e520f160ad0d",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:climb.gust",
+  "text": "Rüzgâr geldi! Kollarını aç!",
+  "tts": "Rüzgâr geldi! Kollarını aç!",
+  "kaydi_var": false
+ },
+ {
+  "key": "74bd0e6fd5faed8c",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:climb.cloud",
+  "text": "Bak, bulutların üstündeyiz!",
+  "tts": "Bak, bulutların üstündeyiz!",
+  "kaydi_var": false
+ },
+ {
+  "key": "635bbbccbd971e3d",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:climb.top",
+  "text": "Zirve! Bütün ada aşağıda, topladığın ışıklar çiçek açıyor.",
+  "tts": "Zirve! Bütün ada aşağıda, topladığın ışıklar çiçek açıyor.",
+  "kaydi_var": false
+ },
+ {
+  "key": "814e366ff92dbafd",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "tanitim_karti",
+  "src": "tr:climb.fact.1",
+  "text": "Dağda yükseldikçe hava serinler. Bin metre çıkınca sıcaklık altı derece kadar düşer.",
+  "tts": "Dağda yükseldikçe hava serinler. Bin metre çıkınca sıcaklık altı derece kadar düşer.",
+  "kaydi_var": false
+ },
+ {
+  "key": "3c799b0265eb54ea",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "tanitim_karti",
+  "src": "tr:climb.fact.2",
+  "text": "Bulutlar minicik su damlalarından oluşur. Sisin içinde yürümek, bulutun içinde yürümek gibidir.",
+  "tts": "Bulutlar minicik su damlalarından oluşur. Sisin içinde yürümek, bulutun içinde yürümek gibidir.",
+  "kaydi_var": false
+ },
+ {
+  "key": "b4c5fa7c22280301",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "tanitim_karti",
+  "src": "tr:climb.fact.3",
+  "text": "Çam yaprakları ince ve mumludur. Bu yüzden kışın suyunu kaybetmez, hep yeşil kalır.",
+  "tts": "Çam yaprakları ince ve mumludur. Bu yüzden kışın suyunu kaybetmez, hep yeşil kalır.",
+  "kaydi_var": false
+ },
+ {
+  "key": "2ad2990720cc6968",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "tanitim_karti",
+  "src": "tr:climb.fact.4",
+  "text": "Bazı mantarlar karanlıkta kendi kendine ışık saçar.",
+  "tts": "Bazı mantarlar karanlıkta kendi kendine ışık saçar.",
+  "kaydi_var": false
+ },
+ {
+  "key": "3911c9ba49710673",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:mg.soar.howto",
+  "text": "Parmağını gezdir, oraya süzül. Her halka kanat izini kendi rengine boyar.",
+  "tts": "Parmağını gezdir, oraya süzül. Her halka kanat izini kendi rengine boyar.",
+  "kaydi_var": false
+ },
+ {
+  "key": "19fd2ad15302199e",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:soar.go",
+  "text": "Parmağını gezdir, halkaların içinden süzül!",
+  "tts": "Parmağını gezdir, halkaların içinden süzül!",
+  "kaydi_var": false
+ },
+ {
+  "key": "ebfbd735c8fd473f",
+  "role": "adali",
+  "who": "mavi",
+  "kalip": "oyun_yonerge",
+  "src": "tr:soar.mavi",
+  "text": "Ne güzel süzülüyorsun! Ben de geldim!",
+  "tts": "Ne güzel süzülüyorsun! Ben de geldim!",
+  "kaydi_var": false
+ },
+ {
+  "key": "8a01c7a3743dd87e",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:soar.zone.1",
+  "text": "Kanyona dalıyoruz!",
+  "tts": "Kanyona dalıyoruz!",
+  "kaydi_var": false
+ },
+ {
+  "key": "8f026d9b7f438bcb",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:soar.zone.2",
+  "text": "Bulutların arasındayız!",
+  "tts": "Bulutların arasındayız!",
+  "kaydi_var": false
+ },
+ {
+  "key": "0820e89238ea500c",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:soar.zone.3",
+  "text": "Bak, yunuslar da bizimle!",
+  "tts": "Bak, yunuslar da bizimle!",
+  "kaydi_var": false
+ },
+ {
+  "key": "d0d7d93690a1a6c5",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:soar.land",
+  "text": "Yumuşacık kondun! Göğe bak, izin orada kaldı.",
+  "tts": "Yumuşacık kondun! Göğe bak, izin orada kaldı.",
+  "kaydi_var": false
+ },
+ {
+  "key": "8a67f0b4c2a9c819",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "tanitim_karti",
+  "src": "tr:soar.fact.1",
+  "text": "Kartallar, yükselen ılık havaya binip kanat çırpmadan dakikalarca süzülür.",
+  "tts": "Kartallar, yükselen ılık havaya binip kanat çırpmadan dakikalarca süzülür.",
+  "kaydi_var": false
+ },
+ {
+  "key": "cbbe3644c5da2602",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "tanitim_karti",
+  "src": "tr:soar.fact.2",
+  "text": "Yunuslar balık değildir. Nefes almak için suyun üstüne çıkarlar.",
+  "tts": "Yunuslar balık değildir. Nefes almak için suyun üstüne çıkarlar.",
+  "kaydi_var": false
+ },
+ {
+  "key": "ae78101ceca5effa",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "tanitim_karti",
+  "src": "tr:soar.fact.3",
+  "text": "Kanyonları akarsular oyar. Bu iş milyonlarca yıl sürer.",
+  "tts": "Kanyonları akarsular oyar. Bu iş milyonlarca yıl sürer.",
+  "kaydi_var": false
+ },
+ {
+  "key": "df2d11fa2376ed5b",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "tanitim_karti",
+  "src": "tr:soar.fact.4",
+  "text": "Uçan sincaplar uçmaz. Bacaklarının arasındaki deriyi açıp ağaçtan ağaca süzülürler.",
+  "tts": "Uçan sincaplar uçmaz. Bacaklarının arasındaki deriyi açıp ağaçtan ağaca süzülürler.",
+  "kaydi_var": false
+ },
+ {
+  "key": "4ad4454e8370c561",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:mg.sail.howto",
+  "text": "Parmağını denizde gezdir, tekne oraya gitsin. Mektupları üç adacığa götür. Beyaz rüzgâr yolları seni hızlandırır.",
+  "tts": "Parmağını denizde gezdir, tekne oraya gitsin. Mektupları üç adacığa götür. Beyaz rüzgâr yolları seni hızlandırır.",
+  "kaydi_var": false
+ },
+ {
+  "key": "7c145cf2065ab5c9",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:sail.go",
+  "text": "Parmağını gideceğin yere götür. Adacıklara mektup var!",
+  "tts": "Parmağını gideceğin yere götür. Adacıklara mektup var!",
+  "kaydi_var": false
+ },
+ {
+  "key": "88ed66118a4ebac6",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:sail.dolphins",
+  "text": "Yunuslar bize eşlik ediyor!",
+  "tts": "Yunuslar bize eşlik ediyor!",
+  "kaydi_var": false
+ },
+ {
+  "key": "1ace5ae351ab802b",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:sail.whale",
+  "text": "Vay! Balina yanımızdan geçiyor!",
+  "tts": "Vay! Balina yanımızdan geçiyor!",
+  "kaydi_var": false
+ },
+ {
+  "key": "5dce4522e2514eeb",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:sail.home",
+  "text": "Bütün mektuplar yerini buldu!",
+  "tts": "Bütün mektuplar yerini buldu!",
+  "kaydi_var": false
+ },
+ {
+  "key": "b2ed02cec80fce24",
+  "role": "adali",
+  "who": "kiskac",
+  "kalip": "oyun_yonerge",
+  "src": "tr:sail.thanks.kiskac",
+  "text": "Bana mektup gelmiş! Dur, tekneni süsleyeyim.",
+  "tts": "Bana mektup gelmiş! Dur, tekneni süsleyeyim.",
+  "kaydi_var": false
+ },
+ {
+  "key": "72e4fe44979ebd47",
+  "role": "adali",
+  "who": "tosbi",
+  "kalip": "oyun_yonerge",
+  "src": "tr:sail.thanks.tosbi",
+  "text": "Bunu yavaş yavaş okuyacağım. Al, bu da senin.",
+  "tts": "Bunu yavaş yavaş okuyacağım. Al, bu da senin.",
+  "kaydi_var": false
+ },
+ {
+  "key": "b12d040d89a50ffe",
+  "role": "adali",
+  "who": "pitir",
+  "kalip": "oyun_yonerge",
+  "src": "tr:sail.thanks.pitir",
+  "text": "Yaşasın, mektup! Bu da benden!",
+  "tts": "Yaşasın, mektup! Bu da benden!",
+  "kaydi_var": false
+ },
+ {
+  "key": "8ca7255ef63ddf54",
+  "role": "adali",
+  "who": "hisir",
+  "kalip": "oyun_yonerge",
+  "src": "tr:sail.thanks.hisir",
+  "text": "Hışır hışır açtım bile! Al, bu senin.",
+  "tts": "Hışır hışır açtım bile! Al, bu senin.",
+  "kaydi_var": false
+ },
+ {
+  "key": "6b262fab21889af5",
+  "role": "adali",
+  "who": "mavi",
+  "kalip": "oyun_yonerge",
+  "src": "tr:sail.thanks.mavi",
+  "text": "Postacıya mektup! Bu ilk kez oluyor!",
+  "tts": "Postacıya mektup! Bu ilk kez oluyor!",
+  "kaydi_var": false
+ },
+ {
+  "key": "1536487481fc6ea1",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "tanitim_karti",
+  "src": "tr:sail.fact.1",
+  "text": "Yelkenli, zikzak çizerek rüzgârın geldiği yöne doğru da gidebilir.",
+  "tts": "Yelkenli, zikzak çizerek rüzgârın geldiği yöne doğru da gidebilir.",
+  "kaydi_var": false
+ },
+ {
+  "key": "2a385916ec8f30a4",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "tanitim_karti",
+  "src": "tr:sail.fact.2",
+  "text": "Mavi balina, bugün yaşayan en büyük hayvandır.",
+  "tts": "Mavi balina, bugün yaşayan en büyük hayvandır.",
+  "kaydi_var": false
+ },
+ {
+  "key": "471e0136c12fb2d1",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "tanitim_karti",
+  "src": "tr:sail.fact.3",
+  "text": "Eskiden denizciler yollarını yıldızlara bakarak bulurdu.",
+  "tts": "Eskiden denizciler yollarını yıldızlara bakarak bulurdu.",
+  "kaydi_var": false
+ },
+ {
+  "key": "19730c1bde200c5a",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "tanitim_karti",
+  "src": "tr:sail.fact.4",
+  "text": "Şişeye konan bir mektup, denizde binlerce kilometre gidebilir.",
+  "tts": "Şişeye konan bir mektup, denizde binlerce kilometre gidebilir.",
+  "kaydi_var": false
+ },
+ {
+  "key": "67a9824f1d1429a3",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:mg.whale.howto",
+  "text": "Balinayı dinle. Sıra sana gelince aynı baloncuklara dokun, şarkısını sen de söyle.",
+  "tts": "Balinayı dinle. Sıra sana gelince aynı baloncuklara dokun, şarkısını sen de söyle.",
+  "kaydi_var": false
+ },
+ {
+  "key": "b255aaa6d73e1e2e",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:whale.go",
+  "text": "Balina sana şarkı söylüyor. Önce dinle!",
+  "tts": "Balina sana şarkı söylüyor. Önce dinle!",
+  "kaydi_var": false
+ },
+ {
+  "key": "7a500ecb331b0a20",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:whale.turn",
+  "text": "Sıra sende!",
+  "tts": "Sıra sende!",
+  "kaydi_var": false
+ },
+ {
+  "key": "13c3c1d2f6e563b0",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:whale.again",
+  "text": "Bir daha dinleyelim.",
+  "tts": "Bir daha dinleyelim.",
+  "kaydi_var": false
+ },
+ {
+  "key": "ad6feca731a4fc5b",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:whale.verse.1",
+  "text": "Balina seni duydu! Yunus da geldi.",
+  "tts": "Balina seni duydu! Yunus da geldi.",
+  "kaydi_var": false
+ },
+ {
+  "key": "29d7a8d158c47375",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:whale.verse.2",
+  "text": "Bak, yavrusu da geldi!",
+  "tts": "Bak, yavrusu da geldi!",
+  "kaydi_var": false
+ },
+ {
+  "key": "d2ed0a6b53f9144d",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:whale.verse.3",
+  "text": "Hep birlikte söylediniz!",
+  "tts": "Hep birlikte söylediniz!",
+  "kaydi_var": false
+ },
+ {
+  "key": "6703fbcc46639da4",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:whale.finale",
+  "text": "Şimdi ona bak!",
+  "tts": "Şimdi ona bak!",
+  "kaydi_var": false
+ },
+ {
+  "key": "885293f3939b77cf",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "tanitim_karti",
+  "src": "tr:whale.fact.1",
+  "text": "Kambur balinaların şarkısı dakikalarca sürer. Aynı denizdekiler aynı şarkıyı söyler.",
+  "tts": "Kambur balinaların şarkısı dakikalarca sürer. Aynı denizdekiler aynı şarkıyı söyler.",
+  "kaydi_var": false
+ },
+ {
+  "key": "3abfcb348e563b1f",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "tanitim_karti",
+  "src": "tr:whale.fact.2",
+  "text": "Ses suda, havada olduğundan dört kat daha hızlı gider.",
+  "tts": "Ses suda, havada olduğundan dört kat daha hızlı gider.",
+  "kaydi_var": false
+ },
+ {
+  "key": "d0c16c8d7178f1aa",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "tanitim_karti",
+  "src": "tr:whale.fact.3",
+  "text": "Balinalar memelidir. Anne balina yavrusunu sütle besler.",
+  "tts": "Balinalar memelidir. Anne balina yavrusunu sütle besler.",
+  "kaydi_var": false
+ },
+ {
+  "key": "a7d65cf295ad7485",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "tanitim_karti",
+  "src": "tr:whale.fact.4",
+  "text": "Balinanın fıskiyesi aslında soluğunun buğusudur.",
+  "tts": "Balinanın fıskiyesi aslında soluğunun buğusudur.",
+  "kaydi_var": false
+ },
+ {
+  "key": "e8f430e447549e10",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:mg.sand.howto",
+  "text": "Kürekle kaz, kovayla kule dik, sonra süsle. Denizden bir kanal açarsan su kalenin yanına gelir!",
+  "tts": "Kürekle kaz, kovayla kule dik, sonra süsle. Denizden bir kanal açarsan su kalenin yanına gelir!",
+  "kaydi_var": false
+ },
+ {
+  "key": "98f9cc3cfef128c3",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:sand.idea.1",
+  "text": "Bugünün fikri: çevresi su dolu bir kale!",
+  "tts": "Bugünün fikri: çevresi su dolu bir kale!",
+  "kaydi_var": false
+ },
+ {
+  "key": "b1d654eac9fad4cb",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:sand.idea.2",
+  "text": "Bugünün fikri: denize giden uzun bir kanal!",
+  "tts": "Bugünün fikri: denize giden uzun bir kanal!",
+  "kaydi_var": false
+ },
+ {
+  "key": "3548cdd56c650395",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:sand.idea.3",
+  "text": "Bugünün fikri: yengeçlere bir köy!",
+  "tts": "Bugünün fikri: yengeçlere bir köy!",
+  "kaydi_var": false
+ },
+ {
+  "key": "fff5e119cd5f0a88",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:sand.idea.4",
+  "text": "Bugünün fikri: yan yana üç kule!",
+  "tts": "Bugünün fikri: yan yana üç kule!",
+  "kaydi_var": false
+ },
+ {
+  "key": "5ef65e149650ac6b",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:sand.idea.5",
+  "text": "Bugünün fikri: kâğıt gemiye bir liman!",
+  "tts": "Bugünün fikri: kâğıt gemiye bir liman!",
+  "kaydi_var": false
+ },
+ {
+  "key": "d0e2762370497f88",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:sand.tool.0",
+  "text": "Kürek: parmağını kumda gezdir, kaz.",
+  "tts": "Kürek: parmağını kumda gezdir, kaz.",
+  "kaydi_var": false
+ },
+ {
+  "key": "1216432a4a7f64a8",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:sand.tool.1",
+  "text": "Kova: dokunduğun yere kule dik.",
+  "tts": "Kova: dokunduğun yere kule dik.",
+  "kaydi_var": false
+ },
+ {
+  "key": "5a22430c8ed2a6f0",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:sand.tool.2",
+  "text": "Süs: kabuk, bayrak ve deniz yıldızı koy.",
+  "tts": "Süs: kabuk, bayrak ve deniz yıldızı koy.",
+  "kaydi_var": false
+ },
+ {
+  "key": "58e17f27ad32b784",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:sand.water",
+  "text": "Su geldi! Kanalın çalışıyor.",
+  "tts": "Su geldi! Kanalın çalışıyor.",
+  "kaydi_var": false
+ },
+ {
+  "key": "eceaf3b05de4a117",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:sand.moat",
+  "text": "Kalenin çevresi su doldu, kâğıt gemi yüzüyor!",
+  "tts": "Kalenin çevresi su doldu, kâğıt gemi yüzüyor!",
+  "kaydi_var": false
+ },
+ {
+  "key": "a6262bac12813136",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:sand.crab",
+  "text": "Bir yengeç kuleni beğendi, taşındı!",
+  "tts": "Bir yengeç kuleni beğendi, taşındı!",
+  "kaydi_var": false
+ },
+ {
+  "key": "d7e3fea7f64cac38",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:sand.full",
+  "text": "Kumsal doldu! Şimdi süslemenin tam zamanı.",
+  "tts": "Kumsal doldu! Şimdi süslemenin tam zamanı.",
+  "kaydi_var": false
+ },
+ {
+  "key": "3b9ee9c06da35ab0",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:sand.finale",
+  "text": "Güneş batıyor, kalen altın gibi parlıyor.",
+  "tts": "Güneş batıyor, kalen altın gibi parlıyor.",
+  "kaydi_var": false
+ },
+ {
+  "key": "355c397ed645f176",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "tanitim_karti",
+  "src": "tr:sand.fact.1",
+  "text": "Islak kumda taneleri minik su köprüleri tutar. Kuru kum bu yüzden dağılır.",
+  "tts": "Islak kumda taneleri minik su köprüleri tutar. Kuru kum bu yüzden dağılır.",
+  "kaydi_var": false
+ },
+ {
+  "key": "01a33cac1bd2335f",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "tanitim_karti",
+  "src": "tr:sand.fact.2",
+  "text": "Kum, dalgaların yıllarca ufaladığı taş ve kabuklardan oluşur.",
+  "tts": "Kum, dalgaların yıllarca ufaladığı taş ve kabuklardan oluşur.",
+  "kaydi_var": false
+ },
+ {
+  "key": "1576620442da9e78",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "tanitim_karti",
+  "src": "tr:sand.fact.3",
+  "text": "Yengeçler kumda yuva kazar, sıcakta serin kalır.",
+  "tts": "Yengeçler kumda yuva kazar, sıcakta serin kalır.",
+  "kaydi_var": false
+ },
+ {
+  "key": "208ce7af8ad30993",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "tanitim_karti",
+  "src": "tr:sand.fact.4",
+  "text": "Su her zaman alçağa akar. Kanalı derin kazarsan su içeri girer.",
+  "tts": "Su her zaman alçağa akar. Kanalı derin kazarsan su içeri girer.",
+  "kaydi_var": false
+ },
+ {
+  "key": "f54fa8be37e8a87a",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:leaves.pile",
+  "text": "Yapraklar peşine takıldı! Öteki öbeklere de koş.",
+  "tts": "Yapraklar peşine takıldı! Öteki öbeklere de koş.",
+  "kaydi_var": false
+ },
+ {
+  "key": "73645035b5d30113",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:leaves.shape.0",
+  "text": "Yapraklar kocaman bir kelebek oldu!",
+  "tts": "Yapraklar kocaman bir kelebek oldu!",
+  "kaydi_var": false
+ },
+ {
+  "key": "787f9b60a2053f06",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:leaves.shape.1",
+  "text": "Yapraklar gökte yüzen bir balina oldu!",
+  "tts": "Yapraklar gökte yüzen bir balina oldu!",
+  "kaydi_var": false
+ },
+ {
+  "key": "acb0c17cfab5f1be",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:leaves.shape.2",
+  "text": "Yapraklar uçan bir kuş oldu!",
+  "tts": "Yapraklar uçan bir kuş oldu!",
+  "kaydi_var": false
+ },
+ {
+  "key": "7e4e530fbfdbeb9e",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:leaves.shape.3",
+  "text": "Yapraklar kocaman bir kalp oldu!",
+  "tts": "Yapraklar kocaman bir kalp oldu!",
+  "kaydi_var": false
+ },
+ {
+  "key": "fc387c76c71e3faa",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:pus.rained",
+  "text": "Pus çiçekleri uyandırdı! Yarın başka bir yeri sulayacak.",
+  "tts": "Pus çiçekleri uyandırdı! Yarın başka bir yeri sulayacak.",
+  "kaydi_var": false
+ },
+ {
+  "key": "9995f4b47b32dfad",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:reef.whale",
+  "text": "Uzaktan bir balina geçiyor, bak!",
+  "tts": "Uzaktan bir balina geçiyor, bak!",
+  "kaydi_var": false
+ },
+ {
+  "key": "33aa139c29bccd36",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:reef.school",
+  "text": "Balık sürüsü seni görünce dağıldı, şimdi yeniden toplanıyor!",
+  "tts": "Balık sürüsü seni görünce dağıldı, şimdi yeniden toplanıyor!",
+  "kaydi_var": false
+ },
+ {
+  "key": "f880e751d7dad0ac",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:beam.guest.0",
+  "text": "Balina ışığını gördü, sana selam veriyor!",
+  "tts": "Balina ışığını gördü, sana selam veriyor!",
+  "kaydi_var": false
+ },
+ {
+  "key": "2ba4f152a2f18115",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:beam.guest.1",
+  "text": "Balıkçılar göğe fener bıraktı. Hepsi senin ışığın için!",
+  "tts": "Balıkçılar göğe fener bıraktı. Hepsi senin ışığın için!",
+  "kaydi_var": false
+ },
+ {
+  "key": "f22befed5654707a",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:beam.guest.2",
+  "text": "Yıldız yağmuru! Bir dilek tut.",
+  "tts": "Yıldız yağmuru! Bir dilek tut.",
+  "kaydi_var": false
+ },
+ {
+  "key": "7a2324217fc623d3",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:beam.guest.3",
+  "text": "Yunuslar ışığınla oynuyor!",
+  "tts": "Yunuslar ışığınla oynuyor!",
+  "kaydi_var": false
+ },
+ {
+  "key": "104ed861e6605769",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:beam.guest.4",
+  "text": "Pus ay ışığında gökkuşağı açtı!",
+  "tts": "Pus ay ışığında gökkuşağı açtı!",
+  "kaydi_var": false
+ },
+ {
+  "key": "f54594a3f12688be",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:howto.glide",
+  "text": "Süzül. Yüksekten atla, havada Zıpla'ya bas: Okti süzülür. Işık halkalarından geçersen her biri bir nota çalar.",
+  "tts": "Süzül. Yüksekten atla, havada Zıpla'ya bas: Okti süzülür. Işık halkalarından geçersen her biri bir nota çalar.",
+  "kaydi_var": false
+ },
+ {
+  "key": "1bbf4be15427d00e",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:howto.photos",
+  "text": "Anı resimleri. Oyunların en güzel anında bir resim çekilir. Hepsi Defter'in Günlük sayfasında, yalnız bu cihazda durur.",
+  "tts": "Anı resimleri. Oyunların en güzel anında bir resim çekilir. Hepsi Defter'in Günlük sayfasında, yalnız bu cihazda durur.",
+  "kaydi_var": false
+ },
+ {
+  "key": "015e120a821bd1fb",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:howto.places",
+  "text": "Yer oyunları. Dağ, tepe, yelkenli, iskele, koy, mağara ve fener: her birinin kendi oyunu var. Yanına git, Oyna'ya bas.",
+  "tts": "Yer oyunları. Dağ, tepe, yelkenli, iskele, koy, mağara ve fener: her birinin kendi oyunu var. Yanına git, Oyna'ya bas.",
+  "kaydi_var": false
+ },
+ {
+  "key": "82dd860dd6ff35bf",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:howto.sand",
+  "text": "Kumsal ve tapınak. Kumsaldaki kovada kaleni kur. Tapınak avlusunda yaprakların içinden koş, gökte ne olacaklarına bak!",
+  "tts": "Kumsal ve tapınak. Kumsaldaki kovada kaleni kur. Tapınak avlusunda yaprakların içinden koş, gökte ne olacaklarına bak!",
+  "kaydi_var": false
+ }
+]
