@@ -120,6 +120,35 @@ namespace Pofi.Tests.Logic
         }
 
         [Test]
+        public void Gorunen_istek_kisi_basina_bir_gunlukte_en_cok_iki()
+        {
+            RequestDef D(string id, string who) => new RequestDef { Id = id, Who = who };
+            var defs = new List<RequestDef> { D("a1", "a"), D("a2", "a"), D("b1", "b"), D("c1", "c"), D("hikaye", "a") };
+            var st = new StoryState(); foreach (var d in defs) st.Requests.Add(new OpenRequest { Id = d.Id });
+            CollectionAssert.AreEqual(new[] { "hikaye", "b1", "c1" }, ResidentRequests.Visible(st, defs, "hikaye").Select(d => d.Id).ToArray());
+            st.Requests.RemoveAll(o => o.Id == "hikaye");
+            CollectionAssert.AreEqual(new[] { "a1", "b1" }, ResidentRequests.Visible(st, defs, "hikaye").Select(d => d.Id).ToArray());
+            CollectionAssert.AreEqual(new[] { "b1", "c1" }, ResidentRequests.Visible(st, defs, "hikaye", w => w != "a").Select(d => d.Id).ToArray());
+        }
+
+        [Test]
+        public void Pus_yagmuru_tarih_geri_alininca_yeniden_yagmaz()
+        {
+            Assert.IsTrue(StoryState.CanRain(0, 100)); Assert.IsTrue(StoryState.CanRain(99, 100));
+            Assert.IsFalse(StoryState.CanRain(100, 100)); Assert.IsFalse(StoryState.CanRain(102, 100));
+            Assert.IsTrue(StoryState.CanRain(400, 100), "yanlış kurulmuş ileri tarih yağmuru sonsuza dek kapatmaz");
+        }
+
+        [Test]
+        public void Taninmayan_alan_kaydedince_korunur()
+        {
+            var json = SaveCodec.Serialize(new GameState { ChildId = "c1" }, Local).Replace("\"Story\":{", "\"Gelecek\":{\"x\":1},\"Story\":{\"YeniAlan\":7,");
+            var s = SaveCodec.Deserialize(json); Assert.IsNotNull(s);
+            var again = SaveCodec.Serialize(s, Local);
+            StringAssert.Contains("\"Gelecek\":{\"x\":1}", again); StringAssert.Contains("\"YeniAlan\":7", again);
+        }
+
+        [Test]
         public void Adali_istekleri_gunde_bir_en_cok_iki_coin_yok()
         {
             var defs = Book.Requests; var st = new StoryState();

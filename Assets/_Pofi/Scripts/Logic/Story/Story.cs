@@ -152,6 +152,15 @@ namespace Pofi.Logic.Story
     [Serializable]
     public sealed class StoryState
     {
+        /// <summary>
+        /// Yağmur günde bir. Tarih geri alınınca yeniden yağmaz; ama saat bir ara çok ileri kurulup düzeltildiyse (bir haftadan fazla fark)
+        /// eski ileri tarih yağmuru sonsuza dek kapatmaz.
+        /// </summary>
+        public static bool CanRain(int lastDay, int day) => day > lastDay || lastDay - day > 7;
+
+        /// <summary>Bu sürümün tanımadığı alanlar (daha yeni sürümün kaydı) yeniden kaydedilirken korunur.</summary>
+        [Newtonsoft.Json.JsonExtensionData] public IDictionary<string, Newtonsoft.Json.Linq.JToken> Unknown;
+
         public bool Initialized;
         public bool IntroSeen;
         public HashSet<string> Seen = new HashSet<string>();

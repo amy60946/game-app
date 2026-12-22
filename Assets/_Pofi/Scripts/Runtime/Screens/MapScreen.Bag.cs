@@ -461,7 +461,7 @@ namespace Pofi.Screens
             if (r == null) return;
             r.React();
             var book = App.Data.Story;
-            var open = book != null ? App.State.Story.Requests.Select(o => book.Requests.FirstOrDefault(d => d.Id == o.Id)).FirstOrDefault(d => d != null && d.Who == r.Who) : null;
+            var open = book != null ? Logic.Story.ResidentRequests.Visible(App.State.Story, book.Requests, Logic.App.Guide.CoconutRequest).FirstOrDefault(d => d.Who == r.Who) : null;
             if (open != null && r.Who != "pus")
             {
                 var spot = _world.Local(go.transform.position);
