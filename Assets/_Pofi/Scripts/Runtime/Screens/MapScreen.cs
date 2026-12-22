@@ -85,7 +85,7 @@ namespace Pofi.Screens
             AddIsletSurprise(todays);
             BouncePad.PlaceAll(_world);
             WindColumn.PlaceAll(_world);
-            SkyRings.Create(_world);
+            _rings = SkyRings.Create(_world);
             BuildFinds();
             CrabCaravan.Place(_world);
             if (_world.Walker != null) { BindWalker(); }
@@ -137,6 +137,7 @@ namespace Pofi.Screens
             StartQuestGo();  // GB20-5: görev penceresinde dokunulan oyun görevi
         }
 
+        private SkyRings _rings;
         private void ToggleMode()
         {
             _overview = !_overview;
@@ -768,7 +769,8 @@ namespace Pofi.Screens
         /// <summary>Kuşbakışı: bütün ada kurulu, çalı ve kayalar uzakta da çizilir. Dönüş boyunca açık kalır ki nesneler toplu kaybolup belirmesin.</summary>
         private void WideView(bool on)
         {
-            _wide = on; World.PropCuller.Radius = on ? 400f : 95f; QualitySettings.lodBias = on ? 3f : 1f;
+            _wide = on; World.PropCuller.Radius = on ? 400f : 95f; QualitySettings.lodBias = on ? 1.6f : 1f;      // haritada ağaçlar uzak hâliyle: daha sakin görünür, yük de az
+            World.ForestLight.Show(!on); if (_rings != null) _rings.gameObject.SetActive(!on);
         }
 
         /// <summary>Adalının yeri açık mı (kilitli yerdekinin isteği görünmez).</summary>

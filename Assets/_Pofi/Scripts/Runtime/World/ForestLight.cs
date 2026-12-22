@@ -12,9 +12,13 @@ namespace Pofi.World
     {
         public static Material Shafts, Motes, Mist;
 
+        private static readonly List<Renderer> Layers = new List<Renderer>();
+        /// <summary>Kuşbakışı haritada orman içi ışık, polen ve sis çizilmez.</summary>
+        public static void Show(bool on) { foreach (var r in Layers) if (r != null) r.enabled = on; }
+
         public static void Create(MapWorld world, Flora flora)
         {
-            var sh = Shader.Find("Pofi/Shaft");
+            Layers.Clear(); var sh = Shader.Find("Pofi/Shaft");
             if (sh == null || flora == null) return;
             var t = world.Terrain;
             var v = new List<Vector3>(); var uv = new List<Vector2>(); var k = new List<Vector3>(); var tri = new List<int>();
@@ -65,7 +69,7 @@ namespace Pofi.World
             go.AddComponent<MeshFilter>().sharedMesh = mesh;
             var mr = go.AddComponent<MeshRenderer>();
             mr.sharedMaterial = m; mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; mr.receiveShadows = false;
-            go.AddComponent<Owned>().Set(mesh, m);
+            go.AddComponent<Owned>().Set(mesh, m); Layers.Add(mr);
             return m;
         }
 
