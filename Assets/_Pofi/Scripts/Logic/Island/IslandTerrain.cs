@@ -80,11 +80,10 @@ namespace Pofi.Logic.Island
             var temple = baked?.Layout?.Props?.FirstOrDefault(p => p != null && p.Asset == "b_temple");
             if (temple != null) _temple = (temple.X, temple.Z, temple.Y);
             BuildShore();
-            _walk = new bool[_nx * _nz];
+            _walk = new bool[_nx * _nz]; _solid = new bool[_nx * _nz];
             for (var j = 0; j < _nz; j++)
             for (var i = 0; i < _nx; i++)
                 _walk[j * _nx + i] = ComputeWalkable(MinX + i * Cell, MinZ + j * Cell);
-            BuildSwim();
 
             if (_field != null)
             {
@@ -143,14 +142,15 @@ namespace Pofi.Logic.Island
                 var rad = ObstacleRadius(p);
                 if (rad <= 0f) continue;
                 var ci = (int)Math.Round((p.X - MinX) / Cell); var cj = (int)Math.Round((p.Z - MinZ) / Cell);
-                if (ci >= 0 && cj >= 0 && ci < _nx && cj < _nz) _walk[cj * _nx + ci] = false;   // ince süslerde de merkez hücre
+                if (ci >= 0 && cj >= 0 && ci < _nx && cj < _nz) Block(cj * _nx + ci);   // ince süslerde de merkez hücre
                 for (var j = (int)((p.Z - rad - MinZ) / Cell); j <= (int)((p.Z + rad - MinZ) / Cell) + 1; j++)
                 for (var i = (int)((p.X - rad - MinX) / Cell); i <= (int)((p.X + rad - MinX) / Cell) + 1; i++)
                 {
                     if (i < 0 || j < 0 || i >= _nx || j >= _nz) continue;
-                    if (Dist(MinX + i * Cell, MinZ + j * Cell, p.X, p.Z) <= rad) _walk[j * _nx + i] = false;
+                    if (Dist(MinX + i * Cell, MinZ + j * Cell, p.X, p.Z) <= rad) Block(j * _nx + i);
                 }
             }
+            BuildSwim();      // engellerden sonra: sığdaki kayanın içinden yüzülmez
             if (_field != null) ResolveDoors();
         }
 
@@ -219,7 +219,7 @@ namespace Pofi.Logic.Island
         {
             for (var j = (int)((cz - hz - MinZ) / Cell); j <= (int)((cz + hz - MinZ) / Cell) + 1; j++)
             for (var i = (int)((cx - hx - MinX) / Cell); i <= (int)((cx + hx - MinX) / Cell) + 1; i++)
-                if (i >= 0 && j >= 0 && i < _nx && j < _nz) _walk[j * _nx + i] = false;
+                if (i >= 0 && j >= 0 && i < _nx && j < _nz) Block(j * _nx + i);
         }
 
         // ------------------------------------------------------------------ tapınak terası (GB18, kullanıcı: "merdiven ve yeşillik engel gibi")
@@ -262,7 +262,7 @@ namespace Pofi.Logic.Island
             {
                 for (var j = (int)((tz + cy - r - MinZ) / Cell); j <= (int)((tz + cy + r - MinZ) / Cell) + 1; j++)
                 for (var i = (int)((tx + cx - r - MinX) / Cell); i <= (int)((tx + cx + r - MinX) / Cell) + 1; i++)
-                    if (i >= 0 && j >= 0 && i < _nx && j < _nz && Dist(MinX + i * Cell, MinZ + j * Cell, tx + cx, tz + cy) <= r) _walk[j * _nx + i] = false;
+                    if (i >= 0 && j >= 0 && i < _nx && j < _nz && Dist(MinX + i * Cell, MinZ + j * Cell, tx + cx, tz + cy) <= r) Block(j * _nx + i);
             }
             Rect(0f, 6.5f, 11f, 6.5f);          // ana salon
             Rect(-10.5f, 6f, 6f, 6f);           // köşk
@@ -563,6 +563,8 @@ namespace Pofi.Logic.Island
         /// <summary>Deniz yüzeyi (m; MapWorld su ağıyla aynı) ve kıyıdan en çok açılma (m).</summary>
         public const float SeaLevel = -0.02f, SwimReach = 24f;
         private bool[] _swim;
+        private readonly bool[] _solid;      // süs ve yapı engelleri: ne yürünür ne yüzülür
+        private void Block(int k) { _walk[k] = false; _solid[k] = true; }
 
         /// <summary>
         /// Yüzülebilen yerler: yürünebilir bir kıyıdan suyun içinden <see cref="SwimReach"/> metreye kadar (göl dahil). Kıyıya
@@ -601,7 +603,7 @@ namespace Pofi.Logic.Island
                     int ni = i + di, nj = j + dj;
                     if (ni < 4 || nj < 4 || ni >= _nx - 4 || nj >= _nz - 4) continue;
                     var n = nj * _nx + ni;
-                    if (_walk[n]) continue;
+                    if (_walk[n] || _solid[n]) continue;
                     var c = cost[k] + (di != 0 && dj != 0 ? 1.4142f : 1f) * Cell;
                     if (c >= cost[n] || c > SwimReach) continue;
                     float x = MinX + ni * Cell, z = MinZ + nj * Cell;
