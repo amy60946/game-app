@@ -850,6 +850,9 @@ namespace Pofi.World
         // ------------------------------------------------------------------ süzülme (22 Aralık 2026)
         private GlidePose _glide;
         private bool _pocket, _homing;
+        private float _liftTop, _liftT;
+        /// <summary>Rüzgâr şu an kaldırıyor mu?</summary>
+        public bool Lifting => _liftT > 0f;
         private float _launch;      // yardan atlayınca kenarı aşana kadar otomatik dönüş bekler
         /// <summary>Son sağlam bastığı (ya da yüzdüğü) yer: havadayken ekran kapanırsa buradan sürer.</summary>
         public Vector2 SafeSpot { get; private set; }
@@ -864,7 +867,8 @@ namespace Pofi.World
         /// <summary>Rüzgâr sütunu: açılıp yükselir.</summary>
         public void Lifted(float top)
         {
-            if (Hop.Lift(Mathf.Min(0.05f, Time.deltaTime), top)) { _route.Clear(); Arrived = null; OpenedGlide(); }
+            _liftTop = top; _liftT = 2.6f;      // sütundan hızla geçse de tepeye kadar yükselir
+            _route.Clear(); Arrived = null; OpenedGlide();
         }
 
         private void OpenedGlide()
@@ -922,6 +926,11 @@ namespace Pofi.World
             var land = _world.Terrain.Landable(_x, _z);
             if (!Hop.Air) { _pocket = !land; if (land) SafeSpot = Position; }
             if (_pocket && !land) land = _world.Terrain.Walkable(_x, _z) || _world.Terrain.Swimmable(_x, _z);
+            if (_liftT > 0f)
+            {
+                _liftT -= Time.deltaTime;
+                if (Hop.Y > _liftTop - 0.9f || UI.StoryPlayer.Playing) _liftT = 0f; else Hop.Lift(Mathf.Min(0.05f, Time.deltaTime), _liftTop);
+            }
             var ev = Hop.Tick(Time.deltaTime, ground, land || !Hop.Air, land ? 0f : _world.Terrain.GlideClear(_x, _z));
             if (_glide != null) _glide.Open = Hop.Gliding && !Performing;
             if (ev == Logic.Island.HopMotion.Event.GlideOpened) OpenedGlide();
@@ -989,7 +998,7 @@ namespace Pofi.World
             if (_jump > 0f || Performing) return;
             var ev = Hop.Press();
             if (ev == Logic.Island.HopMotion.Event.None) return;
-            if (ev == Logic.Island.HopMotion.Event.GlideClosed) { Audio.Sfx.Play(Audio.SfxKind.Rustle); Audio.Haptics.Light(); return; }
+            if (ev == Logic.Island.HopMotion.Event.GlideClosed) { _liftT = 0f; Audio.Sfx.Play(Audio.SfxKind.Rustle); Audio.Haptics.Light(); return; }
             PlayFor("happy", ev == Logic.Island.HopMotion.Event.Jumped ? 0.62f : 0.8f);
             Audio.Haptics.Light();
             var at = transform.position;
@@ -1025,7 +1034,7 @@ namespace Pofi.World
         /// <summary>Oyun oynarken Okti'nin yeri, yönü, klibi ve yüksekliği dışarıdan verilir; yürüyüş ve kamera takibi durur.</summary>
         public void Perform(float x, float z, float yaw, string clip, float up)
         {
-            if (!Performing) { Performing = true; _route.Clear(); Arrived = null; _direct = Vector2.zero; _steering = false; _hold = 0f; _jump = 0f; if (_glide != null) _glide.Open = false; }
+            if (!Performing) { Performing = true; _route.Clear(); Arrived = null; _direct = Vector2.zero; _steering = false; _hold = 0f; _jump = 0f; _liftT = 0f; if (_glide != null) _glide.Open = false; }
             _x = x; _z = z; _yaw = yaw; _performUp = up;
             if (clip != null && _hold <= 0f) Play(clip, clip == "run" ? "walk" : null);
             Apply();
@@ -1162,7 +1171,7 @@ namespace Pofi.World
         public void Teleport(float x, float z, float yaw)
         {
             _route.Clear();
-            _x = x; _z = z; _yaw = yaw; SafeSpot = new Vector2(x, z);
+            _x = x; _z = z; _yaw = yaw; SafeSpot = new Vector2(x, z); _liftT = 0f;
             Hop.Reset(Footing(out _swimK));
             Apply();
             Play("idle");
@@ -1227,7 +1236,7 @@ namespace Pofi.World
             if (_direct.sqrMagnitude > 0.0004f)
             {
                 _steering = true;
-                var sp = Mathf.Lerp(WalkSpeed * 0.6f, RunSpeed, _direct.magnitude) * Mathf.Lerp(1f, 0.72f, _swimK) * (Hop.Gliding ? 1.2f : 1f);
+                var sp = Mathf.Lerp(WalkSpeed * 0.6f, RunSpeed, _direct.magnitude) * Mathf.Lerp(1f, 0.72f, _swimK) * (Lifting ? 0.3f : Hop.Gliding ? 1.2f : 1f);
                 var nx = _x + _direct.x * sp * Time.deltaTime; var nz = _z + _direct.y * sp * Time.deltaTime;
                 var moved = true;
                 if (Hop.Air && !Hop.Gliding && (Blocked == null || !Blocked(nx, nz)) && !Free(nx, nz) && _world.Terrain.GlideOver(nx, nz, Hop.Y))

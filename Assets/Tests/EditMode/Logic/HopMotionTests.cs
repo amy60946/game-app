@@ -202,6 +202,30 @@ namespace Pofi.Tests.Logic
         }
 
         [Test]
+        public void Ruzgarla_yukselip_ileri_suzulen_uzaga_ve_guvenli_yere_iner()
+        {
+            // PetWalker'ın sayıları: kalkışta 1,6 m/sn, süzülürken 6,2 m/sn, rüzgâr en çok 2,6 sn, tavan +9 m
+            var t = TestData.Terrain();
+            foreach (var s in t.WindSpots(3))
+            {
+                var h = new HopMotion(); h.Reset(t.Height(s.x, s.z)); float x = s.x, z = s.z, top = h.Y + 9f, lift = 2.6f, high = h.Y, time = 0f;
+                const float dt = 0.02f;
+                do
+                {
+                    if (lift > 0f) { lift -= dt; if (h.Y > top - 0.9f) lift = 0f; else h.Lift(dt, top); }
+                    var v = lift > 0f ? 1.6f : 6.2f; float nx = x + s.dx * v * dt, nz = z + s.dz * v * dt;
+                    if (t.GlideOver(nx, nz, h.Y)) { x = nx; z = nz; }
+                    var land = t.Landable(x, z); if (!land && h.Above < 2.6f) break;      // buradan sonrası otomatik iniş
+                    h.Tick(dt, t.Height(x, z), land, t.GlideClear(x, z)); high = System.Math.Max(high, h.Y); time += dt;
+                } while (h.Air && time < 40f);
+                var far = System.Math.Sqrt((x - s.x) * (x - s.x) + (z - s.z) * (z - s.z));
+                TestContext.WriteLine($"süzüldü {s.x:0},{s.z:0}: {far:0} m, {time:0.0} sn, yükseldi {high - t.Height(s.x, s.z):0.0} m");
+                Assert.Less(time, 40f); Assert.Greater(far, 14.0); Assert.Greater(high - t.Height(s.x, s.z), 6f);
+                Assert.IsFalse(float.IsNaN(t.NearestLandable(x, z).x));
+            }
+        }
+
+        [Test]
         public void Golde_yuzulur()
         {
             var t = TestData.Terrain(); var l = t.Baked.Layout.Lake;

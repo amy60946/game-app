@@ -137,7 +137,7 @@ namespace Pofi.World
         private readonly Transform[] _ring = new Transform[Rings];
         private MeshRenderer _leafR;
         private float _t;
-        private bool _spent, _lifting;
+        private bool _spent;
         private static Material _leafMat, _ringMat;
 
         public static void PlaceAll(MapWorld world)
@@ -193,20 +193,17 @@ namespace Pofi.World
             var near = d < 60f;
             if (_leafR.enabled != near) { _leafR.enabled = near; foreach (var r in _ring) r.gameObject.SetActive(near); }
             if (!near) return;
+            var cam = Camera.main; var eye = cam != null ? transform.InverseTransformPoint(cam.transform.position) : Vector3.one * 100f;
             _t += Time.deltaTime * (UI.Theme.ReduceMotion ? 0.35f : 1f);
-            // tepeye varınca ya da çocuk "İn"e basınca bırakır; sütundan çıkıp girince yeniden kaldırır
-            if (d > Radius + 0.4f) { _spent = false; _lifting = false; }
-            else if (!_spent && d < Radius && !w.Performing && !w.OnRoute && !UI.StoryPlayer.Playing)
-            {
-                if (w.Hop.Y > _top - 1.2f || (_lifting && !w.Hop.Gliding)) _spent = true;
-                else { w.Lifted(_top); _lifting = true; }
-            }
+            // girince bir kez kaldırır; sütundan çıkıp yeniden girince yine
+            if (d > Radius + 0.4f) _spent = w.Lifting;
+            else if (!_spent && d < Radius && !w.Performing && !w.OnRoute && !UI.StoryPlayer.Playing && w.Hop.Y < _top - 2f) { _spent = true; w.Lifted(_top); }
             for (var i = 0; i < Leaves; i++)
             {
                 var k = Mathf.Repeat(_t * 0.28f + i * 0.618f, 1f);
                 var a = i * 2.4f + _t * 2.2f + k * 5f; var r = Mathf.Lerp(0.7f, 1.7f, k) * (0.75f + 0.25f * Mathf.Sin(i * 1.7f));
                 var p = new Vector3(Mathf.Cos(a) * r, k * Rise, Mathf.Sin(a) * r);
-                var s = 0.25f * Mathf.Sin(k * Mathf.PI) * (0.8f + 0.4f * Mathf.Repeat(i * 0.37f, 1f));
+                var s = 0.25f * Mathf.Sin(k * Mathf.PI) * (0.8f + 0.4f * Mathf.Repeat(i * 0.37f, 1f)) * Mathf.Clamp01(((p - eye).magnitude - 2f) / 3f);      // kameranın dibinde büyük görünmesin
                 var q = Quaternion.Euler(_t * 130f + i * 40f, a * Mathf.Rad2Deg, i * 77f + _t * 90f);
                 Vector3 x = q * Vector3.right * s, y = q * Vector3.up * s * 0.6f;
                 _v[i * 4] = p - x - y; _v[i * 4 + 1] = p - x + y; _v[i * 4 + 2] = p + x + y; _v[i * 4 + 3] = p + x - y;

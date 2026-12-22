@@ -726,6 +726,10 @@ namespace Pofi.Logic.Island
                     var dry = 0;
                     for (var r = 12f; r <= 30f; r += 3f) if (Landable(x + dx * r, z + dz * r) && Height(x + dx * r, z + dz * r) > SeaLevel + 0.1f) dry++;
                     if (dry < 5) continue;
+                    // yol açık: yükselip ileri süzülen Okti yapıya, ağaca, yamaca takılmaz
+                    var open = true;
+                    for (var r = 1.5f; r <= 30f && open; r += 1.5f) open = GlideOver(x + dx * r, z + dz * r, h + 7f - r * 0.3f);
+                    if (!open) continue;
                     var drop = h - Height(x + dx * 9f, z + dz * 9f);
                     if (drop > 3f) all.Add((x, z, dx, dz, drop));
                 }
