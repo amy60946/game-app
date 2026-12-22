@@ -336,11 +336,10 @@ namespace Pofi.Screens
         protected override void PlayChest(Sprite prize, System.Action done)
         {
             var w = _world != null ? _world.Walker : null;
-            if (w == null || _overview) { base.PlayChest(prize, done); return; }
-            ChestFx.Play(w.transform, PetHeight, prize, () =>
+            ChestMoment.Play(App, prize, null, () =>
             {
                 if (this == null) return;
-                if (_world != null && _world.Walker != null) _world.Walker.Cheer();
+                if (w != null) w.Cheer();
                 done?.Invoke();
             });
         }
@@ -388,7 +387,7 @@ namespace Pofi.Screens
                 _prof.SetNeed(i, st.Stats[HudKinds[i]]);   // besleyince/yıkayınca yay zıplar
             }
             // uçuştaki ödül sayaçtan düşülür: parçalar geldikçe sayı tek tek artar (O1)
-            var coins = st.Wallet.Available - RewardFlight.Pending("coin"); var stones = Logic.Island.SunStoneBook.Counter(st.SunStones, st.Rewards?.KnownSpendable) - RewardFlight.Pending("sunstone");   // Moyo Oyun 4 A: Moyo ve Gerçek ödüllerle aynı sayı
+            var coins = Mathf.Max(0, st.Wallet.Available - RewardFlight.Pending("coin")); var stones = Logic.Island.SunStoneBook.Counter(st.SunStones, st.Rewards?.KnownSpendable) - RewardFlight.Pending("sunstone");   // Moyo Oyun 4 A: Moyo ve Gerçek ödüllerle aynı sayı
             if (_lastCoins >= 0 && coins != _lastCoins) Bump.Play(_coinText.transform.parent);
             if (_lastStones >= 0 && stones != _lastStones) Bump.Play(_stoneText.transform.parent, 0.3f);
             _lastCoins = coins; _lastStones = stones;
@@ -735,7 +734,7 @@ namespace Pofi.Screens
             {
                 case "feed": case "wash": case "wear": case "play":
                 {
-                    if (_ball != null) return new GuideStage { Key = g.Id + ":ball", Say = T("care.ok.play"), From = PetScreen, Loops = 1, Reward = false };
+                    if (_play != null) return new GuideStage { Key = g.Id + ":ball", Say = T("care.ok.play"), From = PetScreen, Loops = 1, Reward = false };
                     if (CareMenuOpen && _careBubbles.Count > 3)   // Okti'ye dokunuldu: menü açık, el ilgili baloncuğu gösterir (menü bu adımda kendiliğinden kapanmaz)
                     {
                         var bi = g.Id == "feed" ? 0 : g.Id == "wash" ? 1 : g.Id == "wear" ? 2 : 3;

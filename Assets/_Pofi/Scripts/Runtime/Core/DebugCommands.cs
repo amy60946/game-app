@@ -65,7 +65,7 @@ namespace Pofi.Core
                         World.MapWorld.DebugShowAll = arg != "0";
                         break;
                     case "cos":         // son giydirmenin ölçüleri: pet ağı, yüzün önü, eşyaların alt/üst/genişlik (pet boyuna oran)
-                        Debug.Log("[PofiDebug] cos " + World.CosmeticModels.Describe());
+                        Debug.Log("[PofiDebug] cos ayak=" + World.RealAssets.Grounded.ToString("0.000") + " " + World.CosmeticModels.Describe());
                         break;
                     case "wear":        // test: eşyayı ver ve giydir ("wear hat_straw glasses_round …")
                         foreach (var id in arg.Split(' '))
@@ -138,6 +138,12 @@ namespace Pofi.Core
                         break;
                     case "game":        // yer oyunları (fener, mağara, koy): game start | auto 1 | state | finish | hint | room N
                         Debug.Log("[PofiDebug] game " + (Screens.GameScreen3D.Current?.Debug(arg) ?? "oyun ekranı yok"));
+                        break;
+                    case "moment":      // ödül anları: moment chest|oyster|path [0-4]|level
+                        Moment(arg);
+                        break;
+                    case "toy":         // "Oyna" oyunları: toy ball|bubble|hide|act|state|close (boş: seçim)
+                        Debug.Log("[PofiDebug] toy " + (Object.FindAnyObjectByType<Screens.MapScreen>()?.DebugToy(arg) ?? UI.PlaySession.Current?.Debug(arg) ?? Object.FindAnyObjectByType<Screens.HomeScreen>()?.DebugPlay() ?? "yok"));
                         break;
                     case "flow":        // GB17 akış durumu (Mavi zamanlayıcıları, hikâye, sinema)
                         Debug.Log("[PofiDebug] flow " + (Object.FindAnyObjectByType<Screens.MapScreen>()?.DebugFlow() ?? "ada yok"));
@@ -253,6 +259,22 @@ namespace Pofi.Core
             catch (Exception e)
             {
                 Debug.Log("[PofiDebug] error " + cmd + ": " + e.Message);
+            }
+        }
+
+        private static void Moment(string arg)
+        {
+            var app = Object.FindAnyObjectByType<GameBootstrap>();
+            if (app == null || app.State == null) return;
+            var a = (arg ?? "").Split(' ');
+            if (a[0] == "chest") UI.ChestMoment.Play(app, UI.Ui.Icon("hat_banana"), null, null);
+            else if (a[0] == "oyster") UI.OysterMoment.Play(app.Overlay.transform, app.Loc.Get("tasks.earned", 10), 10);
+            else if (a[0] == "level") Screens.LevelUpCelebration.Show(app, new Logic.Progression.LevelUp { From = app.Level, To = app.Level });
+            else
+            {
+                var n = a.Length > 1 && int.TryParse(a[1], out var v) ? Mathf.Clamp(v, 0, 4) : 2;
+                var done = new bool[5]; for (var i = 0; i <= n; i++) done[i] = true;
+                UI.DayPathStrip.Show(app, done, n, UI.Ui.Portrait(app.State.PetId));
             }
         }
     }

@@ -14,8 +14,45 @@ namespace Pofi.Screens
         private float _pushT = 8f;
         private bool _pushCardOpen;
 
+        private static string _pathKey;        // çocuk + gün: başka çocuk ya da yeni gün yolu baştan başlatır
+        private static bool[] _pathSeen;
+        private float _pathT = 2f;
+
+        /// <summary>Günün yolu: yeni durak bitince, sakin anda bir kez gösterilir (oyun açılışında o ana dek bitenler sessizce sayılır).</summary>
+        private void UpdateDayPath(float dt)
+        {
+            if ((_pathT -= dt) > 0f) return;
+            _pathT = 1f;
+            if (App.State == null) return;
+            var now = Logic.Meta.DayPath.Done(App.State.Counters, App.LocalNow);
+            var key = App.State.ChildId + "|" + Logic.Economy.XpSystem.DayNumber(App.LocalNow);
+            if (_pathKey != key)
+            {
+                var fresh = _pathKey == null;    // uygulama yeni açıldı: bitmiş durakları yeniden kutlama
+                _pathKey = key; _pathSeen = fresh ? now : new bool[Logic.Meta.DayPath.Stops];
+            }
+            var stop = Logic.Meta.DayPath.Fresh(_pathSeen, now);
+            if (DayPathStrip.Showing) return;
+            if (_coach != null || _tray != null || _cine || _overview || _storyBusy || _play != null || StoryPlayer.Playing || LevelUpCelebration.Showing) return;
+            if (Guide.Active(App.State, App.Level)) { _pathSeen = now; return; }   // rehber sürerken ikinci bir yol gösterilmez
+            if (stop >= 0) { _pathSeen = now; ShowDayPath(now, stop); return; }
+            // takım gün kapanırken envantere girdi (GameBootstrap.RecordActivity); burada yalnız sandık gösterilir
+            if (string.IsNullOrEmpty(App.State.PathGift)) return;
+            var gift = App.Data.Item(App.State.PathGift);
+            if (gift == null) { App.State.PathGift = null; App.Save(); return; }
+            if (_giftOpen) return;
+            _giftOpen = true;
+            var app = App; var st = App.State;      // sandık açılırken ekran değişse de aynı kayıt temizlenir
+            ChestMoment.Play(App, Ui.Icon(gift.Id), gift.Name, () =>
+                { if (app != null && app.State == st) { st.PathGift = null; app.Save(); } if (this == null) return; _giftOpen = false; Toast.Post(App.Overlay.transform, Th, T("daypath.set", gift.Name)); });
+        }
+
+        private bool _giftOpen;
+        private void ShowDayPath(bool[] done, int stop) => DayPathStrip.Show(App, done, stop, Ui.Portrait(App.State.PetId));
+
         private void UpdatePushOffer(float dt)
         {
+            UpdateDayPath(dt);
             if ((_pushT -= dt) > 0f) return;
             _pushT = 5f;
             if (_pushCardOpen || !_built || !App.PushOfferDue) return;

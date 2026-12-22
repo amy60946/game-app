@@ -467,6 +467,27 @@ namespace Pofi.Screens
             if (r != null) r.React();
         }
 
+        private OverHead _hi;
+        private SpeechBubble _hiBubble;
+
+        /// <summary>Dünyadaki bir hedefin başının üstünde duran arayüz parçası; ekranın dışına taşmaz.</summary>
+        private sealed class OverHead : MonoBehaviour
+        {
+            private Camera _cam; private Transform _target; private float _up;
+            public void Set(Camera cam, Transform target, float up) { _cam = cam; _target = target; _up = up; LateUpdate(); }
+
+            private void LateUpdate()
+            {
+                if (_cam == null || _target == null) return;
+                var sp = _cam.WorldToScreenPoint(_target.position + Vector3.up * _up);
+                if (sp.z < 0f) return;
+                var rt = (RectTransform)transform; var pr = (RectTransform)rt.parent;
+                RectTransformUtility.ScreenPointToLocalPointInRectangle(pr, sp, null, out var l);
+                var r = pr.rect;
+                rt.anchoredPosition = new Vector2(Mathf.Clamp(l.x - r.xMin, 520f, Mathf.Max(520f, r.width - 520f)), Mathf.Clamp(l.y - r.yMin, 220f, Mathf.Max(220f, r.height - 220f)));
+            }
+        }
+
         /// <summary>Adalıya dokununca: tepki + kısa selam; açık isteği varsa yanına gidip kartı aç.</summary>
         private void TapResident(GameObject go)
         {
@@ -484,7 +505,18 @@ namespace Pofi.Screens
             }
             var hi = "res.hi_" + r.Who;   // res.hi_kiskac, _mavi, _pus, _tosbi, _pitir, _hisir
             if (r.Who == "mavi" && App.MailUnread > 0) hi = "res.hi_mavi_mail";   // GB20: okunmamış mektup varsa kutuyu gösterir
-            _toast.Say(T(hi, App.State.PetName));
+            // selam adalının başının üstünde: kimin konuştuğu belli olur, onunla birlikte kayar
+            if (_hi == null)
+            {
+                var holder = Ui.Rect(Root, "ResidentHi", new Vector2(0f, 0f), new Vector2(10f, 10f));
+                holder.SetSiblingIndex(0);
+                _hi = holder.gameObject.AddComponent<OverHead>();
+                _hiBubble = SpeechBubble.Create(holder, Th, new Vector2(0.5f, 0.5f));
+            }
+            var top = 1.4f;
+            foreach (var rd in go.GetComponentsInChildren<Renderer>()) top = Mathf.Max(top, rd.bounds.max.y - go.transform.position.y);
+            _hi.Set(App.Stage.Camera, go.transform, top + 0.25f);
+            _hiBubble.Say(T(hi, App.State.PetName));
         }
 
         // ------------------------------------------------------------------ Mavi'nin haberi (Ev Görevleri B, kullanıcı 24 Ekim 2026)

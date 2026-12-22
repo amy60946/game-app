@@ -391,6 +391,16 @@ namespace Pofi.World
         /// <summary>Top oyunu (K2 B): petin ayak noktası ve boyu; vuruşta sevinç.</summary>
         public Transform PetAnchor => _holder;
         public float PetHeight => 1.75f * _baseScale;
+
+        // "Oyna" oyunları (22 Aralık 2026): Okti'nin yeri ve yönü oyundan gelir
+        private bool _performing;
+        private Vector3 _performAt;
+        private float _performYaw, _performSquash;
+        public Vector3 PlayOrigin => transform.position;
+        /// <param name="yaw">Dünya yönü (derece); sahnede pet kameraya bakarken 180.</param>
+        public void Perform(Vector3 at, float yaw, float squash) { _performing = true; _performAt = at; _performYaw = yaw; _performSquash = squash; }
+        public void EndPerform() { _performing = false; _yaw = 0f; _yawVelocity = 0f; }
+
         public void Bat()
         {
             if (RealAssets.Play(Pet, "happy")) return;
@@ -446,6 +456,12 @@ namespace Pofi.World
             _holder.localPosition = new Vector3(0f, hopY, 0f);
             var s = _baseScale * Mathf.SmoothStep(0.2f, 1f, _appear) * pop;
             _holder.localScale = new Vector3(s / breath, s * breath, s / breath);
+            if (_performing)
+            {
+                _holder.position = _performAt;
+                _holder.localRotation = Quaternion.Euler(0f, _performYaw - 180f, 0f);
+                _holder.localScale = new Vector3(s * (1f - _performSquash * 0.6f), s * (1f + _performSquash), s * (1f - _performSquash * 0.6f));
+            }
             if (_contact != null && _contact.gameObject.activeSelf)
             {
                 var k = s * (1f - Mathf.Clamp01(hopY / 0.35f) * 0.3f);   // zıplayınca gölge küçülür

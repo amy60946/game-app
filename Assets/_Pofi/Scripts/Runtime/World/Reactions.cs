@@ -153,23 +153,30 @@ namespace Pofi.World
 
         public static void Spawn(Vector3 at) => Spawn(at, 1f, 2, null);
 
+        /// <summary>Sessiz tek halka (yüzerken iz): opaklık verilir.</summary>
+        public static void Quiet(Vector3 at, float size, float alpha) => Make(at, size, 0, Color.white, alpha);
+
         /// <summary>Büyük halka (sis kalkışı, ateş): <paramref name="size"/> kat, <paramref name="count"/> halka, renk.</summary>
         public static void Spawn(Vector3 at, float size, int count, Color? tint)
         {
-            for (var i = 0; i < count; i++)
-            {
-                var go = new GameObject("ripple");
-                go.transform.position = at + Vector3.up * 0.03f;
-                var r = go.AddComponent<Ripple>();
-                r._t = -i * 0.25f; r._size = size; r._tint = tint ?? Color.white;
-                var mf = go.AddComponent<MeshFilter>(); mf.sharedMesh = Ring();
-                var mr = go.AddComponent<MeshRenderer>();
-                r._m = InkHeart.SpriteMat(null);
-                mr.sharedMaterial = r._m;
-                mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; mr.receiveShadows = false;
-                go.transform.localScale = Vector3.zero;
-            }
+            for (var i = 0; i < count; i++) Make(at, size, i, tint ?? Color.white, 0.75f);
             Audio.Sfx.Play(Audio.SfxKind.Pop);
+        }
+
+        private float _alpha = 0.75f;
+
+        private static void Make(Vector3 at, float size, int order, Color tint, float alpha)
+        {
+            var go = new GameObject("ripple");
+            go.transform.position = at + Vector3.up * 0.03f;
+            var r = go.AddComponent<Ripple>();
+            r._t = -order * 0.25f; r._size = size; r._tint = tint; r._alpha = alpha;
+            var mf = go.AddComponent<MeshFilter>(); mf.sharedMesh = Ring();
+            var mr = go.AddComponent<MeshRenderer>();
+            r._m = InkHeart.SpriteMat(null);
+            mr.sharedMaterial = r._m;
+            mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; mr.receiveShadows = false;
+            go.transform.localScale = Vector3.zero;
         }
 
         private void Update()
@@ -178,7 +185,7 @@ namespace Pofi.World
             if (_t < 0f) return;
             var s = Mathf.Lerp(0.3f, 2.6f, 1f - (1f - _t) * (1f - _t)) * _size;
             transform.localScale = new Vector3(s, 1f, s);
-            var c = _tint; c.a = 0.75f * (1f - _t);
+            var c = _tint; c.a = _alpha * (1f - _t);
             _m.SetColor("_Color", c);
             if (_t >= 1f) Destroy(gameObject);
         }

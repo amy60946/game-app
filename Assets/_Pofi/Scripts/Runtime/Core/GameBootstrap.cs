@@ -639,7 +639,7 @@ namespace Pofi.Core
             _ = RefreshMail();   // posta kutusu bayrağı (H2)
             _ = RefreshGifts();  // ebeveyn hediyeleri (ParentApp, 27 Ekim 2026)
             if (!report.Offline) _ = RefreshChildPush();   // çocuğa bildirim: ebeveynin anahtarı + cihaz anahtarı (K7 B)
-            if (report.CoinsEarned > 0) CoinBurst.Play(Overlay.transform, Theme, Loc.Get("tasks.earned", report.CoinsEarned), report.CoinsEarned);
+            if (report.CoinsEarned > 0 && !OysterMoment.Play(Overlay.transform, Loc.Get("tasks.earned", report.CoinsEarned), report.CoinsEarned, () => { if (this != null) ShowDeferredLevelUp(); })) CoinBurst.Play(Overlay.transform, Theme, Loc.Get("tasks.earned", report.CoinsEarned), report.CoinsEarned);
             if (report.SunStonesEarned > 0)
             {
                 Toast.Post(Overlay.transform, Theme, Loc.Get("stones.earned", report.SunStonesEarned));
@@ -657,7 +657,7 @@ namespace Pofi.Core
             // görünmez günlük pay doldu (M7): sınır değil, ulaşılmış hedef gibi sıcak bir haber
             if (report.RealTaskGoalReached) Toast.Post(Overlay.transform, Theme, Loc.Get("tasks.xp_goal"));
             if (report.SelfStarted > 0) { Toast.Post(Overlay.transform, Theme, Loc.Get("tasks.self_started")); RecordActivity("self_started", report.SelfStarted); }
-            if (report.LevelUp != null) { Telemetry.Track("level.up", new System.Collections.Generic.Dictionary<string, object> { ["level"] = report.LevelUp.To }); Data.SunBook.FilterLevelUp(report.LevelUp); LevelUpCelebration.Show(this, report.LevelUp); }
+            if (report.LevelUp != null) { Telemetry.Track("level.up", new System.Collections.Generic.Dictionary<string, object> { ["level"] = report.LevelUp.To }); Data.SunBook.FilterLevelUp(report.LevelUp); if (OysterMoment.Showing) _deferredUp = report.LevelUp; else LevelUpCelebration.Show(this, report.LevelUp); }
             if (!string.IsNullOrEmpty(report.AgeBand)) ApplyAgeBand(Logic.Profile.AgeBandProfile.Parse(report.AgeBand), report.AgeBand);
             var approved = 0;
             foreach (var ev in report.TaskEvents) if (ev.Kind == Logic.Tasks.TaskEventKind.Approved) approved++;
@@ -739,7 +739,7 @@ namespace Pofi.Core
             {
                 Telemetry.Track("level.up", new System.Collections.Generic.Dictionary<string, object> { ["level"] = r.LevelUp.To });
                 // mini oyun / kart oyunu sonucu ekrandayken kutlama üst üste binmesin (kullanıcı GB17-7): adaya dönünce açılır
-                if (DefersLevelUp(Page)) _deferredUp = r.LevelUp;
+                if (DefersLevelUp(Page) || OysterMoment.Showing) _deferredUp = r.LevelUp;
                 else LevelUpCelebration.Show(this, r.LevelUp);
             }
             return r;
@@ -751,7 +751,7 @@ namespace Pofi.Core
         /// <summary>Ertelenmiş seviye kutlaması (oyundan dönüşte).</summary>
         private void ShowDeferredLevelUp()
         {
-            if (_deferredUp == null || DefersLevelUp(Page) || State == null) return;
+            if (_deferredUp == null || DefersLevelUp(Page) || OysterMoment.Showing || State == null) return;
             var up = _deferredUp; _deferredUp = null;
             LevelUpCelebration.Show(this, up);
         }
@@ -798,6 +798,9 @@ namespace Pofi.Core
             Telemetry.Track("act." + counter, n > 1 ? new System.Collections.Generic.Dictionary<string, object> { ["n"] = n } : null);
             if (counter == "pet_fed") ClaimWelcome();   // ilk beslemede hoş geldin coin'i (bir kez)
             var r = Activity.Record(State, Data, Levels, counter, n, LocalNow);
+            var day = State.PathLastDay;
+            Logic.Meta.DayPath.CloseDay(State, Data, LocalNow);      // günün yolu bittiyse gün hemen sayılır (uygulama kapansa da kaybolmaz)
+            if (State.PathLastDay != day) Save();
             Logic.Story.Diary.Record(State.Story, State.Counters, LocalNow);   // H5: günün 2–3 anısı (puan yok)
             foreach (var b in r.NewBadges) Toast.Post(Overlay.transform, Theme, Loc.Get("badge.earned", b.Name));
             if (r.NewBadges.Count > 0) BadgeEarned?.Invoke(r.NewBadges.Count);

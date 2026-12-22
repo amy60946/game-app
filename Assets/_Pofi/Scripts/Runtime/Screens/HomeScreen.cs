@@ -120,19 +120,25 @@ namespace Pofi.Screens
         /// dokunur. Adım bitince panel kapanır. Gösterildiyse true.
         /// </summary>
         private RectTransform _questBtn;
-        private BeachBall _ball;
+        private PlaySession _play;
         private float _strokeSaid;
+
+        /// <summary>Hata ayıklama: evde "Oyna".</summary>
+        public string DebugPlay() { PlayBall(); return PlaySession.Current != null ? "evde başladı" : "evde başlamadı"; }
 
         /// <summary>Evin kalbi (K2 B): adadaki "Oyna" ile aynı top oyunu; bitince sayılır.</summary>
         private void PlayBall()
         {
-            if (_ball != null || App.Stage.Pet == null) return;
+            if (_play != null || App.Stage.Pet == null) return;
             if (!App.PlayRhythm.Ready(App.UtcNow)) { _bubble.Say(CareFeedback.Message(App.Loc, CareAction.Play, CareResult.Resting, App.State.PetName)); return; }
             if (_coach != null && _coach.Id == "guide_play") { _coach.Done(); _coach = null; }
-            _ball = BeachBall.Spawn(App.Stage.PetAnchor, App.Stage.PetHeight, App.Stage.Bat, () =>
+            var cg = Root.GetComponent<CanvasGroup>(); if (cg == null) cg = Root.gameObject.AddComponent<CanvasGroup>();
+            cg.alpha = 0f; cg.blocksRaycasts = false;     // oyun sürerken evin düğmeleri çekilir
+            _play = PlaySession.Begin(App, new HomeActor(App.Stage), FirstToy(), played =>
             {
                 if (this == null || App == null) return;
-                _ball = null;
+                _play = null; cg.alpha = 1f; cg.blocksRaycasts = true;
+                if (!played) return;
                 var r = App.FinishBallGame();
                 if (r == CareResult.Ok)
                     GoldProfile.FlyCare(App.Overlay.transform, 2, GaugeIcons[2], RectTransformUtility.WorldToScreenPoint(null, _careBtns[2].position));
@@ -141,6 +147,9 @@ namespace Pofi.Screens
                 Refresh();
             });
         }
+
+        /// <summary>Rehberin "Oyna" adımında doğrudan top; sonra çocuk üç oyuncaktan seçer.</summary>
+        private PlayToy? FirstToy() => Guide.Current(App.State, App.Level)?.Id == "play" ? PlayToy.Ball : (PlayToy?)null;
 
         private RectTransform _decorBtn;
 
@@ -325,6 +334,8 @@ namespace Pofi.Screens
         }
 
         private void OnSynced(Logic.State.SyncReport r) => Refresh();
+
+        private void OnDisable() { if (_play != null) _play.Finish(false); }
 
         private void OnDestroy()
         {

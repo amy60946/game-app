@@ -213,7 +213,9 @@ namespace Pofi.World
             m.SetTexture("_ShoreMap", tex);
             var o = transform.position;
             m.SetVector("_ShoreRect", new Vector4(o.x + lake.X - r, o.z + lake.Z - r, 2f * r, 2f * r));
-            m.SetFloat("_WaveAmp", 0.025f);   // göl sakin
+            m.SetFloat("_WaveAmp", 0.02f);   // göl sakin
+            m.SetFloat("_Calm", 1f); m.SetFloat("_Clear", 0.55f);
+            m.SetColor("_Deep", new Color(0.10f, 0.46f, 0.60f)); m.SetColor("_Shallow", new Color(0.26f, 0.72f, 0.70f));
             _owned.Add(m);
             // GB20-9 (kullanıcı, 2 Kasım 2026: "göl su birikintisi gibi"): su yüzeyi gölün gerçek kıyısını izler (her 5°'de merkezden ilk kara,
             // IslandTerrain.LakeShore) + 0,45 m kıyının altına girer; eski 14,5 m'lik daire çanağın dışındaki alçak yerlere taşıyordu
@@ -237,6 +239,7 @@ namespace Pofi.World
             mr.sharedMaterial = m;
             mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             BuildLakeShore(lake);
+            Waterfall.Create(this, lake);
         }
 
         /// <summary>Göl kıyısı geçişi (GB20-9): kıyı boyunca çakıl, iri taş ve küçük çalı öbekleri (patika ve yapı önü boş kalır).</summary>
@@ -389,15 +392,34 @@ namespace Pofi.World
 
             // ufka kadar düz deniz (dalga ağı bitince boşluk görünmesin). Aralıklı köşeleri de dalgalandığı için
             // iki dalganın toplamından (±0,14 m) derinde durur; yoksa kıyıda dalga ağını delip keskin koyu yama bırakır.
-            var far = GameObject.CreatePrimitive(PrimitiveType.Plane);
-            far.name = "FarWater";
+            // Su artık sığda saydam (22 Aralık 2026): uzak deniz, dalga ağının altından geçmesin diye ortası açık çerçevedir.
+            var far = new GameObject("FarWater");
             far.transform.SetParent(transform, false);
-            far.transform.localPosition = new Vector3(0f, -0.36f, t.Baked != null ? 0f : t.Def.Cz);
-            far.transform.localScale = new Vector3(80f, 1f, 80f);
-            var fr = far.GetComponent<Renderer>();
+            far.transform.localPosition = go.transform.localPosition + Vector3.down * 0.05f;
+            if (_farMesh == null || _farBig != big) { _farMesh = Frame((big ? 150 * 2.56f : 140 * 1.6f) * 0.5f - 1f, 420f); _farBig = big; }
+            far.AddComponent<MeshFilter>().sharedMesh = _farMesh;
+            var fr = far.AddComponent<MeshRenderer>();
             fr.sharedMaterial = m;
             fr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            Destroy(far.GetComponent<Collider>());
+        }
+
+        private static Mesh _farMesh;
+        private static bool _farBig;
+
+        /// <summary>Ortası açık kare çerçeve (iç yarı kenar, dış yarı kenar).</summary>
+        private static Mesh Frame(float a, float b)
+        {
+            var v = new Vector3[8]; var tris = new int[24];
+            for (var k = 0; k < 4; k++)
+            {
+                float sx = k == 0 || k == 3 ? -1f : 1f, sz = k < 2 ? -1f : 1f;
+                v[k] = new Vector3(sx * a, 0f, sz * a); v[k + 4] = new Vector3(sx * b, 0f, sz * b);
+                var n = (k + 1) % 4;
+                tris[k * 6] = k; tris[k * 6 + 1] = n; tris[k * 6 + 2] = k + 4; tris[k * 6 + 3] = n; tris[k * 6 + 4] = n + 4; tris[k * 6 + 5] = k + 4;
+            }
+            var m = new Mesh { name = "WaterFrame", vertices = v, triangles = tris };
+            m.RecalculateNormals(); m.RecalculateBounds();
+            return m;
         }
 
         private static Mesh WaterGrid(int n, float step)
@@ -812,7 +834,77 @@ namespace Pofi.World
         public System.Func<float, float, bool> Blocked;
         private float _swing;
 
-        private bool Free(float x, float z) => _world.Terrain.Walkable(x, z) && (Blocked == null || !Blocked(x, z));
+        private bool Free(float x, float z) => (_world.Terrain.Walkable(x, z) || _world.Terrain.Swimmable(x, z)) && (Blocked == null || !Blocked(x, z));
+
+        // ------------------------------------------------------------------ zıplama ve yüzme (22 Aralık 2026)
+        /// <summary>Zıplama fiziği (Logic, testli): çift zıplama, iniş esnemesi.</summary>
+        public readonly Logic.Island.HopMotion Hop = new Logic.Island.HopMotion();
+        /// <summary>Suya ilk kez giriş (yüzme tanıtımı) ve iniş anı (zıplatan yüzeyler).</summary>
+        public System.Action EnteredWater;
+        public System.Action<Vector2> Landed;
+        /// <summary>Okti suda yüzüyor mu (bel hizasından derin)?</summary>
+        public bool Swimming => _swimK > 0.6f;
+        private float _swimK, _splashT, _twirl, _dip, _wet;
+        private static readonly int FootId = Shader.PropertyToID("_PofiFoot");
+
+        /// <summary>Zıplatan yaprak: yukarı fırlatır.</summary>
+        public void BounceUp(float speed)
+        {
+            Hop.Bounce(speed); _twirl = 1f;
+            PlayFor("happy", 0.9f);
+        }
+
+        /// <summary>Ayakların durduğu yükseklik: karada zemin, suda yüzeyin altı (baş ve omuzlar dışarıda); kıyıda yumuşak geçiş.</summary>
+        private float Footing(out float swim)
+        {
+            var g = _world.Terrain.Height(_x, _z);
+            var depth = _world.Terrain.WaterDepth(_x, _z);
+            swim = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.12f, 0.5f, depth));
+            if (swim <= 0f) return g;
+            var bob = UI.Theme.ReduceMotion ? 0f : Mathf.Sin(Time.time * 2.1f) * 0.05f;
+            return Mathf.Lerp(g, _world.Terrain.WaterLevel(_x, _z) - Height * 0.46f + bob, swim);
+        }
+
+        private void TickHop()
+        {
+            var ground = Footing(out var swim);
+            var ev = Hop.Tick(Time.deltaTime, ground);
+            if (_twirl > 0f) _twirl = Mathf.Max(0f, _twirl - Time.deltaTime / 0.5f);
+            var was = _swimK;
+            _swimK = Hop.Air && Hop.Y > ground + 0.3f ? Mathf.MoveTowards(_swimK, 0f, Time.deltaTime * 5f) : Mathf.MoveTowards(_swimK, swim, Time.deltaTime * 4f);
+            var at = _world.World(_x, _z);
+            if (swim > 0.5f) at.y = _world.transform.position.y + _world.Terrain.WaterLevel(_x, _z);
+            if (ev == Logic.Island.HopMotion.Event.Landed)
+            {
+                if (swim > 0.5f) { Puff.Splash(at, 1.2f); Audio.Sfx.Play(Audio.SfxKind.Whoosh); }
+                else { Puff.Dust(at, Mathf.Clamp(Hop.LandSpeed / 8f, 0.5f, 1.3f), _world.Terrain.Height(_x, _z) < 1.4f); Audio.Sfx.Step(true); }
+                Audio.Haptics.Light();
+                Landed?.Invoke(Position);
+            }
+            if (was < 0.5f && _swimK >= 0.5f)
+            {
+                if (ev != Logic.Island.HopMotion.Event.Landed) { Puff.Splash(at, 0.8f); Audio.Sfx.Play(Audio.SfxKind.Whoosh); }
+                EnteredWater?.Invoke();
+            }
+            // sudan çıkınca silkelenir, damlalar saçılır
+            if (_swimK > 0.6f) _wet = Mathf.Min(1.5f, _wet + Time.deltaTime);
+            else if (_wet > 0f && _swimK <= 0f && !Hop.Air)
+            {
+                if (_wet > 0.8f) { _wiggle = 1f; Puff.Splash(at + Vector3.up * 0.7f, 0.7f); Audio.Sfx.Play(Audio.SfxKind.Rustle); Audio.Haptics.Light(); }
+                _wet = 0f;
+            }
+            Shader.SetGlobalVector(FootId, new Vector4(at.x, at.y, at.z, Hop.Air ? 0f : 0.95f));   // çimen Okti'nin ayağından yana yatar
+            if (_swimK > 0.5f && !Hop.Air)
+            {
+                var going = _direct.sqrMagnitude > 0.0004f || _route.Count > 0;
+                if ((_splashT -= Time.deltaTime) <= 0f)
+                {
+                    _splashT = going ? 0.42f : 1.6f;
+                    Ripple.Quiet(at, going ? 0.55f : 0.8f, going ? 0.42f : 0.26f);
+                    if (going) Puff.Splash(at + Quaternion.Euler(0f, _yaw, 0f) * new Vector3(0f, 0f, 0.35f * _baseScale.z), 0.35f);
+                }
+            }
+        }
 
         /// <summary>Hedefe dön (aksiyondan önce).</summary>
         public void Face(float x, float z)
@@ -833,12 +925,59 @@ namespace Pofi.World
             _direct = Vector2.ClampMagnitude(dir, 1f);
         }
 
-        /// <summary>Zıpla: sevinç animasyonu + küçük sıçrama (yürürken de olur).</summary>
+        /// <summary>Zıpla (yürürken ve yüzerken de olur); havada ikinci basış mürekkep püskürtüp yeniden yükseltir.</summary>
         public void Jump()
         {
-            if (_jump > 0f) return;
-            Cheer();
+            if (_jump > 0f || Performing) return;
+            var ev = Hop.Press();
+            if (ev == Logic.Island.HopMotion.Event.None) return;
+            PlayFor("happy", ev == Logic.Island.HopMotion.Event.Jumped ? 0.62f : 0.8f);
+            Audio.Haptics.Light();
+            var at = transform.position;
+            if (ev == Logic.Island.HopMotion.Event.SecondJump)
+            {
+                _twirl = 1f;
+                Puff.Ink(at, 1f);
+                Audio.Sfx.Play(Audio.SfxKind.Pop);
+                return;
+            }
+            if (_swimK > 0.5f) Puff.Splash(at + Vector3.up * Height * 0.46f, 0.7f); else Puff.Dust(at, 0.5f, false);
             Audio.Sfx.Play(Audio.SfxKind.Tap);
+        }
+
+        /// <summary>Ada kökünün dünya yüksekliği (Hop.Y ada koordinatındadır).</summary>
+        public float Floor => _world.transform.position.y;
+
+        /// <summary>Oyun alanı için: burada durulur mu (yalnız kara)?</summary>
+        public bool CanStand(float x, float z) => _world.Terrain.Walkable(x, z) && (Blocked == null || !Blocked(x, z));
+
+        /// <summary>Oyunda bir numara klibi (dans, dönme, sevinç); dosyada yoksa false.</summary>
+        public bool Trick(string clip, float seconds)
+        {
+            if (!RealAssets.HasClip(transform, clip)) return false;
+            PlayFor(clip, seconds);
+            return true;
+        }
+
+        // ------------------------------------------------------------------ oyun sahnesi (PlaySession): konumu dışarıdan verilir
+        public bool Performing { get; private set; }
+        private float _performUp;
+
+        /// <summary>Oyun oynarken Okti'nin yeri, yönü, klibi ve yüksekliği dışarıdan verilir; yürüyüş ve kamera takibi durur.</summary>
+        public void Perform(float x, float z, float yaw, string clip, float up)
+        {
+            if (!Performing) { Performing = true; _route.Clear(); Arrived = null; _direct = Vector2.zero; _steering = false; _hold = 0f; _jump = 0f; }
+            _x = x; _z = z; _yaw = yaw; _performUp = up;
+            if (clip != null && _hold <= 0f) Play(clip, clip == "run" ? "walk" : null);
+            Apply();
+        }
+
+        public void EndPerform()
+        {
+            if (!Performing) return;
+            Performing = false; _performUp = 0f;
+            Hop.Reset(_world.Terrain.Height(_x, _z));
+            _clip = null; Play("idle"); Apply();
         }
 
         /// <summary>Zafer hareketi (kazanınca): sevinç klibi (kollar havada) + sıçrama; ses kazanımın kendisinden gelir.</summary>
@@ -964,6 +1103,7 @@ namespace Pofi.World
         {
             _route.Clear();
             _x = x; _z = z; _yaw = yaw;
+            Hop.Reset(Footing(out _swimK));
             Apply();
             Play("idle");
         }
@@ -971,10 +1111,19 @@ namespace Pofi.World
         /// <summary>Hedefe yol bulur ve yürür. Yol yoksa false.</summary>
         public bool WalkTo(float x, float z, System.Action arrived = null)
         {
-            var path = _world.Terrain.FindPath(_x, _z, x, z);
+            var sx = _x; var sz = _z;
             _route.Clear();
+            if (!_world.Terrain.Walkable(_x, _z) && _world.Terrain.Swimmable(_x, _z))
+            {
+                // sudan çıkış: önce sudan geçen yolla kıyıya yüzer, oradan yürür
+                var swim = _world.Terrain.PathAshore(_x, _z);
+                if (swim.Count == 0) { Arrived = null; return false; }
+                foreach (var p in swim) _route.Add(new Vector2(p.x, p.z));
+                sx = swim[swim.Count - 1].x; sz = swim[swim.Count - 1].z;
+            }
+            var path = _world.Terrain.FindPath(sx, sz, x, z);
             Arrived = arrived;
-            if (path.Count == 0) return false;
+            if (path.Count == 0) { _route.Clear(); return false; }
             foreach (var p in path) _route.Add(new Vector2(p.x, p.z));
             var total = 0f; var from = Position;
             foreach (var p in _route) { total += Vector2.Distance(from, p); from = p; }
@@ -992,7 +1141,10 @@ namespace Pofi.World
 
         private void Update()
         {
-            if (_jump > 0f) { _jump = Mathf.Max(0f, _jump - Time.deltaTime / 0.75f); Apply(); }
+            if (Performing) { if (_hold > 0f && (_hold -= Time.deltaTime) <= 0f) { _hold = 0f; _clip = null; } return; }
+            TickHop();
+            if (_jump > 0f) _jump = Mathf.Max(0f, _jump - Time.deltaTime / 0.75f);
+            Apply();   // esneme, yüzme salınımı ve zıplama her karede
             if (_swing > 0f) { _swing = Mathf.Max(0f, _swing - Time.deltaTime / 0.35f); Apply(); }
             if (_wiggle > 0f) { _wiggle = Mathf.Max(0f, _wiggle - Time.deltaTime / 0.8f); Apply(); }
             if (_clap > 0f) { _clap = Mathf.Max(0f, _clap - Time.deltaTime / 0.9f); Apply(); }
@@ -1007,7 +1159,7 @@ namespace Pofi.World
             if (_direct.sqrMagnitude > 0.0004f)
             {
                 _steering = true;
-                var sp = Mathf.Lerp(WalkSpeed * 0.6f, RunSpeed, _direct.magnitude);
+                var sp = Mathf.Lerp(WalkSpeed * 0.6f, RunSpeed, _direct.magnitude) * Mathf.Lerp(1f, 0.72f, _swimK);
                 var nx = _x + _direct.x * sp * Time.deltaTime; var nz = _z + _direct.y * sp * Time.deltaTime;
                 var moved = true;
                 if (Free(nx, nz)) { _x = nx; _z = nz; }
@@ -1027,7 +1179,7 @@ namespace Pofi.World
             var target = _route[0];
             var pos = Position;
             var to = target - pos;
-            var step = _speed * Time.deltaTime;
+            var step = _speed * Mathf.Lerp(1f, 0.72f, _swimK) * Time.deltaTime;
             if (to.magnitude <= step)
             {
                 _x = target.x; _z = target.y;
@@ -1077,7 +1229,7 @@ namespace Pofi.World
         private void Footsteps()
         {
             var clip = _clip == "run" || _clip == "walk" ? _clip : null;
-            var ph = clip == null || _jump > 0f ? -1f : RealAssets.Phase(_pet, clip);
+            var ph = clip == null || _jump > 0f || Hop.Air || _swimK > 0.3f ? -1f : RealAssets.Phase(_pet, clip);
             if (ph < 0f && clip == "run") { clip = "walk"; ph = RealAssets.Phase(_pet, clip); }   // koşu klibi yoksa yürüme oynar
             if (ph < 0f || clip != _phaseClip) { _lastPhase = ph; _phaseClip = clip; return; }
             var contacts = Contacts(clip);
@@ -1091,15 +1243,27 @@ namespace Pofi.World
         private void Apply()
         {
             var hop = _jump > 0f ? Mathf.Sin((1f - _jump) * Mathf.PI) * 0.9f : 0f;
-            transform.localPosition = new Vector3(_x, _world.Terrain.Height(_x, _z) + hop, _z);
+            transform.localPosition = new Vector3(_x, (Performing ? _world.Terrain.Height(_x, _z) + _performUp : Hop.Y) + hop, _z);
             // gerçek pet modeli kameraya dönük (180°) kurulu; yürüme yönüne bakması için ön = +z kabul edilir
             var lean = _swing > 0f ? Mathf.Sin((1f - _swing) * Mathf.PI * 2f) * 12f : 0f;
             // gıdıklanma: sağa sola hızlı kıvrılma; alkış: üç kısa ezilip uzama (vantuzlar birbirine değer gibi)
             var roll = _wiggle > 0f ? Mathf.Sin((1f - _wiggle) * Mathf.PI * 9f) * 9f * _wiggle : 0f;
-            transform.localRotation = Quaternion.Euler(0f, _yaw + 180f, 0f) * Quaternion.Euler(lean, 0f, roll);
+            // yüzerken öne uzanır (model önü −z: öne eğim eksi), hızlı koşuda ve dönüşte hafif yatar; ikinci zıplamada kendi çevresinde döner
+            var going = !Performing && (_direct.sqrMagnitude > 0.0004f || _route.Count > 0);
+            _dip = Mathf.Lerp(_dip, going && _swimK > 0.3f ? 34f * _swimK : 0f, 1f - Mathf.Exp(-6f * Time.deltaTime));
+            var turn = Mathf.DeltaAngle(_leanYaw, _yaw) / Mathf.Max(0.001f, Time.deltaTime); _leanYaw = _yaw;
+            _bank = Mathf.Lerp(_bank, going && !UI.Theme.ReduceMotion ? Mathf.Clamp(turn * 0.025f, -9f, 9f) : 0f, 1f - Mathf.Exp(-7f * Time.deltaTime));
+            var spin = _twirl > 0f ? (1f - _twirl) * (1f - _twirl) * (3f - 2f * (1f - _twirl)) * 360f : 0f;
+            transform.localRotation = Quaternion.Euler(0f, _yaw + 180f + spin, 0f) * Quaternion.Euler(lean - _dip, 0f, roll + _bank);
             var sq = _clap > 0f ? Mathf.Abs(Mathf.Sin((1f - _clap) * Mathf.PI * 3f)) * 0.12f * _clap : 0f;
+            sq -= Performing ? _performSquash : Hop.Squash;
             transform.localScale = Vector3.Scale(_baseScale, new Vector3(1f + sq * 0.6f, 1f - sq, 1f + sq * 0.6f));
         }
+
+        private float _leanYaw, _bank, _performSquash;
+
+        /// <summary>Oyun sahnesinde gövde esnemesi (eksi = ezik).</summary>
+        public void PerformSquash(float s) => _performSquash = s;
 
         private void Play(string clip, string fallback = null)
         {

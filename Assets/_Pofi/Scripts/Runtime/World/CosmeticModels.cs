@@ -73,12 +73,12 @@ namespace Pofi.World
         private static readonly ItemDef BaseTop = new ItemDef { Id = "base_top", Name = "Temel tişört", Category = ItemCategory.Clothes, Slot = "body", Cut = "full" };
         private static readonly ItemDef BaseBottom = new ItemDef { Id = "base_bottom", Name = "Temel şort", Category = ItemCategory.Clothes, Slot = "hips" };
         /// <summary>Altı da kaplayan eşyalar (çim etek, hamburger, tavuk kostümü): şort giyilmez.</summary>
-        private static readonly HashSet<string> CoversBottom = new HashSet<string> { "outfit_hula", "outfit_burger", "outfit_chicken", "outfit_astro", "outfit_pilot", "outfit_star" };
+        private static readonly HashSet<string> CoversBottom = new HashSet<string> { "outfit_hula", "outfit_burger", "outfit_chicken", "outfit_astro", "outfit_pilot", "outfit_star", "set_team", "set_garden", "set_pajama", "set_diver" };
         /// <summary>
         /// Uzay takımları (kullanıcı onayı, 26 Ekim 2026; art/code3d/space_wear): her evre için vücuttan kesilmiş, vücudun kemik
         /// ağırlıklarıyla esneyen tam takım (Items/&lt;id&gt;/skin_&lt;evre&gt;.fbx); koşarken, zıplarken vücutla birlikte bükülür.
         /// </summary>
-        private static readonly HashSet<string> SuitSkins = new HashSet<string> { "outfit_astro", "outfit_pilot", "outfit_star" };
+        private static readonly HashSet<string> SuitSkins = new HashSet<string> { "outfit_astro", "outfit_pilot", "outfit_star", "set_team", "set_garden", "set_pajama", "set_diver" };
 
         private static void BuildBase(Transform pet, Transform root, List<ItemDef> items)
         {

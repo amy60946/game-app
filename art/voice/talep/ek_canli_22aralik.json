@@ -1,0 +1,82 @@
+[
+ {
+  "key": "eeb09d4eea789f27",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:swim.far",
+  "text": "Orası suyun ötesinde. Yüzerek gidebilirsin!",
+  "tts": "Orası suyun ötesinde. Yüzerek gidebilirsin!",
+  "kaydi_var": false
+ },
+ {
+  "key": "a2f4a83dbbbdcb14",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:swim.first",
+  "text": "Yüzmek harika! Gerçek denize girerken yanında hep bir büyük olsun.",
+  "tts": "Yüzmek harika! Gerçek denize girerken yanında hep bir büyük olsun.",
+  "kaydi_var": false
+ },
+ {
+  "key": "01f61025d3a66330",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:chest.hold",
+  "text": "Sandığa basılı tut!",
+  "tts": "Sandığa basılı tut!",
+  "kaydi_var": false
+ },
+ {
+  "key": "b5bdb1fea7b9d1c9",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:daypath.set.say",
+  "text": "Yeni takımın hazır! Okti'ye dokun, Giydir'i seç.",
+  "tts": "Yeni takımın hazır! Okti'ye dokun, Giydir'i seç.",
+  "kaydi_var": false
+ },
+ {
+  "key": "88c5e249d25c43bf",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:daypath.done",
+  "text": "Bugünün yolu tamam! Okti çok mutlu.",
+  "tts": "Bugünün yolu tamam! Okti çok mutlu.",
+  "kaydi_var": false
+ },
+ {
+  "key": "9ae0fc8a305c71ae",
+  "role": "okti",
+  "who": "okti",
+  "kalip": "oyun_yonerge",
+  "src": "tr:play.ball_tip",
+  "text": "Topu parmağınla yukarı kaydır, bana at!",
+  "tts": "Topu parmağınla yukarı kaydır, bana at!",
+  "kaydi_var": false
+ },
+ {
+  "key": "b52ba3d77db4f593",
+  "role": "okti",
+  "who": "okti",
+  "kalip": "oyun_yonerge",
+  "src": "tr:play.bubble_tip",
+  "text": "Basılı tut, baloncuk büyüsün. Bırak, uçsun!",
+  "tts": "Basılı tut, baloncuk büyüsün. Bırak, uçsun!",
+  "kaydi_var": false
+ },
+ {
+  "key": "59e3ace9562e6b36",
+  "role": "okti",
+  "who": "okti",
+  "kalip": "oyun_yonerge",
+  "src": "tr:play.hide_tip",
+  "text": "Kıkırdayan yere dokun, beni bul!",
+  "tts": "Kıkırdayan yere dokun, beni bul!",
+  "kaydi_var": false
+ }
+]

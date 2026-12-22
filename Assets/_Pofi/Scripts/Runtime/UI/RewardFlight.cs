@@ -34,6 +34,9 @@ namespace Pofi.UI
         /// <summary>Henüz sayaca ulaşmamış miktar (sayaç gösterirken düşülür).</summary>
         public static int Pending(string kind) => PendingBy.TryGetValue(kind, out var n) ? n : 0;
 
+        /// <summary>Sayaçtan geçici düş / geri ekle: ödül gösterisi (istiridye) açılana kadar sayaç eski sayıda kalır.</summary>
+        internal static void Reserve(string kind, int n) => PendingBy[kind] = Mathf.Max(0, Pending(kind) + n);
+
         /// <summary>
         /// <paramref name="from"/>: ekran pikseli. Hedef yoksa ya da görünmüyorsa parçalar yerinde parlayıp söner (sayaç hemen günceldir).
         /// </summary>

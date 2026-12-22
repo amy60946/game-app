@@ -60,3 +60,33 @@ Sınırlar: çizim çağrısı sayısı azalmadı. Ortalama kare hızı Mac'te d
 ![Yeni oyunlar](yer_oyunlari/oyunlar.jpg)
 ![Ada](yer_oyunlari/ada.jpg)
 
+# Canlı ada turu (22 Aralık 2026, ikinci istek)
+
+İstek: "Oyna" tek tuş olmasın; tasarım, grafik ve animasyon bir üst düzeye çıksın; oyunun bütün döngüsü tamamlansın; ödül anları, deniz, yürüme ve giysiler iyileşsin.
+
+## Ne eklendi
+
+| Alan | Eklenen |
+|---|---|
+| "Oyna" | Top (yakala, at), baloncuk (basılı tutup şişir, Okti patlatır), saklambaç (kıpırdayan yeri bul). `Logic/Pet/PlayGames`, `UI/PlaySession`; ada ve ev aynı kodu kullanır (`World/PlayActor`). Kaybetme ve puan yok |
+| Hareket | Zıplama (`Logic/Island/HopMotion`), denizde ve gölde yüzme, 3 zıplatan mantar (`World/BouncePad`), yüzülerek gidilen adacıkta günlük sürpriz, sudan çıkınca silkelenme |
+| Görünüm | Saydam sığ su, kıyı köpüğü, şelale (`World/Waterfall`), bulut gölgesi, Okti'nin ayağında yatan çimen |
+| Ödül anları | Basılı tutulan sandık, inci çıkaran istiridye, dönen seviye madalyası, parmakla konfeti (`UI/Moments`) |
+| Günün yolu | Beş durak: bakım, oyun, ada işi, yer oyunu, macera (`Logic/Meta/DayPath`). 1, 3, 6 ve 10 tamamlanan günde yeni takım. Seri yok, ara verince hiçbir şey kaybolmaz |
+| Giysi | Temel tişört ve şort yeniden kesildi; dört takım (futbolcu, bahçıvan, pijama, dalgıç), `art/code3d/okti_sets.py`. Takımlar satılmaz, `game_items` tablosunda yoktur |
+
+## Araçlar
+
+| Araç | Karar | Neden |
+|---|---|---|
+| Three.js, React Three Fiber, Rapier, three-mesh-bvh | Kullanılmadı | Tarayıcı içindir; oyun Unity'de. Geçiş oyunu baştan yazmak olurdu. Fikirleri (su, çimen, fizik hissi) Unity gölgelendiricisi ve C# ile yapıldı |
+| Blender `bpy` | Kullanıldı | Takımlar, temel giysi, simgeler |
+| `arjun988/blender-skills` (MIT) | Kurulmadı | Yaptığı işi depodaki betikler zaten yapıyor |
+| LitMotion (MIT) | Eklenmedi | Yeni paket bağımlılığı getiriyor; mevcut geçiş kodu yetiyor |
+| C++ çizim motoru | Kullanılmadı | Unity'nin çizimi yeterli; ayrı motor iki platformda bakım yükü |
+| ElevenLabs | Kullanılmadı | Ücretli; ses zinciri Marketing'de ve onaylı |
+| OpenAI "next generation game development" yazısı | Fikir alındı | Ayak altında yatan çimen, silkelenme, hareket hâlinde model denetimi |
+
+## Ölçüm (Mac, web önizlemesi, 1000 × 462)
+
+Üçer koşum, eski sürümle dönüşümlü. Çizim çağrısı ve üçgen değişmedi (göl 372 → 381, meydan 394 → 403, öteki yerler ±3). Kare hızı farkı koşumlar arası oynamanın içinde. Telefonda ölçülmedi.

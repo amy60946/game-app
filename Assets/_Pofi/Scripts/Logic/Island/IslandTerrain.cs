@@ -80,7 +80,7 @@ namespace Pofi.Logic.Island
             var temple = baked?.Layout?.Props?.FirstOrDefault(p => p != null && p.Asset == "b_temple");
             if (temple != null) _temple = (temple.X, temple.Z, temple.Y);
             BuildShore();
-            _walk = new bool[_nx * _nz];
+            _walk = new bool[_nx * _nz]; _solid = new bool[_nx * _nz];
             for (var j = 0; j < _nz; j++)
             for (var i = 0; i < _nx; i++)
                 _walk[j * _nx + i] = ComputeWalkable(MinX + i * Cell, MinZ + j * Cell);
@@ -142,14 +142,15 @@ namespace Pofi.Logic.Island
                 var rad = ObstacleRadius(p);
                 if (rad <= 0f) continue;
                 var ci = (int)Math.Round((p.X - MinX) / Cell); var cj = (int)Math.Round((p.Z - MinZ) / Cell);
-                if (ci >= 0 && cj >= 0 && ci < _nx && cj < _nz) _walk[cj * _nx + ci] = false;   // ince süslerde de merkez hücre
+                if (ci >= 0 && cj >= 0 && ci < _nx && cj < _nz) Block(cj * _nx + ci);   // ince süslerde de merkez hücre
                 for (var j = (int)((p.Z - rad - MinZ) / Cell); j <= (int)((p.Z + rad - MinZ) / Cell) + 1; j++)
                 for (var i = (int)((p.X - rad - MinX) / Cell); i <= (int)((p.X + rad - MinX) / Cell) + 1; i++)
                 {
                     if (i < 0 || j < 0 || i >= _nx || j >= _nz) continue;
-                    if (Dist(MinX + i * Cell, MinZ + j * Cell, p.X, p.Z) <= rad) _walk[j * _nx + i] = false;
+                    if (Dist(MinX + i * Cell, MinZ + j * Cell, p.X, p.Z) <= rad) Block(j * _nx + i);
                 }
             }
+            BuildSwim();      // engellerden sonra: sığdaki kayanın içinden yüzülmez
             if (_field != null) ResolveDoors();
         }
 
@@ -218,7 +219,7 @@ namespace Pofi.Logic.Island
         {
             for (var j = (int)((cz - hz - MinZ) / Cell); j <= (int)((cz + hz - MinZ) / Cell) + 1; j++)
             for (var i = (int)((cx - hx - MinX) / Cell); i <= (int)((cx + hx - MinX) / Cell) + 1; i++)
-                if (i >= 0 && j >= 0 && i < _nx && j < _nz) _walk[j * _nx + i] = false;
+                if (i >= 0 && j >= 0 && i < _nx && j < _nz) Block(j * _nx + i);
         }
 
         // ------------------------------------------------------------------ tapınak terası (GB18, kullanıcı: "merdiven ve yeşillik engel gibi")
@@ -261,7 +262,7 @@ namespace Pofi.Logic.Island
             {
                 for (var j = (int)((tz + cy - r - MinZ) / Cell); j <= (int)((tz + cy + r - MinZ) / Cell) + 1; j++)
                 for (var i = (int)((tx + cx - r - MinX) / Cell); i <= (int)((tx + cx + r - MinX) / Cell) + 1; i++)
-                    if (i >= 0 && j >= 0 && i < _nx && j < _nz && Dist(MinX + i * Cell, MinZ + j * Cell, tx + cx, tz + cy) <= r) _walk[j * _nx + i] = false;
+                    if (i >= 0 && j >= 0 && i < _nx && j < _nz && Dist(MinX + i * Cell, MinZ + j * Cell, tx + cx, tz + cy) <= r) Block(j * _nx + i);
             }
             Rect(0f, 6.5f, 11f, 6.5f);          // ana salon
             Rect(-10.5f, 6f, 6f, 6f);           // köşk
@@ -556,6 +557,90 @@ namespace Pofi.Logic.Island
             if (i < 0 || j < 0 || i >= _nx || j >= _nz) return false;
             return _walk[j * _nx + i];
         }
+
+        // ------------------------------------------------------------------ yüzme (22 Aralık 2026)
+
+        /// <summary>Deniz yüzeyi (m; MapWorld su ağıyla aynı) ve kıyıdan en çok açılma (m).</summary>
+        public const float SeaLevel = -0.02f, SwimReach = 24f;
+        private bool[] _swim;
+        private readonly bool[] _solid;      // süs ve yapı engelleri: ne yürünür ne yüzülür
+        private void Block(int k) { _walk[k] = false; _solid[k] = true; }
+
+        /// <summary>
+        /// Yüzülebilen yerler: yürünebilir bir kıyıdan suyun içinden <see cref="SwimReach"/> metreye kadar (göl dahil). Kıyıya
+        /// bağlı olmayan su (yar dibi) dahil değildir; böylece Okti her girdiği sudan yürüyerek çıkabilir.
+        /// </summary>
+        private int[] _ashore;      // yüzülebilir hücreden kıyıya doğru bir sonraki hücre
+
+        /// <summary>Sudan en yakın kıyıya yalnız sudan geçen yol (kaya ve iskelenin içinden geçmez); son nokta karadadır. Suda değilse boş.</summary>
+        public List<(float x, float z)> PathAshore(float x, float z)
+        {
+            var path = new List<(float, float)>();
+            var i = (int)Math.Round((x - MinX) / Cell); var j = (int)Math.Round((z - MinZ) / Cell);
+            if (i < 0 || j < 0 || i >= _nx || j >= _nz) return path;
+            var k = j * _nx + i;
+            for (var step = 0; step < 4000 && _swim[k] && !_walk[k]; step++)
+            {
+                var was = k; k = _ashore[k];
+                // yalnız yön değişen yerde durak: aradaki düz parça zaten sudan geçer
+                if (_walk[k] || _ashore[k] - k != k - was) path.Add((MinX + k % _nx * Cell, MinZ + k / _nx * Cell));
+            }
+            return path;
+        }
+
+        private void BuildSwim()
+        {
+            _swim = new bool[_nx * _nz]; _ashore = new int[_nx * _nz];
+            var cost = new float[_nx * _nz];
+            var queue = new Queue<int>();
+            for (var k = 0; k < cost.Length; k++) { cost[k] = _walk[k] ? 0f : float.MaxValue; if (_walk[k]) queue.Enqueue(k); }
+            var open = new byte[_nx * _nz];      // 0 bakılmadı · 1 geçilir (kara ya da su) · 2 kapalı
+            bool Open(int a, int b)
+            {
+                var m = b * _nx + a;
+                if (open[m] == 0)
+                {
+                    float x = MinX + a * Cell, z = MinZ + b * Cell;
+                    open[m] = (byte)(_walk[m] || (!_solid[m] && IsWater(x, z) && BuildingAt(x, z) == null) ? 1 : 2);
+                }
+                return open[m] == 1;
+            }
+            while (queue.Count > 0)
+            {
+                var k = queue.Dequeue(); int i = k % _nx, j = k / _nx;
+                for (var dj = -1; dj <= 1; dj++)
+                for (var di = -1; di <= 1; di++)
+                {
+                    if (di == 0 && dj == 0) continue;
+                    int ni = i + di, nj = j + dj;
+                    if (ni < 4 || nj < 4 || ni >= _nx - 4 || nj >= _nz - 4) continue;
+                    var n = nj * _nx + ni;
+                    if (_walk[n] || _solid[n]) continue;
+                    if (di != 0 && dj != 0 && !(Open(ni, j) && Open(i, nj))) continue;      // kaya ya da kıyı köşesinden çapraz geçilmez
+                    var c = cost[k] + (di != 0 && dj != 0 ? 1.4142f : 1f) * Cell;
+                    if (c >= cost[n] || c > SwimReach) continue;
+                    if (!_swim[n] && !Open(ni, nj)) continue;
+                    cost[n] = c; _swim[n] = true; _ashore[n] = k; queue.Enqueue(n);
+                }
+            }
+        }
+
+        /// <summary>Deniz (kıyıdaki ıslak kum şeridi dahil) ya da göl.</summary>
+        private bool IsWater(float x, float z) => InLake(x, z) || Height(x, z) < 0.15f;
+
+        /// <summary>Okti buraya yüzerek girebilir mi?</summary>
+        public bool Swimmable(float x, float z)
+        {
+            var i = (int)Math.Round((x - MinX) / Cell);
+            var j = (int)Math.Round((z - MinZ) / Cell);
+            return i >= 0 && j >= 0 && i < _nx && j < _nz && _swim[j * _nx + i];
+        }
+
+        /// <summary>Su yüzeyinin yüksekliği (göl ya da deniz).</summary>
+        public float WaterLevel(float x, float z) => InLake(x, z) ? Baked.Layout.Lake.Level : SeaLevel;
+
+        /// <summary>Suyun derinliği (m; karada 0).</summary>
+        public float WaterDepth(float x, float z) => Swimmable(x, z) ? Math.Max(0f, WaterLevel(x, z) - Height(x, z)) : 0f;
 
         /// <summary>En yakın yürünebilir nokta (dokunulan yer suya/binaya denk gelirse).</summary>
         public (float x, float z) NearestWalkable(float x, float z, float maxRadius = 8f)
