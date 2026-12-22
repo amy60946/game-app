@@ -672,7 +672,12 @@ namespace Pofi.Screens
             if (go.name.StartsWith("surprise_"))
             {
                 var spot = _world.Local(go.transform.position);
-                GoTo(spot.x, spot.y, () => { if (go != null) CollectSurprise(go); });
+                GoTo(spot.x, spot.y, () =>
+                {
+                    if (go == null || _world.Walker == null) return;
+                    // yol yoksa (adacık) uzaktan alınmaz: yüzerek gidilir
+                    if (Vector2.Distance(_world.Walker.Position, spot) > 4.5f) _toast.Say(T("swim.far")); else CollectSurprise(go);
+                });
                 return;
             }
             if (go.name.StartsWith("sparkle_"))
@@ -1057,7 +1062,7 @@ namespace Pofi.Screens
             var def = App.Data.Pet(App.State.PetId);
             var items = App.State.Inventory.Equipped.Values.Select(App.Data.Item).Where(i => i != null).ToList();
             Destroy(w.gameObject);
-            if (def != null) { _world.PlacePet(def, stage, items, pos.x, pos.y); _world.Walker.Teleport(pos.x, pos.y, yaw); }
+            if (def != null) { _world.PlacePet(def, stage, items, pos.x, pos.y); _world.Walker.Teleport(pos.x, pos.y, yaw); _world.Walker.EnteredWater = OnEnteredWater; }
             Audio.Sfx.Play(Audio.SfxKind.Success);
             Audio.Haptics.Medium();
             World.HitStop.Do();
@@ -1150,7 +1155,7 @@ namespace Pofi.Screens
         /// </summary>
         private void OnPlayBall() => StartPlay(Guide.Current(App.State, App.Level)?.Id == "play" ? PlayToy.Ball : (PlayToy?)null);
 
-        private void StartPlay(PlayToy? toy)
+        private void StartPlay(PlayToy? toy, bool moved = false)
         {
             var w = _world.Walker;
             if (_play != null || _cine || w == null || StoryPlayer.Playing) return;
@@ -1168,6 +1173,11 @@ namespace Pofi.Screens
                 return;
             }
             EndStick(); w.Steer(Vector2.zero); w.Stop();
+            if (!moved && IslandActor.OpenSpot(_world, _camYaw, out var open))
+            {
+                // dar yerde (kıyı, çalı arası, yapı dibi) önce yakındaki açıklığa yürür
+                if (w.WalkTo(open.x, open.y, () => { if (this != null && _play == null) StartPlay(toy, true); })) return;
+            }
             _cine = true;
             var fwd = Quaternion.Euler(0f, _camYaw, 0f) * Vector3.forward;
             var actor = new IslandActor(_world, _camYaw);

@@ -81,7 +81,15 @@ namespace Pofi.Tests.Logic
             Assert.Greater(swim, 2000); Assert.Greater(deep, 1000);
             for (var x = t.MinX; x <= t.MaxX; x += 6.5f)
             for (var z = t.MinZ; z <= t.MaxZ; z += 6.5f)
-                if (t.Swimmable(x, z)) Assert.IsFalse(float.IsNaN(t.NearestWalkable(x, z, IslandTerrain.SwimReach + 6f).x), $"{x},{z}");
+                if (t.Swimmable(x, z))
+                {
+                    Assert.IsFalse(float.IsNaN(t.NearestWalkable(x, z, IslandTerrain.SwimReach + 6f).x), $"{x},{z}");
+                    if (t.Walkable(x, z)) continue;
+                    var path = t.PathAshore(x, z);      // yalnız sudan geçer, karada biter
+                    Assert.IsNotEmpty(path, $"{x},{z}");
+                    for (var i = 0; i < path.Count - 1; i++) Assert.IsTrue(t.Swimmable(path[i].x, path[i].z), $"{x},{z} → {path[i]}");
+                    Assert.IsTrue(t.Walkable(path[path.Count - 1].x, path[path.Count - 1].z), $"{x},{z} kıyı");
+                }
         }
 
         [Test]

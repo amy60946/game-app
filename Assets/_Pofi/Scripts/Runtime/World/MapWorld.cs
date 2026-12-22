@@ -214,7 +214,7 @@ namespace Pofi.World
             var o = transform.position;
             m.SetVector("_ShoreRect", new Vector4(o.x + lake.X - r, o.z + lake.Z - r, 2f * r, 2f * r));
             m.SetFloat("_WaveAmp", 0.02f);   // göl sakin
-            m.SetFloat("_Calm", 1f); m.SetFloat("_Clear", 0.7f);
+            m.SetFloat("_Calm", 1f); m.SetFloat("_Clear", 0.55f);
             m.SetColor("_Deep", new Color(0.10f, 0.46f, 0.60f)); m.SetColor("_Shallow", new Color(0.26f, 0.72f, 0.70f));
             _owned.Add(m);
             // GB20-9 (kullanıcı, 2 Kasım 2026: "göl su birikintisi gibi"): su yüzeyi gölün gerçek kıyısını izler (her 5°'de merkezden ilk kara,
@@ -900,7 +900,7 @@ namespace Pofi.World
                 if ((_splashT -= Time.deltaTime) <= 0f)
                 {
                     _splashT = going ? 0.42f : 1.6f;
-                    Ripple.Quiet(at, going ? 0.55f : 0.8f, going ? 0.8f : 0.45f);
+                    Ripple.Quiet(at, going ? 0.55f : 0.8f, going ? 0.42f : 0.26f);
                     if (going) Puff.Splash(at + Quaternion.Euler(0f, _yaw, 0f) * new Vector3(0f, 0f, 0.35f * _baseScale.z), 0.35f);
                 }
             }
@@ -1115,10 +1115,11 @@ namespace Pofi.World
             _route.Clear();
             if (!_world.Terrain.Walkable(_x, _z) && _world.Terrain.Swimmable(_x, _z))
             {
-                // sudan çıkış: önce en yakın kıyıya yüzer, oradan yürür
-                var shore = _world.Terrain.NearestWalkable(_x, _z, Logic.Island.IslandTerrain.SwimReach + 6f);
-                if (float.IsNaN(shore.x)) { Arrived = null; return false; }
-                sx = shore.x; sz = shore.z; _route.Add(new Vector2(sx, sz));
+                // sudan çıkış: önce sudan geçen yolla kıyıya yüzer, oradan yürür
+                var swim = _world.Terrain.PathAshore(_x, _z);
+                if (swim.Count == 0) { Arrived = null; return false; }
+                foreach (var p in swim) _route.Add(new Vector2(p.x, p.z));
+                sx = swim[swim.Count - 1].x; sz = swim[swim.Count - 1].z;
             }
             var path = _world.Terrain.FindPath(sx, sz, x, z);
             Arrived = arrived;

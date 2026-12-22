@@ -1,5 +1,15 @@
 [
  {
+  "key": "eeb09d4eea789f27",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:swim.far",
+  "text": "Orası suyun ötesinde. Yüzerek gidebilirsin!",
+  "tts": "Orası suyun ötesinde. Yüzerek gidebilirsin!",
+  "kaydi_var": false
+ },
+ {
   "key": "a2f4a83dbbbdcb14",
   "role": "anlatici",
   "who": "narrator",

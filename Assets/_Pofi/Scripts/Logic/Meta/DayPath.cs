@@ -45,7 +45,7 @@ namespace Pofi.Logic.Meta
                 if (g.Days > s.PathDays || s.Inventory.Owns(g.Item)) continue;
                 var item = data.Item(g.Item);
                 if (item == null) continue;
-                s.Inventory.Add(item);
+                s.Inventory.Add(item); s.PathGift = item.Id;
                 return item;
             }
             return null;

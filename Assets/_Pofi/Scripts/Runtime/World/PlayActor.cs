@@ -18,8 +18,21 @@ namespace Pofi.World
         void Place(float side, float depth, Vector3 face, string clip, float up, float squash);
         bool Trick(string clip, float seconds);
         /// <summary>Saklanma nesnesi (adada çalı, evde kasa).</summary>
-        Transform Hideout(float height);
+        /// <summary>Saklambaç yeri: her sırada başka nesne (çalı, kaya, sandık, mantar), verilen boy ve genişliğe sığdırılır.</summary>
+        Transform Hideout(int i, float height, float width);
         void End();
+    }
+
+    internal static class HideoutProp
+    {
+        public static Transform Make(Transform parent, string model, float height, float width)
+        {
+            var t = RealAssets.EnvFootprint(model, parent, width) ?? RealAssets.EnvFootprint("t_bush", parent, width);
+            if (t == null) return null;
+            var top = 0f; foreach (var r in t.GetComponentsInChildren<Renderer>()) top = Mathf.Max(top, r.bounds.max.y - t.position.y);
+            if (top > 0.05f) { var s = t.localScale; s.y *= Mathf.Clamp(height / top, 0.6f, 2f); t.localScale = s; }   // Okti arkasında görünmesin
+            return t;
+        }
     }
 
     /// <summary>Adadaki Okti.</summary>
@@ -36,6 +49,35 @@ namespace Pofi.World
             var rad = camYaw * Mathf.Deg2Rad;
             _f = new Vector2(Mathf.Sin(rad), Mathf.Cos(rad)); _r = new Vector2(_f.y, -_f.x);
             _right = Reach(_r, 2.4f); _left = Reach(-_r, 2.4f); _far = Reach(_f, 3f); _near = Reach(-_f, 1.2f);
+        }
+
+        /// <summary>
+        /// Oyun için yeterli açıklık var mı? Durulan yer dar ise 7 m içindeki en yakın açıklığı verir (true = oraya yürünsün).
+        /// </summary>
+        public static bool OpenSpot(MapWorld world, float camYaw, out Vector2 at)
+        {
+            var w = world.Walker; at = w.Position;
+            var rad = camYaw * Mathf.Deg2Rad;
+            var f = new Vector2(Mathf.Sin(rad), Mathf.Cos(rad)); var r = new Vector2(f.y, -f.x);
+            if (Clear(at)) return false;
+            for (var d = 1.5f; d <= 7f; d += 1.1f)
+                for (var k = 0; k < 12; k++)
+                {
+                    var a = k * Mathf.PI / 6f; var p = w.Position + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * d;
+                    if (Clear(p)) { at = p; return true; }
+                }
+            return false;
+
+            bool Clear(Vector2 c)
+            {
+                for (var x = -2f; x <= 2f; x += 0.5f)
+                    for (var y = -0.5f; y <= 1f; y += 0.5f)
+                    {
+                        var q = c + r * x + f * y;
+                        if (!w.CanStand(q.x, q.y)) return false;
+                    }
+                return true;
+            }
         }
 
         private float Reach(Vector2 dir, float max)
@@ -71,7 +113,8 @@ namespace Pofi.World
         }
 
         public bool Trick(string clip, float seconds) => _w.Trick(clip, seconds);
-        public Transform Hideout(float height) => RealAssets.Env("t_bush", _world.transform, height) ?? RealAssets.Env("p_bush", _world.transform, height);
+        public Transform Hideout(int i, float height, float width) => HideoutProp.Make(_world.transform, Props[i % Props.Length], height, width);
+        private static readonly string[] Props = { "t_bush", "r_boulder", "p_crates", "kr_shroom", "r_boulder_b" };
         public void End() { if (_w != null) { _w.PerformSquash(0f); _w.EndPerform(); } }
     }
 
@@ -104,7 +147,8 @@ namespace Pofi.World
             _trick = Time.time + seconds; _clip = null; return true;
         }
 
-        public Transform Hideout(float height) => RealAssets.Env("p_crates", _s.transform, height) ?? RealAssets.Env("t_bush", _s.transform, height);
+        public Transform Hideout(int i, float height, float width) => HideoutProp.Make(_s.transform, Props[i % Props.Length], height, width);
+        private static readonly string[] Props = { "p_crates", "t_bush", "kr_shroom", "p_crates", "t_bush" };
         public void End() { if (_s != null) { _s.EndPerform(); RealAssets.Play(_s.Pet, "idle", false); } }
     }
 }

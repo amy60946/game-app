@@ -130,7 +130,8 @@ Shader "Pofi/Water"
                 col *= 0.93 + 0.14 * lerp(0.5, swell, nearF);
 
                 // yumuşak kenarlı kostik ağ: yalnız sığda, kameraya yakın
-                float cst = Cells(p * 0.95 + rip * 1.2, t * 0.7);
+                float cst = 0.0;
+                [branch] if (nearF > 0.01 && shallow > 0.25) cst = Cells(p * 0.95 + rip * 1.2, t * 0.7);      // açıkta ve uzakta hesaplanmaz
                 float net = smoothstep(0.5, 0.95, cst) * smoothstep(0.3, 0.8, shallow) * (1.0 - band) * nearF;
                 col += net * 0.16;
 
@@ -147,8 +148,9 @@ Shader "Pofi/Water"
                 float hole = smoothstep(0.55, 0.8, cst);
                 float foam = edge * (1.0 - hole * 0.55 * (1.0 - smoothstep(0.8, 1.0, band)));
                 float run = frac(shallow * 2.2 - t * 0.13 + wob * 0.35);
-                float wl = smoothstep(0.0, 0.03, run) * smoothstep(0.13, 0.03, run) * smoothstep(0.62, 0.9, shallow) * smoothstep(0.42, 0.62, n2.x) * nearF;
-                foam = saturate(lerp(foam, foam * 0.35, _Calm) + wl * lerp(0.75, 0.15, _Calm));
+                // açıktan gelen ince dalga çizgisi: gürültüyle kopuk kopuk, yama gibi kalın değil
+                float wl = smoothstep(0.0, 0.03, run) * smoothstep(0.075, 0.03, run) * smoothstep(0.72, 0.95, shallow) * smoothstep(0.45, 0.8, n2.x) * nearF;
+                foam = saturate(lerp(foam, foam * 0.35, _Calm) + wl * lerp(0.5, 0.0, _Calm));
                 col = lerp(col, _Foam.rgb * (0.9 + 0.1 * lam), foam * 0.92);
 
                 // güneş yolu: dalgacıkta kırılan pırıltı; geniş parlama yok

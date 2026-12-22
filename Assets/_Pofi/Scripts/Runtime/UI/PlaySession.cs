@@ -75,7 +75,7 @@ namespace Pofi.UI
         {
             var layer = Ui.Fill(_root, "Pick");
             var order = PlayToys.Order((int)(_app.LocalNow.Date - new DateTime(2026, 1, 1)).TotalDays);
-            Candy.Caption(layer, T("play.pick"), 54, new Vector2(0.5f, 0f), new Vector2(1200f, 80f), new Vector2(0f, 360f));
+            Candy.Caption(layer, T("play.pick"), 64, new Vector2(0.5f, 1f), new Vector2(1200f, 100f), new Vector2(0f, -110f));
             for (var i = 0; i < order.Length; i++)
             {
                 var toy = order[i];
@@ -418,7 +418,10 @@ namespace Pofi.UI
                 else Stand(_side, _depth);
                 yield return null;
             }
+            // son baloncuk patladı: dokunma kapanır, şişirilen yarım baloncuk bırakılır (silinmiş nesne listeye girmesin)
+            _pad.Down = null; _pad.Move = null; _pad.Up = null; _finger = int.MinValue;
             if (blow != null && blow.T != null) Destroy(blow.T.gameObject);
+            blow = null;
             while (_bubs.Count > 0) { PopIt(_bubs[0]); yield return new WaitForSeconds(0.08f); }
             yield return Finale();
 
@@ -460,6 +463,7 @@ namespace Pofi.UI
         }
 
         private static Texture2D _bubTex;
+        private static readonly Dictionary<Color, Material> BubMats = new Dictionary<Color, Material>();
 
         /// <summary>Kameraya dönük baloncuk: ince renkli kenar, üstte parlak hilal, içi saydam.</summary>
         private static GameObject BubbleQuad(Color tint)
@@ -490,8 +494,12 @@ namespace Pofi.UI
             var col = go.GetComponent<Collider>(); if (col != null) Destroy(col);
             var r = go.GetComponent<MeshRenderer>();
             r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; r.receiveShadows = false;
-            r.material = InkHeart.SpriteMat(_bubTex);
-            r.sharedMaterial.SetColor("_Color", tint); r.sharedMaterial.renderQueue = 3015;
+            if (!BubMats.TryGetValue(tint, out var mat) || mat == null)      // renk başına tek malzeme: her baloncukta yenisi birikmesin
+            {
+                BubMats[tint] = mat = InkHeart.SpriteMat(_bubTex);
+                mat.SetColor("_Color", tint); mat.renderQueue = 3015;
+            }
+            r.sharedMaterial = mat;
             go.AddComponent<FaceCamera>();
             go.transform.localScale = Vector3.zero;
             return go;
@@ -515,6 +523,8 @@ namespace Pofi.UI
                     var d = Vector2.Distance(p, c);
                     if (d < best) { best = d; tapped = i; }
                 }
+                // iki saklanma yeri ekranda üst üste geldiyse dokunuş doğru olana sayılır: tur tıkanmaz
+                if (tapped >= 0 && game.Spot < spots.Count && (spots[tapped].T.position - spots[game.Spot].T.position).magnitude < h * 0.6f) tapped = game.Spot;
             };
             var first = FirstTime("hide");
             while (!game.Done)
@@ -529,7 +539,7 @@ namespace Pofi.UI
                 {
                     var x = Mathf.Lerp(-1f, 1f, i / (n - 1f));
                     float side = x * Mathf.Max(1.2f, _a.Side) * 1.05f, depth = Mathf.Min(_a.Depth, 0.5f) + (i % 2 == 0 ? 0f : 0.35f);
-                    var t = _a.Hideout(h * 1.02f);
+                    var t = _a.Hideout((i + game.Round * 2) % 5, h * 1.05f, Mathf.Clamp(Mathf.Max(1.2f, _a.Side) * 2.1f / (n - 1f) * 0.92f, h * 0.6f, h * 1.25f));
                     if (t == null) { t = GameObject.CreatePrimitive(PrimitiveType.Sphere).transform; t.localScale = Vector3.one * h; }
                     t.position = _a.Ground(side, depth);
                     Keep(t.gameObject);

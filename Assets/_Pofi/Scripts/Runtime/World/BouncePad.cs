@@ -8,7 +8,8 @@ namespace Pofi.World
     /// </summary>
     public sealed class BouncePad : MonoBehaviour
     {
-        private PetWalker _w;
+        private MapWorld _world;
+        private int _row;      // üst üste fırlatma: üçten sonra Okti inip uzaklaşana dek mantar dinlenir
         private Vector2 _at;
         private Vector3 _scale;
         private float _s, _v, _cool;
@@ -57,7 +58,7 @@ namespace Pofi.World
             var m = RealAssets.EnvFootprint("kr_shroom", root, 1.7f);
             if (m == null) { Destroy(root.gameObject); return; }
             var p = root.gameObject.AddComponent<BouncePad>();
-            p._w = w; p._at = at; p._scale = root.localScale;
+            p._world = world; p._at = at; p._scale = root.localScale;
         }
 
         private void Update()
@@ -66,12 +67,15 @@ namespace Pofi.World
             _cool -= dt;
             _v += (-300f * _s - 11f * _v) * dt; _s = Mathf.Clamp(_s + _v * dt, -0.45f, 0.35f);
             transform.localScale = new Vector3(_scale.x * (1f - _s * 0.5f), _scale.y * (1f + _s), _scale.z * (1f - _s * 0.5f));
-            if (_w == null || _cool > 0f || _w.Performing) return;
-            if ((_w.Position - _at).sqrMagnitude > Radius * Radius) return;
-            var h = _w.Hop;
-            if (h.Air && (h.Vy > 0f || h.Y > transform.position.y - _w.Floor + 0.55f)) return;
-            _cool = 0.35f; _v = -7f;
-            _w.BounceUp(Speed);
+            var w = _world != null ? _world.Walker : null;      // büyüyünce yürüyen yeniden kurulur: hep güncel olan
+            if (w == null || _cool > 0f || w.Performing) return;
+            var far = (w.Position - _at).sqrMagnitude;
+            if (far > Radius * Radius) { if (far > Radius * Radius * 1.5f) _row = 0; return; }
+            if (_row >= 3) return;
+            var h = w.Hop;
+            if (h.Air && (h.Vy > 0f || h.Y > transform.position.y - w.Floor + 0.55f)) return;
+            _cool = 0.35f; _v = -7f; _row++;
+            w.BounceUp(Speed);
             Audio.Sfx.Play(Audio.SfxKind.Pop); Audio.Haptics.Light();
             Puff.Pop(transform.position + Vector3.up * 0.5f, 0.6f, new Color(1f, 0.85f, 0.6f));
         }

@@ -568,9 +568,26 @@ namespace Pofi.Logic.Island
         /// Yüzülebilen yerler: yürünebilir bir kıyıdan suyun içinden <see cref="SwimReach"/> metreye kadar (göl dahil). Kıyıya
         /// bağlı olmayan su (yar dibi) dahil değildir; böylece Okti her girdiği sudan yürüyerek çıkabilir.
         /// </summary>
+        private int[] _ashore;      // yüzülebilir hücreden kıyıya doğru bir sonraki hücre
+
+        /// <summary>Sudan en yakın kıyıya yalnız sudan geçen yol (kaya ve iskelenin içinden geçmez); son nokta karadadır. Suda değilse boş.</summary>
+        public List<(float x, float z)> PathAshore(float x, float z)
+        {
+            var path = new List<(float, float)>();
+            var i = (int)Math.Round((x - MinX) / Cell); var j = (int)Math.Round((z - MinZ) / Cell);
+            if (i < 0 || j < 0 || i >= _nx || j >= _nz) return path;
+            var k = j * _nx + i;
+            for (var step = 0; step < 4000 && _swim[k] && !_walk[k]; step++)
+            {
+                k = _ashore[k];
+                if (_walk[k] || step % 3 == 2) path.Add((MinX + k % _nx * Cell, MinZ + k / _nx * Cell));
+            }
+            return path;
+        }
+
         private void BuildSwim()
         {
-            _swim = new bool[_nx * _nz];
+            _swim = new bool[_nx * _nz]; _ashore = new int[_nx * _nz];
             var cost = new float[_nx * _nz];
             var queue = new Queue<int>();
             for (var k = 0; k < cost.Length; k++) { cost[k] = _walk[k] ? 0f : float.MaxValue; if (_walk[k]) queue.Enqueue(k); }
@@ -589,7 +606,7 @@ namespace Pofi.Logic.Island
                     if (c >= cost[n] || c > SwimReach) continue;
                     float x = MinX + ni * Cell, z = MinZ + nj * Cell;
                     if (!_swim[n] && !(IsWater(x, z) && BuildingAt(x, z) == null)) continue;
-                    cost[n] = c; _swim[n] = true; queue.Enqueue(n);
+                    cost[n] = c; _swim[n] = true; _ashore[n] = k; queue.Enqueue(n);
                 }
             }
         }
