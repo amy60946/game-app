@@ -1,0 +1,198 @@
+using System;
+using System.Collections.Generic;
+
+namespace Pofi.Logic.Island
+{
+    public enum PlantKind { Fern, TallGrass, Lupin, Daisy, Poppy, Broadleaf, Reed }
+
+    /// <summary>Tek bitki öbeği: yer (ada metresi), yön (derece), boy çarpanı, ton (0..1; renk çeşidi).</summary>
+    public struct Plant
+    {
+        public PlantKind Kind;
+        public float X, Z, Yaw, Scale, Tone;
+    }
+
+    /// <summary>
+    /// Adanın bitki örtüsü (22 Aralık 2026, kullanıcı: "bitkiler, boyları, renkleri, çeşitliliği"): çimle ağaç arasındaki eksik kat.
+    /// Yer türüne göre: ağaç altı → eğrelti ve iri yaprak, patika kenarı → uzun ot ve papatya (yolu çerçeveler, üstüne taşmaz),
+    /// açık çayır → öbek öbek acı bakla, gelincik, papatya, göl kıyısı → saz. Yalnız yerleşim kuralı burada (testli); çizim World/Undergrowth.
+    /// Hep aynı yerde aynı bitki: tohum ızgaradan gelir, kayıt gerekmez.
+    /// </summary>
+    public sealed class Flora
+    {
+        /// <summary>Parça kenarı (m): çizim bu kareler hâlinde kurulur ve bırakılır.</summary>
+        public const float Chunk = 12f;
+        /// <summary>Izgara gözü (m): göz başına en çok bir bitki.</summary>
+        public const float Cell = 0.75f;
+        public const int PerSide = (int)(Chunk / Cell);
+        /// <summary>Yola değmeyen en az açıklık (m); uzun bitkiler biraz daha geride durur ki görüş açık kalsın.</summary>
+        public const float PathClear = 0.85f, PathClearTall = 1.2f;
+
+        private readonly IslandTerrain _t;
+        private readonly Dictionary<long, List<(float x, float z)>> _trees = new Dictionary<long, List<(float, float)>>();
+        private readonly List<(float x, float z, float r)> _keep = new List<(float, float, float)>();
+        private const float TreeGrid = 8f;
+
+        public Flora(IslandTerrain terrain)
+        {
+            _t = terrain;
+            foreach (var p in terrain.Props())
+            {
+                if (p.Asset == "p_campfire") KeepClear(p.X, p.Z, 3f);
+                else if (p.Asset == "p_sign" || p.Asset == "p_crab" || p.Asset == "p_starfish") KeepClear(p.X, p.Z, 1.2f);
+                if (!IsTree(p.Asset)) continue;
+                var key = Key((int)Math.Floor(p.X / TreeGrid), (int)Math.Floor(p.Z / TreeGrid));
+                if (!_trees.TryGetValue(key, out var list)) _trees[key] = list = new List<(float, float)>();
+                list.Add((p.X, p.Z));
+            }
+            foreach (var r in terrain.Regions)
+            {
+                var (dx, dz) = terrain.Door(r);
+                KeepClear(dx, dz, 3f);
+            }
+            var hut = Gathering.HutSite(terrain);
+            KeepClear(hut.x, hut.z, 4.5f);
+        }
+
+        private static bool IsTree(string a) => a != null && a != "t_bush" && a.StartsWith("t_", StringComparison.Ordinal);
+
+        private static long Key(int i, int j) => ((long)i << 32) ^ (uint)j;
+
+        /// <summary>Boş kalacak yer (toplanacak eşya, posta kutusu, pano…): çocuk aradığını otların arasında aramasın.</summary>
+        public void KeepClear(float x, float z, float radius) => _keep.Add((x, z, radius));
+
+        /// <summary>Ağaç gölgesi 0..1: yakındaki gövdelerin sayısı ve uzaklığından.</summary>
+        public float Shade(float x, float z)
+        {
+            const float reach = 7f;
+            var s = 0f;
+            int ci = (int)Math.Floor(x / TreeGrid), cj = (int)Math.Floor(z / TreeGrid);
+            for (var j = cj - 1; j <= cj + 1; j++)
+            for (var i = ci - 1; i <= ci + 1; i++)
+            {
+                if (!_trees.TryGetValue(Key(i, j), out var list)) continue;
+                foreach (var (tx, tz) in list)
+                {
+                    float dx = tx - x, dz = tz - z; var d2 = dx * dx + dz * dz;
+                    if (d2 < reach * reach) s += 1f - (float)Math.Sqrt(d2) / reach;
+                }
+            }
+            return Math.Min(1f, s / 1.3f);
+        }
+
+        /// <summary>Bir parçanın bitkileri; <paramref name="into"/> temizlenmez.</summary>
+        public void Fill(int ci, int cj, List<Plant> into)
+        {
+            for (var j = 0; j < PerSide; j++)
+            for (var i = 0; i < PerSide; i++)
+                if (TryPlant(ci * PerSide + i, cj * PerSide + j, out var p)) into.Add(p);
+        }
+
+        /// <summary>Izgara gözündeki bitki (yoksa false).</summary>
+        public bool TryPlant(int gx, int gz, out Plant plant)
+        {
+            plant = default;
+            var roll = Hash(gx, gz);
+            if (roll > 0.92f) return false;                              // en sık yerde bile boşluk kalır
+            var x = (gx + 0.5f + (Hash(gx + 71, gz) - 0.5f) * 0.9f) * Cell;
+            var z = (gz + 0.5f + (Hash(gz, gx + 19) - 0.5f) * 0.9f) * Cell;
+            var h = _t.Height(x, z);
+            if (h < 0.35f) return false;
+            var path = _t.PathDistance(x, z);
+            if (path < PathClear) return false;
+
+            var lake = LakeEdge(x, z);                                   // kıyıdan karaya uzaklık (m), göl yoksa sonsuz
+            if (lake < 0.15f) return false;
+            var shade = Shade(x, z);
+            var edge = Smooth(3.0f, 1.3f, path);
+            var meadow = Smooth(0.46f, 0.7f, Noise(x * 0.075f + 3f, z * 0.075f + 11f));
+            var clump = 0.3f + 1.0f * Smooth(0.3f, 0.7f, Noise(x * 0.36f + 57f, z * 0.36f));    // öbek öbek: her yere serpilmiş durmasın
+            var d = 0.10f + shade * 0.62f + edge * 0.40f + meadow * 0.55f;
+            var shore = lake < 2.4f ? Smooth(2.4f, 1.0f, lake) : 0f;
+            d = Math.Max(d * clump, shore * 0.75f * (0.5f + 0.5f * clump));
+            d *= Village(x, z);
+            if (roll > d) return false;
+
+            foreach (var (kx, kz, kr) in _keep)
+            {
+                float dx = x - kx, dz = z - kz;
+                if (dx * dx + dz * dz < kr * kr) return false;
+            }
+            var mix = _t.MixAt(x, z);
+            if (mix.Sand > 0.35f || mix.Path > 0.12f || mix.Rock > 0.4f || mix.Snow > 0.3f || mix.Water > 0.05f) return false;
+            if (_t.BuildingAt(x, z) != null || _t.OnPlatform(x, z) || _t.InLake(x, z)) return false;
+
+            var pick = Hash(gx - 31, gz + 47);
+            var kind = Pick(x, z, pick, shade, edge, shore);
+            if ((kind == PlantKind.Lupin || kind == PlantKind.Reed || kind == PlantKind.Fern) && path < PathClearTall) kind = PlantKind.Daisy;
+            var size = Hash(gx + 5, gz - 13);
+            plant = new Plant
+            {
+                Kind = kind, X = x, Z = z, Yaw = Hash(gx - 7, gz - 7) * 360f,
+                Scale = (0.72f + 0.62f * size * size + 0.12f * shade) * (path < 1.6f ? 0.85f : 1f),   // çoğu orta boy, arada iri
+                Tone = Hash(gx + 97, gz + 3),
+            };
+            return true;
+        }
+
+        private static PlantKind Pick(float x, float z, float pick, float shade, float edge, float shore)
+        {
+            if (shore > 0.3f) return pick < 0.6f ? PlantKind.Reed : PlantKind.TallGrass;
+            if (shade > 0.42f)
+                return pick < 0.50f ? PlantKind.Fern : pick < 0.76f ? PlantKind.Broadleaf : pick < 0.90f ? PlantKind.TallGrass : PlantKind.Lupin;
+            // çiçekler tek tek değil, tür tür öbeklenir
+            var s = Noise(x * 0.13f + 40f, z * 0.13f + 9f);
+            var flower = s < 0.38f ? PlantKind.Daisy : s < 0.5f ? PlantKind.Poppy : s < 0.68f ? PlantKind.Lupin : PlantKind.Daisy;
+            if (edge > 0.4f) return pick < 0.52f ? PlantKind.TallGrass : pick < 0.88f ? flower : PlantKind.Fern;
+            return pick < 0.34f ? PlantKind.TallGrass : pick < 0.92f ? flower : PlantKind.Broadleaf;
+        }
+
+        /// <summary>Yapıların çevresi bakımlı bahçe gibi seyrek kalır (kapı, tabela, eylem yeri okunur).</summary>
+        private float Village(float x, float z)
+        {
+            var k = 1f;
+            foreach (var r in _t.Regions)
+            {
+                if (r.Water) continue;
+                float dx = x - r.X, dz = z - r.Z; var d = (float)Math.Sqrt(dx * dx + dz * dz) - r.Size * 0.5f;
+                if (d < 7f) k = Math.Min(k, 0.3f + 0.7f * Smooth(1.5f, 7f, d));
+            }
+            return k;
+        }
+
+        private float LakeEdge(float x, float z)
+        {
+            var lake = _t.Baked?.Layout?.Lake;
+            if (lake == null) return 1000f;
+            float dx = x - lake.X, dz = z - lake.Z; var d = (float)Math.Sqrt(dx * dx + dz * dz);
+            if (d > lake.R + 8f) return 1000f;
+            return d - _t.LakeShore((float)Math.Atan2(dz, dx));
+        }
+
+        private static float Smooth(float a, float b, float v)
+        {
+            var t = (v - a) / (b - a); t = t < 0f ? 0f : t > 1f ? 1f : t;
+            return t * t * (3f - 2f * t);
+        }
+
+        internal static float Hash(int x, int z)
+        {
+            unchecked
+            {
+                var h = (uint)(x * 73856093 ^ z * 19349663);
+                h = (h ^ (h >> 13)) * 1274126177u; h ^= h >> 16;
+                return (h & 0xFFFF) / 65535f;
+            }
+        }
+
+        internal static float Noise(float x, float z)
+        {
+            int ix = (int)Math.Floor(x), iz = (int)Math.Floor(z);
+            float fx = x - ix, fz = z - iz;
+            fx = fx * fx * (3f - 2f * fx); fz = fz * fz * (3f - 2f * fz);
+            float a = Hash(ix + 500, iz) * (1f - fx) + Hash(ix + 501, iz) * fx;
+            float b = Hash(ix + 500, iz + 1) * (1f - fx) + Hash(ix + 501, iz + 1) * fx;
+            return a * (1f - fz) + b * fz;
+        }
+    }
+}

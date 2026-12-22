@@ -40,7 +40,7 @@ namespace Pofi.Screens
         private Vector2 _press;                    // joystick merkezi (ekran pikseli)
         private bool _moved;                       // joystick sürüklendi mi
         private float _lastTouch = -10f;           // dokunma sonrası taklit fare olaylarını yok saymak için
-        private float _userPitch = 24f;            // açık arazide bakış yüksekliği (derece); 24 Ekim 2026 kamera B: 20 → 24 (GB20: elle ayar kalktı)
+        private float _userPitch = CamPitch;            // açık arazide bakış yüksekliği (derece); 24 Ekim 2026 kamera B: 20 → 24 (GB20: elle ayar kalktı)
         private float _lookHold;                   // sahne/ışınlanma sonrası otomatik takibin beklediği süre
         private float _stickYaw;                   // joystick yönü dokunuş başındaki kamera yönüne kilitli (dönen kamera yönü bozmasın)
         private float _village;                    // 0 açık arazi … 1 yapı yanı (bakış açısı yükselir, ev kadrajı kaplamaz)
@@ -377,11 +377,11 @@ namespace Pofi.Screens
             // (köy kamerası); araya giren yapı/ağaç CameraClear ile solar, kamera öne çekilmez. Yalnız arazi (tepe) kapatırsa
             // önce açı yükselir (32°, 40°, 50°), sonra en çok %30 yaklaşır. Adalılar, posta kutusu, parıltı engel sayılmaz
             // (Mavi'nin dokunma kapsülü petin yanında süzülürken kamerayı 2,8 m'ye çekiyordu).
-            if (CamMinPitch > 0f) _userPitch = Mathf.Max(_userPitch, CamMinPitch);
+            _userPitch = Mathf.Max(CamPitch, CamMinPitch);
             _village = Mathf.MoveTowards(_village, NearBuilding(w.Position), dt * 0.8f);
-            var basePitch = Mathf.Lerp(_userPitch, Mathf.Max(_userPitch, 33f), Mathf.SmoothStep(0f, 1f, _village));
-            basePitch = Mathf.Lerp(basePitch, Mathf.Max(basePitch, 40f), Mathf.SmoothStep(0f, 1f, _backBlend));   // kameraya doğru: yukarıdan bak
-            basePitch = Mathf.Lerp(basePitch, Mathf.Max(basePitch, 31f), gb);
+            var basePitch = Mathf.Lerp(_userPitch, Mathf.Max(_userPitch, CamVillagePitch), Mathf.SmoothStep(0f, 1f, _village));
+            basePitch = Mathf.Lerp(basePitch, Mathf.Max(basePitch, 30f), Mathf.SmoothStep(0f, 1f, _backBlend));   // kameraya doğru: yukarıdan bak
+            basePitch = Mathf.Lerp(basePitch, CamGlidePitch, gb);
             float targetPitch = basePitch;
             var found = false;
             foreach (var p0 in BoomPitches)
@@ -390,7 +390,7 @@ namespace Pofi.Screens
                 if (CameraBlocked(pivot, Boom(pitch, fwd), dist, out _)) continue;
                 targetPitch = pitch; found = true; break;
             }
-            _camPitch = Mathf.Lerp(_camPitch, found ? targetPitch : 50f, 1f - Mathf.Exp(-3f * dt));
+            _camPitch = Mathf.Lerp(_camPitch, found ? targetPitch : 42f, 1f - Mathf.Exp(-3f * dt));
             fwd = Quaternion.Euler(0f, _camYaw, 0f) * Vector3.forward;
             var dir = Boom(_camPitch, fwd);
             if (CameraBlocked(pivot, dir, dist, out var hitDist)) dist = Mathf.Max(dist * 0.7f, hitDist - 0.3f);
@@ -399,16 +399,29 @@ namespace Pofi.Screens
             if (pos.y < floor) pos.y = floor;
             fov = Mathf.Lerp(52f, 54f, _runBlend) + CamFovAdd + 6f * gb;   // durunca görüş daralmasın (kullanıcı geri bildirimi)
             if (CamLookUp != 0f) look += Vector3.up * CamLookUp;
+            // yokuş: tırmanırken bakış yola ve tepeye kalkar, inerken aşağıdaki manzaraya iner (yumuşak; adım adım sallanmaz)
+            var ax = p.x - MapWorld.Origin.x + _aheadDir.x * 5f; var az = p.z - MapWorld.Origin.z + _aheadDir.z * 5f;
+            var rise = gb > 0f ? 0f : Mathf.Clamp((_terrain.Height(ax, az) - (p.y - _world.transform.position.y)) * 0.32f, -0.9f, 1.3f);
+            _rise = Mathf.Lerp(_rise, rise, 1f - Mathf.Exp(-2.2f * dt));
+            look += Vector3.up * _rise;
         }
 
         /// <summary>
         /// Kamera (madde 14; kullanıcı 24 Ekim 2026 "önerini uygula" = B: 1,35× uzak, 24° bakış, görüş +4°, bakış noktası +0,4 m —
         /// Okti büyük kalır, ağaçların tepesi ve önündeki yol görünür). Ayıklama "cam" ile denenir.
         /// </summary>
-        public static float CamDistMul = 1.35f, CamMinPitch, CamFovAdd = 4f, CamLookUp = 0.4f;
+        public static float CamDistMul = 1.22f, CamMinPitch, CamFovAdd = 3f, CamLookUp = 0.4f;
 
-        private static readonly float[] BoomPitches = { 24f, 32f, 40f, 50f };
-        private float _camPitch = 24f;
+        /// <summary>
+        /// 22 Aralık 2026 (kullanıcı: referans oyunda "oyunun içindeymiş gibi"): kamera yere indi. Ölçü (referans kareleri): eğim 10–17°,
+        /// ufuk üstten %30, kahraman ekranın %21–25'i ve üstten %64'te. Eski 24° tepeden bakıyor, gökyüzü ve ağaç tepesi görünmüyordu.
+        /// Yapı yanında 33 → 21°, süzülürken 31 → 15° (ufuk ve ada birlikte görünür).
+        /// </summary>
+        public static float CamPitch = 14f, CamVillagePitch = 21f, CamGlidePitch = 15f;
+        private float _rise;
+
+        private static readonly float[] BoomPitches = { 10f, 20f, 30f, 42f };
+        private float _camPitch = CamPitch;
 
         /// <summary>Okti bir yapının yanında mı (1: kenarına 3 m, 0: 12 m ve öte)?</summary>
         private float NearBuilding(Vector2 at)
@@ -484,7 +497,7 @@ namespace Pofi.Screens
             UpdateHud();
             UpdateHaze(_overview ? 0f : 1f);
             TargetCamera(out var pos, out var look, out var fov);
-            var lag = _overview ? 0.25f : 0.16f;
+            var lag = _overview ? 0.25f : 0.18f;
             _camPos = Vector3.SmoothDamp(_camPos, pos, ref _camVel, lag);
             _camLook = Vector3.SmoothDamp(_camLook, look, ref _lookVel, lag * 0.7f);
             if (_wide && !_overview && (_camPos - pos).sqrMagnitude < 12f * 12f) WideView(false);

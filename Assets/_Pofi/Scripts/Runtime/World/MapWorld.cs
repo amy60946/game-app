@@ -41,6 +41,8 @@ namespace Pofi.World
         /// <summary>Oyun Kulübesi'nin Yıldız Kapısı (K4 A; bölge açık değilse null).</summary>
         public StarGate Gate { get; private set; }
         public PetWalker Walker { get; private set; }
+        /// <summary>Orman altı bitkileri (eğrelti, uzun ot, çiçekler…).</summary>
+        public Undergrowth Plants { get; private set; }
         /// <summary>Patika ve kumda solan ayak izleri (PetWalker adım temasında ekler).</summary>
         public Footprints Prints { get; private set; }
         /// <summary>Dokununca tepki veren süsler (O4): yerel (x, z) konumuyla; MapScreen dokunuş noktasına en yakını dürter.</summary>
@@ -143,6 +145,8 @@ namespace Pofi.World
             mat.SetFloat("_RockStrata", 1f);   // dik yüzlerde tabaka bantları + dikey oluklar (taslaktaki kaya)
             var mask = Resources.Load<Texture2D>("Env/ground_v6/ground_v6_mask");   // r: kanyon kaldırımı (bake_game.py)
             if (mask != null) { mat.SetTexture("_MaskMap", mask); mat.SetFloat("_Cobble", 1f); }
+            var detail = Resources.Load<Texture2D>("Env/ground_v6/ground_v6_detail_mask");   // yola uzaklık, ağaç gölgesi, göl kıyısı (tools/flora-bake)
+            if (detail != null && mat.HasProperty("_Detail")) { mat.SetTexture("_DetailMap", detail); mat.SetFloat("_Detail", 1f); }
             _owned.Add(mat);
             foreach (var m in _bakedParts)
             {
@@ -215,7 +219,7 @@ namespace Pofi.World
             m.SetVector("_ShoreRect", new Vector4(o.x + lake.X - r, o.z + lake.Z - r, 2f * r, 2f * r));
             m.SetFloat("_WaveAmp", 0.02f);   // göl sakin
             m.SetFloat("_Calm", 1f); m.SetFloat("_Clear", 0.55f);
-            m.SetColor("_Deep", new Color(0.10f, 0.46f, 0.60f)); m.SetColor("_Shallow", new Color(0.26f, 0.72f, 0.70f));
+            m.SetColor("_Deep", new Color(0.07f, 0.40f, 0.48f)); m.SetColor("_Shallow", new Color(0.30f, 0.74f, 0.68f));
             _owned.Add(m);
             // GB20-9 (kullanıcı, 2 Kasım 2026: "göl su birikintisi gibi"): su yüzeyi gölün gerçek kıyısını izler (her 5°'de merkezden ilk kara,
             // IslandTerrain.LakeShore) + 0,45 m kıyının altına girer; eski 14,5 m'lik daire çanağın dışındaki alçak yerlere taşıyordu
@@ -238,6 +242,7 @@ namespace Pofi.World
             var mr = go.AddComponent<MeshRenderer>();
             mr.sharedMaterial = m;
             mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            LakeMirror.Create(this, m, transform.TransformPoint(new Vector3(lake.X, lake.Level + 1.3f, lake.Z)), lake.R + 9f);
             BuildLakeShore(lake);
             Waterfall.Create(this, lake);
         }
@@ -672,6 +677,11 @@ namespace Pofi.World
                 if (clear != null && (p.Asset.StartsWith("t_") || p.Asset == "palm" || (p.Asset.StartsWith("r_boulder") && p.Size > 1.6f))) clear.Add(t);
                 if (p.Asset != "p_crab")      // canlı: sırtı karlanmasın (kervan da aynı malzemeyi kullanır)
                     SeasonLook.Mark(t, p.Asset.StartsWith("t_round") || p.Asset == "t_birch" || p.Asset == "t_bush");
+                if (TreeRoots.Has(p.Asset))
+                {
+                    SeasonLook.Bark(t, 1f);
+                    if (culler != null) TreeRoots.Collect(cell, p);
+                }
                 if (p.Asset.StartsWith("t_") || p.Asset == "palm")
                     Reactive.Add((new Vector2(p.X, p.Z), Mathf.Max(1.2f, p.Size * 0.45f), Wobble.Add(t, p.Asset == "t_bush" ? Wobble.Kind.Shake : Wobble.Kind.Sway)));
                 else if (p.Asset == "p_starfish") Reactive.Add((new Vector2(p.X, p.Z), 1.0f, Wobble.Add(t, Wobble.Kind.Flip)));
@@ -679,6 +689,7 @@ namespace Pofi.World
                 else if (p.Asset == "p_campfire") Campfire.Light(t, p.Size);
                 else if (p.Asset == "p_starfish" || p.Asset == "p_snow_lump") { foreach (var r in t.GetComponentsInChildren<Renderer>()) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; }
             }
+            if (culler != null) TreeRoots.Build(this, _owned);
         }
 
         private const float CrabScale = 2f;
@@ -768,6 +779,7 @@ namespace Pofi.World
             Walker = holder.gameObject.AddComponent<PetWalker>();
             Walker.Init(this, pet, x, z);
             if (GetComponent<GrassField>() == null) gameObject.AddComponent<GrassField>().Init(this);   // büyüyünce pet yeniden kurulur
+            if (Plants == null) { Plants = gameObject.AddComponent<Undergrowth>(); Plants.Init(this); if (Terrain.Baked != null) ForestLight.Create(this, Plants.Flora); }
             if (Prints == null) { Prints = gameObject.AddComponent<Footprints>(); Prints.Init(this); }
             return Walker;
         }

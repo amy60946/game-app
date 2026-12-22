@@ -48,6 +48,7 @@ namespace Pofi.Screens
             var st = App.State.Gather;
             var now = App.UtcNow;
             _gNodes = Gathering.Place(_terrain);
+            foreach (var n in _gNodes) _world.Plants?.KeepClear(n.X, n.Z, 1.3f);   // çocuk malzemeyi otların arasında aramasın
             foreach (var n in _gNodes)
             {
                 var spot = GatherSpot.Create(_world.transform, n, new Vector3(n.X, _terrain.Height(n.X, n.Z) - 0.05f, n.Z));

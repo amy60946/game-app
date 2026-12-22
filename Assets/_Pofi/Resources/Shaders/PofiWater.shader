@@ -17,6 +17,9 @@ Shader "Pofi/Water"
         _SpecStrength ("Parıltı gücü", Float) = 0.45
         _Clear ("Kıyıda saydamlık", Range(0, 1)) = 0.62
         _Calm ("Göl (1) / deniz (0)", Range(0, 1)) = 0
+        [NoScaleOffset] _EnvCube ("Çevre yansıması (göl)", Cube) = "black" {}
+        _EnvAt ("Yansımanın çekildiği yer (xyz) ve kıyı yarıçapı (w)", Vector) = (0, 0, 0, 20)
+        _Reflect ("Yansıma gücü", Range(0, 1)) = 0
     }
     SubShader
     {
@@ -34,10 +37,11 @@ Shader "Pofi/Water"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
 
             CBUFFER_START(UnityPerMaterial)
-                float4 _Deep, _Shallow, _Sky, _Foam, _ShoreRect;
-                float _WaveAmp, _Gloss, _SpecStrength, _Clear, _Calm;
+                float4 _Deep, _Shallow, _Sky, _Foam, _ShoreRect, _EnvAt;
+                float _WaveAmp, _Gloss, _SpecStrength, _Clear, _Calm, _Reflect;
             CBUFFER_END
             TEXTURE2D(_ShoreMap); SAMPLER(sampler_ShoreMap);
+            TEXTURECUBE(_EnvCube); SAMPLER(sampler_EnvCube);
 
             struct Attributes { float4 positionOS : POSITION; };
             struct Varyings { float4 positionCS : SV_POSITION; float3 positionWS : TEXCOORD0; float3 normalWS : TEXCOORD1; float4 shore : TEXCOORD2; };
@@ -138,6 +142,18 @@ Shader "Pofi/Water"
                 // gökyüzü yansıması: bakış alçaldıkça artar, dalgacıkla kırılır
                 float fres = pow(1.0 - saturate(dot(n, viewDir)), 3.5);
                 col = lerp(col, _Sky.rgb, saturate(fres) * 0.55);
+                // göl: kıyıdaki ağaç, kaya ve bulutlar suda (22 Aralık 2026). Bir kez çekilen küp resim, kıyı küresine göre kaydırılır; dalgacıkla titrer
+                float mir = 0.0;
+                [branch] if (_Reflect > 0.01)
+                {
+                    float3 rn = normalize(float3(-rip.x * 0.55, 1.0, -rip.y * 0.55));
+                    float3 r = reflect(-viewDir, rn); r.y = max(r.y, 0.03);
+                    float3 q = i.positionWS - _EnvAt.xyz; float qb = dot(q, r), qc = dot(q, q) - _EnvAt.w * _EnvAt.w;
+                    float3 hit = q + r * (-qb + sqrt(max(qb * qb - qc, 0.0)));
+                    float3 env = SAMPLE_TEXTURECUBE_LOD(_EnvCube, sampler_EnvCube, hit, 0.0).rgb;
+                    mir = saturate(0.08 + 0.92 * pow(1.0 - saturate(dot(rn, viewDir)), 2.0)) * _Reflect;
+                    col = lerp(col, env * float3(0.86, 0.95, 0.97), mir);
+                }
                 float lam = saturate(dot(n, light.direction));
                 col *= 0.88 + 0.12 * lam;
 
@@ -165,7 +181,7 @@ Shader "Pofi/Water"
 
                 // sığda dip ve suyun altındakiler görünür; açık deniz ve harita dışı kapalı
                 float a = lerp(1.0, 1.0 - _Clear, smoothstep(0.35, 1.0, shallow));
-                a = lerp(a, 1.0, saturate(fres * 0.6));
+                a = lerp(a, 1.0, saturate(max(fres * 0.6, mir)));
                 a = max(a, foam * 0.95);
                 a *= lerp(1.0, smoothstep(1.0, 0.9, band), _Calm * 0.8);   // göl kenarı karaya yumuşak karışır
                 return half4(min(col, 1.0), saturate(a));

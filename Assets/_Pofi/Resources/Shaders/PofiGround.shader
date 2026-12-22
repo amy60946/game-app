@@ -10,6 +10,8 @@ Shader "Pofi/Ground"
         _RockStrata ("Dik yüzde kaya tabakası (v6)", Float) = 0
         _MaskMap ("Maske (r: kanyon kaldırımı)", 2D) = "black" {}
         _Cobble ("Kaldırım taşı gücü", Float) = 0
+        _DetailMap ("Ayrıntı maskesi (r: yola yakınlık 3 m, g: ağaç gölgesi, b: göl kıyısı 2,5 m)", 2D) = "black" {}
+        _Detail ("Patika ve orman tabanı ayrıntısı", Float) = 0
     }
     SubShader
     {
@@ -29,10 +31,11 @@ Shader "Pofi/Ground"
 
             CBUFFER_START(UnityPerMaterial)
                 float4 _BaseMap_ST;
-                float _RippleStrength, _WetLevel, _RockStrata, _Cobble;
+                float _RippleStrength, _WetLevel, _RockStrata, _Cobble, _Detail;
             CBUFFER_END
             TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
             TEXTURE2D(_MaskMap); SAMPLER(sampler_MaskMap);
+            TEXTURE2D(_DetailMap); SAMPLER(sampler_DetailMap);
 
             struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; float2 uv : TEXCOORD0; };
             struct Varyings { float4 positionCS : SV_POSITION; float3 positionWS : TEXCOORD0; float3 normalWS : TEXCOORD1; float2 uv : TEXCOORD2; };
@@ -132,6 +135,81 @@ Shader "Pofi/Ground"
                 return lerp(stone, dirt, edge);
             }
 
+            // seyrek taş/yaprak serpintisi: parça kendi gözünün içinde kalır (piksel başına tek göz okunur, telefonda ucuz).
+            // xy: merkeze göre konum, z: parçanın rastgele sayısı, w: örtme
+            float4 Scatter(float2 p, float cell, float keep, float r0, float r1)
+            {
+                p = float2(p.x * 0.87 - p.y * 0.49, p.x * 0.49 + p.y * 0.87);            // ızgara eksene paralel durmasın
+                float2 g = p / cell; g.x += 0.37 * floor(g.y); float2 c = floor(g), f = g - c;
+                float h = hash12(c + 7.7), rad = lerp(r0, r1, hash12(c + 1.3)), a = h * 41.0, cs = cos(a), sn = sin(a);
+                float2 q = f - (rad + (1.0 - 2.0 * rad) * hash22(c));
+                q = float2(q.x * cs + q.y * sn, (q.y * cs - q.x * sn) * (1.25 + 0.6 * hash12(c + 3.1)));
+                return float4(q / rad, hash12(c + 5.9), smoothstep(rad, rad * 0.72, length(q)) * step(h, keep));
+            }
+
+            // (22 Aralık 2026, kullanıcı: "patika yol") yolun kenarı düz şerit değil: çimen girinti çıkıntıyla taşar; yolda gömülü taş, tekerlek izi
+            // gibi basılmış orta, kenarda koyu toprak; ağaç altında yaprak döküntülü koyu orman tabanı; göl kıyısında ıslak çamur
+            float3 Detailed(float3 albedo, float3 dm, float2 uv, float2 p, float camd, float steep, float sand, inout float3 n)
+            {
+                float keep = _Detail * (1.0 - steep) * (1.0 - sand);
+                float nearK = saturate(1.5 - camd / 13.0), midK = saturate(1.6 - camd / 34.0);
+                float n1 = vnoise(p * 0.9), n2 = vnoise(p * 3.1 + 9.0), n3 = vnoise(p * 9.0 + 3.0);
+                // çimen: iri ton dalgası + orta ölçekte tutam gölgesi (düz yeşil halı durmasın)
+                float big = vnoise(p * 0.085 + 40.0);
+                float3 g = albedo * lerp(float3(0.86, 0.94, 0.80), float3(1.16, 1.06, 0.92), big);
+                g *= 1.0 + ((n2 - 0.5) * 0.26 + (n3 - 0.5) * 0.20 * midK);
+                // orman tabanı
+                float shade = smoothstep(0.35, 0.85, dm.g + (n1 - 0.5) * 0.5);
+                float3 humus = lerp(Lin(float3(0.23, 0.27, 0.13)), Lin(float3(0.36, 0.31, 0.18)), n2) * (0.82 + 0.36 * n3);
+                g = lerp(g, humus, shade * 0.62);
+                [branch] if (nearK > 0.01 && shade > 0.02)
+                {
+                    float pile = smoothstep(0.35, 0.75, vnoise(p * 1.6 + 21.0));                 // döküntü yer yer birikir
+                    float4 lf = Scatter(p, 0.17, 0.12 + 0.45 * pile, 0.18, 0.40); float4 l2 = Scatter(p.yx + 3.7, 0.12, 0.10 + 0.40 * pile, 0.18, 0.40); if (l2.w > lf.w) lf = l2;
+                    float3 lc = lf.z < 0.4 ? Lin(float3(0.50, 0.35, 0.18)) : lf.z < 0.8 ? Lin(float3(0.36, 0.25, 0.14)) : Lin(float3(0.60, 0.50, 0.24));
+                    lc *= 0.8 + 0.4 * smoothstep(0.02, 0.10, abs(lf.x)) ;
+                    g = lerp(g, lc, lf.w * shade * nearK * 0.85);
+                }
+                // yol: uzaklık haritası gürültüyle kırılır
+                float dist = (1.0 - dm.r) * 3.0;
+                float e = dist + (n1 - 0.5) * 0.62 + (n2 - 0.5) * 0.30 + (n3 - 0.5) * 0.12 * midK;
+                float path = smoothstep(0.98, 0.72, e) * step(0.02, dm.r);
+                [branch] if (dm.r > 0.02 && camd < 60.0)
+                {
+                    // pişmiş dokuda yola boyanmış ama artık çimen olması gereken kenar: rengi yolun dışındaki çimenden al
+                    const float2 h = float2(1.0 / 1024.0, 1.0 / 901.0) * 3.0;
+                    float2 dir = float2(SAMPLE_TEXTURE2D_LOD(_DetailMap, sampler_DetailMap, uv - float2(h.x, 0.0), 0.0).r - SAMPLE_TEXTURE2D_LOD(_DetailMap, sampler_DetailMap, uv + float2(h.x, 0.0), 0.0).r,
+                                        SAMPLE_TEXTURE2D_LOD(_DetailMap, sampler_DetailMap, uv - float2(0.0, h.y), 0.0).r - SAMPLE_TEXTURE2D_LOD(_DetailMap, sampler_DetailMap, uv + float2(0.0, h.y), 0.0).r);
+                    float dl = length(dir);
+                    if (dl > 1e-4)
+                    {
+                        float3 outside = SAMPLE_TEXTURE2D_LOD(_BaseMap, sampler_BaseMap, uv + dir / dl * max(0.0, 3.3 - dist) * float2(1.0 / 200.0, 1.0 / 176.0), 1.0).rgb;
+                        float band = smoothstep(2.95, 2.1, dist) * smoothstep(0.35, 0.7, dist);
+                        g = lerp(g, outside * (0.9 + 0.25 * n2), band * 0.92 * (1.0 - shade * 0.5));
+                    }
+                }
+                float3 soil = albedo * lerp(0.80, 1.10, n2) * lerp(float3(0.96, 0.92, 0.86), float3(1.04, 1.03, 1.0), n1);
+                float worn = smoothstep(0.12, 0.30, abs(e - 0.36));                      // iki ayak izi şeridi biraz açık ve düz
+                soil *= lerp(1.08, 0.94, worn);
+                soil *= lerp(0.62, 1.0, smoothstep(0.98, 0.66, e));                      // kenarda nemli koyu toprak
+                [branch] if (nearK > 0.01 && path > 0.02)
+                {
+                    float4 st = Scatter(p, 0.22, 0.42 + 0.25 * worn, 0.14, 0.44); float4 s2 = Scatter(p.yx + 9.1, 0.13, 0.40, 0.16, 0.42); if (s2.w > st.w) st = s2;
+                    float4 gr = Scatter(p + 5.0, 0.07, 0.62, 0.18, 0.40);
+                    float3 sc = lerp(Lin(float3(0.55, 0.52, 0.47)), Lin(float3(0.76, 0.72, 0.64)), st.z);
+                    float dome = sqrt(saturate(1.0 - dot(st.xy, st.xy)));
+                    soil *= 1.0 - 0.35 * nearK * smoothstep(0.0, 0.5, st.w) * (1.0 - st.w);          // taşın dibinde ince gölge
+                    soil = lerp(soil, sc * (0.70 + 0.42 * dome), st.w * nearK);
+                    soil = lerp(soil, sc * (0.75 + 0.4 * gr.z), gr.w * nearK * 0.55 * (1.0 - st.w));
+                    n = normalize(n + float3(st.x, 0.0, st.y) * 0.55 * st.w * nearK * path);
+                }
+                float3 col = lerp(g, soil, path);
+                // göl kıyısı: çimenden çamura
+                float mud = smoothstep(0.55, 0.95, dm.b + (n1 - 0.5) * 0.35) * (1.0 - path);
+                col = lerp(col, Lin(float3(0.40, 0.33, 0.22)) * (0.8 + 0.4 * n2), mud * 0.8);
+                return lerp(albedo, col, keep);
+            }
+
             half4 frag(Varyings i) : SV_Target
             {
                 float4 tex = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv);
@@ -165,6 +243,9 @@ Shader "Pofi/Ground"
                 float speck = smoothstep(0.35, 0.75, vnoise(p * 2.3) * 0.6 + vnoise(p * 7.0) * 0.4);
                 albedo = lerp(albedo, lerp(Lin(float3(0.26, 0.29, 0.72)), Lin(float3(0.40, 0.37, 0.82)), speck), saturate(mk.g * 1.4) * lerp(0.55, 0.9, speck) * farF);
                 albedo = lerp(albedo, Lin(float3(0.90, 0.56, 0.26)), saturate(mk.b * 1.2) * speck * 0.6 * farF);
+                float3 dm = SAMPLE_TEXTURE2D(_DetailMap, sampler_DetailMap, i.uv).rgb;
+                [branch] if (_Detail > 0.5 && camd < 90.0)
+                    albedo = lerp(albedo, Detailed(albedo, dm, i.uv, p, camd, steep, sand, n), smoothstep(90.0, 60.0, camd) * (1.0 - smoothstep(0.02, 0.3, mk.r)) * smoothstep(0.85, 0.6, dot(albedo, float3(0.333, 0.333, 0.333))));
                 cob *= smoothstep(38.0, 18.0, camd);
                 if (cob > 0.001)
                 {
