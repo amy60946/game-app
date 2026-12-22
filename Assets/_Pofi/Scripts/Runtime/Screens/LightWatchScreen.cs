@@ -237,12 +237,12 @@ namespace Pofi.Screens
                     Say.Say(T("sea.hello", T("sea." + SeaFriends.Ids[_watch.Map.Friend])), 2.4f);
                     break;
                 case WatchEvent.Dawn:
-                    _ending = true; _endTimer = 4.2f; Reward();
+                    _ending = true; _endTimer = 4.2f; var final = FirstLight; Reward();
                     if (_hand != null) { Destroy(_hand.gameObject); _hand = null; }
                     if (_watch.AllHome) Confetti.Burst(App.Overlay.transform, 60, 2.4f);
                     Audio.Sfx.Play(Audio.SfxKind.Success);
                     RealAssets.Play(_pet, "wave", false);
-                    Say.Say(T(_watch.AllHome ? "beam.all_home" : "beam.dawn"), 3.4f);
+                    if (!final) Say.Say(T(_watch.AllHome ? "beam.all_home" : "beam.dawn"), 3.4f);
                     break;
             }
         }
