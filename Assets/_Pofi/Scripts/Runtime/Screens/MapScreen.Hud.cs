@@ -735,7 +735,7 @@ namespace Pofi.Screens
             {
                 case "feed": case "wash": case "wear": case "play":
                 {
-                    if (_ball != null) return new GuideStage { Key = g.Id + ":ball", Say = T("care.ok.play"), From = PetScreen, Loops = 1, Reward = false };
+                    if (_play != null) return new GuideStage { Key = g.Id + ":ball", Say = T("care.ok.play"), From = PetScreen, Loops = 1, Reward = false };
                     if (CareMenuOpen && _careBubbles.Count > 3)   // Okti'ye dokunuldu: menü açık, el ilgili baloncuğu gösterir (menü bu adımda kendiliğinden kapanmaz)
                     {
                         var bi = g.Id == "feed" ? 0 : g.Id == "wash" ? 1 : g.Id == "wear" ? 2 : 3;

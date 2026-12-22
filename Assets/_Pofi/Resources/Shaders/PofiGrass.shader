@@ -32,7 +32,16 @@ Shader "Pofi/Grass"
             half _PofiSnow;
 
             struct Attributes { float4 positionOS : POSITION; float2 uv : TEXCOORD0; float4 color : COLOR; UNITY_VERTEX_INPUT_INSTANCE_ID };
-            struct Varyings { float4 positionCS : SV_POSITION; float3 positionWS : TEXCOORD0; float h : TEXCOORD1; float3 tint : TEXCOORD2; float bloom : TEXCOORD3; };
+            struct Varyings { float4 positionCS : SV_POSITION; float3 positionWS : TEXCOORD0; float h : TEXCOORD1; float3 tint : TEXCOORD2; float2 bloom : TEXCOORD3; };
+
+            // geçen bulut gölgesi: PofiGround ile aynı desen (değişirse ikisi birlikte)
+            float hash12(float2 p) { float3 p3 = frac(p.xyx * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return frac((p3.x + p3.y) * p3.z); }
+            float vnoise(float2 x)
+            {
+                float2 i = floor(x), f = x - i, u = f * f * (3.0 - 2.0 * f);
+                float a = hash12(i), b = hash12(i + float2(1, 0)), c = hash12(i + float2(0, 1)), d = hash12(i + float2(1, 1));
+                return a + (b - a) * u.x + (c - a) * u.y + (a - b - c + d) * u.x * u.y;
+            }
 
             Varyings vert(Attributes v)
             {
@@ -47,20 +56,22 @@ Shader "Pofi/Grass"
                 o.h = h;
                 float mode = v.uv.x;
                 o.tint = mode >= 2.5 ? v.color.rgb : (mode >= 1.5 ? v.color.aaa : v.color.rgb);   // öbek başına ton (GrassField köşe rengi)
-                o.bloom = mode >= 2.5 ? 1.0 : 0.0;
+                float2 cp = w.xz * 0.022 + _Time.y * float2(0.012, 0.007);
+                o.bloom = float2(mode >= 2.5 ? 1.0 : 0.0, smoothstep(0.50, 0.74, vnoise(cp) * 0.7 + vnoise(cp * 2.3 + 4.0) * 0.3));
                 return o;
             }
 
             half4 frag(Varyings i) : SV_Target
             {
-                float3 albedo = i.bloom > 0.5 ? i.tint * (0.8 + 0.2 * i.h) : lerp(_Root.rgb, _Tip.rgb, i.h) * i.tint;
-                if (i.bloom < 0.5)
+                float3 albedo = i.bloom.x > 0.5 ? i.tint * (0.8 + 0.2 * i.h) : lerp(_Root.rgb, _Tip.rgb, i.h) * i.tint;
+                if (i.bloom.x < 0.5)
                 {
                     albedo = lerp(albedo, albedo.ggg * float3(1.05, 0.88, 0.45), 0.28 * _PofiAutumn);
                     albedo = lerp(albedo, float3(0.9, 0.94, 1.0), 0.45 * _PofiSnow * i.h);
                 }
                 Light light = GetMainLight(TransformWorldToShadowCoord(i.positionWS));
-                float3 col = albedo * (SampleSH(float3(0, 1, 0)) + light.color * 0.75 * light.shadowAttenuation);
+                float lit = light.shadowAttenuation * (1.0 - i.bloom.y * 0.32);
+                float3 col = albedo * (SampleSH(float3(0, 1, 0)) + float3(0.10, 0.135, 0.19) * (1.0 - lit) + light.color * 0.75 * lit);
                 return half4(col, 1);
             }
             ENDHLSL

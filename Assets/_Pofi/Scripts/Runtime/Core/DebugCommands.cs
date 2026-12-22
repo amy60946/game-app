@@ -139,6 +139,9 @@ namespace Pofi.Core
                     case "game":        // yer oyunları (fener, mağara, koy): game start | auto 1 | state | finish | hint | room N
                         Debug.Log("[PofiDebug] game " + (Screens.GameScreen3D.Current?.Debug(arg) ?? "oyun ekranı yok"));
                         break;
+                    case "toy":         // "Oyna" oyunları: toy ball|bubble|hide|act|state|close (boş: seçim)
+                        Debug.Log("[PofiDebug] toy " + (Object.FindAnyObjectByType<Screens.MapScreen>()?.DebugToy(arg) ?? UI.PlaySession.Current?.Debug(arg) ?? "yok"));
+                        break;
                     case "flow":        // GB17 akış durumu (Mavi zamanlayıcıları, hikâye, sinema)
                         Debug.Log("[PofiDebug] flow " + (Object.FindAnyObjectByType<Screens.MapScreen>()?.DebugFlow() ?? "ada yok"));
                         break;

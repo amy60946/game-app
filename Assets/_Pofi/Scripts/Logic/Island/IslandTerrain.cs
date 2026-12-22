@@ -84,6 +84,7 @@ namespace Pofi.Logic.Island
             for (var j = 0; j < _nz; j++)
             for (var i = 0; i < _nx; i++)
                 _walk[j * _nx + i] = ComputeWalkable(MinX + i * Cell, MinZ + j * Cell);
+            BuildSwim();
 
             if (_field != null)
             {
@@ -556,6 +557,59 @@ namespace Pofi.Logic.Island
             if (i < 0 || j < 0 || i >= _nx || j >= _nz) return false;
             return _walk[j * _nx + i];
         }
+
+        // ------------------------------------------------------------------ yüzme (22 Aralık 2026)
+
+        /// <summary>Deniz yüzeyi (m; MapWorld su ağıyla aynı) ve kıyıdan en çok açılma (m).</summary>
+        public const float SeaLevel = -0.02f, SwimReach = 24f;
+        private bool[] _swim;
+
+        /// <summary>
+        /// Yüzülebilen yerler: yürünebilir bir kıyıdan suyun içinden <see cref="SwimReach"/> metreye kadar (göl dahil). Kıyıya
+        /// bağlı olmayan su (yar dibi) dahil değildir; böylece Okti her girdiği sudan yürüyerek çıkabilir.
+        /// </summary>
+        private void BuildSwim()
+        {
+            _swim = new bool[_nx * _nz];
+            var cost = new float[_nx * _nz];
+            var queue = new Queue<int>();
+            for (var k = 0; k < cost.Length; k++) { cost[k] = _walk[k] ? 0f : float.MaxValue; if (_walk[k]) queue.Enqueue(k); }
+            while (queue.Count > 0)
+            {
+                var k = queue.Dequeue(); int i = k % _nx, j = k / _nx;
+                for (var dj = -1; dj <= 1; dj++)
+                for (var di = -1; di <= 1; di++)
+                {
+                    if (di == 0 && dj == 0) continue;
+                    int ni = i + di, nj = j + dj;
+                    if (ni < 4 || nj < 4 || ni >= _nx - 4 || nj >= _nz - 4) continue;
+                    var n = nj * _nx + ni;
+                    if (_walk[n]) continue;
+                    var c = cost[k] + (di != 0 && dj != 0 ? 1.4142f : 1f) * Cell;
+                    if (c >= cost[n] || c > SwimReach) continue;
+                    float x = MinX + ni * Cell, z = MinZ + nj * Cell;
+                    if (!_swim[n] && !(IsWater(x, z) && BuildingAt(x, z) == null)) continue;
+                    cost[n] = c; _swim[n] = true; queue.Enqueue(n);
+                }
+            }
+        }
+
+        /// <summary>Deniz (kıyıdaki ıslak kum şeridi dahil) ya da göl.</summary>
+        private bool IsWater(float x, float z) => InLake(x, z) || Height(x, z) < 0.15f;
+
+        /// <summary>Okti buraya yüzerek girebilir mi?</summary>
+        public bool Swimmable(float x, float z)
+        {
+            var i = (int)Math.Round((x - MinX) / Cell);
+            var j = (int)Math.Round((z - MinZ) / Cell);
+            return i >= 0 && j >= 0 && i < _nx && j < _nz && _swim[j * _nx + i];
+        }
+
+        /// <summary>Su yüzeyinin yüksekliği (göl ya da deniz).</summary>
+        public float WaterLevel(float x, float z) => InLake(x, z) ? Baked.Layout.Lake.Level : SeaLevel;
+
+        /// <summary>Suyun derinliği (m; karada 0).</summary>
+        public float WaterDepth(float x, float z) => Swimmable(x, z) ? Math.Max(0f, WaterLevel(x, z) - Height(x, z)) : 0f;
 
         /// <summary>En yakın yürünebilir nokta (dokunulan yer suya/binaya denk gelirse).</summary>
         public (float x, float z) NearestWalkable(float x, float z, float maxRadius = 8f)

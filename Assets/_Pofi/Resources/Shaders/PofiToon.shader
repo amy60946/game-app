@@ -85,6 +85,15 @@ Shader "Pofi/Toon"
             {
                 Varyings o;
                 o.positionWS = TransformObjectToWorld(v.positionOS.xyz);
+                // ağaç ve çalı tacı rüzgârda ağır ağır salınır (22 Aralık 2026): kök sabit, yükseldikçe artar; ağaç başına ayrı evre
+                if (_Foliage * _Env > 0.001)
+                {
+                    float3 root = float3(UNITY_MATRIX_M._m03, UNITY_MATRIX_M._m13, UNITY_MATRIX_M._m23);
+                    float up = max(0.0, o.positionWS.y - root.y - 0.4);
+                    float ph = root.x * 0.37 + root.z * 0.53;
+                    float sw = sin(_Time.y * 1.1 + ph) + 0.35 * sin(_Time.y * 2.7 + ph * 2.0 + o.positionWS.x * 0.8);
+                    o.positionWS.xz += float2(0.8, 0.5) * sw * min(0.16, up * 0.022);
+                }
                 o.positionCS = TransformWorldToHClip(o.positionWS);
                 VertexNormalInputs n = GetVertexNormalInputs(v.normalOS, v.tangentOS);
                 o.normalWS = n.normalWS;
@@ -146,6 +155,8 @@ Shader "Pofi/Toon"
                 half3 shadowTint = half3(0.36, 0.40, 0.62);             // gölge hafif serin-mor (soluk gri değil)
                 half3 shadowCol = albedo * (amb * 0.82 + shadowTint * 0.16);
                 half3 litCol = albedo * (amb * 0.38 + light.color * (0.78 + 0.10 * lit2));
+                // yaprak ışığı geçirir: güneşe karşı bakınca gölgedeki taç kenarı sıcak yeşile döner
+                shadowCol += albedo * half3(0.34, 0.36, 0.10) * (_Foliage * _Env) * pow(saturate(dot(-v, light.direction)), 2.0) * shadow;
                 half3 col = lerp(shadowCol, litCol, lit);
                 float cells = length(fwidth(i.positionWS)) * 16.0;      // piksel başına parıltı hücresi: uzakta titremesin diye söner
                 if (snow > 0.001)

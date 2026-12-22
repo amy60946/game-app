@@ -85,7 +85,12 @@ Shader "Pofi/Ground"
                 rk = lerp(rk, dark, smoothstep(0.32, 0.14, drape) * 0.5);
                 rk = lerp(rk, Lin(float3(0.68, 0.70, 0.74)), lip * 0.5);
                 rk = lerp(rk, Lin(float3(0.30, 0.30, 0.33)), smoothstep(1.6, 0.0, y) * 0.55);
-                rk = lerp(rk, Lin(float3(0.16, 0.16, 0.20)), groove * 0.8);
+                rk = lerp(rk, Lin(float3(0.20, 0.21, 0.26)), groove * 0.55);
+                // 22 Aralık 2026: düz gri duvar yerine sıcak/soğuk damarlar ve tabaka üstünde yosun
+                float vein = vnoise(float2(along * 0.22, y * 0.55) + 17.0);
+                rk = lerp(rk, rk * float3(1.16, 1.03, 0.86), smoothstep(0.45, 0.8, vein) * 0.7);
+                float moss = smoothstep(0.55, 0.8, vnoise(q * 0.45 + 5.0) * 0.6 + smoothstep(0.55, 0.95, fr) * 0.45);
+                rk = lerp(rk, Lin(float3(0.34, 0.47, 0.24)), moss * 0.55 * smoothstep(0.4, 1.6, y));
                 tilt = float2((fold - 0.5) * 0.7 + (rnd - 0.5) * 0.6, (hash12(float2(floor(ly * 0.5), cell + 9.0)) - 0.5) * 0.35 + 0.1);
                 return rk;
             }
@@ -177,9 +182,17 @@ Shader "Pofi/Ground"
                 float4 sc = TransformWorldToShadowCoord(i.positionWS);
                 Light light = GetMainLight(sc);
                 float ndl = saturate(dot(n, light.direction));
-                float3 diffuse = light.color * ndl * light.shadowAttenuation;
+                // ağır ağır geçen bulut gölgeleri (çim gölgelendiricisi PofiGrass ile aynı desen); yakında yumuşak, abartısız
+                float2 cp = p * 0.022 + _Time.y * float2(0.012, 0.007);
+                float cloud = smoothstep(0.50, 0.74, vnoise(cp) * 0.7 + vnoise(cp * 2.3 + 4.0) * 0.3);
+                float lit = ndl * light.shadowAttenuation * (1.0 - cloud * 0.32);
+                float3 diffuse = light.color * lit;
                 float3 ambient = SampleSH(n);
+                // gölgede renk ölmesin: güneş almayan yer gökyüzünden serin dolgu ışığı alır (parlaklık tavanı değişmez)
+                ambient += float3(0.10, 0.135, 0.19) * (1.0 - lit) * saturate(0.45 + 0.55 * n.y);
                 float3 col = albedo * (ambient + diffuse);
+                // kar ve açık kum yanmasın: parlak uç yumuşak basılır
+                col = lerp(col, 0.72 + 0.24 * (1.0 - exp(-(col - 0.72) / 0.24)), step(0.72, col));
                 return half4(col, 1);
             }
             ENDHLSL

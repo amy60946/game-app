@@ -82,6 +82,9 @@ namespace Pofi.Screens
             // O3 günün küçük sürprizleri: bugün alınmamış olanlar adada belirir
             var todays = Logic.Story.DailySurprises.ForDay(App.Data.Story.Surprises, Day, App.State.ChildId, App.Level);
             _surprises = Logic.Story.SurprisePlaces.Place(todays, Day, App.State.ChildId, _terrain);
+            AddIsletSurprise(todays);
+            BouncePad.PlaceAll(_world);
+            if (_world.Walker != null) _world.Walker.EnteredWater = OnEnteredWater;
             var taken = App.State.Story.SurpriseDay == Day ? App.State.Story.SurprisesTaken : null;
             for (var i = 0; i < _surprises.Count; i++)
             {
@@ -1139,27 +1142,58 @@ namespace Pofi.Screens
         }
 
         // ------------------------------------------------------------------ K2 B: top oyunu + okşama (3 Kasım 2026)
-        private BeachBall _ball;
+        private PlaySession _play;
 
-        /// <summary>Okti menüsündeki "Oyna": plaj topu (~6 sn, kaçırma yok); bitince sayılır (20 sn içinde ikincisi soluklanma der).</summary>
-        private void OnPlayBall()
+        /// <summary>
+        /// Okti menüsündeki "Oyna" (22 Aralık 2026): top, baloncuk ya da saklambaç. Kamera Okti'nin karşısına geçer, gösterge çekilir;
+        /// bitince mevcut ritim işler (20 sn içinde ikincisi soluklanma der).
+        /// </summary>
+        private void OnPlayBall() => StartPlay(Guide.Current(App.State, App.Level)?.Id == "play" ? PlayToy.Ball : (PlayToy?)null);
+
+        private void StartPlay(PlayToy? toy)
         {
-            if (_ball != null || _world.Walker == null) return;
+            var w = _world.Walker;
+            if (_play != null || _cine || w == null || StoryPlayer.Playing) return;
             if (!App.PlayRhythm.Ready(App.UtcNow))
             {
                 _toast.Say(CareFeedback.Message(App.Loc, CareAction.Play, CareResult.Resting, App.State.PetName));
                 return;
             }
-            var w = _world.Walker;
-            _ball = BeachBall.Spawn(w.Anchor, w.Height, w.Bat, () =>
+            var at = w.Position;
+            if (!_terrain.Walkable(at.x, at.y))
+            {
+                // suda: önce kıyıya çıkar, oyun orada başlar
+                var s = _terrain.NearestWalkable(at.x, at.y, 30f);
+                if (!float.IsNaN(s.x)) w.WalkTo(s.x, s.z, () => { if (this != null && _play == null) StartPlay(toy); });
+                return;
+            }
+            EndStick(); w.Steer(Vector2.zero); w.Stop();
+            _cine = true;
+            var fwd = Quaternion.Euler(0f, _camYaw, 0f) * Vector3.forward;
+            var actor = new IslandActor(_world, _camYaw);
+            var h = w.Height; var p = w.transform.position;
+            _cineLook = p + Vector3.up * h * 0.95f + fwd * 0.4f;
+            _cinePos = p - fwd * Mathf.Max(5f, h * 3.4f) + Vector3.up * h * 1.55f;
+            var floor = _world.World(_cinePos.x - MapWorld.Origin.x, _cinePos.z - MapWorld.Origin.z).y + 0.9f;
+            if (_cinePos.y < floor) _cinePos.y = floor;
+            _play = PlaySession.Begin(App, actor, toy, played =>
             {
                 if (this == null || App == null) return;   // ekran kapandıysa (WebGL boş başvuruyu yakalamaz)
-                _ball = null;
+                _play = null; _cine = false;
+                if (!played) return;
                 var r = App.FinishBallGame();
                 if (r == CareResult.Ok) GoldProfile.FlyCare(App.Overlay.transform, 2, HudIcons[2], PetScreen());
                 _toast.Say(CareFeedback.Message(App.Loc, CareAction.Play, r, App.State.PetName, QuestWaiting(CareAction.Play)));
                 RefreshHud();
             });
+        }
+
+        /// <summary>Test: "toy ball|bubble|hide" başlatır; "act", "state", "close" açık oyuna gider.</summary>
+        public string DebugToy(string arg)
+        {
+            if (PlaySession.Current != null) return PlaySession.Current.Debug(arg);
+            StartPlay(arg == "bubble" ? PlayToy.Bubble : arg == "hide" ? PlayToy.Hide : arg == "ball" ? PlayToy.Ball : (PlayToy?)null);
+            return PlaySession.Current != null ? "başladı" : "başlamadı";
         }
 
         /// <summary>Parmak Okti'nin üstünde 1 sn gezindi: sevme (kalp + sevinç; küçük mutluluk en sık 6 sn'de bir).</summary>
@@ -1425,6 +1459,25 @@ namespace Pofi.Screens
         }
 
         /// <summary>Sürpriz bulundu (O3): ödül günde bir kez (küçük XP), kısa söz; puan ya da seri yok.</summary>
+        /// <summary>Açık denizdeki adacıkta her gün bir sürpriz daha (22 Aralık 2026): yüzerek gidilir.</summary>
+        private void AddIsletSurprise(IEnumerable<Logic.Story.SurpriseDef> todays)
+        {
+            var at = _terrain.NearestWalkable(23.5f, -79f, 5f);
+            if (float.IsNaN(at.x) || _surprises.Any(s => Vector2.Distance(new Vector2(s.X, s.Z), new Vector2(at.x, at.z)) < 9f)) return;
+            var today = new HashSet<string>(todays.Select(d => d.Id));
+            var rest = App.Data.Story.Surprises.Where(d => d.MinLevel <= App.Level && !today.Contains(d.Id)).ToList();
+            if (rest.Count == 0) return;
+            _surprises.Add(new Logic.Story.SurpriseSpot { Def = rest[Day % rest.Count], X = at.x, Z = at.z });
+        }
+
+        /// <summary>İlk kez suya giriş: yüzdüğünü ve gerçek denizde büyük gerektiğini bir kez söyler.</summary>
+        private void OnEnteredWater()
+        {
+            if (!App.State.SeenTips.Add("swim_first")) return;
+            App.Save();
+            _toast.Say(T("swim.first"));
+        }
+
         private void CollectSurprise(GameObject go)
         {
             if (!int.TryParse(go.name.Substring("surprise_".Length), out var idx) || idx < 0 || idx >= _surprises.Count) return;
@@ -1495,6 +1548,7 @@ namespace Pofi.Screens
         {
             StoryPlayer.Speaker -= OnSpeaker;
             StoryPlayer.Stop();   // sahne yalnız adada oynar
+            if (_play != null) _play.Finish(false);
             if (App == null || _world == null || _world.Walker == null) return;
             var p = _world.Walker.Position;
             App.MapSpot = new Core.MapSpot(p.x, p.y, _world.Walker.Heading, _camYaw);
