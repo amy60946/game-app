@@ -387,11 +387,12 @@ namespace Pofi.World
             r.sharedMaterial = m;
             r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
 
-            // ufka kadar düz deniz (dalga ağı bitince boşluk görünmesin)
+            // ufka kadar düz deniz (dalga ağı bitince boşluk görünmesin). Aralıklı köşeleri de dalgalandığı için
+            // iki dalganın toplamından (±0,14 m) derinde durur; yoksa kıyıda dalga ağını delip keskin koyu yama bırakır.
             var far = GameObject.CreatePrimitive(PrimitiveType.Plane);
             far.name = "FarWater";
             far.transform.SetParent(transform, false);
-            far.transform.localPosition = new Vector3(0f, -0.06f, t.Baked != null ? 0f : t.Def.Cz);
+            far.transform.localPosition = new Vector3(0f, -0.36f, t.Baked != null ? 0f : t.Def.Cz);
             far.transform.localScale = new Vector3(80f, 1f, 80f);
             var fr = far.GetComponent<Renderer>();
             fr.sharedMaterial = m;
