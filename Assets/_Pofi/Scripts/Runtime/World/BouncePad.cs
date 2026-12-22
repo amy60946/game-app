@@ -70,7 +70,7 @@ namespace Pofi.World
             var w = _world != null ? _world.Walker : null;      // büyüyünce yürüyen yeniden kurulur: hep güncel olan
             if (w == null || _cool > 0f || w.Performing) return;
             var far = (w.Position - _at).sqrMagnitude;
-            if (far > Radius * Radius) { if (far > Radius * Radius * 1.5f) _row = 0; return; }
+            if (far > Radius * Radius) { if (!w.Hop.Air && far > Radius * Radius * 1.5f) _row = 0; return; }
             if (_row >= 3) return;
             var h = w.Hop;
             if (h.Air && (h.Vy > 0f || h.Y > transform.position.y - w.Floor + 0.55f)) return;

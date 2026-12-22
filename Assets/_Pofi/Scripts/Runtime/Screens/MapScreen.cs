@@ -1168,7 +1168,8 @@ namespace Pofi.Screens
             if (!_terrain.Walkable(at.x, at.y))
             {
                 // suda: önce kıyıya çıkar, oyun orada başlar
-                var s = _terrain.NearestWalkable(at.x, at.y, 30f);
+                var swim = _terrain.PathAshore(at.x, at.y);
+                var s = swim.Count > 0 ? swim[swim.Count - 1] : _terrain.NearestWalkable(at.x, at.y, 30f);
                 if (!float.IsNaN(s.x)) w.WalkTo(s.x, s.z, () => { if (this != null && _play == null) StartPlay(toy); });
                 return;
             }

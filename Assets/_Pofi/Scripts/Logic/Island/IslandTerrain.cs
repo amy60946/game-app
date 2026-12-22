@@ -581,8 +581,9 @@ namespace Pofi.Logic.Island
             var k = j * _nx + i;
             for (var step = 0; step < 4000 && _swim[k] && !_walk[k]; step++)
             {
-                k = _ashore[k];
-                if (_walk[k] || step % 3 == 2) path.Add((MinX + k % _nx * Cell, MinZ + k / _nx * Cell));
+                var was = k; k = _ashore[k];
+                // yalnız yön değişen yerde durak: aradaki düz parça zaten sudan geçer
+                if (_walk[k] || _ashore[k] - k != k - was) path.Add((MinX + k % _nx * Cell, MinZ + k / _nx * Cell));
             }
             return path;
         }
@@ -593,6 +594,17 @@ namespace Pofi.Logic.Island
             var cost = new float[_nx * _nz];
             var queue = new Queue<int>();
             for (var k = 0; k < cost.Length; k++) { cost[k] = _walk[k] ? 0f : float.MaxValue; if (_walk[k]) queue.Enqueue(k); }
+            var open = new byte[_nx * _nz];      // 0 bakılmadı · 1 geçilir (kara ya da su) · 2 kapalı
+            bool Open(int a, int b)
+            {
+                var m = b * _nx + a;
+                if (open[m] == 0)
+                {
+                    float x = MinX + a * Cell, z = MinZ + b * Cell;
+                    open[m] = (byte)(_walk[m] || (!_solid[m] && IsWater(x, z) && BuildingAt(x, z) == null) ? 1 : 2);
+                }
+                return open[m] == 1;
+            }
             while (queue.Count > 0)
             {
                 var k = queue.Dequeue(); int i = k % _nx, j = k / _nx;
@@ -604,10 +616,10 @@ namespace Pofi.Logic.Island
                     if (ni < 4 || nj < 4 || ni >= _nx - 4 || nj >= _nz - 4) continue;
                     var n = nj * _nx + ni;
                     if (_walk[n] || _solid[n]) continue;
+                    if (di != 0 && dj != 0 && !(Open(ni, j) && Open(i, nj))) continue;      // kaya ya da kıyı köşesinden çapraz geçilmez
                     var c = cost[k] + (di != 0 && dj != 0 ? 1.4142f : 1f) * Cell;
                     if (c >= cost[n] || c > SwimReach) continue;
-                    float x = MinX + ni * Cell, z = MinZ + nj * Cell;
-                    if (!_swim[n] && !(IsWater(x, z) && BuildingAt(x, z) == null)) continue;
+                    if (!_swim[n] && !Open(ni, nj)) continue;
                     cost[n] = c; _swim[n] = true; _ashore[n] = k; queue.Enqueue(n);
                 }
             }

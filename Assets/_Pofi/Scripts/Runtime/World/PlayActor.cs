@@ -64,7 +64,7 @@ namespace Pofi.World
                 for (var k = 0; k < 12; k++)
                 {
                     var a = k * Mathf.PI / 6f; var p = w.Position + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * d;
-                    if (Clear(p)) { at = p; return true; }
+                    if (Clear(p) && world.Terrain.FindPath(w.Position.x, w.Position.y, p.x, p.y).Count > 0) { at = p; return true; }
                 }
             return false;
 

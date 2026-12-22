@@ -88,6 +88,16 @@ namespace Pofi.Tests.Logic
                     var path = t.PathAshore(x, z);      // yalnız sudan geçer, karada biter
                     Assert.IsNotEmpty(path, $"{x},{z}");
                     for (var i = 0; i < path.Count - 1; i++) Assert.IsTrue(t.Swimmable(path[i].x, path[i].z), $"{x},{z} → {path[i]}");
+                    var at = (x, z);
+                    foreach (var p in path)      // duraklar arasındaki doğru da engele girmez
+                    {
+                        for (var k = 0f; k <= 1f; k += 0.05f)
+                        {
+                            float px = at.x + (p.x - at.x) * k, pz = at.z + (p.z - at.z) * k;
+                            Assert.IsTrue(t.Swimmable(px, pz) || t.Walkable(px, pz), $"{x},{z} arada {px},{pz}");
+                        }
+                        at = p;
+                    }
                     Assert.IsTrue(t.Walkable(path[path.Count - 1].x, path[path.Count - 1].z), $"{x},{z} kıyı");
                 }
         }

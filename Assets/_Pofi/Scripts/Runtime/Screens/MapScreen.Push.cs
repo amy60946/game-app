@@ -39,11 +39,15 @@ namespace Pofi.Screens
             // takım gün kapanırken envantere girdi (GameBootstrap.RecordActivity); burada yalnız sandık gösterilir
             if (string.IsNullOrEmpty(App.State.PathGift)) return;
             var gift = App.Data.Item(App.State.PathGift);
-            App.State.PathGift = null; App.Save();
-            if (gift != null) ChestMoment.Play(App, Ui.Icon(gift.Id), gift.Name, () =>
-                { if (this != null) Toast.Post(App.Overlay.transform, Th, T("daypath.set", gift.Name)); });
+            if (gift == null) { App.State.PathGift = null; App.Save(); return; }
+            if (_giftOpen) return;
+            _giftOpen = true;
+            var app = App; var st = App.State;      // sandık açılırken ekran değişse de aynı kayıt temizlenir
+            ChestMoment.Play(App, Ui.Icon(gift.Id), gift.Name, () =>
+                { if (app != null && app.State == st) { st.PathGift = null; app.Save(); } if (this == null) return; _giftOpen = false; Toast.Post(App.Overlay.transform, Th, T("daypath.set", gift.Name)); });
         }
 
+        private bool _giftOpen;
         private void ShowDayPath(bool[] done, int stop) => DayPathStrip.Show(App, done, stop, Ui.Portrait(App.State.PetId));
 
         private void UpdatePushOffer(float dt)

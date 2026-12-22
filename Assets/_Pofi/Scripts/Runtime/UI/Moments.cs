@@ -132,7 +132,11 @@ namespace Pofi.UI
         private float _t, _open = -1f;
         private bool _reserved;
 
-        public static bool Play(Transform overlay, string text, int coins)
+        /// <summary>İstiridye ekranda: seviye kutlaması üstüne binmez, kapanınca açılır.</summary>
+        public static bool Showing { get; private set; }
+        private Action _done;
+
+        public static bool Play(Transform overlay, string text, int coins, Action done = null)
         {
             var closed = Ui.Icon("mo_oyster");
             if (closed == null || coins <= 0) return false;
@@ -145,7 +149,7 @@ namespace Pofi.UI
             m._img = rt.gameObject.AddComponent<Image>(); m._img.sprite = closed; m._img.preserveAspect = true;
             m._label = Candy.Caption(layer, text, 84, new Vector2(0.5f, 0.5f), new Vector2(1200f, 140f), new Vector2(0f, 250f));
             m._label.gameObject.SetActive(false);
-            RewardFlight.Reserve("coin", coins); m._reserved = true;      // sayaç inciler uçana dek eski sayıyı gösterir
+            RewardFlight.Reserve("coin", coins); m._reserved = true; m._done = done; Showing = true;      // sayaç inciler uçana dek eski sayıyı gösterir
             Audio.Sfx.Play(Audio.SfxKind.Whoosh);
             return true;
         }
@@ -169,7 +173,7 @@ namespace Pofi.UI
             _open += dt;
             _shell.localScale = Vector3.one * (1f + 0.3f * Mathf.Exp(-7f * _open) * Mathf.Cos(_open * 20f));
             _group.alpha = Mathf.Clamp01((2.4f - _open) / 0.4f);
-            if (_open > 2.4f) Destroy(_root);
+            if (_open > 2.4f) { Showing = false; var d = _done; _done = null; Destroy(_root); d?.Invoke(); }
         }
 
         private void Open()
@@ -186,7 +190,7 @@ namespace Pofi.UI
         }
 
         private void Release() { if (_reserved) { _reserved = false; RewardFlight.Reserve("coin", -_coins); } }
-        private void OnDestroy() => Release();
+        private void OnDestroy() { Release(); Showing = false; }
     }
 
     /// <summary>Parmakla konfeti: dokunulan ya da savrulan yerden, savurma yönünde bir tutam kâğıt fırlar.</summary>
