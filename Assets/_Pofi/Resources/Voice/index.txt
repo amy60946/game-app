@@ -176,12 +176,56 @@ f05216db88ada874	adali	Fenerimi kim yaktı? Teşekkür ederim, Okti.
 512e186c9e61203a	adali	Teşekkür ederim, Okti!
 80d698810d5f7a3c	anlatici	Işık Adası yeniden ışıkla doldu.
 eb0d89ab3beeca8a	anlatici	Ada yeniden ışıkla doldu!
+f1c7a42036d23cf3	adali	Dün gece ışığın sayesinde kimse yolunu kaybetmedi.
+6a43afae1849d20c	adali	Işığın çok işe yaradı!
+7071881f37911565	okti	Tekneler bana el salladı!
+5ac73db566bcaa6b	okti	Tekneler el salladı!
+dc5f71e5542023f8	adali	Fenerin bir bekçiye daha ihtiyacı var. Anahtarı sana veriyorum.
+f7549f64867a246f	adali	Artık sen de bekçisin!
+0f4d364f960bc53b	okti	Söz veriyorum, ışığı söndürmem.
+6b80fc6c13a8d702	okti	Işığı söndürmem!
+8523013fa3fabb30	anlatici	Ada artık her gece ışıl ışıl. Deniz ise yeni hikâyelerle dolu.
+8ca8ce77eead688e	anlatici	Ada ışıl ışıl!
+67cfa8ca21202bec	okti	Kristaller ışığı elden ele taşıyor gibi!
+b1fa770318d7b5b6	okti	Kristaller parladı!
+07cff2f22b9184cb	adali	Nur fener camını burada parlatırdı. Işığı çiçekler saklardı.
+faa5437b1c2581d6	adali	Nur buraya gelirdi.
+3ec5c550ce157c45	okti	O zaman burada başka izleri de vardır. Yine geleceğim!
+1b1193897c9313ad	okti	Yine geleceğim!
+9bcb28273fca1a4f	adali	Yukarıdan gördüm: koyun rengi değişti!
+a5f3daddb17905cf	adali	Koy renklendi!
+d1b56089a4254b74	okti	Çöpleri topladık, balıklar geri geldi.
+fbe1a7e41b2875a7	okti	Balıklar geldi!
+ce79294ef7a1e544	adali	Haberi açık denize götürüyorum. Belki başkaları da döner!
+daeee4343ca03075	adali	Haberi götürüyorum!
+25f443e4f8715ee7	anlatici	Bir akşam koyda sekiz gölge birden belirdi.
+4bc6b2369171278d	anlatici	Sekiz dost geldi!
+233797fca318648d	okti	Hepiniz mi geldiniz?
+fadfd82b87061701	okti	Hepiniz geldiniz!
+5cac74e8db4613d2	adali	Sis varken yollarını bulamamışlardı. Şimdi ada onların da evi.
+ced1c7aa9453a79b	adali	Ada onların da evi.
+a6e88ee0536629b3	adali	Bu dolap bana gençliğimi hatırlattı. Nur da hatıra toplardı.
+e37b2df7a3bbb78e	adali	Nur da toplardı.
+c29f633ca0d6f357	okti	Nur nerelere gitmiş?
+217e396cd39ad62e	okti	Nereye gitmiş?
+0be8d1d9e24b3fca	adali	Merak ettiği her yere. Merak iyi bir pusuladır.
+a7d187a855fd09e8	adali	Merak iyi bir pusuladır.
 9db75e244531594c	adali	Vitrinim için 3 taş bulur musun?
 9905c2d26bee0297	adali	Posta çantamı onarmak için 2 dal lazım.
 cb0d9b5a755e788f	adali	Yanımıza bir oturak yapar mısın? 4 odun yeter.
 baed8c409a68650a	adali	Bana 2 balık getirirsen sana bir şey anlatacağım.
 342041033c38978e	adali	Tezgâhıma 2 hindistan cevizi koyalım mı?
 b3ef9d6fb897e531	adali	...bir havuç alabilir miyiz?
+02e6dd3b1242ef10	adali	Tezgâhın gölgeliği uçtu! 3 dal bulur musun?
+f97daa71e884ac0d	adali	Bugün çorba günü! Bahçenden 2 domates verir misin?
+8336e2e320f817e6	adali	Uzun uçuşa çıkıyorum. Yanıma 1 elma alabilir miyim?
+a853f15401a9478e	adali	Rüzgâr posta direğimi eğdi. 3 odunla düzeltelim mi?
+7e6486039b2ddedd	adali	Köklerimizin çevresine 4 taş dizelim mi? Çok şık olur!
+1fe0536a7fcc20dc	adali	Rüzgâr mısır kokusu getirdi. 1 mısır tadabilir miyiz?
+f95f653f47314ca7	adali	...kuşlara yuva yapacağız. 4 dal lazım.
+6f21d86e8ee28211	adali	...yengeçlere 3 hindistan cevizi versek sevinirler.
+7cb7b1671b1149bc	adali	İskelede oturacak düz bir yer yapalım. 5 taş yeter.
+f18921fa9394a4bd	adali	Nur ile hep karpuz yerdik. 1 karpuz bulur muyuz?
 705b7ac91d197822	anlatici	Parmağını kaydır: Okti yürüsün!
 eb450c5e12b192d5	anlatici	Bir yere dokun: Okti oraya yürüsün!
 8bc1266c6462a624	anlatici	Sağ alttaki tuş: zıpla!
@@ -247,6 +291,8 @@ fd1d46ca86e25f39	anlatici	Kova şapka: dokun, tak!
 ab8033af8ee445fc	anlatici	Sorumluluğunu yapınca Yaptım'a bas!
 970acf480b821ac6	anlatici	Güneş Taşını yerleştir, sis kalksın!
 9095eb9334346648	anlatici	Sisli yere git, taşı koy!
+eeb09d4eea789f27	anlatici	Orası suyun ötesinde. Yüzerek gidebilirsin!
+a2f4a83dbbbdcb14	anlatici	Yüzmek harika! Gerçek denize girerken yanında hep bir büyük olsun.
 8b1d19ad3caa4b85	anlatici	Sorun değil! Bugün neden olmadı? İstersen seç, istemezsen geç.
 c0110de66e3ae0cf	anlatici	Söylediğin için teşekkürler!
 413027793e3943ca	anlatici	Okti sana haber gönderebilir! İzin için bu ekranı ebeveynine göster.
@@ -259,6 +305,9 @@ b65baf7ff2c9c9dd	anlatici	Baltayla kütüğü kes! Sağ alttaki tuşa bas.
 530e750890342c0c	anlatici	Kulübe yeri! Odun, dal ve taş topla.
 c7038c441d42f2c6	anlatici	Malzemeler tamam! Yap'a bas.
 e3ca72e419c1755a	anlatici	Malzemeler tamam! Kulübe yerine git.
+01f61025d3a66330	anlatici	Sandığa basılı tut!
+b5bdb1fea7b9d1c9	anlatici	Yeni takımın hazır! Okti'ye dokun, Giydir'i seç.
+88c5e249d25c43bf	anlatici	Bugünün yolu tamam! Okti çok mutlu.
 53353ce41fe8ad46	anlatici	Oyna'ya dokun: Okti mutlu olsun!
 ee0eff24158bcc01	anlatici	Bir görevin bitti! Yıldıza dokun, ödülünü al.
 65706546816c49e2	anlatici	Bu görevi bitirdin! Al'a dokun, ödülün senin.
@@ -366,6 +415,82 @@ d33c855685d33a6b	anlatici	Ateş için odun getir!
 9f997bc2d968a951	anlatici	Ateş harlandı!
 870b98222d7a0e42	anlatici	Bir daha vur!
 8ed77d6df36d7a7f	anlatici	Sis orada. Oklar yolu gösteriyor!
+778065f717d748a2	anlatici	Tekne kulübe bitince kıyıya gelecek.
+26ebcd99e84fc5ec	anlatici	Tekne nereye gitsin? Dönünce sana bir hatıra getirir.
+39b65b714eef30f4	anlatici	Tekneye bir atıştırmalık gerek. Kumsalda hindistan cevizi bulabilirsin.
+4a7ec8f042988424	anlatici	Buradaki hatıraların hepsi sende. Başka bir yer seç!
+b77a133fab59c11b	anlatici	Tekne ufukta göründü! Az kaldı.
+5eab84167d236914	anlatici	Keşif teknesi kıyıya döndü!
+0499857c29f69455	anlatici	Pus bahçene yağmur yağdırdı!
+59b972d6cb7fbb2d	anlatici	Işığı parmağınla denizde gezdir. Tekneler ışığı takip eder, onları limana getir!
+dcb03ed4a6944f7c	anlatici	Fener yıllardır karanlık. Hadi Okti ile ışığını yakalım ve teknelere yol gösterelim!
+22b1f39290708937	anlatici	Fener yandı! Tekneler ışığını görüyor.
+f8d03b75673b9140	anlatici	Bir tekne limanda!
+caaa78ea7bf48fec	anlatici	Teşekkürler, fenerci!
+6e67246ea74df97d	anlatici	Hoş geldin tekne!
+26a4e5112d87b070	anlatici	Kaya! Işığı kayanın yanından dolaştır.
+206f89c3028e983d	anlatici	Bütün tekneler evinde! Günaydın!
+4f7602a5a58ee036	anlatici	Gün doğdu, kalan tekneler yolunu gördü. Günaydın!
+29847bc2420b8e20	anlatici	Her deniz fenerinin kendine özgü bir yanıp sönmesi vardır. Denizciler feneri böyle tanır.
+725f32e9855a4b6f	anlatici	Eskiden fenerlerde ateş yakılırdı. Bugün çoğunda elektrikli lamba yanar.
+d5cec546680894b5	anlatici	Fener merceği ışığı toplar ve çok uzağa gönderir. Işık kilometrelerce öteden görünür.
+51cf9cc49cf630e4	anlatici	Yakamoz, denizdeki minik canlıların dokununca parlamasıdır.
+cf5b1bff0e125fb7	anlatici	Limana girerken bir yanda kırmızı, öbür yanda yeşil ışık yanar. Tekneler arasından geçer.
+efec032f81cd9bb8	anlatici	İskenderiye Feneri iki bin yıldan daha önce yapıldı. Dünyanın yedi harikasından biri sayılır.
+1a5d88fc8fc4d71b	anlatici	Aynalara dokun, dönsünler. Işığı kristal çiçeklere ulaştır, mağara aydınlansın!
+ca936b0d8d30b738	anlatici	Çiçekler açtı!
+56945b04db107461	anlatici	Işık yolunu buldu!
+8225f6c62e50cd6b	anlatici	Mağara parlıyor!
+15c2f12aa27a20b4	anlatici	Işık dümdüz gider. Aynaya çarpınca yön değiştirir, buna yansıma denir.
+10f8a223ac67fd3b	anlatici	Prizma beyaz ışığı renklerine ayırır. Gökkuşağında bu işi yağmur damlaları yapar.
+c82367d4c7cc0e2b	anlatici	Mağara tavanından sarkan taşlara sarkıt, yerden yükselenlere dikit denir.
+980cc6c217217dba	anlatici	Bir sarkıtın birkaç santimetre uzaması yüzlerce yıl sürebilir.
+180e08894568fc3c	anlatici	Kristaller çok yavaş büyür. Tuz ve şeker taneleri de minik kristallerdir.
+4d42404701990d1c	anlatici	Yarasalar karanlıkta ses çıkarır ve yankısını dinleyerek yolunu bulur.
+d367d112a4ae1021	anlatici	Işık çok hızlıdır. Ay'dan Dünya'ya yaklaşık bir saniyede gelir.
+ad8d31a6d386b02b	anlatici	Periskop iki aynayla çalışır. Denizaltındakiler suyun üstünü onunla görür.
+436785cf15b5e306	anlatici	Parmağını denizde gezdir, Okti oraya yüzsün. Çöpleri topla, mercanlar yeniden renklensin!
+bf58579ad015ec38	anlatici	Bütün koy canlandı! Deniz dostların çok mutlu.
+a5a58a04917707bd	anlatici	Mavi balina geldi!
+ab5b9d7b0b2f7131	anlatici	Mavi balina dünyanın en büyük hayvanıdır. Kalbi küçük bir araba kadar olabilir.
+d90874f44ae82113	anlatici	Yunus geldi!
+0130f9c4130b9982	anlatici	Yunuslar ıslıkla konuşur. Her yunusun adı gibi kendine özel bir ıslığı vardır.
+ba4a18b1d48bee52	anlatici	Deniz kaplumbağası geldi!
+878e1d9c930d0ca2	anlatici	Caretta caretta kaplumbağaları Akdeniz kumsallarına yuva yapar. Yavrular denize ışığı izleyerek gider.
+1e5f55e519c2f42f	anlatici	Denizanası geldi!
+5ceb7b9d1813228e	anlatici	Denizanasının beyni ve kemiği yoktur. Dinozorlardan bile önce denizlerdeydi.
+640b8c17d29b9f5d	anlatici	Vatoz geldi!
+cd81363bd3b644df	anlatici	Vatozun iskeleti kemik değil, burnun gibi kıkırdaktır. Yüzerken kanat çırpar gibi görünür.
+3e9da4a4cd6c6335	anlatici	Denizatı geldi!
+935bcc98ddee39fd	anlatici	Denizatlarında yavruları baba taşır. Uyurken kuyruğuyla bitkilere tutunur.
+7307f50337a727ad	anlatici	Palyaço balığı geldi!
+01f7028807a2d89a	anlatici	Palyaço balığı deniz şakayığının içinde yaşar. İkisi birbirini korur.
+3c1cd5c479dec431	anlatici	Mavi çizgili balık geldi!
+add58c43ca7561ee	anlatici	Mercanlar bitki değil, minik hayvanlardır. Pek çok balık orada saklanır.
+0a32ce2e7c96f957	anlatici	Denizkestanesinin yüzlerce dikeni vardır. Ağzı ise vücudunun altındadır.
+62e04443b9a0e318	anlatici	İçine giren küçücük bir parçayı kat kat sedefle sarar. İnci böyle oluşur.
+783a9d2da16e3ed9	anlatici	Kırık camı dalgalar ve kum yıllarca yuvarlar. Köşeleri yumuşar, cam pürüzsüz olur.
+f918aa0f99b97f6c	anlatici	Ammonitler dinozorlar zamanında denizlerde yaşardı. Kabukları taşa dönüşüp bugüne kaldı.
+402321bdb0e19915	anlatici	Kozalak yağmurda kapanır, kuru havada açılır. Tohumlarını böyle korur.
+93868afc6e86e678	anlatici	Sincapların gömüp unuttuğu palamutlardan yeni meşe ağaçları büyür.
+8480fdeba6e8ddde	anlatici	Kehribar taş değil, çok eski ağaç reçinesidir. İçinde bazen minik böcekler kalır.
+ac68a202ec8a418b	anlatici	Kuşlar tüylerini her yıl yeniler. Düşen tüyün yerine yenisi çıkar.
+f6f5e7b4d335e1ee	anlatici	Su donunca genişler ve daha çok yer kaplar. Bu yüzden buz suda yüzer.
+19e1af44a54912f3	anlatici	Bazı kar taneleri altı kollu yıldızlara, bazıları ince iğnelere benzer.
+3f52fa9c09305469	anlatici	Eldiven ısı üretmez, elinin sıcaklığını içeride tutar.
+c283d6b70513de03	anlatici	Buzdağının yalnız küçük bir parçası görünür. Büyük kısmı suyun altındadır.
+28105a0d0d01b1dc	anlatici	Lav çok hızlı soğuyunca doğal cam olur. Adı obsidyendir.
+5b4733213f75e6ee	anlatici	Ponza taşının içi hava kabarcığı doludur. Bu yüzden suda yüzebilir.
+d90c74b3585ffd23	anlatici	Yerin altındaki erimiş kayaya magma denir. Dışarı çıkınca adı lav olur.
+383e0e2f83b88574	anlatici	Dışı sıradan bir taş, içi mor kristal dolu! Kristaller boşlukta yavaş yavaş büyür.
+757bd828ca626220	anlatici	Uzaydan gelen taşların çoğu havada yanar. Yere ulaşana gök taşı denir.
+7d675cb1cb725621	anlatici	Dünya kocaman bir mıknatıs gibidir. Pusulanın iğnesi bu yüzden kuzeyi gösterir.
+02b602f17d8e645f	anlatici	İçindeki mercekler ışığı büker. Uzaktaki şeyler yakında gibi görünür.
+22e60c03c72a60e4	anlatici	Büyük Ayı yedi parlak yıldızıyla cezveye benzer. Denizciler yön bulmak için bakardı.
+481831e2a87fbed1	okti	Bak, süzülüyorum! Tuşa basarsan inerim.
+9ae0fc8a305c71ae	okti	Topu parmağınla yukarı kaydır, bana at!
+b52ba3d77db4f593	okti	Basılı tut, baloncuk büyüsün. Bırak, uçsun!
+59e3ace9562e6b36	okti	Kıkırdayan yere dokun, beni bul!
 7dce231c67d71446	okti	Tertemizim, teşekkürler!
 f6d32fe112c5ca3e	okti	Mmm, çok lezzetli!
 6a6acc6b281eba61	okti	Mis gibi oldum!

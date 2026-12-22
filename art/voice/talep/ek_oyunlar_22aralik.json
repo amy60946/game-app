@@ -520,13 +520,13 @@
   "kaydi_var": false
  },
  {
-  "key": "022997d156555569",
+  "key": "dcb03ed4a6944f7c",
   "role": "anlatici",
   "who": "narrator",
   "kalip": "oyun_yonerge",
   "src": "tr:beam.first",
-  "text": "Fener yıllardır karanlık. Hadi {0} ile ışığını yakalım ve teknelere yol gösterelim!",
-  "tts": "Fener yıllardır karanlık. Hadi {0} ile ışığını yakalım ve teknelere yol gösterelim!",
+  "text": "Fener yıllardır karanlık. Hadi Okti ile ışığını yakalım ve teknelere yol gösterelim!",
+  "tts": "Fener yıllardır karanlık. Hadi Okti ile ışığını yakalım ve teknelere yol gösterelim!",
   "kaydi_var": false
  },
  {
@@ -780,23 +780,13 @@
   "kaydi_var": false
  },
  {
-  "key": "a9b3b3bb514f8759",
+  "key": "436785cf15b5e306",
   "role": "anlatici",
   "who": "narrator",
   "kalip": "oyun_yonerge",
   "src": "tr:mg.reef.howto",
-  "text": "Parmağını denizde gezdir, {0} oraya yüzsün. Çöpleri topla, mercanlar yeniden renklensin!",
-  "tts": "Parmağını denizde gezdir, {0} oraya yüzsün. Çöpleri topla, mercanlar yeniden renklensin!",
-  "kaydi_var": false
- },
- {
-  "key": "a149af55df77eff1",
-  "role": "anlatici",
-  "who": "narrator",
-  "kalip": "oyun_yonerge",
-  "src": "tr:reef.friends",
-  "text": "Deniz dostları {0} / {1}",
-  "tts": "Deniz dostları {0} / {1}",
+  "text": "Parmağını denizde gezdir, Okti oraya yüzsün. Çöpleri topla, mercanlar yeniden renklensin!",
+  "tts": "Parmağını denizde gezdir, Okti oraya yüzsün. Çöpleri topla, mercanlar yeniden renklensin!",
   "kaydi_var": false
  },
  {
