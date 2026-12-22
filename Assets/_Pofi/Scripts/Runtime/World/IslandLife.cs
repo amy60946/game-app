@@ -54,7 +54,7 @@ namespace Pofi.World
     /// </summary>
     public sealed class CameraClear : MonoBehaviour
     {
-        private sealed class Entry { public Renderer[] R; public Vector2 C, Foot; public float Rad, Y0, Y1, Fade = 1f, Target = 1f, Min; }
+        private sealed class Entry { public Renderer[] R; public Vector2 C, Foot; public float Rad, Y0, Y1, Fade = 1f, Target = 1f, Min; public bool Rooted; }
         private const float Cell = 8f;
         private readonly Dictionary<long, List<Entry>> _grid = new Dictionary<long, List<Entry>>();
         private readonly List<Entry> _active = new List<Entry>();
@@ -63,10 +63,10 @@ namespace Pofi.World
         private static readonly int FadeId = Shader.PropertyToID("_Fade");
         /// <summary>Solan ağaçların ayak noktası (x, z) ve görünürlüğü: kökleri de onlarla solar (World/TreeRoots tek ağdır, kendi başına gizlenemez).</summary>
         private static readonly int RootsId = Shader.PropertyToID("_PofiRootFade");
-        private readonly Vector4[] _roots = new Vector4[8];
+        private readonly Vector4[] _roots = new Vector4[16];
         private int _rootCount;
 
-        private void OnDestroy() { System.Array.Clear(_roots, 0, 8); PushRoots(0); }
+        private void OnDestroy() { PushRoots(0); }
 
         private void PushRoots(int count)
         {
@@ -80,13 +80,13 @@ namespace Pofi.World
 
         /// <summary>Kamera önüne girince solacak nesne. <paramref name="min"/>: en az görünürlük (ağaç 0 = tam kaybolur;
         /// yapı 0,3 = yarı saydam kalır, GB20-4: kamera eve girmek yerine ev solar, Diablo/Roblox Invisicam yöntemi).</summary>
-        public void Add(Transform t, float min = 0f)
+        public void Add(Transform t, float min = 0f, bool rooted = false)
         {
             var rs = t.GetComponentsInChildren<Renderer>(true);
             if (rs.Length == 0) return;
             var b = rs[0].bounds;
             for (var i = 1; i < rs.Length; i++) b.Encapsulate(rs[i].bounds);
-            var e = new Entry { R = rs, Foot = new Vector2(t.position.x, t.position.z), C = new Vector2(b.center.x, b.center.z), Rad = Mathf.Max(b.extents.x, b.extents.z) * 0.8f, Y0 = b.min.y, Y1 = b.max.y, Min = min };
+            var e = new Entry { R = rs, Rooted = rooted, Foot = new Vector2(t.position.x, t.position.z), C = new Vector2(b.center.x, b.center.z), Rad = Mathf.Max(b.extents.x, b.extents.z) * 0.8f, Y0 = b.min.y, Y1 = b.max.y, Min = min };
             var key = Key(Mathf.FloorToInt(e.C.x / Cell), Mathf.FloorToInt(e.C.y / Cell));
             if (!_grid.TryGetValue(key, out var l)) _grid[key] = l = new List<Entry>();
             l.Add(e);
@@ -132,7 +132,7 @@ namespace Pofi.World
                 }
                 _mpb.SetFloat(FadeId, e.Fade);
                 foreach (var r in e.R) if (r != null) r.SetPropertyBlock(_mpb);
-                if (e.Min <= 0f && roots < _roots.Length) _roots[roots++] = new Vector4(e.Foot.x, e.Foot.y, e.Fade, 1f);
+                if (e.Rooted && roots < _roots.Length) _roots[roots++] = new Vector4(e.Foot.x, e.Foot.y, e.Fade, 1f);
             }
             PushRoots(roots);
         }
@@ -144,9 +144,9 @@ namespace Pofi.World
         {
             var a2 = new Vector2(a.x, a.z);
             var ab = new Vector2(b.x - a.x, b.z - a.z); var l2 = ab.sqrMagnitude;
-            if (l2 < 1e-4f) return false;
             // kamera ağacın dallarının içindeyse (göz hizası kamerada sık olur) ekranı kaplayan kesik dallar da kalkar
             if (e.Min <= 0f && a.y > e.Y0 && a.y < e.Y1 && (a2 - e.C).magnitude < e.Rad * 1.25f + 0.3f) return true;
+            if (l2 < 1e-4f) return false;
             var r = e.Rad + 0.35f;
             var f = a2 - e.C;
             var bq = Vector2.Dot(f, ab); var cq = f.sqrMagnitude - r * r;

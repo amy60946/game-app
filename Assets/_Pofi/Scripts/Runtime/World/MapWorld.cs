@@ -675,7 +675,7 @@ namespace Pofi.World
                 if (p.Asset == "p_crab") AddCrabMate(cell, p);
                 RealAssets.AddLod(t, p.Asset, p.Asset == "t_bush" || p.Asset.StartsWith("r_"));
                 t.localPosition = new Vector3(p.X, float.IsNaN(p.Y) ? Terrain.Height(p.X, p.Z) : p.Y, p.Z) - cell.localPosition;
-                if (clear != null && (p.Asset.StartsWith("t_") || p.Asset == "palm" || (p.Asset.StartsWith("r_boulder") && p.Size > 1.6f))) clear.Add(t);
+                if (clear != null && (p.Asset.StartsWith("t_") || p.Asset == "palm" || (p.Asset.StartsWith("r_boulder") && p.Size > 1.6f))) clear.Add(t, 0f, TreeRoots.Has(p.Asset));
                 if (p.Asset != "p_crab")      // canlı: sırtı karlanmasın (kervan da aynı malzemeyi kullanır)
                     SeasonLook.Mark(t, p.Asset.StartsWith("t_round") || p.Asset == "t_birch" || p.Asset == "t_bush");
                 if (TreeRoots.Has(p.Asset))

@@ -129,14 +129,14 @@ Shader "Pofi/Toon"
                 return o;
             }
 
-            float4 _PofiRootFade[8];      // World/CameraClear: x, z, görünürlük, dolu mu
+            float4 _PofiRootFade[16];      // World/CameraClear: x, z, görünürlük, dolu mu
 
             half4 frag(Varyings i) : SV_Target
             {
                 // kamerayla pet arasına giren süs (World/CameraClear): ekran uzayı titreşimli soldurma, saydam geçiş gerekmez
                 float vis = _Fade;
                 if (_Bark > 1.5)      // kök: ağacıyla birlikte solar
-                    for (int q = 0; q < 8; q++)
+                    for (int q = 0; q < 16; q++)
                     {
                         float2 rd = i.uv - _PofiRootFade[q].xy;
                         if (_PofiRootFade[q].w > 0.5 && dot(rd, rd) < 0.04) vis = min(vis, _PofiRootFade[q].z);
