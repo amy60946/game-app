@@ -64,8 +64,8 @@ namespace Pofi.Logic.Island
         /// <summary>Işınlanma, sahne başı: yerde ve durgun.</summary>
         public void Reset(float ground) { Y = ground; Vy = 0f; Air = false; Gliding = false; _shut = false; Above = 0f; Squash = 0f; _sv = 0f; _buffer = _coyote = 0f; _second = false; _started = true; }
 
-        /// <summary><paramref name="land"/> false: altı inilecek yer değil (yar, ağaç); Okti yere değmez, süzülmeyi sürdürür.</summary>
-        public Event Tick(float dt, float ground, bool land = true)
+        /// <summary><paramref name="clear"/> inilmez yerin üstünde kalınacak en az yükseklik (kayanın, ağacın boyu). <paramref name="land"/> false: altı inilecek yer değil (yar, ağaç); Okti yere değmez, süzülmeyi sürdürür.</summary>
+        public Event Tick(float dt, float ground, bool land = true, float clear = 0.6f)
         {
             if (!_started) Reset(ground);
             dt = Math.Min(dt, 0.05f);
@@ -86,7 +86,7 @@ namespace Pofi.Logic.Island
                 Y += Vy * dt;
                 if (!land)
                 {
-                    if (Y < ground + 0.6f) { Y += (ground + 0.6f - Y) * Math.Min(1f, 10f * dt); if (Vy < 0f) Vy = 0f; }   // yamacın üstünden kayar
+                    if (Y < ground + clear) { Y += (ground + clear - Y) * Math.Min(1f, 10f * dt); if (Vy < 0f) Vy = 0f; }   // yamacın üstünden kayar
                 }
                 else if (Y <= ground && Vy <= 0f)
                 {

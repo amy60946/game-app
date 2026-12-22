@@ -850,6 +850,10 @@ namespace Pofi.World
         // ------------------------------------------------------------------ süzülme (22 Aralık 2026)
         private GlidePose _glide;
         private bool _pocket;
+        /// <summary>Son sağlam bastığı (ya da yüzdüğü) yer: havadayken ekran kapanırsa buradan sürer.</summary>
+        public Vector2 SafeSpot { get; private set; }
+        /// <summary>Yürünecek bir hedefi var mı (rüzgâr yoldan geçeni kaldırmaz)?</summary>
+        public bool OnRoute => _route.Count > 0;
         private Vector2 _landAt;
         private float _landT;
         /// <summary>Şemsiye açıldı (ilk seferde kısa bilgi).</summary>
@@ -873,13 +877,12 @@ namespace Pofi.World
         /// <summary>Altı yar ya da ağaçsa: joystick bırakılınca ya da alçalınca en yakın inilecek yere kendiliğinden kayar.</summary>
         private void DriftToLand()
         {
-            if (_direct.sqrMagnitude > 0.0004f && Hop.Above > 1.8f) { _landT = 0f; return; }
+            if (Hop.Gliding && _direct.sqrMagnitude > 0.0004f && Hop.Above > 2.6f) { _landT = 0f; return; }
             if ((_landT -= Time.deltaTime) <= 0f)
             {
                 _landT = 0.5f;
                 var n = _world.Terrain.NearestLandable(_x, _z);
-                if (float.IsNaN(n.x)) return;
-                _landAt = new Vector2(n.x, n.z);
+                _landAt = float.IsNaN(n.x) ? SafeSpot : new Vector2(n.x, n.z);      // bulunamazsa havalandığı yere döner
             }
             var to = _landAt - Position;
             var step = Mathf.Min(to.magnitude, 4.2f * Time.deltaTime);
@@ -913,12 +916,13 @@ namespace Pofi.World
         {
             var ground = Footing(out var swim);
             // havalanılan yer kopuk bir cepse (nadiren) yine oraya inilebilir; öbür durumda yalnız adaya bağlı yere
-            if (!Hop.Air) _pocket = !_world.Terrain.Landable(_x, _z);
-            var land = _pocket ? Free(_x, _z) : Free(_x, _z) && _world.Terrain.Landable(_x, _z);
-            var ev = Hop.Tick(Time.deltaTime, ground, land || !Hop.Air);
+            var land = _world.Terrain.Landable(_x, _z);
+            if (!Hop.Air) { _pocket = !land; if (land) SafeSpot = Position; }
+            if (_pocket && !land) land = _world.Terrain.Walkable(_x, _z) || _world.Terrain.Swimmable(_x, _z);
+            var ev = Hop.Tick(Time.deltaTime, ground, land || !Hop.Air, land ? 0f : _world.Terrain.GlideClear(_x, _z));
             if (_glide != null) _glide.Open = Hop.Gliding && !Performing;
             if (ev == Logic.Island.HopMotion.Event.GlideOpened) OpenedGlide();
-            if (Hop.Gliding && !land) DriftToLand();
+            if (Hop.Air && !land && _route.Count == 0) DriftToLand(); else _landT = 0f;
             if (_twirl > 0f) _twirl = Mathf.Max(0f, _twirl - Time.deltaTime / 0.5f);
             var was = _swimK;
             _swimK = Hop.Air && Hop.Y > ground + 0.3f ? Mathf.MoveTowards(_swimK, 0f, Time.deltaTime * 5f) : Mathf.MoveTowards(_swimK, swim, Time.deltaTime * 4f);
@@ -1017,7 +1021,7 @@ namespace Pofi.World
         /// <summary>Oyun oynarken Okti'nin yeri, yönü, klibi ve yüksekliği dışarıdan verilir; yürüyüş ve kamera takibi durur.</summary>
         public void Perform(float x, float z, float yaw, string clip, float up)
         {
-            if (!Performing) { Performing = true; _route.Clear(); Arrived = null; _direct = Vector2.zero; _steering = false; _hold = 0f; _jump = 0f; }
+            if (!Performing) { Performing = true; _route.Clear(); Arrived = null; _direct = Vector2.zero; _steering = false; _hold = 0f; _jump = 0f; if (_glide != null) _glide.Open = false; }
             _x = x; _z = z; _yaw = yaw; _performUp = up;
             if (clip != null && _hold <= 0f) Play(clip, clip == "run" ? "walk" : null);
             Apply();
@@ -1154,7 +1158,7 @@ namespace Pofi.World
         public void Teleport(float x, float z, float yaw)
         {
             _route.Clear();
-            _x = x; _z = z; _yaw = yaw;
+            _x = x; _z = z; _yaw = yaw; SafeSpot = new Vector2(x, z);
             Hop.Reset(Footing(out _swimK));
             Apply();
             Play("idle");
@@ -1169,7 +1173,7 @@ namespace Pofi.World
             {
                 // yarın üstündeyken yere dokunuldu: önce inilecek yere süzülür
                 var n = _world.Terrain.NearestLandable(_x, _z);
-                if (float.IsNaN(n.x)) { Arrived = null; return false; }
+                if (float.IsNaN(n.x)) { Arrived = null; return false; }      // DriftToLand indirir
                 sx = n.x; sz = n.z; _route.Add(new Vector2(sx, sz));
                 if (!_world.Terrain.Walkable(sx, sz)) foreach (var p in _world.Terrain.PathAshore(sx, sz)) { _route.Add(new Vector2(p.x, p.z)); sx = p.x; sz = p.z; }
             }

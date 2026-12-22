@@ -149,6 +149,33 @@ namespace Pofi.Tests.Logic
         }
 
         [Test]
+        public void Inilmez_yerde_kapatilsa_da_yere_gomulmez_ve_inince_biter()
+        {
+            var h = new HopMotion(); h.Reset(4f);
+            for (var t = 0f; t < 0.6f; t += 0.02f) h.Tick(0.02f, 0f, false);
+            h.Press();
+            for (var t = 0f; t < 5f; t += 0.02f) { h.Tick(0.02f, 0f, false, 2.4f); Assert.Greater(h.Y, -0.01f); }
+            Assert.Greater(h.Y, 1.5f);
+            for (var t = 0f; t < 4f && h.Air; t += 0.02f) h.Tick(0.02f, 0f);
+            Assert.IsFalse(h.Air); Assert.IsFalse(h.Gliding);
+        }
+
+        [Test]
+        public void Suzulunen_her_yerden_inilecek_yer_bulunur()
+        {
+            var t = TestData.Terrain(); var none = 0; var n = 0; var clock = System.Diagnostics.Stopwatch.StartNew();
+            for (var x = t.MinX + 2f; x < t.MaxX - 2f; x += 4f)
+            for (var z = t.MinZ + 2f; z < t.MaxZ - 2f; z += 4f)
+            {
+                if (t.Landable(x, z) || !t.GlideOver(x, z, 45f)) continue;
+                n++; if (float.IsNaN(t.NearestLandable(x, z).x)) { none++; TestContext.WriteLine($"iniş yok {x:0},{z:0}"); }
+            }
+            TestContext.WriteLine($"denenen {n}, iniş yok {none}, {clock.ElapsedMilliseconds} ms");
+            clock.Restart(); t.WindSpots(3); TestContext.WriteLine($"rüzgâr yerleri {clock.ElapsedMilliseconds} ms");
+            Assert.Greater(n, 20); Assert.AreEqual(0, none);
+        }
+
+        [Test]
         public void Ruzgar_tavana_kadar_kaldirir()
         {
             var h = new HopMotion(); h.Reset(0f);

@@ -100,8 +100,9 @@ namespace Pofi.Screens
             var cur = _world.Walker != null ? _world.Walker.Position : new Vector2(x, z);
             foreach (var s in _gSpots.Values) if (s.gameObject.activeSelf && Inside(s, x, z, cur)) return true;
             // K: yerdeki adalıların (Kıskaç, konmuş Mavi, palmiyeler, Tosbi) içinden geçilmez
-            foreach (var r in new[] { _kiskac, _mavi, _tosbi, _pitir, _hisir })
+            for (var i = 0; i < 5; i++)      // dizi kurulmaz: yürürken her karede çağrılır
             {
+                var r = i == 0 ? _kiskac : i == 1 ? _mavi : i == 2 ? _tosbi : i == 3 ? _pitir : _hisir;
                 if (r == null || r.Busy) continue;
                 var c = new Vector2(r.transform.localPosition.x, r.transform.localPosition.z);
                 var dn = Vector2.Distance(new Vector2(x, z), c);

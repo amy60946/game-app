@@ -627,6 +627,7 @@ namespace Pofi.Logic.Island
         }
 
         // ------------------------------------------------------------------ süzülme (22 Aralık 2026)
+        private byte[] _near;
         private bool[] _main;      // meydandan yürüyerek ya da yüzerek varılan hücreler: yalnız buralara inilir
 
         private void BuildMain()
@@ -642,6 +643,18 @@ namespace Pofi.Logic.Island
                 var k = q.Dequeue(); int i = k % _nx, j = k / _nx;
                 if (i > 0) Go(k - 1); if (i < _nx - 1) Go(k + 1); if (j > 0) Go(k - _nx); if (j < _nz - 1) Go(k + _nx);
             }
+            // süzülünecek alan: iniş yerine en çok 16 m uzak hücreler (açık denize doğru süzülüp kaybolunmaz)
+            _near = new byte[_nx * _nz];
+            for (var k = 0; k < _main.Length; k++) if (_main[k]) { _near[k] = 1; q.Enqueue(k); }
+            var most = (byte)Math.Min(250, 1 + (int)(16f / Cell));
+            while (q.Count > 0)
+            {
+                var k = q.Dequeue(); int i = k % _nx, j = k / _nx;
+                if (_near[k] >= most) continue;
+                var d = (byte)(_near[k] + 1);
+                if (i > 0) Near(k - 1, d); if (i < _nx - 1) Near(k + 1, d); if (j > 0) Near(k - _nx, d); if (j < _nz - 1) Near(k + _nx, d);
+            }
+            void Near(int n, byte d) { if (_near[n] == 0) { _near[n] = d; q.Enqueue(n); } }
             void Go(int n) { if (!_main[n] && (_walk[n] || _swim[n])) { _main[n] = true; q.Enqueue(n); } }
         }
 
@@ -658,13 +671,23 @@ namespace Pofi.Logic.Island
         public bool GlideOver(float x, float z, float y)
         {
             var k = CellAt(x, z);
-            if (k < 0) return false;
+            if (k < 0 || _near[k] == 0) return false;
             if (_main[k]) return Height(x, z) < y + 0.4f;
             if (BuildingAt(x, z) != null || Height(x, z) > y - 0.3f) return false;
             return !_solid[k] || y - Height(x, z) > 4.5f;      // ağacın, kayanın üstünden ancak yüksekten
         }
 
-        /// <summary>En yakın inilecek yer.</summary>
+        /// <summary>İnilmez yerin üstünden kayarken en az yükseklik: kayanın, süsün üstünden geçsin.</summary>
+        public float GlideClear(float x, float z) { var k = CellAt(x, z); return k >= 0 && _solid[k] ? 2.4f : 0.6f; }
+
+        private bool CrossesBuilding(float x0, float z0, float x1, float z1)
+        {
+            var n = Math.Max(1, (int)(Dist(x0, z0, x1, z1) / Cell));
+            for (var i = 1; i <= n; i++) if (BuildingAt(x0 + (x1 - x0) * i / n, z0 + (z1 - z0) * i / n) != null) return true;
+            return false;
+        }
+
+        /// <summary>En yakın inilecek yer; arada yapı varsa o yön seçilmez. Yoksa NaN.</summary>
         public (float x, float z) NearestLandable(float x, float z, float maxRadius = 25f)
         {
             for (var r = 0f; r <= maxRadius; r += Cell)
@@ -674,7 +697,7 @@ namespace Pofi.Logic.Island
                 {
                     var t = a * 2.0 * Math.PI / n;
                     float px = x + (float)Math.Cos(t) * r, pz = z + (float)Math.Sin(t) * r;
-                    if (Landable(px, pz)) return (px, pz);
+                    if (Landable(px, pz) && !CrossesBuilding(x, z, px, pz)) return (px, pz);
                 }
             }
             return (float.NaN, float.NaN);

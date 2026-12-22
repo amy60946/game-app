@@ -90,3 +90,19 @@ Sınırlar: çizim çağrısı sayısı azalmadı. Ortalama kare hızı Mac'te d
 ## Ölçüm (Mac, web önizlemesi, 1000 × 462)
 
 Üçer koşum, eski sürümle dönüşümlü. Çizim çağrısı ve üçgen değişmedi (göl 372 → 381, meydan 394 → 403, öteki yerler ±3). Kare hızı farkı koşumlar arası oynamanın içinde. Telefonda ölçülmedi.
+
+# Süzülme ve yaşayan ada (22 Aralık 2026, üçüncü istek)
+
+İstek: iki oyun videosunun tasarım dilini, hareketini ve işlevini referans al. Videolar kare kare izlendi. Yalnız genel fikirler alındı; karakter, model, görsel ya da kod alınmadı.
+
+| Videoda görülen | Oyunda karşılığı |
+|---|---|
+| Uçurumdan koşup kolları açarak süzülme, geri çekilen kamera, yumuşak iniş | Okti'nin eteği denizanası gibi açılır (`HopMotion.Gliding`, `World/Glide` `GlidePose`). Yerden 1,5 m yüksekten düşerken kendiliğinden; tuşa basınca iner |
+| Rüzgârla bulutlara yükselme | Üç yerde yukarı esen rüzgâr (`WindColumn`); yerleri haritadan bulunur (`IslandTerrain.WindSpots`) |
+| Yük taşıyan deve kervanı | Yük taşıyan yengeç kervanı (`World/CrabCaravan`), evin güneyindeki kumsalda |
+| Kahramanla koşan leopar | Okti'nin peşine takılan yavru yengeç; bir süre sonra ailesine döner |
+| Kum parıltısı, ayak izi, toz | `PofiGround` kum taneleri, `PofiPrint` açık kenarlı iz (12 sn), koşarken toz |
+| Uzakta mavileşen dağlar | `PofiHaze.hlsl`; kuşbakışı haritada kapalı |
+| Alçak gün batımı ışığı | Alınmadı: "ada hep gündüz" kararı geçerli |
+
+Güvenlik kuralı: süzülürken yarın ve yüksekten ağacın üstünden geçilir, ama yalnız meydana yürüyerek ya da yüzerek bağlı yere inilir (`IslandTerrain.Landable`). Çocuk joystick'i bırakırsa Okti en yakın iniş yerine kendiliğinden kayar. Süzülmenin puanı, sayacı ve ödülü yoktur.

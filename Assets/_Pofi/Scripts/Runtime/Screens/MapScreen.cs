@@ -86,7 +86,7 @@ namespace Pofi.Screens
             BouncePad.PlaceAll(_world);
             WindColumn.PlaceAll(_world);
             CrabCaravan.Place(_world);
-            if (_world.Walker != null) { _world.Walker.EnteredWater = OnEnteredWater; _world.Walker.GlideStarted = OnGlideStarted; }
+            if (_world.Walker != null) { BindWalker(); }
             var taken = App.State.Story.SurpriseDay == Day ? App.State.Story.SurprisesTaken : null;
             for (var i = 0; i < _surprises.Count; i++)
             {
@@ -868,7 +868,7 @@ namespace Pofi.Screens
             Logic.Story.StoryDirector.Init(st, book, existing, App.Level, spots, ev);
             for (var n = 0; n < 2; n++)
             {
-                while (_cine || StoryPlayer.Playing || App.Overlay.transform.Find("LevelUp") != null) yield return new WaitForSeconds(0.5f);
+                while (_cine || (_world.Walker != null && _world.Walker.Hop.Air) || StoryPlayer.Playing || App.Overlay.transform.Find("LevelUp") != null) yield return new WaitForSeconds(0.5f);
                 var scene = Logic.Story.StoryDirector.Next(book, st, App.Level, spots, ev);
                 if (scene == null) yield break;
                 Logic.Story.StoryDirector.MarkSeen(st, scene);
@@ -1066,11 +1066,11 @@ namespace Pofi.Screens
             var flash = Ui.Fill(App.Overlay.transform, "GrowFlash");
             var fi = flash.gameObject.AddComponent<Image>(); fi.color = new Color(1f, 0.98f, 0.9f, 0f); fi.raycastTarget = true;
             for (var t = 0f; t < 1f; t += Time.deltaTime / 0.25f) { fi.color = new Color(1f, 0.98f, 0.9f, t * 0.95f); yield return null; }
-            var pos = w.Position; var yaw = w.Heading;
+            var pos = w.Hop.Air ? w.SafeSpot : w.Position; var yaw = w.Heading;
             var def = App.Data.Pet(App.State.PetId);
             var items = App.State.Inventory.Equipped.Values.Select(App.Data.Item).Where(i => i != null).ToList();
             Destroy(w.gameObject);
-            if (def != null) { _world.PlacePet(def, stage, items, pos.x, pos.y); _world.Walker.Teleport(pos.x, pos.y, yaw); _world.Walker.EnteredWater = OnEnteredWater; _world.Walker.GlideStarted = OnGlideStarted; }
+            if (def != null) { _world.PlacePet(def, stage, items, pos.x, pos.y); _world.Walker.Teleport(pos.x, pos.y, yaw); BindWalker(); _world.Walker.Blocked = Blocked; }
             Audio.Sfx.Play(Audio.SfxKind.Success);
             Audio.Haptics.Medium();
             World.HitStop.Do();
@@ -1167,6 +1167,7 @@ namespace Pofi.Screens
         {
             var w = _world.Walker;
             if (_play != null || _cine || w == null || StoryPlayer.Playing) return;
+            if (w.Hop.Air) { if (!_playWait) { _playWait = true; w.Steer(Vector2.zero); StartCoroutine(PlayWhenLanded(toy, moved)); } return; }      // önce insin
             if (!App.PlayRhythm.Ready(App.UtcNow))
             {
                 _toast.Say(CareFeedback.Message(App.Loc, CareAction.Play, CareResult.Resting, App.State.PetName));
@@ -1519,6 +1520,16 @@ namespace Pofi.Screens
                 w.Hop.Above, w.Hop.Air, w.Gliding, _terrain.Landable(w.Position.x, w.Position.y), car != null ? car.Describe() : "yok");
         }
 
+        private void BindWalker() { _world.Walker.EnteredWater = OnEnteredWater; _world.Walker.GlideStarted = OnGlideStarted; }
+
+        private System.Collections.IEnumerator PlayWhenLanded(PlayToy? toy, bool moved)
+        {
+            for (var t = 0f; t < 12f && _world.Walker != null && _world.Walker.Hop.Air; t += Time.deltaTime) yield return null;
+            _playWait = false;
+            if (_world.Walker != null && !_world.Walker.Hop.Air) StartPlay(toy, moved);
+        }
+        private bool _playWait;
+
         private void OnGlideStarted()
         {
             if (App == null || StoryPlayer.Playing || !App.State.SeenTips.Add("glide_first")) return;
@@ -1611,7 +1622,7 @@ namespace Pofi.Screens
             StoryPlayer.Stop();   // sahne yalnız adada oynar
             if (_play != null) _play.Finish(false);
             if (App == null || _world == null || _world.Walker == null) return;
-            var p = _world.Walker.Position;
+            var p = _world.Walker.Hop.Air ? _world.Walker.SafeSpot : _world.Walker.Position;      // havada kapanırsa son sağlam yer
             App.MapSpot = new Core.MapSpot(p.x, p.y, _world.Walker.Heading, _camYaw);
         }
 

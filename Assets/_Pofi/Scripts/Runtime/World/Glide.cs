@@ -127,7 +127,7 @@ namespace Pofi.World
     /// </summary>
     public sealed class WindColumn : MonoBehaviour
     {
-        private const float Radius = 1.7f, Rise = 8f;
+        private const float Radius = 1.7f, Rise = 9f;
         private const int Leaves = 16, Rings = 3;
         private MapWorld _world;
         private Vector2 _at;
@@ -137,6 +137,7 @@ namespace Pofi.World
         private readonly Transform[] _ring = new Transform[Rings];
         private MeshRenderer _leafR;
         private float _t;
+        private bool _spent, _lifting;
         private static Material _leafMat, _ringMat;
 
         public static void PlaceAll(MapWorld world)
@@ -193,7 +194,13 @@ namespace Pofi.World
             if (_leafR.enabled != near) { _leafR.enabled = near; foreach (var r in _ring) r.gameObject.SetActive(near); }
             if (!near) return;
             _t += Time.deltaTime * (UI.Theme.ReduceMotion ? 0.35f : 1f);
-            if (d < Radius && !w.Performing && w.Hop.Y < _top - 0.6f) w.Lifted(_top);
+            // tepeye varınca ya da çocuk "İn"e basınca bırakır; sütundan çıkıp girince yeniden kaldırır
+            if (d > Radius + 0.4f) { _spent = false; _lifting = false; }
+            else if (!_spent && d < Radius && !w.Performing && !w.OnRoute && !UI.StoryPlayer.Playing)
+            {
+                if (w.Hop.Y > _top - 1.2f || (_lifting && !w.Hop.Gliding)) _spent = true;
+                else { w.Lifted(_top); _lifting = true; }
+            }
             for (var i = 0; i < Leaves; i++)
             {
                 var k = Mathf.Repeat(_t * 0.28f + i * 0.618f, 1f);
