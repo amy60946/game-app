@@ -76,6 +76,9 @@ namespace Pofi.World
         {
             var t = RealAssets.EnvFootprint("p_crab", transform, width);
             if (t == null) return null;
+            // ölçüm (22 Aralık): gölgeli 60 parça kumsalda +116 çizim çağrısıydı → yalnız gövde gölge düşürür
+            foreach (var r in t.GetComponentsInChildren<Renderer>())
+                if (r.name != "body") r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             CrabLegs.Attach(t);
             return new Crab { T = t, Legs = t.GetComponent<CrabLegs>(), Wave = Random.value * 5f };
         }
@@ -114,7 +117,7 @@ namespace Pofi.World
             var dt = Mathf.Min(0.05f, Time.deltaTime);
             var me = w.Position;
             var near = float.MaxValue; foreach (var c in _row) near = Mathf.Min(near, (c.At - me).magnitude);
-            var show = near < 60f || _friend > 0f;
+            var show = near < 26f || _friend > 0f;
             if (show != _shown) { _shown = show; foreach (var c in _row) c.T.gameObject.SetActive(show); if (_baby != null) _baby.T.gameObject.SetActive(show); }
             if (!show) return;
             var ease = 1f - Mathf.Exp(-6f * dt);
