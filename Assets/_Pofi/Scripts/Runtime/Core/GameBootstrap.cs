@@ -532,14 +532,18 @@ namespace Pofi.Core
             if (epoch != _sessionEpoch || State == null) return false;
             if (Router.Server.RefreshRejected) return false;   // oturum sunucuda bitti: senkron yok, CheckRevoked giriş ekranına döndürür
             if (_remoteChecked) return true;
-            var r = await SaveRestore.CheckAsync(_remote, session.ChildId, State.HasPet, State.LastSavedUtcTicks, ct, UtcNow.Ticks, State.Xp.TotalXp);
+            var xpBefore = State.Xp.TotalXp;
+            var r = await SaveRestore.CheckAsync(_remote, session.ChildId, State.HasPet, State.LastSavedUtcTicks, ct, UtcNow.Ticks, xpBefore);
             if (!r.Reached || epoch != _sessionEpoch || State == null) return false;
             _remoteChecked = true;
             if (r.Unreadable && Sync != null) Sync.BackupLocked = true;   // sunucudaki yedek bu sürümde okunamıyor: üstüne yazılmaz
-            if (r.Adopt != null)
+            // Yanıt beklenirken çocuk XP kazandıysa karar eski anlık görüntüye göreydi: yedek alınmaz, sonraki açılışta yeniden bakılır
+            if (r.Adopt != null && State.Xp.TotalXp == xpBefore)
             {
                 Adopt(r.Adopt);
-                Save();
+                // Zaman ancak alınan yedek yerele gerçekten yazıldıysa işlenir (kapanma ya da dolu depolama: yeniden karşılaştırılır)
+                if (SaveChecked() && r.AdoptedUpdatedAt != null && _remote is ISaveServerClock clock)
+                    clock.MarkSeen(session.ChildId, r.AdoptedUpdatedAt);
                 Route();
             }
             return true;
@@ -581,7 +585,7 @@ namespace Pofi.Core
             _pushRegistered = false; PushEnabledByParent = false; _pushReadAt = DateTime.MinValue;
             ClearSession();            // önce: otomatik kayıt silinen kaydı yeniden yazmasın
             Telemetry.Restart();       // oturum kapandı: bekleyen olaylar gönderilemez
-            if (id != null) { Store.Delete(SaveKey(id)); Store.Delete(ServerKey(id)); }
+            if (id != null) { Store.Delete(SaveKey(id)); Store.Delete(ServerKey(id)); Store.Delete(SupabaseGameService.SeenKeyPrefix + id); }
             Store.Delete(SupabaseGameService.LocalSaveKey);
             PrefsStore.TryWrite(() =>
             {
@@ -887,6 +891,8 @@ namespace Pofi.Core
 
         private void ClearSession()
         {
+            // Çıkışta bu çocuğun sunucu yedek zamanı da unutulur (yeniden girişte sunucu ile baştan karşılaştırılır)
+            if (Session?.ChildId != null) Store.Delete(SupabaseGameService.SeenKeyPrefix + Session.ChildId);
             NewSessionScope();
             Session = null;
             State = null;
@@ -924,13 +930,19 @@ namespace Pofi.Core
             finally { _saveHold--; Save(); }
         }
 
-        public void Save()
+        public void Save() => SaveChecked();
+
+        /// <summary>Kaydeder; kayıt depoya gerçekten yazıldıysa true (WebGL'de dolu depolama yazmayı sessizce geri alır).</summary>
+        private bool SaveChecked()
         {
-            if (_saveHold > 0) return;   // SaveTogether sonunda bir kez yazar
-            if (Session == null || State == null) return;
-            Store.Set(SaveKey(Session.ChildId), SaveCodec.Serialize(State, UtcNow));
+            if (_saveHold > 0) return false;   // SaveTogether sonunda bir kez yazar
+            if (Session == null || State == null) return false;
+            var key = SaveKey(Session.ChildId);
+            var json = SaveCodec.Serialize(State, UtcNow);
+            Store.Set(key, json);
             RememberChapter();   // sonraki açılışın yükleme görseli havuzu
             _autosave = 0f;
+            return Store.Get(key) == json;
         }
 
         public void Route()

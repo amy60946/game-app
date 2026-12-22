@@ -13,6 +13,8 @@ namespace Pofi.Logic.State
         public GameState Adopt;
         /// <summary>Sunucuda yedek var ama bu sürüm okuyamıyor (daha yeni sürümün kaydı ya da bozuk): üstüne yazılmaz.</summary>
         public bool Unreadable;
+        /// <summary>Alınan yedeğin sunucu zamanı: yerel kayda yazıldıktan SONRA <see cref="ISaveServerClock.MarkSeen"/> ile işlenir.</summary>
+        public string AdoptedUpdatedAt;
     }
 
     /// <summary>
@@ -55,11 +57,25 @@ namespace Pofi.Logic.State
                 var meaningful = !string.IsNullOrEmpty(remote.ChildId);
                 return new RemoteRestoreResult { Reached = true, Unreadable = meaningful };
             }
+            var adopt = PreferRemote(remote, childId, localHasPet, localSavedUtcTicks, nowUtcTicks, localTotalXp);
+            // Sunucu zamanı biliniyorsa cihaz saatine bakılmaz: yedek bu cihazın en son gördüğüyse yerel kayıt güncel;
+            // arada başka cihaz yazdıysa daha çok ilerlemiş olan alınır (eşitse sunucudaki).
+            // Bu cihaz sunucu zamanını hiç görmediyse daha çok ilerlemiş olan alınır (cihaz saatine bakılmaz).
+            var clock = save as ISaveServerClock;
+            if (remote != null && remote.HasPet && localHasPet && remote.ChildId == childId && clock?.RemoteUpdatedAt != null
+                && localTotalXp >= 0 && remote.Xp != null)
+            {
+                var seen = clock.SeenFor(childId);
+                if (seen != null) adopt = clock.RemoteUpdatedAt != seen && remote.Xp.TotalXp >= localTotalXp;
+                else if (remote.Xp.TotalXp != localTotalXp) adopt = remote.Xp.TotalXp > localTotalXp;
+                // hiç görülmemiş ve XP eşit: eski kural (kayıt zamanı, ileri tarih payıyla) karar verir
+            }
             return new RemoteRestoreResult
             {
                 Reached = true,
                 Unreadable = remote == null && hasJson,   // "yedek yok" ile "okunamadı" ayrı
-                Adopt = PreferRemote(remote, childId, localHasPet, localSavedUtcTicks, nowUtcTicks, localTotalXp) ? remote : null,
+                Adopt = adopt ? remote : null,
+                AdoptedUpdatedAt = adopt ? clock?.RemoteUpdatedAt : null,
             };
         }
     }

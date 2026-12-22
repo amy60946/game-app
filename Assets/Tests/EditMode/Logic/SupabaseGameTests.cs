@@ -18,11 +18,15 @@ namespace Pofi.Tests.Logic
         {
             public Func<string, JObject, HttpReply> Handler;
             public readonly List<(string url, string body, string auth)> Calls = new List<(string, string, string)>();
+            /// <summary>Sunucu zamanlı yedek işlevleri (game_save_read/sync) bu sahte sunucuda yok sayılır; true ise Handler yanıtlar.</summary>
+            public bool ServerClock;
             public Task<HttpReply> SendAsync(string method, string url, IDictionary<string, string> headers, string body, CancellationToken ct)
             {
                 headers.TryGetValue("Authorization", out var auth);
                 Calls.Add((url, body, auth));
                 var fn = url.Substring(url.LastIndexOf('/') + 1);
+                if (!ServerClock && (fn == "game_save_read" || fn == "game_save_sync"))
+                    return Task.FromResult(new HttpReply { Status = 404, Body = "{\"code\":\"PGRST202\"}" });
                 return Task.FromResult(Handler(fn, string.IsNullOrEmpty(body) ? new JObject() : JObject.Parse(body)));
             }
         }
