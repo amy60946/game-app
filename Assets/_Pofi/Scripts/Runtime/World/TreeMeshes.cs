@@ -35,6 +35,26 @@ namespace Pofi.World
             return root;
         }
 
+        /// <summary>Bir öbek ağaç tek ağda (yer oyunlarının ormanı): uzaktan bakılan yerde ağaç başına çizim olmaz. Ağı çağıran bırakır.</summary>
+        public static Mesh Cluster(Transform parent, string asset, IList<(Vector3 Pos, float Size, float Yaw)> at, bool low, bool shadow)
+        {
+            if (at.Count == 0 || !TreeShape.Of(asset, out var k)) return null; var mat = Mat(asset, k); if (mat == null) return null;
+            var p = new List<Vector3>(); var nr = new List<Vector3>(); var uv = new List<Vector2>(); var c = new List<Color>(); var tr = new List<int>(); var org = at[0].Pos;
+            for (var q = 0; q < at.Count; q++)
+            {
+                var d = TreeShape.Build(k, q % TreeShape.Variants(k), low); var b = p.Count; var rot = Quaternion.Euler(0f, at[q].Yaw, 0f); var s = at[q].Size * Fit(k); var o = at[q].Pos - org;
+                for (var i = 0; i < d.Count; i++)
+                {
+                    p.Add(o + rot * new Vector3(d.V[i * 3], d.V[i * 3 + 1], d.V[i * 3 + 2]) * s); nr.Add(rot * new Vector3(d.N[i * 3], d.N[i * 3 + 1], d.N[i * 3 + 2]));
+                    uv.Add(new Vector2(d.Uv[i * 2], d.Uv[i * 2 + 1])); c.Add(new Color(d.C[i * 4], d.C[i * 4 + 1], d.C[i * 4 + 2], d.C[i * 4 + 3]));
+                }
+                foreach (var i in d.T) tr.Add(b + i);
+            }
+            var m = new Mesh { name = asset + "_cluster" }; if (p.Count > 65000) m.indexFormat = IndexFormat.UInt32; m.SetVertices(p); m.SetNormals(nr); m.SetUVs(0, uv); m.SetColors(c); m.SetTriangles(tr, 0); m.RecalculateBounds(); m.UploadMeshData(true);
+            var go = new GameObject(asset + "_cluster"); go.transform.SetParent(parent, false); go.transform.localPosition = org; go.AddComponent<MeshFilter>().sharedMesh = m; var r = go.AddComponent<MeshRenderer>(); r.sharedMaterial = mat; r.shadowCastingMode = shadow ? ShadowCastingMode.On : ShadowCastingMode.Off;
+            return m;
+        }
+
         private static MeshRenderer Part(string name, Transform root, Mesh mesh, Material mat, float s, float yaw)
         {
             var go = new GameObject(name); var t = go.transform; t.SetParent(root, false); t.localRotation = Quaternion.Euler(0f, yaw, 0f); t.localScale = Vector3.one * s;

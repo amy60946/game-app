@@ -115,6 +115,9 @@ namespace Pofi.Logic.Island
             if (cap) { Disc(m, path[0], (path[0] - path[1]).Norm(), rad(0) * 0.99f, sides, seed); Disc(m, path[path.Count - 1], (path[path.Count - 1] - path[path.Count - 2]).Norm(), rad(path.Count - 1) * 0.99f, sides, seed + 1); }
         }
 
+        /// <summary>İşlenmiş ahşap çubuk (tekne küpeştesi, direk, bumba): iki uç yarıçapı arasında incelir.</summary>
+        public static void Pole(TreeMesh m, IList<P3> path, float r0, float r1, int sides, bool cap) => Tube(m, path, i => r0 + (r1 - r0) * i / Math.Max(1, path.Count - 1), sides, Plank, 0.6f, i => 0.95f, 0f, 0f, 3, cap);
+
         /// <summary>Kesik ucu: yıl halkaları (uv.x yarıçap).</summary>
         private static void Disc(TreeMesh m, P3 c, P3 n, float r, int sides, int seed)
         {

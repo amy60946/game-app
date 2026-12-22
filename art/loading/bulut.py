@@ -56,7 +56,7 @@ if __name__ == '__main__':
     sc.render.film_transparent = True
     gun = OPT.get('gun', 'gunduz'); size = 60.0; seed = int(opt('tohum', 3)); R = random.Random(seed)
     # ışık: güneş + gök dolgusu (dünya yalnız ışık verir, film saydam)
-    pal = {'gunduz': ('#fff3dc', 5.2, '#8fc4f5', 0.75, 38), 'batim': ('#ffb072', 5.0, '#8a7fc4', 0.55, 12), 'gece': ('#cfe0ff', 1.6, '#24408a', 0.35, 40)}[gun]
+    pal = {'gunduz': ('#fff3dc', 5.2, '#8fc4f5', 0.75, 38), 'batim': ('#ffb072', 5.0, '#8a7fc4', 0.55, 12), 'aksam': ('#ffb47e', 7.0, '#c59be0', 0.95, 10), 'gece': ('#cfe0ff', 1.6, '#24408a', 0.35, 40)}[gun]
     sun(opt('elev', float(pal[4])), opt('azim', -140.0), pal[1], 0.6, pal[0])
     w, nt, N, L = world_nodes(); b = N.new('ShaderNodeBackground'); b.inputs[0].default_value = C(pal[2]); b.inputs[1].default_value = pal[3]
     o = N.new('ShaderNodeOutputWorld'); L.new(b.outputs[0], o.inputs[0])

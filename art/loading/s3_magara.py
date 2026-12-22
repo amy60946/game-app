@@ -12,10 +12,10 @@ def floor_h(x, y):
 
 def wet_rock(name, base=('#0b1020', '#1b2947', '#42587f'), wet=.75):
     m, g = new_mat(name); o = g.pos(); n1 = g.noise(o, 1.4, 6, .6); n2 = g.noise(o, 9.0, 6, .65); v = g.vor(g.mapping(o, (1, 1, 1.5)), 2.1, 'DISTANCE_TO_EDGE'); v2 = g.vor(o, 6.5, 'DISTANCE_TO_EDGE')
-    col = g.ramp(g.math('ADD', g.math('MULTIPLY', n1, .6), g.math('MULTIPLY', n2, .4)), [(.3, base[0]), (.52, base[1]), (.74, base[2])]); col = g.mix(g.rng(v, .0, .05, .7, 0), col, '#04060d')
-    sp = g.xyz(g.vor(o, 90., 'F1', 'Color')); col = g.mix(g.math('MULTIPLY', g.rng(sp['X'], .965, .975), .8), col, '#8fd8ff')     # mineral pırıltısı
+    col = g.ramp(g.math('ADD', g.math('MULTIPLY', n1, .6), g.math('MULTIPLY', n2, .4)), [(.3, base[0]), (.52, base[1]), (.74, base[2])]); col = g.mix(g.rng(v, .0, .05, .28, 0), col, '#04060d')
+    sp = g.xyz(g.vor(o, 90., 'F1', 'Color')); col = g.mix(g.math('MULTIPLY', g.rng(sp['X'], .990, .996), .6), col, '#8fd8ff')     # mineral pırıltısı
     wt = g.rng(g.noise(g.mapping(o, (1, 1, .35)), 1.8, 4), .38, .62)
-    h = g.math('ADD', g.math('ADD', g.math('MULTIPLY', g.rng(v, 0, .12), .8), g.math('MULTIPLY', g.rng(v2, 0, .1), .3)), g.math('MULTIPLY', n2, .8)); g.out(col, g.math('SUBTRACT', .62, g.math('MULTIPLY', wt, .5 * wet)), g.bump(h, .75, .05)); g._in(g.b.inputs['Coat Weight'], g.math('MULTIPLY', wt, wet)); g.b.inputs['Coat Roughness'].default_value = .08; return m
+    h = g.math('ADD', g.math('ADD', g.math('MULTIPLY', g.rng(v, 0, .12), .3), g.math('MULTIPLY', g.rng(v2, 0, .1), .3)), g.math('MULTIPLY', n2, .8)); g.out(col, g.math('SUBTRACT', .62, g.math('MULTIPLY', wt, .5 * wet)), g.bump(h, .75, .05)); g._in(g.b.inputs['Coat Weight'], g.math('MULTIPLY', wt, wet)); g.b.inputs['Coat Roughness'].default_value = .08; return m
 
 def wall(mat, q):
     """Mağara kovuğu: derinlik (y) boyunca halka; büyük oyuklar, sütunumsu dikey sırtlar, tabaka basamakları."""
@@ -32,7 +32,7 @@ def spike(name, x, y, z, L, r, mat, down=True, seed=0):
 def crystal_mat(name, c0, c1, c2, glow=1.6):
     m, g = new_mat(name); t = g.attr('t'); o = g.obj(); n = g.noise(g.mapping(o, (3, 3, 1.2)), 3., 4, .6); vn = g.rng(g.vor(g.mapping(o, (2, 2, .8)), 3.5, 'DISTANCE_TO_EDGE'), .05, .0)
     col = g.ramp(g.math('ADD', t, g.math('MULTIPLY', g.math('SUBTRACT', n, .5), .5)), [(0., c0), (.5, c1), (1., c2)]); g.out(col, .06, coat=1.0); b = g.b; b.inputs['Coat Roughness'].default_value = .03; b.inputs['Transmission Weight'].default_value = .55; b.inputs['IOR'].default_value = 1.5
-    lw = g.n.new('ShaderNodeLayerWeight'); lw.inputs[0].default_value = .35; e = g.math('ADD', g.math('MULTIPLY_ADD', g.math('POWER', t, 1.6), .75, .12), g.math('ADD', g.math('MULTIPLY', lw.outputs['Facing'], .55), g.math('MULTIPLY', vn, .35))); g._in(b.inputs['Emission Color'], g.mix(g.math('MULTIPLY', vn, .6), col, c2)); g._in(b.inputs['Emission Strength'], g.math('MULTIPLY', e, glow)); return m
+    lw = g.n.new('ShaderNodeLayerWeight'); lw.inputs[0].default_value = .35; e = g.math('ADD', g.math('MULTIPLY_ADD', g.math('POWER', t, 1.6), .75, .12), g.math('ADD', g.math('MULTIPLY', lw.outputs['Facing'], .55), g.math('MULTIPLY', vn, .14))); g._in(b.inputs['Emission Color'], g.mix(g.math('MULTIPLY', vn, .3), col, c2)); g._in(b.inputs['Emission Strength'], g.math('MULTIPLY', e, glow)); return m
 
 def crystal(name, L, r, mat, seed=0, sides=6):
     """Altıgen kristal: hafif çarpık kesit, sivri asimetrik uç, pahlı kenar."""
@@ -75,11 +75,11 @@ def main():
     log('taş')
     # su: durgun, hafif halkalar
     D, U = np.meshgrid(np.geomspace(.5, 7, 500), np.linspace(-1.2, 1.2, 500), indexing='ij'); X = CAM[0] + U * D; Y = CAM[1] + D; r1 = np.hypot(X + .55, (Y + 1.9)); r2 = np.hypot(X - 1.0, Y + 2.3); Zw = -.05 + .0032 * np.sin(r1 * 34) * np.exp(-r1 * 1.5) + .0022 * np.sin(r2 * 42) * np.exp(-r2 * 2.) + .0016 * fbm(X, Y, 3., 71, 3)
-    wm, g = new_mat('su'); g.out('#04243a', .02); g.b.inputs['Transmission Weight'].default_value = .35; g.b.inputs['IOR'].default_value = 1.33; g.b.inputs['Coat Weight'].default_value = 1.; g.b.inputs['Coat Roughness'].default_value = .02; grid('su', X.astype(np.float32), Y.astype(np.float32), Zw.astype(np.float32), wm)
+    wm, g = new_mat('su'); g.out('#052c4a', .015); g.b.inputs['Transmission Weight'].default_value = .12; g.b.inputs['IOR'].default_value = 1.33; g.b.inputs['Coat Weight'].default_value = 1.; g.b.inputs['Coat Roughness'].default_value = .02; grid('su', X.astype(np.float32), Y.astype(np.float32), Zw.astype(np.float32), wm)
     # kristaller
     ca = crystal_mat('kr_camgobegi', '#0b4f9c', '#1fb6f0', '#c9fcff', 1.3); cb = crystal_mat('kr_lacivert', '#1b2c9c', '#4f86f7', '#cfe6ff', 1.1); cc = crystal_mat('kr_mor', '#3a1f94', '#8a6cf5', '#ecdcff', 1.); 
     hero = cluster('kahraman', (.80, .55, .78), 9, 1.25, .17, [ca, ca, cb], 3, .8, (-.16, -.10, .0))
-    cl = [((-2.0, .75, .75), 7, .95, .13, [cb, cc], 5), ((1.95, .1, .55), 6, .7, .1, [cc, cb], 6), ((-1.35, -2.42, .12), 6, .34, .05, [ca, cb], 7), ((2.05, -2.35, .22), 7, .42, .06, [ca, cc], 8), ((-1.6, 3.3, .5), 8, 1.2, .18, [ca, cb], 9), ((1.5, 3.6, .7), 8, 1.3, .2, [cc, cb], 10), ((-.1, 6.4, .9), 9, 1.5, .24, [ca, ca, cb], 11), ((-.55, -.35, .2), 5, .22, .035, [ca], 12), ((1.15, -.42, .15), 6, .3, .045, [ca, cb], 13), ((-3.2, 2.6, 1.3), 7, 1.2, .17, [ca, cb], 14), ((3.2, 1.6, 1.2), 7, 1.1, .16, [ca, cb], 15)]
+    cl = [((-2.0, .75, .75), 7, .95, .13, [cb, cc], 5), ((1.95, .1, .55), 6, .7, .1, [cc, cb], 6), ((-1.35, -2.42, .12), 6, .34, .05, [ca, cb], 7), ((2.05, -2.35, .22), 7, .42, .06, [ca, cc], 8), ((-1.6, 3.3, .5), 8, 1.2, .18, [ca, cb], 9), ((1.5, 3.6, .7), 8, 1.3, .2, [cc, cb], 10), ((-.1, 6.4, .9), 9, 1.5, .24, [ca, ca, cb], 11), ((1.15, -.42, .15), 6, .3, .045, [ca, cb], 13), ((-3.2, 2.6, 1.3), 7, 1.2, .17, [ca, cb], 14), ((3.2, 1.6, 1.2), 7, 1.1, .16, [ca, cb], 15)]
     for i, (p, n, L, r, m, s) in enumerate(cl): cluster('kume%d' % i, p, n, L, r, m, s, .8)
     for i, (x, y, z, s) in enumerate(((-1.9, 2.3, 4.1, 4), (2.2, 2.0, 3.9, 5), (.2, 4.9, 4.8, 6))): c = cluster('tavan%d' % i, (x, y, z), 6, .8, .11, [ca, cb], 40 + s, .8); c.rotation_euler = (math.pi, 0, i)
     log('kristal')
@@ -94,13 +94,14 @@ def main():
             if len(P): s = R.uniform(.35, 1.05); inst(pr[R.randrange(4)], V(P[0]) - V((0, 0, .01)), s, (R.uniform(-.15, .15), R.uniform(-.15, .15), R.uniform(0, 6)))
     for p, e, c in (((-1.7, -2.6, .42), 5., '#4fe0ff'), ((1.7, -2.65, .4), 4., '#57c6ff'), ((-1.35, -.2, .5), 5., '#3fd8ff'), ((1.55, -.4, .5), 5., '#5aa8ff'), ((.72, .1, 1.35), 14., '#7deaff'), ((-1.9, .4, 1.4), 9., '#7a8cff'), ((-1.4, 3.1, 1.4), 26., '#38c8ff'), ((1.4, 3.3, 1.5), 26., '#8a7cff'), ((0, 5.8, 1.9), 60., '#35c4ff'), ((-2.9, 2.2, 2.2), 18., '#38b8ff'), ((2.9, 1.3, 2.), 16., '#46b4ff')): light('POINT', p, e * opt('isi', 1.), c, .12)
     # Okti: kristale uzanır, parmak uçlarında
-    z0 = float(floor_h([-.16], [.0])[0]); okti('idle', 1, 1.04, (-.2, .02, z0 - .01), yaw=38, pose=dict(LeftArm=(-128, 6, 26), LeftForeArm=(-18, 0, 0), RightArm=(-8, 34, 0), Spine=(-7, 0, 0), Head=(-12, 0, 6), LeftUpLeg=(6, 0, 0), RightUpLeg=(-10, 0, 0), RightLeg=(14, 0, 0)))
+    z0 = float(floor_h([-.16], [.0])[0]); okti('idle', 1, 1.04, (-.12, .0, z0 - .01), yaw=22, pose=dict(LeftArm=(-24, -116, 0), LeftForeArm=(0, -8, 0), RightArm=(-22, 38, 0), Spine=(-7, 0, 0), Head=(-10, 4, 20), LeftUpLeg=(6, 0, 0), RightUpLeg=(-10, 0, 0), RightLeg=(14, 0, 0)))
     # ışıyan sporlar
     bpy.ops.mesh.primitive_uv_sphere_add(segments=10, ring_count=6, radius=1); s0 = bpy.context.object; s0.hide_render = True; em = bpy.data.materials.new('spor'); em.use_nodes = True; nt = em.node_tree; nt.nodes.clear(); e = nt.nodes.new('ShaderNodeEmission'); e.inputs[0].default_value = C('#9ff4ff'); e.inputs[1].default_value = 9; nt.links.new(e.outputs[0], nt.nodes.new('ShaderNodeOutputMaterial').inputs[0]); s0.data.materials.append(em)
-    for i in range(170): d = R.uniform(1.8, 8); s = R.uniform(.0014, .004) * d ** .6; p = frame_at(R.random(), R.uniform(.24, .98), d); o = obj(s0.data, p, s); o.visible_shadow = False
+    for i in range(64): d = R.uniform(2.2, 8); s = R.uniform(.0005, .0018) * d ** .6; p = frame_at(R.random(), R.uniform(.24, .98), d); o = obj(s0.data, p, s); o.visible_shadow = False
     # ay ışığı: tek huzme, yukarıdan
-    light('SPOT', (1.5, 1.7, 6.1), opt('ay', 5200.), '#cfe2ff', .10, (.28, .16, .4), 17, .35); light('AREA', (-2.4, -3.6, 2.6), opt('on', 26.), '#9cc4ff', 1.6, (-.1, 0, .8)); light('AREA', (1.2, -3.8, 1.4), opt('sicak', 12.), '#ffe2c0', 1.0, (-.15, 0, .7))
-    sky([(0, '#0a1a3a'), (1, '#0a1a3a')], .5, amb='#1c3a78', amb_strength=opt('dolgu', .35)); volume_box((0, 5.2, 2.7), (12, 19, 7.2), opt('sis', .045), '#bcdcff', .45, noise=(.5, .25, .75))
+    light('SPOT', (1.35, 1.5, 4.55), opt('ay', 5200.), '#d6e6ff', .07, (.22, .12, .4), 24, .25); shaft(.69, 1.08, .575, .16, 4.9, .14, .62, opt('huz', .30), '#a9ccff', 3, stripe=.35); light('AREA', (-2.4, -3.6, 2.6), opt('on', 60.), '#b4d2ff', 1.6, (-.1, 0, .8)); light('AREA', (1.15, -2.9, 1.5), opt('sicak', 46.), '#ffe9d4', .9, (-.12, 0, .75))
+    for p, e, c in (((-3.2, 1.6, 3.4), 60., '#2f7bff'), ((3.2, 1.2, 3.3), 60., '#5a5cff'), ((0, 4.4, 4.2), 90., '#2fa8ff')): light('POINT', p, e * opt('duv', 1.), c, .5)
+    sky([(0, '#0a1a3a'), (1, '#0a1a3a')], .5, amb='#24488e', amb_strength=opt('dolgu', .7)); volume_box((0, 5.2, 2.7), (12, 19, 7.2), opt('sis', .055), '#bcdcff', .55, noise=(.5, .25, .75))
     render()
 
 def grab_col(fn, name): b = set(bpy.data.objects); fn(); return collection(name, [o for o in bpy.data.objects if o not in b])

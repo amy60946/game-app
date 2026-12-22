@@ -130,6 +130,7 @@ namespace Pofi.Screens
         {
             Logic.Story.Diary.Record(App.State.Story, App.State.Counters, App.LocalNow);   // bugünün sayfası güncel
             var days = App.State.Story.Diary;
+            PhotoRows();
             if (days.Count == 0) { Note(T("diary.empty", App.State.PetName)); return; }
             for (var i = days.Count - 1; i >= 0; i--)
             {
@@ -145,6 +146,24 @@ namespace Pofi.Screens
                     var l = e.Lines[j];
                     var t = Ui.Label(row, "• " + T(l.Key, l.Args), Th.Font(38), Theme.Hex("#4A2C0A"), new Vector2(0.5f, 1f), new Vector2(1180f, 64f), FontStyle.Normal, TextAnchor.MiddleLeft);
                     t.rectTransform.anchoredPosition = new Vector2(0f, -110f - j * 66f);
+                }
+            }
+        }
+
+        private readonly System.Collections.Generic.List<Texture2D> _photos = new System.Collections.Generic.List<Texture2D>();
+        private void ClearPhotos() { foreach (var t in _photos) if (t != null) Destroy(t); _photos.Clear(); }
+        private void OnDestroy() => ClearPhotos();
+
+        /// <summary>Anı resimleri: yer oyunlarının sonunda çekilenler (yalnız bu cihazda). Dokununca büyür.</summary>
+        private void PhotoRows()
+        {
+            ClearPhotos(); var ids = Memories.Ids.Where(Memories.Has).ToList(); var head = Ui.Row(_list, "PhotoHead", 70f); Ui.Stretch(Ui.Label(head, ids.Count > 0 ? T("album.photos") : T("album.photos_hint"), Th.Font(ids.Count > 0 ? 42 : 34), Color.white, new Vector2(0.5f, 0.5f), Vector2.zero, FontStyle.Bold, TextAnchor.MiddleLeft).rectTransform);
+            for (var i = 0; i < ids.Count; i += 3)
+            {
+                var row = Ui.Row(_list, "Photos" + i, 330f); for (var k = i; k < Mathf.Min(i + 3, ids.Count); k++)
+                {
+                    var id = ids[k]; var tex = Memories.Load(id); if (tex == null) continue; _photos.Add(tex); var f = Memories.Frame(row, tex, new Vector2(0.18f + 0.32f * (k - i), 0.54f), 340f, (k % 2 == 0 ? -1f : 1f) * 1.6f); f.sizeDelta += new Vector2(0f, 26f); Ui.Label(f, T("mg." + id + ".title"), Th.Font(27), Theme.Hex("#5B4636"), new Vector2(0.5f, 0.09f), new Vector2(340f, 44f), FontStyle.Bold).raycastTarget = false;
+                    var bg = f.GetComponent<Image>(); bg.raycastTarget = true; var b = f.gameObject.AddComponent<Button>(); b.targetGraphic = bg; b.onClick.AddListener(() => { Audio.Sfx.Play(Audio.SfxKind.Pop); Modal(760f, out var box); ModalTitle(box, T("mg." + id + ".title")); Memories.Frame(box, tex, new Vector2(0.5f, 0.47f), 860f, -1f); });
                 }
             }
         }

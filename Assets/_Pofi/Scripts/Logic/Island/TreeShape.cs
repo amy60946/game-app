@@ -21,7 +21,7 @@ namespace Pofi.Logic.Island
         internal void Tri(int a, int b, int c) { T.Add(a); T.Add(b); T.Add(c); }
     }
 
-    internal readonly struct P3
+    public readonly struct P3
     {
         public readonly float X, Y, Z;
         public P3(float x, float y, float z) { X = x; Y = y; Z = z; }

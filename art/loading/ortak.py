@@ -354,6 +354,8 @@ def fbm(x, y, f, seed=0, oct=4, gain=0.5):
 def render(path=None):
     sc = bpy.context.scene; path = path or OUT; os.makedirs(os.path.dirname(path), exist_ok=True)
     s = sc.render.image_settings; s.file_format = 'PNG'; s.color_mode = 'RGB'; s.color_depth = '16'; s.compression = 15
+    k = opt('kirp', '')
+    if k: a = [float(q) for q in str(k).split(',')]; sc.render.use_border = sc.render.use_crop_to_border = True; sc.render.border_min_x, sc.render.border_min_y, sc.render.border_max_x, sc.render.border_max_y = a
     sc.render.filepath = path; t = time.time(); log('çekim başlıyor', sc.cycles.samples, 'örnek, %', sc.render.resolution_percentage)
     bpy.ops.render.render(write_still=True); log('çekim bitti', round(time.time() - t), 'sn', path)
 
@@ -370,9 +372,19 @@ def frame_ray(u, v):
 def frame_at(u, v, dist): o, d = frame_ray(u, v); return o + d * dist
 def frame_ground(u, v, z=0.0): o, d = frame_ray(u, v); return o + d * ((z - o.z) / d.z)
 
-def plate(name, png, u, v, dist, wfrac, strength=1.0, tint='#ffffff', haze=None, flip=False, glossy=True, sat=1.0):
+def clean_plate(png):
+    """Bulut levhasının saçılmış kenar piksellerini yumuşatır; sonucu yanına _t.png olarak saklar."""
+    out = png[:-4] + '_t.png'
+    if os.path.exists(out) and os.path.getmtime(out) > os.path.getmtime(png): return out
+    from PIL import Image, ImageFilter
+    a = np.asarray(Image.open(png).convert('RGBA'), np.float32) / 255; A = a[..., 3:]; p = np.concatenate([a[..., :3] * A, A], -1); b = np.stack([np.asarray(Image.fromarray(p[..., c]).filter(ImageFilter.GaussianBlur(1.6)) if False else Image.fromarray((p[..., c] * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(1.6)), np.float32) / 255 for c in range(4)], -1)
+    w = np.stack([np.asarray(Image.fromarray((p[..., c] * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(6)), np.float32) / 255 for c in range(4)], -1)
+    al = b[..., 3]; al2 = np.clip((al - .28) / .62, 0, 1); al2 = al2 * al2 * (3 - 2 * al2); k = np.clip((A[..., 0] - .75) / .2, 0, 1)[..., None]; far = w[..., :3] / np.maximum(w[..., 3:], 1e-3); c = a[..., :3] * k + far * (1 - k)
+    Image.fromarray((np.clip(np.concatenate([c, al2[..., None]], -1), 0, 1) * 255 + .5).astype(np.uint8)).save(out); return out
+
+def plate(name, png, u, v, dist, wfrac, strength=1.0, tint='#ffffff', haze=None, flip=False, glossy=True, sat=1.0, lift=0.0, lift_col='#9fc8ee', gain=1.0, soft=0.0):
     """Saydam PNG'yi kameraya dönük, kendinden ışıklı levha olarak asar. wfrac: ekran genişliğine oran. haze=(renk, miktar)."""
-    sc = bpy.context.scene; cam = sc.camera; im = image(png); im.alpha_mode = 'STRAIGHT'; p = frame_at(u, v, dist)
+    sc = bpy.context.scene; cam = sc.camera; im = image(clean_plate(png)); im.alpha_mode = 'STRAIGHT'; p = frame_at(u, v, dist)
     fr = cam.data.view_frame(scene=sc); half = abs(fr[0].x / fr[0].z); fwd = cam.matrix_world.to_3x3() @ V((0, 0, -1)); dep = (p - cam.matrix_world.translation).dot(fwd)
     w = 2 * half * dep * wfrac; h = w * im.size[1] / im.size[0]
     me = bpy.data.meshes.new(name); me.from_pydata([(-w / 2, -h / 2, 0), (w / 2, -h / 2, 0), (w / 2, h / 2, 0), (-w / 2, h / 2, 0)], [], [(0, 1, 2, 3)])
@@ -382,10 +394,13 @@ def plate(name, png, u, v, dist, wfrac, strength=1.0, tint='#ffffff', haze=None,
     t = N.new('ShaderNodeTexImage'); t.image = im; t.extension = 'CLIP'; col = t.outputs['Color']
     if sat != 1.0:
         hs = N.new('ShaderNodeHueSaturation'); hs.inputs['Saturation'].default_value = sat; L.new(col, hs.inputs['Color']); col = hs.outputs[0]
+    if lift: col = g.mix(lift, col, g.mix(1.0, col, lift_col, 'SCREEN'))          # gölgeleri gök rengine açar
     if tint != '#ffffff': col = g.mix(1.0, col, tint, 'MULTIPLY')
     if haze: col = g.mix(haze[1], col, haze[0])
     em = N.new('ShaderNodeEmission'); L.new(col, em.inputs[0]); em.inputs[1].default_value = strength; tr = N.new('ShaderNodeBsdfTransparent')
-    mx = N.new('ShaderNodeMixShader'); L.new(t.outputs['Alpha'], mx.inputs[0]); L.new(tr.outputs[0], mx.inputs[1]); L.new(em.outputs[0], mx.inputs[2])
+    mx = N.new('ShaderNodeMixShader'); al = t.outputs['Alpha']
+    if soft: uvs = g.xyz(N.new('ShaderNodeTexCoord').outputs['UV']); al = g.math('MULTIPLY', al, g.rng(uvs['Y'], 0.22, 0.22 + soft))     # alt kenarı pusa karıştırır
+    L.new(al, mx.inputs[0]); L.new(tr.outputs[0], mx.inputs[1]); L.new(em.outputs[0], mx.inputs[2])
     L.new(mx.outputs[0], N.new('ShaderNodeOutputMaterial').inputs[0]); me.materials.append(m)
     o = bpy.data.objects.new(name, me); sc.collection.objects.link(o); o.location = p; o.rotation_euler = cam.matrix_world.to_euler()
     o.visible_shadow = False; o.visible_diffuse = False; o.visible_volume_scatter = False; o.visible_glossy = glossy
@@ -400,3 +415,26 @@ def group(name, objs):
 def grab(fn, name='grup'):
     """fn() içinde kurulan her şeyi tek köke bağlar (taşı/döndür/ölçekle)."""
     b = set(bpy.data.objects); fn(); return group(name, [o for o in bpy.data.objects if o not in b])
+
+def shaft(u0, v0, u1, v1, dist, w0, w1, strength=0.3, color='#fff2b8', seed=0, fade=(0.0, 0.25, 0.35), stripe=.85):
+    """Kameraya dönük ışık huzmesi levhası: ekranda (u0, v0) üst uçtan (u1, v1) alt uca; kenarı yumuşak, içi ince çizgili, altta söner."""
+    cam = bpy.context.scene.camera; a, b = frame_at(u0, v0, dist), frame_at(u1, v1, dist); d = b - a; vw = cam.matrix_world.to_3x3() @ V((0, 0, -1)); s = d.cross(vw).normalized()
+    me = bpy.data.meshes.new('huzme'); me.from_pydata([a - s * w0, a + s * w0, b + s * w1, b - s * w1], [], [(0, 1, 2, 3)]); ul = me.uv_layers.new(name='UVMap')
+    n = 24; me.clear_geometry(); vs = []; fs = []
+    for i in range(n + 1): t = i / n; p = a.lerp(b, t); w = w0 + (w1 - w0) * t; vs += [p - s * w, p + s * w]
+    fs = [(2 * i, 2 * i + 1, 2 * i + 3, 2 * i + 2) for i in range(n)]; me.from_pydata(vs, [], fs); ul = me.uv_layers.new(name='UVMap')
+    for li in me.loops: ul.data[li.index].uv = (li.vertex_index % 2, (li.vertex_index // 2) / n)
+    m = bpy.data.materials.new('huzme'); m.use_nodes = True; nt = m.node_tree; nt.nodes.clear(); g = _WG(nt); uv = nt.nodes.new('ShaderNodeTexCoord').outputs['UV']; q = g.xyz(uv)
+    e = g.math('MULTIPLY', g.rng(q['X'], 0, .5), g.rng(q['X'], 1., .5)); st = g.noise(g.mapping(uv, (9, .25, 1), loc=(seed * 3.7, seed, 0)), 1.0, 4, .6)
+    k = g.math('MULTIPLY', g.math('MULTIPLY', e, g.rng(st, .30, .72, 1. - stripe, 1.)), g.math('MULTIPLY', g.rng(q['Y'], fade[0], fade[1]), g.rng(q['Y'], 1., 1. - fade[2])))
+    em = nt.nodes.new('ShaderNodeEmission'); em.inputs[0].default_value = C(color); nt.links.new(g.math('MULTIPLY', k, strength), em.inputs[1]); tr = nt.nodes.new('ShaderNodeBsdfTransparent'); ad = nt.nodes.new('ShaderNodeAddShader')
+    nt.links.new(em.outputs[0], ad.inputs[0]); nt.links.new(tr.outputs[0], ad.inputs[1]); nt.links.new(ad.outputs[0], nt.nodes.new('ShaderNodeOutputMaterial').inputs[0]); me.materials.append(m)
+    o = bpy.data.objects.new('huzme', me); bpy.context.scene.collection.objects.link(o); o.visible_shadow = o.visible_diffuse = o.visible_glossy = o.visible_volume_scatter = False; return o
+
+def rock_soft(name, cols=('#6f6468', '#a99a92', '#ddd0c0'), moss=None, layers=3.0, bump=0.6):
+    """Yumuşak kaya: yatay tabaka tonları + yağmur izi + ince pütür; üst yüzlerde yosun/çim (hücre çatlağı yok)."""
+    m, g = new_mat(name); o = g.obj(); n1 = g.noise(o, 2.2, 6, .62); n2 = g.noise(o, 11., 6, .68); st = g.noise(g.mapping(o, (.6, .6, layers * 2)), 2.0, 4, .6); v = g.noise(g.mapping(o, (5, 5, .7)), 1.6, 4, .6)
+    f = g.math('ADD', g.math('ADD', g.math('MULTIPLY', n1, .4), g.math('MULTIPLY', st, .35)), g.math('MULTIPLY', n2, .25)); col = g.ramp(f, [(.34, cols[0]), (.5, cols[1]), (.68, cols[2])]); col = g.mix(g.rng(v, .56, .74, 0, .45), col, cols[0])
+    if moss:
+        nz = g.xyz(g.n.new('ShaderNodeNewGeometry').outputs['Normal'])['Z']; k = g.rng(g.math('ADD', nz, g.math('MULTIPLY', g.math('SUBTRACT', n2, .5), .9)), .62, .80); mc = g.ramp(n2, [(.35, moss[0]), (.65, moss[1])]); col = g.mix(k, col, mc)
+    g.out(col, .85, g.bump(g.math('ADD', g.math('MULTIPLY', n2, .6), g.math('MULTIPLY', st, .7)), bump, .06)); return m

@@ -18,9 +18,9 @@ def bark_moss_mat(name='kabuk', bark=('#2e1f18', '#5d4130', '#8d6a4c'), moss=('#
     fib = g.noise(g.mapping(g.obj(), (14, 14, 1.6)), 2.4, 6, 0.65)
     col = g.ramp(g.math('ADD', g.math('MULTIPLY', r, 0.72), g.math('MULTIPLY', fib, 0.32)), [(0.12, bark[0]), (0.5, bark[1]), (0.95, bark[2])])
     n1 = g.noise(o, 26.0, 5, 0.65); n2 = g.noise(o, 5.0, 3)
-    mc = g.ramp(g.math('ADD', g.math('MULTIPLY', n1, 0.6), g.math('MULTIPLY', n2, 0.4)), [(0.3, moss[0]), (0.52, moss[1]), (0.72, moss[2])])
+    mc = g.ramp(g.math('ADD', g.math('MULTIPLY', n1, 0.6), g.math('MULTIPLY', n2, 0.4)), [(0.3, moss[0]), (0.52, moss[1]), (0.72, moss[2])]); mc = g.mix(g.rng(g.noise(o, 1.7, 4), 0.42, 0.66, 0, 0.55), mc, '#4d7a34'); mc = g.mix(g.rng(g.noise(o, 0.9, 3), 0.52, 0.7, 0, 0.45), mc, '#a99a3a')
     k = g.rng(g.math('ADD', ms, g.math('MULTIPLY', g.math('SUBTRACT', n1, 0.5), 0.55)), 0.42, 0.58)
-    liken = g.math('MULTIPLY', g.rng(g.noise(o, 9.0, 4), 0.6, 0.66), g.math('SUBTRACT', 1.0, k)); col = g.mix(g.math('MULTIPLY', liken, 0.5), col, '#a9b89a')
+    liken = g.math('MULTIPLY', g.rng(g.noise(o, 9.0, 4), 0.6, 0.66), g.math('SUBTRACT', 1.0, k)); col = g.mix(g.math('MULTIPLY', liken, 0.22), col, '#a9b89a')
     nrm = g.bump(g.math('ADD', g.math('MULTIPLY', fib, g.math('SUBTRACT', 1.0, k)), g.math('MULTIPLY', g.math('MULTIPLY', n1, k), 1.6)), 0.7, 0.03)
     g.out(g.mix(k, col, mc), 0.9, nrm); g._in(g.b.inputs['Sheen Weight'], g.math('MULTIPLY', k, 0.5)); g.b.inputs['Sheen Tint'].default_value = C('#d8f08a'); g.b.inputs['Specular IOR Level'].default_value = 0.25
     return m
@@ -173,3 +173,30 @@ def drop(bvh, xs, ys, z=8.0, nmin=0.35):
         h, n, i, d = bvh.ray_cast(V((x, y, z)), dn)
         if h is not None and abs(n.z) > nmin: P.append(h[:]); N.append((n if n.z > 0 else -n)[:])
     return np.array(P, np.float32), np.array(N, np.float32)
+
+def tube(name, pts, mat, n=60, na=28, cap=True, squash=1.0):
+    """pts: [(x, y, z, r)] → pürüzsüz boru (Catmull–Rom); uçları yuvarlak kapanır."""
+    c = CS_catmull(pts, n); p, r = c[:, :3], np.maximum(c[:, 3], 1e-4); L = np.cumsum(np.r_[0, np.linalg.norm(np.diff(p, axis=0), axis=1)])
+    if cap: r = r * np.sqrt(np.clip(1 - np.clip(1 - L / r[0], 0, 1) ** 2, 0, 1)) * np.sqrt(np.clip(1 - np.clip(1 - (L[-1] - L) / max(r[-1], 1e-4), 0, 1) ** 2, 0, 1)); r = np.maximum(r, 1e-5)
+    tg = np.gradient(p, axis=0); tg /= np.linalg.norm(tg, axis=1, keepdims=True); up = np.array([0.13, 0.31, 0.94]); s = np.cross(tg, up); s /= np.linalg.norm(s, axis=1, keepdims=True); u = np.cross(s, tg); a = np.linspace(0, 2 * np.pi, na, endpoint=False)
+    P = p[:, None] + (s[:, None] * np.cos(a)[None, :, None] + u[:, None] * np.sin(a)[None, :, None] * squash) * r[:, None, None]; return surf(name, P, None, mat, {'t': (L / L[-1])[:, None] * np.ones((1, na))})
+
+def ball(name, loc, s, mat, rot=(0, 0, 0), seg=48):
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=seg, ring_count=seg // 2, radius=1, location=loc, rotation=rot); o = bpy.context.object; o.name = name; o.scale = s if isinstance(s, tuple) else (s, s, s); o.data.materials.append(mat); bpy.ops.object.shade_smooth(); return o
+
+def baby_crab():
+    """Yavru yengeç (yüzü −Y): tombul gövde, iri parlak gözler, küçük gülümseme, iki minik kıskaç, üç çift tombul bacak. ~0,42 m."""
+    m, g = new_mat('yavru_kabuk'); o = g.obj(); z = g.xyz(o)['Z']; n = g.noise(o, 3., 3); col = g.ramp(g.math('ADD', z, g.math('MULTIPLY', g.math('SUBTRACT', n, .5), .3)), [(-.0, '#ff8a4e'), (.25, '#f4512f'), (.9, '#d62f2c')]); sp = g.rng(g.vor(o, 5.5, 'F1'), .20, .13); col = g.mix(g.math('MULTIPLY', sp, g.rng(z, .3, .5)), col, '#ffb27a')
+    col = g.mix(g.rng(z, -.25, -.5), col, '#ffe3bd'); g.out(col, .3, g.bump(g.noise(o, 22., 4), .12, .02), coat=.7); g.b.inputs['Subsurface Weight'].default_value = .18; g.b.inputs['Subsurface Scale'].default_value = .02
+    ma, g = new_mat('yavru_uzuv'); t = g.attr('t'); g.out(g.ramp(t, [(0., '#e23c2c'), (.6, '#f4512f'), (1., '#ff9a62')]), .3, coat=.6); g.b.inputs['Subsurface Weight'].default_value = .2; g.b.inputs['Subsurface Scale'].default_value = .015
+    mk, g = new_mat('goz'); g.out('#1a0f12', .04, coat=1.); mw, g = new_mat('goz_ak'); g.out('#fff8ee', .15, coat=1.); mi, g = new_mat('goz_isik'); g.out('#ffffff', .2); g._in(g.b.inputs['Emission Color'], '#ffffff'); g.b.inputs['Emission Strength'].default_value = 1.2; mb, g = new_mat('yanak'); g.out('#ff8f8a', .5)
+    L = [ball('yg', (0, 0, .135), (.168, .125, .098), m)]
+    for s in (-1, 1):
+        L.append(tube('gs%d' % s, [(s * .052, -.055, .19, .017), (s * .060, -.066, .235, .015), (s * .064, -.074, .268, .017)], ma)); e = V((s * .066, -.080, .295)); L += [ball('ga%d' % s, e, .043, mw), ball('gk%d' % s, e + V((-s * .004 - .004, -.014, .001)), .0335, mk), ball('gi%d' % s, e + V((-.006 + .012, -.043, .015)), .0085, mi, seg=16), ball('gj%d' % s, e + V((-.016, -.0445, -.010)), .0042, mi, seg=16)]
+        L.append(ball('yn%d' % s, (s * .088, -.0925, .125), (.022, .008, .014), mb, seg=24))
+        # kol + kıskaç
+        k = V((s * .232, -.112, .205 if s < 0 else .235)); L.append(tube('kl%d' % s, [(s * .135, -.055, .135, .024), (s * .190, -.085, .140, .023), (s * .220, -.105, .172, .022), (k.x, k.y, k.z, .024)], ma))
+        cl = [ball('ka%d' % s, (0, 0, .050), (.050, .036, .056), m), tube('kb%d' % s, [(.020, 0, .075, .030), (.040, 0, .115, .024), (.026, 0, .150, .014), (.004, 0, .166, .004)], ma, squash=.8), tube('kc%d' % s, [(-.022, 0, .078, .022), (-.042, 0, .108, .017), (-.034, 0, .134, .010), (-.018, 0, .146, .003)], ma, squash=.8)]
+        gr = group('kis%d' % s, cl); gr.location = k; gr.scale = (1.12 * -s, 1.12, 1.12); gr.rotation_euler = (.28, s * .42, 0); L.append(gr)
+        for i in range(3): a = math.radians((-22, 12, 46)[i]); d = V((s * math.cos(a), math.sin(a), 0)); L.append(tube('bc%d%d' % (s, i), [tuple(d * .125 + V((0, 0, .105))) + (.019,), tuple(d * .195 + V((0, 0, .125))) + (.018,), tuple(d * .245 + V((0, 0, .070))) + (.014,), tuple(d * .262 + V((0, 0, .004))) + (.005,)], ma))
+    ms, g = new_mat('agiz'); g.out('#5a1418', .4); L.append(tube('ag', [(-.030, -.1175, .126, .0035), (-.016, -.1235, .114, .0042), (0, -.1250, .110, .0045), (.016, -.1235, .114, .0042), (.030, -.1175, .126, .0035)], ms, n=30, na=10)); return group('yavru', L)

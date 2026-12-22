@@ -29,6 +29,24 @@ namespace Pofi.Audio
             if (kind != SfxKind.Whoosh) Haptics.Light();   // her aksiyonda kısa hafif titreşim
         }
 
+        private static readonly AudioClip[] Notes = new AudioClip[12];
+        /// <summary>Balina şarkısının sesi (pentatonik): alttan kayarak başlar, hafif titrer, yankıyla söner. <paramref name="whale"/>: balinanın kalın sesi (bir oktav aşağı).</summary>
+        public static void Note(int step, bool whale)
+        {
+            if (Volume <= 0.001f) { Haptics.Light(); return; } EnsureSource(); step = Mathf.Clamp(step, 0, 5); var id = step + (whale ? 6 : 0);
+            if (Notes[id] == null)
+            {
+                float[] ratio = { 1f, 1.125f, 1.25f, 1.5f, 1.6667f, 2f }; var hz = 392f * ratio[step] * (whale ? 0.5f : 1f); var len = whale ? 1.0f : 0.75f; var n = (int)(Rate * len); var d = new float[n]; var ph = 0f;
+                for (var i = 0; i < n; i++)
+                {
+                    var t = i / (float)Rate; var k = t / len; var f = hz * (1f - 0.16f * Mathf.Exp(-t * (whale ? 11f : 20f))) * (1f + 0.007f * Mathf.Sin(t * 34f) * Mathf.Clamp01(t * 5f)); ph += f / Rate * 2f * Mathf.PI;
+                    var env = Mathf.Clamp01(t * (whale ? 14f : 45f)) * Mathf.Pow(1f - k, 1.6f); d[i] = (Mathf.Sin(ph) + 0.28f * Mathf.Sin(ph * 2f) * (1f - k) + (whale ? 0.20f : 0.08f) * Mathf.Sin(ph * 3f) * (1f - k)) * env * 0.42f;
+                }
+                for (var i = (int)(Rate * 0.13f); i < n; i++) d[i] += d[i - (int)(Rate * 0.13f)] * 0.26f; Notes[id] = AudioClip.Create("note" + id, n, 1, Rate, false); Notes[id].SetData(d, 0);
+            }
+            _src.PlayOneShot(Notes[id], Volume * 0.8f); Haptics.Light();
+        }
+
         private static void EnsureSource()
         {
             if (_src != null) return;

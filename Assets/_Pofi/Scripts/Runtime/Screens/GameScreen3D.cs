@@ -277,6 +277,9 @@ namespace Pofi.Screens
         /// <summary>Giriş kartının ortası (yükseklik payı 0,3–0,7): resim, sayı ya da koleksiyon.</summary>
         protected virtual void IntroArt(RectTransform box) { }
 
+        /// <summary>Yıldızsız sonucun ortasındaki hatıra resmi (0,5 · 0,83 yöresinde).</summary>
+        protected virtual RectTransform Memory(RectTransform box) => Ui.IconImage(box, "ui_heart", new Vector2(0.5f, 0.83f), 132f) as RectTransform;
+
         protected void Intro()
         {
             Playing = false;
@@ -322,7 +325,7 @@ namespace Pofi.Screens
                 _earned = App.GrantXp(xpWanted, XpSource.MiniGame);
                 App.RecordActivity(Id + "_played");
                 App.RecordActivity("minigames_played");
-                App.State.Counters.SetMax(Id + "_best", stars);
+                if (stars >= 0) App.State.Counters.SetMax(Id + "_best", stars);      // yıldızsız oyunlar (23 Aralık 2026) yalnız oynandığını kaydeder
             });
             return _earned;
         }
@@ -339,7 +342,12 @@ namespace Pofi.Screens
             var root = Modal(900f, out var box, closeOutside: false);
             ModalTitle(box, title);
             var pops = new List<RectTransform>();
-            for (var i = 0; i < 3; i++)
+            if (stars < 0)
+            {
+                // yıldızsız sonuç: oyunun kendi hatırası (resim) ortada açılır; ölçü değil, anı
+                var mem = Memory(box); if (mem != null) { mem.localScale = Vector3.zero; pops.Add(mem); }
+            }
+            else for (var i = 0; i < 3; i++)
             {
                 var st = Ui.IconImage(box, "ui_star", new Vector2(0.5f, 0.83f), i == 1 ? 132f : 108f, new Vector2((i - 1) * 140f, i == 1 ? 8f : -8f), i < stars ? Color.white : new Color(0.55f, 0.5f, 0.45f, 0.35f));
                 if (st != null && i < stars) { st.localScale = Vector3.zero; pops.Add(st); }

@@ -1,11 +1,12 @@
 # 1. yükleme görseli: kum hizasında kumsal — Okti eğilmiş, yavru yengeçle göz göze (load_beach.jpg).
 import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from ortak import *
+import bitki as B
 
-def shore(x): return 1.55 - 0.22 * x + 0.22 * np.sin(0.9 * x + 0.5) + 0.09 * np.sin(2.3 * x + 1.0)      # deniz bu y'den sonra
-def sd(x, y): return (y - shore(x)) * 0.96
-CAM = (0.1, -4.6, 0.5)
-OK = (-0.62, 0.0); CR = (0.74, -0.32)
+def shore(x): return 1.30 - 0.70 * x + 0.20 * np.sin(1.1 * x + 0.5) + 0.07 * np.sin(2.7 * x + 1.0)      # deniz bu y'den sonra
+def sd(x, y): return (y - shore(x)) * 0.82
+CAM = (0.1, -4.6, 0.66)
+OK = (-0.62, 0.0); CR = (0.72, -0.42)
 
 def sand_h(x, y):
     d = sd(x, y); h = np.where(d < 0, 0.16 * (1 - np.exp(d / 2.6)), -0.07 * d)
@@ -47,8 +48,9 @@ def sea_mat():
     p = g.mapping(o, (1, 0.8, 1)); w = g.n.new('ShaderNodeVectorMath'); w.operation = 'MULTIPLY_ADD'; w.inputs[1].default_value = (0.35, 0.35, 0)
     nz = g.n.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 1.6; g.l.new(p, nz.inputs['Vector']); g.l.new(nz.outputs['Color'], w.inputs[0]); g.l.new(p, w.inputs[2]); q = w.outputs[0]
     l1 = g.vor(q, 2.6, 'DISTANCE_TO_EDGE'); l2 = g.vor(q, 6.5, 'DISTANCE_TO_EDGE'); l3 = g.vor(q, 19.0, 'DISTANCE_TO_EDGE')
-    lace = g.math('MAXIMUM', g.rng(l1, 0.10, 0.02), g.math('MAXIMUM', g.math('MULTIPLY', g.rng(l2, 0.14, 0.03), 0.85), g.math('MULTIPLY', g.rng(l3, 0.2, 0.05), 0.6)))
-    foam = g.math('MINIMUM', g.math('ADD', g.math('MULTIPLY', g.rng(fm, 0.0, 0.7), lace), g.rng(fm, 0.62, 0.95)), 1.0)
+    lace = g.math('MAXIMUM', g.rng(l1, 0.13, 0.0), g.math('MAXIMUM', g.math('MULTIPLY', g.rng(l2, 0.18, 0.0), 0.8), g.math('MULTIPLY', g.rng(l3, 0.25, 0.0), 0.6)))
+    cl = g.noise(g.mapping(q, (0.8, 2.0, 1)), 2.6, 8, 0.68)                                                    # köpük kümesi: ağırlık arttıkça eşik düşer
+    foam = g.math('MINIMUM', g.math('ADD', g.math('MULTIPLY', g.math('MULTIPLY', g.rng(fm, 0.0, 0.7), lace), 0.42), g.rng(g.math('ADD', cl, g.math('MULTIPLY', fm, 0.42)), 0.66, 0.84)), 1.0)
     bub = g.noise(o, 60.0, 4, 0.7)
     col = g.mix(foam, col, g.mix(g.rng(bub, 0.35, 0.65, 0, 1), '#d4eef2', '#ffffff'))
     n = g.bump(g.noise(g.mapping(o, (1.0, 1.9, 1)), 3.2, 6, 0.6), 0.35, 0.06); n = g.bump(g.math('MULTIPLY', foam, g.math('ADD', 0.7, bub)), 0.6, 0.03, n)
@@ -67,7 +69,7 @@ def wave(x, y, d):
     """Kıyıya gelen üç dalga (önü dik, sırtı köpüklü) + yayvan ölü dalga. Döner: yükseklik, sırt, köpük ağırlığı."""
     h = 0.02 * fbm(x, y, 1.1, 41, 3) * ss(0.5, 2.5, d) + 0.07 * fbm(x * 0.5, y, 0.35, 42, 3) * ss(3, 9, d); cr = np.zeros_like(x); fo = np.zeros_like(x)
     dw = d + 0.55 * fbm(x, y * 0.3, 0.32, 43, 3)
-    for c, H, wf, wb, brk in ((1.55, 0.10, 0.22, 0.9, 1.0), (4.6, 0.26, 0.42, 2.2, 0.95), (10.5, 0.42, 0.9, 4.0, 0.7), (19.0, 0.5, 1.5, 6.0, 0.55), (32.0, 0.5, 2.0, 8.0, 0.5)):
+    for c, H, wf, wb, brk in ((1.35, 0.09, 0.20, 0.8, 0.9), (4.2, 0.24, 0.40, 2.0, 0.72), (10.0, 0.40, 0.9, 4.0, 0.42), (21.0, 0.5, 1.5, 6.0, 0.30)):
         u = dw - c; amp = H * (0.55 + 0.45 * ss(-0.35, 0.3, fbm(x, y * 0.1, 0.16, int(c * 10), 2)))
         p = np.where(u < 0, np.exp(-(u / wf) ** 2), np.exp(-(u / wb) ** 2)); h = h + amp * p; cr = np.maximum(cr, np.where(u < 0, np.exp(-((u + wf * 0.3) / (wf * 0.7)) ** 2), np.exp(-(u / (wb * 0.35)) ** 2)) * amp / 0.42)
         k = ss(-0.15, 0.25, fbm(x, y * 0.2, 0.3, int(c * 7), 3) + 0.35 * brk - 0.12)
@@ -90,7 +92,7 @@ def footprint(X, Y, steps):
 
 def main():
     sc = scene(view='Khronos PBR Neutral', look='None', exposure=0.0)
-    camera(CAM, (0.1, 0, 0.70), 35, focus=(-0.3, -0.2, 0.5), fstop=1.6)
+    camera(CAM, (0.1, 0, 0.70), 35, focus=(-0.3, -0.3, 0.5), fstop=opt('f', 3.4))
     # --------------------------------------------------- kum (kamera ışını boyunca eşit yoğunlukta ağ)
     q = 1.0 if opt('ince', 1) else 0.5; nd, nu = int(1500 * q), int(1900 * q)
     dist = np.geomspace(0.8, 16.0, nd); u = np.linspace(-0.75, 0.75, nu); D, U = np.meshgrid(dist, u, indexing='ij')
@@ -116,18 +118,9 @@ def main():
     keep = np.where(d < -0.12, -0.3, 0.004); grid('deniz', X, Y, h + keep, sea_mat(), {'sd': d, 'crest': cr, 'foam': fo}); log('deniz')
     # --------------------------------------------------- Okti + yengeç
     hz = float(sand_h(np.array([OK[0]]), np.array([OK[1]]))[0])
-    okti('idle', 1, 1.0, (OK[0], OK[1], hz - 0.012), yaw=48, pose=dict(LeftUpLeg=(-38, 0, 8), RightUpLeg=(-38, 0, -8), LeftLeg=(56, 0, 0), RightLeg=(56, 0, 0), LeftFoot=(-18, 0, 0), RightFoot=(-18, 0, 0),
-         Spine=(20, 0, 0), Spine2=(8, 0, 0), Head=(2, 0, 7), LeftArm=(-42, 18, 0), RightArm=(-20, -14, 0), LeftForeArm=(-35, 0, 0)))
-    with bpy.data.libraries.load(os.path.join(CACHE, 'onbellek', 'yengec.blend')) as (a, b): b.objects = a.objects
-    co = [o for o in b.objects if o]
-    for o in co: sc.collection.objects.link(o)
-    P = {o.name.split('yengec_')[-1]: o for o in co}
-    P['finger_a'].parent = P['claw_a']; P['finger_a'].matrix_parent_inverse = M.Translation(-P['claw_a'].location); P['finger_b'].parent = P['claw_b']; P['finger_b'].matrix_parent_inverse = M.Translation(-P['claw_b'].location)
-    P['claw_a'].rotation_euler = (0, math.radians(-42), math.radians(14)); P['claw_b'].rotation_euler = (0, math.radians(-20), math.radians(-10))
-    for m in {m for o in co for m in o.data.materials}:
-        bs = m.node_tree.nodes['Principled BSDF']; bs.inputs['Coat Weight'].default_value = 0.5; bs.inputs['Subsurface Weight'].default_value = 0.12; bs.inputs['Subsurface Scale'].default_value = 0.02
-    root = group('yengec', co); cz = float(sand_h(np.array([CR[0]]), np.array([CR[1]]))[0])
-    root.location = (CR[0], CR[1], cz + 0.004); s = 0.92; root.scale = (s, s, s); root.rotation_euler = (0, math.radians(-7), math.radians(166)); log('oyuncular')
+    okti('idle', 1, 1.0, (OK[0], OK[1], hz - 0.012), yaw=46, pose=dict(Hips=(20, 0, 0), LeftUpLeg=(-66, 0, 10), RightUpLeg=(-66, 0, -10), LeftLeg=(74, 0, 0), RightLeg=(74, 0, 0), LeftFoot=(-26, 0, 0), RightFoot=(-26, 0, 0),
+         Spine=(12, 0, 0), Spine2=(6, 0, 0), Head=(-8, 0, 6), LeftArm=(-58, 22, 0), RightArm=(-34, -30, 0), LeftForeArm=(-24, 0, 0)))
+    root = B.baby_crab(); cz = float(sand_h(np.array([CR[0]]), np.array([CR[1]]))[0]); s = opt('yb', 1.12); root.location = (CR[0], CR[1], cz - .002); root.scale = (s, s, s); root.rotation_euler = (math.radians(-6), 0, math.radians(-46)); log('oyuncular')
     # --------------------------------------------------- kabuk, taş, deniz yıldızı
     def put(o, u, v, sink=0.0, rot=0.0, tilt=(0, 0)):
         p = frame_ground(u, v, 0.05); p.z = float(sand_h(np.array([p.x]), np.array([p.y]))[0]) + 0.006 - sink; o.location = p; o.rotation_euler = (tilt[0], tilt[1], rot); return o
@@ -151,19 +144,22 @@ def main():
     rr, w = ripples(x, y, sd(x, y)); z = sand_h(x, y) + 0.0105 * rr * w; dz, _ = footprint(x, y, steps); S = 0.0018 + 0.0034 * Rn.random(len(x)) ** 3
     scatter_faces('tane', protos, np.stack([x, y, z + dz + S * 0.1], -1).astype(np.float32), S, Rn.uniform(0, 6.3, len(x))); log('süs')
     # --------------------------------------------------- arka plan: yelkenli, burun, palmiyeler
-    b = model('fn_boat_a', (0, 0, 0), h=4.6, yaw=62, rough=0.5); p = frame_ground(0.735, 0.0, -0.05); o_, dr = frame_ray(0.705, 0.43); b.location = (CAM[0] + 0.27 * 23, CAM[1] + 23, -0.25)
+    b = model('fn_boat_a', (0, 0, 0), h=4.6, yaw=62, rough=0.5); p = frame_ground(0.735, 0.0, -0.05); o_, dr = frame_ray(0.705, 0.43); b.location = (CAM[0] + 0.265 * 27, CAM[1] + 27, -0.25)
     b2 = model('fn_boat_b', (CAM[0] - 0.13 * 70, CAM[1] + 70, -0.3), h=5.0, yaw=-60, rough=0.5)
-    for i, (x, y, w, h_, yaw) in enumerate(((-15.5, 24, 7.0, 0, 10), (-12.6, 25.5, 5.0, 0, 120), (-19.5, 23, 8.0, 0, 60))): model('r_boulder' if i % 2 else 'r_boulder_b', (x, y, -1.3), w=w, yaw=yaw, detail=0.6)
-    for i, (x, y, h_, sd_, lt) in enumerate(((-4.9, 3.6, 5.2, 7, -20), (-6.6, 5.2, 5.9, 12, 60))):
+    rk = rock_soft('burun', moss=('#4f8f2c', '#a4d04a'))
+    for i, (x, y, w) in enumerate(((-13.6, 21, 3.0), (-10.6, 22.5, 1.9), (-16.6, 24, 4.2), (-8.9, 21.5, 1.0), (-19.5, 22, 3.4))): o = K.boulder('br%d' % i, (w, w * .8, w * .85), 20 + i, cuts=12, mat=rk, bevel=.12, top_flat=.2); o.location = (x, y, w * .22); md = o.modifiers.new('s', 'SUBSURF'); md.subdivision_type = 'SIMPLE'; md.levels = 0; md.render_levels = 2
+    CS.toy_palm('pb1', (-14.2, 21.4, 2.6), 5.2, 31, 30, lean=.25, nfr=10); CS.toy_palm('pb2', (-16.8, 23.6, 4.0), 5.6, 32, 160, lean=.2, nfr=10)
+    for i, (x, y, h_, sd_, lt) in enumerate(((-4.05, 1.5, 3.55, 7, -10), (-5.2, 4.6, 5.0, 12, 60))):
         CS.toy_palm('pl%d' % i, (x, y, float(sand_h(np.array([x]), np.array([y]))[0]) - 0.05), h_, sd_, lt, lean=0.3, nfr=11)
     # çekim dışında, sağ önde bir palmiye: kumun önüne yaprak gölgesi düşer
-    CS.toy_palm('pg', (6.6, -6.4, 0.0), 6.2, 21, 150, lean=0.3, nfr=11)
+    CS.toy_palm('pg', (6.5, -7.5, 0.0), 6.2, 21, 150, lean=0.3, nfr=11)
     # --------------------------------------------------- gökyüzü + bulut
-    so, sdv = sun(40, 122, 3.9, 0.9, '#ffeccb')
+    so, sdv = sun(34, 118, 3.9, 0.9, '#ffeccb')
     sky([(0.0, '#d3f0fb'), (0.05, '#a6dcf8'), (0.16, '#62b8f1'), (0.4, '#2f8fe3'), (1.0, '#1d6fd0')], 1.0, amb='#b9d6f3', amb_strength=0.85, wisps=0.35)
-    B = lambda n: os.path.join(CACHE, 'bulut', n + '.png')
+    BL = lambda n: os.path.join(CACHE, 'bulut', n + '.png')
     hz_ = '#c6e8fa'
-    plate('c4', B('g4'), 0.30, 0.54, 900, 1.05, 1.0, haze=(hz_, 0.35)); plate('c2', B('g2'), 0.86, 0.585, 800, 0.95, 1.05, haze=(hz_, 0.2), flip=True)
-    plate('c1', B('g1'), 0.52, 0.72, 700, 0.62, 1.08, haze=(hz_, 0.06)); plate('c5', B('g5'), 0.17, 0.86, 600, 0.36, 1.05); plate('c6', B('g5'), 0.92, 0.88, 600, 0.3, 1.05, flip=True)
+    lk = dict(lift=.42)
+    plate('c4', BL('g4'), 0.24, 0.55, 900, 0.95, 1.0, haze=(hz_, 0.42), **lk); plate('c2', BL('g2'), 0.88, 0.60, 800, 0.95, 1.05, haze=(hz_, 0.24), flip=True, **lk); plate('c7', BL('g4'), 0.62, 0.52, 950, 0.7, 1.0, haze=(hz_, 0.5), flip=True, **lk)
+    plate('c1', BL('g1'), 0.50, 0.76, 700, 0.66, 1.08, haze=(hz_, 0.06), **lk); plate('c5', BL('g5'), 0.20, 0.90, 600, 0.30, 1.05, **lk); plate('c6', BL('g5'), 0.93, 0.92, 600, 0.26, 1.05, flip=True, **lk)
     render()
 main()

@@ -1,0 +1,155 @@
+using System.Collections.Generic;
+using Pofi.Logic.Island;
+using Pofi.Logic.Places;
+using Pofi.UI;
+using Pofi.World;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace Pofi.Screens
+{
+    /// <summary>
+    /// Halkalı Süzülüş (rüzgârlı tepe, 23 Aralık 2026): Okti çam ormanının üstünden kanyona dalar, bulutların arasından geçer, denizin üstünde yunuslarla süzülüp kumsala konar.
+    /// Geçilen her halka kanat izini kendi rengine boyar; konunca gökte o renklerden bir kuşak kalır. Kurallar: Pofi.Logic.Places.SoarRun.
+    /// </summary>
+    public sealed class SoarScreen : OutdoorGame
+    {
+        protected override string Id => "soar";
+        protected override Vector3 Origin => new Vector3(-2400f, 0f, 0f);
+
+        private SoarRun _run; private readonly List<SoarEvent> _ev = new List<SoarEvent>(); private readonly List<LightRing> _rings = new List<LightRing>();
+        private readonly List<(Vector3 P, Color C)> _path = new List<(Vector3, Color)>(); private readonly TrailRenderer[] _trails = new TrailRenderer[2]; private readonly List<Transform> _dolphins = new List<Transform>();
+        private Transform _okti, _pet, _mavi, _ribbon; private GlidePose _glide; private Text _count; private HandHint _hand; private Vector3 _cam; private float _roll, _pitch, _end, _maviK, _ribbonK, _log; private bool _moved, _photo; private int _shown = -1; private Color _tint = Color.white;
+
+        private float Ground(float x, float z)
+        {
+            var k = z / _run.Length; var cx = SoarRun.PathX(k, _run.Phase); var n = Mathf.PerlinNoise(x * 0.05f + 9f, z * 0.05f); var n2 = Mathf.PerlinNoise(x * 0.17f, z * 0.17f + 4f); var d = Mathf.Abs(x - cx * 0.75f);
+            var hills = 2.2f + n * 5.5f + n2 * 1.2f + Mathf.Max(0f, d - 13f) * 0.30f; var bed = Mathf.SmoothStep(-1.7f, 1.6f, Mathf.InverseLerp(2.6f, 7.5f, d + n2 * 2f)); var wall = bed + Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(12.0f, 15.5f, d + (n - 0.5f) * 4f)) * (15f + n * 11f) + Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(19f, 23f, d + n2 * 3f)) * 6f;
+            var y = Mathf.Lerp(hills, wall, Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.15f, 0.24f, k))); y = Mathf.Lerp(y, -3.2f, Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.50f, 0.60f, k)));
+            var shore = _run.Length - 15f + 5f * Mathf.Sin(x * 0.07f); return Mathf.Max(y, Mathf.Lerp(-3.2f, 1.1f + Mathf.Max(0f, z - _run.Length - 12f) * 0.16f + n2 * 0.5f, Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(shore - 9f, shore + 7f, z))));
+        }
+
+        protected override void BuildWorld()
+        {
+            App.Stage.SetSkyTones(Theme.Hex("#4FA8EE"), Theme.Hex("#8CCBF6"), Theme.Hex("#DDF1FB"), Theme.Hex("#DDF1FB"), 0.9f, 1f); Ambient("#AFCFE8", "#98AEB4", "#707B66");
+            Lamp("Sun", 44f, -28f, new Color(1f, 0.95f, 0.84f), 1.3f); Lamp("Rim", 22f, 170f, new Color(0.75f, 0.9f, 1f), 0.4f); Haze("#BFE0F4", 0.70f, 34f, 75f);
+        }
+
+        protected override void Restart()
+        {
+            if (Set != null) Destroy(Set.gameObject); Set = new GameObject("Soar").transform; Set.SetParent(Root3, false); Rnd = new System.Random(DaySeed); _run = new SoarRun(Band, DaySeed); _rings.Clear(); _path.Clear(); _dolphins.Clear(); _end = 0f; _photo = false; _moved = false; _shown = -1; _maviK = 0f; _ribbonK = 0f; _ribbon = null; _tint = Color.white;
+            var len = _run.Length;
+            Land("Ground", Ground, (x, z, y) =>
+            {
+                var n = Mathf.PerlinNoise(x * 0.10f, z * 0.10f); var k = z / len; if (k > 0.55f || y < 0.75f) { var s = Color.Lerp(Sand, Grass, Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(1.7f, 2.6f, y + n))); s.a = s.g > s.r ? 0f : 1f; return s; }
+                var c = Color.Lerp(GrassDark, Grass, n); c = Color.Lerp(c, Earth, 0.6f * Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.66f, 0.74f, Mathf.PerlinNoise(x * 0.23f + 8f, z * 0.23f)))); c.a = 0f; return c;
+            }, -62f, 62f, -24f, len + 46f, 1.9f, 512);
+            Sea(-150f, 150f, -30f, len + 60f, 3.2f, (x, z) => { var y = Mathf.Abs(x) < 62f ? Ground(x, z) : -3f; return y > 0f ? 0f : -y * 4.2f; }, 0.10f);
+            // orman: her tür kendi öbeğinde, 45 m'lik dilimlerle (arkada kalan çizilmez)
+            foreach (var kind in new[] { "t_pine0", "t_pine1", "t_cypress", "t_round0", "t_birch" })
+                for (var z0 = -20f; z0 < len * 0.52f; z0 += 45f)
+                {
+                    var l = new List<(Vector3, float, float)>(); var want = kind == "t_pine0" ? 26 : kind == "t_pine1" ? 20 : 7;
+                    for (var i = 0; i < want; i++)
+                    {
+                        float x = R(-56f, 56f), z = z0 + R(0f, 45f); var y = Ground(x, z); var k = z / len; if (y < 0.7f || Mathf.Abs(x - SoarRun.PathX(k, _run.Phase)) < 5f && y > SoarRun.PathY(k) - 9f) continue; var slope = Mathf.Abs(Ground(x + 1f, z) - y) + Mathf.Abs(Ground(x, z + 1f) - y); if (slope > 1.5f) continue;
+                        var size = R(5.5f, 9.5f); if (Mathf.Abs(x - SoarRun.PathX(k, _run.Phase)) < SoarRun.HalfW + 3f) size = Mathf.Min(size, Mathf.Max(2.2f, SoarRun.PathY(k) - y - 4.5f)); l.Add((new Vector3(x, y - 0.2f, z), size, R(0f, 360f)));
+                    }
+                    Forest(kind, l);
+                }
+            for (var i = 0; i < 26; i++) { float z = len * R(0.18f, 0.52f), cx = SoarRun.PathX(z / len, _run.Phase) * 0.75f, x = cx + (i % 2 == 0 ? 1f : -1f) * R(3f, 11f); Rock(i % 3 == 0 ? RockKind.Slab : RockKind.Boulder, i % 5, new Vector3(x, Ground(x, z) - 0.4f, z), R(0.9f, 2.4f), R(0f, 360f)); }
+            // kanyonun iki yakası arasında halat köprü ve doğal kemer
+            { var z = len * 0.36f; var cx = SoarRun.PathX(0.36f, _run.Phase) * 0.75f; const float span = 34f; var b = NatureMeshes.Put(Set, "bridge", Own(NatureMeshes.ToMesh(NatureShape.RopeBridge(span, 1.8f), "soarbridge"))); b.transform.localPosition = new Vector3(cx, SoarRun.PathY(0.36f) + 7.2f, z); }
+            Rock(RockKind.Spire, 0, new Vector3(-24f, 3f, len * 0.30f), 7f, 30f); Rock(RockKind.Spire, 2, new Vector3(25f, 3f, len * 0.42f), 8f, 80f);
+            foreach (var q in _run.Blocks)
+            {
+                var k = q.Z / len; if (SoarRun.ZoneOf(k) == 2)      // yüzen adacık: altı kaya, üstü çimen ve ağaç
+                {
+                    var t = Rock(RockKind.Slab, (int)q.Z % 5, new Vector3(q.X, q.Y - 0.6f, q.Z), q.R * 1.05f, q.Z * 7f); var top = NatureShape.Shape(RockKind.Slab, (int)q.Z % 5).Top * q.R * 1.05f; Tree((int)q.Z % 2 == 0 ? "t_blossom" : "t_pine2", new Vector3(q.X, q.Y - 0.7f + top, q.Z), q.R * 1.5f, q.Z * 3f); t.gameObject.AddComponent<SwimBob>().Rise = 0.25f; continue;
+                }
+                var ground = Mathf.Max(-2f, Ground(q.X, q.Z)); var body = NatureShape.Shape(RockKind.Spire, 1); var h = q.Y + q.R + 1.2f - ground; var s = Rock(RockKind.Spire, 1, new Vector3(q.X, ground - 0.5f, q.Z), q.R, q.Z * 11f); s.localScale = new Vector3(1f, h / Mathf.Max(0.5f, body.Top * q.R), 1f); if (SoarRun.ZoneOf(k) != 3 || (int)q.Z % 2 == 0) Tree("t_pine0", new Vector3(q.X, ground - 0.75f + h, q.Z), q.R * 1.7f, q.Z);
+            }
+            Clouds.Spawn(Set, new Vector3(0f, 9f, len * 0.60f), 34f, 12, -4f, 4f, 7f, 31); Clouds.Spawn(Set, new Vector3(0f, 26f, len * 0.62f), 40f, 9, -3f, 9f, 6f, 32); Clouds.Spawn(Set, new Vector3(0f, 34f, len * 0.5f), 150f, 12, -8f, 16f, 13f, 33);
+            for (var i = 0; i < _run.Rings.Count; i++) { var g = _run.Rings[i]; var r = Ring(new Vector3(g.X, g.Y, g.Z), g.R, Hue(g.Tint), i * 0.31f); var nx = SoarRun.PathX((g.Z + 4f) / len, _run.Phase) - SoarRun.PathX((g.Z - 4f) / len, _run.Phase); r.T.localRotation = Quaternion.Euler(0f, Mathf.Atan2(nx, 8f) * Mathf.Rad2Deg, 0f); _rings.Add(r); }
+            // deniz: üç yunus ve uzakta balina; kumsal: palmiyeler, şemsiye yerine çiçekli çalılar
+            for (var i = 0; i < 3; i++) _dolphins.Add(Model("sf_dolphin", Set, new Vector3(0f, -4f, len * 0.8f), 1.5f, 0f, false, Theme.Hex("#5B8FC9"), 1f));
+            for (var i = 0; i < 9; i++) { var x = (i - 4) * 6.4f + R(-1.5f, 1.5f); var z = len + R(12f, 22f); Model("palm", Set, new Vector3(x, Ground(x, z) - 0.1f, z), R(4.5f, 6.2f), R(0f, 360f), true, Grass, 1.4f); }
+            var green = new List<Plant>(); for (var i = 0; i < 60; i++) { float x = R(-26f, 26f), z = len + R(13f, 30f); green.Add(new Plant { Kind = i % 5 == 0 ? PlantKind.Shrub : i % 5 == 1 ? PlantKind.Lupin : i % 5 == 2 ? PlantKind.Daisy : PlantKind.TallGrass, X = x, Z = z, Yaw = R(0f, 360f), Scale = R(0.9f, 1.4f), Tone = R(0f, 1f) }); } Plants(green, Ground);
+
+            _okti = Okti(Set, out _pet); if (_pet != null) { RealAssets.Play(_pet, "idle", false); _glide = GlidePose.Add(_pet); _glide.Open = true; }
+            for (var i = 0; i < 2; i++) _trails[i] = Trail(_okti, new Vector3(i == 0 ? -0.85f : 0.85f, 1.25f, -0.15f), 0.34f, 1.5f, Color.white); _mavi = Model("res_mavi", Set, new Vector3(0f, -60f, 0f), 0.8f, 0f, false, Color.white, 0.5f);
+            _roll = _pitch = 0f; _cam = new Vector3(_run.X, _run.Y, 0f); Draw(0f); PlaceCamera(1f);
+        }
+
+        protected override void BuildHud() { _count = Pill("ui_cflower"); _shown = -1; _hand = Hand(() => (new Vector2(0.40f, 0.42f), new Vector2(0.62f, 0.55f))); Say.Say(T("soar.go"), 3f); }
+
+        protected override void Tick(float dt)
+        {
+            if (Playing && !_run.Done)
+            {
+                float? tx = null, ty = null; if (DebugAuto) { var b = _run.Bot(); tx = b.X; ty = b.Y; _moved = true; }
+                else if (Pointer(out var pos, out _)) { var ray = Cam.ScreenPointToRay(pos); var o = ray.origin - Root3.position; var k = (_run.Z + 9f - o.z) / Mathf.Max(0.05f, ray.direction.z); tx = o.x + ray.direction.x * k; ty = o.y + ray.direction.y * k - 0.4f; _moved = true; }
+                if (_moved && _hand != null && _run.Passed > 0) { Destroy(_hand.gameObject); _hand = null; }
+                _ev.Clear(); _run.Step(dt, tx, ty, _ev); foreach (var e in _ev) On(e); if (_shown != _run.Passed && _count != null) { _shown = _run.Passed; _count.text = _shown.ToString(); }
+                if ((_log -= dt) <= 0f) { _log = 0.12f; _path.Add((new Vector3(_run.X, _run.Y + 1f, _run.Z), _tint)); }
+            }
+            else if (Playing) End(dt);
+            Draw(dt); PlaceCamera(1f - Mathf.Exp(-dt * 5f));
+        }
+
+        private void On(SoarEvent e)
+        {
+            var at = Root3.position + _okti.localPosition + Vector3.up;
+            switch (e)
+            {
+                case SoarEvent.Ring: _tint = Hue(_run.Rings[_run.LastRing].Tint); Audio.Sfx.Note(_run.Passed % 6, false); foreach (var t in _trails) Paint(t, _tint); for (var i = 0; i < 5; i++) Puff.Pop(at + Random.insideUnitSphere * 0.9f, R(0.12f, 0.24f), Color.Lerp(_tint, Color.white, 0.4f)); if (_count != null) Bump.Play(_count.transform.parent, 0.12f); break;
+                case SoarEvent.Chain: Audio.Sfx.Play(Audio.SfxKind.Whoosh); Audio.Haptics.Medium(); if (_maviK <= 0f) { _maviK = 0.01f; Say.Say(T("soar.mavi"), 2.4f); } break;
+                case SoarEvent.Bump: Audio.Sfx.Play(Audio.SfxKind.Rustle); Audio.Haptics.Light(); for (var i = 0; i < 6; i++) Puff.Pop(at + Random.insideUnitSphere * 0.6f, 0.2f, new Color(0.75f, 0.92f, 0.55f)); break;
+                case SoarEvent.Zone: if (_run.Zone > 0) Say.Say(T("soar.zone." + _run.Zone), 2.4f); break;
+                case SoarEvent.Land: Audio.Sfx.Play(Audio.SfxKind.Success); Audio.Haptics.Medium(); Puff.Dust(Root3.position + _okti.localPosition, 1.4f, true); if (_glide != null) _glide.Open = false; RealAssets.Play(_pet, "happy", false); Confetti.Burst(App.Overlay.transform, 50, 2.4f); Say.Say(T("soar.land"), 3.4f); Earn(-1, 22); Ribbon(); break;
+            }
+        }
+
+        /// <summary>Konunca gökte kalan kuşak: uçuşun son bölümünün yolu, geçilen halkaların renkleriyle.</summary>
+        private void Ribbon()
+        {
+            var n = Mathf.Min(_path.Count, 130); if (n < 8) return; var v = new List<Vector3>(); var uv = new List<Vector2>(); var c = new List<Color>(); var tri = new List<int>(); var from = _path.Count - n;
+            for (var i = 0; i < n; i++) { var k = i / (float)(n - 1); var p = _path[from + i]; var y = p.P.y + 5f + 13f * Mathf.Sin(k * Mathf.PI * 0.85f + 0.3f); var a = Mathf.Sin(Mathf.Clamp01(k * 4f) * Mathf.PI * 0.5f) * Mathf.Clamp01((1f - k) * 5f); var col = p.C == Color.white ? Hue(i / 22) : p.C; v.Add(new Vector3(p.P.x * 1.6f, y - 1.5f, p.P.z)); v.Add(new Vector3(p.P.x * 1.6f, y + 1.5f, p.P.z)); uv.Add(new Vector2(k * 8f, 0f)); uv.Add(new Vector2(k * 8f, 1f)); c.Add(new Color(col.r, col.g, col.b, a * 0.72f)); c.Add(c[c.Count - 1]); if (i > 0) { var b = i * 2; tri.AddRange(new[] { b - 2, b - 1, b, b, b - 1, b + 1 }); } }
+            var m = Own(new Mesh { name = "ribbon" }); m.SetVertices(v); m.SetUVs(0, uv); m.SetColors(c); m.SetTriangles(tri, 0); m.RecalculateBounds(); _ribbon = Shape("Ribbon", Set, m, ShaderMat("Pofi/Trail", Color.white), Vector3.zero);
+        }
+
+        private void End(float dt)
+        {
+            _end += dt; if (!_photo && _end > 3.4f) { _photo = true; Photo(); }
+            if (_end > 4.8f) Results(T("soar.done"), -1, new[] { ("ui_cflower", _run.Passed.ToString()) }, 22, T("soar.fact_title"), T("soar.fact." + (1 + Played % 4)), "cu_feather");
+        }
+
+        private void Draw(float dt)
+        {
+            var t = Time.time; var air = !_run.Done; _roll = Mathf.Lerp(_roll, air ? -_run.VX * 4.2f : 0f, 1f - Mathf.Exp(-dt * 7f)); _pitch = Mathf.Lerp(_pitch, air ? 34f - _run.VY * 4f : 0f, 1f - Mathf.Exp(-dt * 6f));
+            var y = air ? _run.Y + Mathf.Sin(t * 2.1f) * 0.10f : Ground(_run.X, _run.Z); _okti.localPosition = air ? new Vector3(_run.X, y, _run.Z) : Vector3.Lerp(_okti.localPosition, new Vector3(_run.X, y, _run.Z), 1f - Mathf.Exp(-dt * 6f)); _okti.localRotation = Quaternion.Euler(_pitch, air ? _run.VX * 1.6f : Mathf.MoveTowardsAngle(_okti.localEulerAngles.y, 0f, dt * 260f), _roll);
+            for (var i = 0; i < _rings.Count; i++) { var g = _run.Rings[i]; var r = _rings[i]; var dz = g.Z - _run.Z; var show = Mathf.Clamp01((95f - dz) / 25f) * (g.Gone ? Mathf.Clamp01(1f + dz * 0.25f) : 1f); if (g.Passed) r.Gone = Mathf.Min(1f, r.Gone + dt * 1.9f); var next = i == NextRing(); r.Tint(r.Gone, show * (next ? 1f : 0.78f)); r.T.gameObject.SetActive(show > 0.01f && r.Gone < 1f); }
+            if (_maviK > 0f && air) { _maviK = Mathf.MoveTowards(_maviK, 1f, dt * 0.7f); var side = new Vector3(2.7f + Mathf.Sin(t * 0.9f) * 0.5f, 1.3f + Mathf.Sin(t * 1.7f) * 0.3f, 1.2f); _mavi.localPosition = _okti.localPosition + Vector3.Lerp(new Vector3(14f, 6f, -4f), side, Mathf.SmoothStep(0f, 1f, _maviK)); _mavi.localRotation = Quaternion.Euler(0f, 0f, _roll * 0.7f); }
+            for (var i = 0; i < _dolphins.Count; i++)      // denizde Okti'nin iki yanında sıçrayan yunuslar
+            {
+                var on = _run.Zone == 3; var k = Mathf.Repeat(t * 0.55f + i * 0.33f, 1f); var hop = Mathf.Sin(k * Mathf.PI * 2f); _dolphins[i].localPosition = new Vector3(_run.X * 0.6f + (i - 1) * 5.2f + (i == 1 ? 7.5f : 0f), on ? hop * 1.9f - 0.8f : -5f, Mathf.Min(_run.Z + 11f + i * 2.4f, _run.Length - 16f)); _dolphins[i].localRotation = Quaternion.Euler(-Mathf.Cos(k * Mathf.PI * 2f) * 42f, 0f, 0f);
+                if (on && air && hop > -0.1f && hop < 0.1f && Random.value < dt * 12f) Puff.Splash(Root3.position + new Vector3(_dolphins[i].localPosition.x, 0.1f, _dolphins[i].localPosition.z), 0.8f);
+            }
+        }
+
+        private int NextRing() { for (var i = 0; i < _run.Rings.Count; i++) if (!_run.Rings[i].Passed && !_run.Rings[i].Gone) return i; return -1; }
+
+        private void PlaceCamera(float k)
+        {
+            var wide = Mathf.InverseLerp(1.9f, 1.33f, Aspect); var p = _okti.localPosition; var e = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(_end / 2.6f)); _cam = Vector3.Lerp(_cam, new Vector3(p.x * 0.82f, p.y, 0f), k); _cam.z = p.z;
+            var back = new Vector3(_cam.x, _cam.y + 2.9f, p.z - Mathf.Lerp(7.6f, 9f, wide)); var fore = new Vector3(p.x + 2.6f, p.y + 1.1f, p.z + 7.2f); var a = e * Mathf.PI; var mid = Vector3.Lerp(back, fore, e) + new Vector3(Mathf.Sin(a) * 6f, Mathf.Sin(a) * 1.2f, 0f);
+            var to = Vector3.Lerp(new Vector3(_cam.x + _run.VX * 0.18f, _cam.y + 1.0f, p.z + 9f), new Vector3(p.x - 0.8f, p.y + 3.6f, p.z - 4f), e); Cam.transform.SetPositionAndRotation(Root3.position + mid, Quaternion.LookRotation(to - mid) * Quaternion.Euler(0f, 0f, _roll * 0.10f)); Cam.fieldOfView = Mathf.Lerp(Cam.fieldOfView, 54f + _run.Boost * 8f, k);
+        }
+
+        public override string Debug(string arg)
+        {
+            if (arg == "finish" || (arg != null && arg.StartsWith("at "))) { var to = arg == "finish" ? 2f : float.Parse(arg.Substring(3), System.Globalization.CultureInfo.InvariantCulture); _ev.Clear(); for (var i = 0; i < 9000 && !_run.Done && _run.Z / _run.Length < to; i++) { var b = _run.Bot(); _run.Step(1f / 60f, b.X, b.Y, _ev); if (i % 7 == 0) _path.Add((new Vector3(_run.X, _run.Y + 1f, _run.Z), _run.LastRing >= 0 ? Hue(_run.Rings[_run.LastRing].Tint) : Color.white)); } _okti.localPosition = new Vector3(_run.X, _run.Y, _run.Z); if (_run.Done && Playing) On(SoarEvent.Land); return "z " + _run.Z; }
+            if (arg == "state") return "z " + (_run.Z / _run.Length).ToString("0.00") + " halka " + _run.Passed + "/" + _run.Rings.Count; return base.Debug(arg);
+        }
+    }
+}

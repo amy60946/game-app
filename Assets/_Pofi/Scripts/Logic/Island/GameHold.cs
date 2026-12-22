@@ -9,8 +9,8 @@ namespace Pofi.Logic.Island
     /// </summary>
     public static class GameHold
     {
-        /// <summary>Açık mini oyunlar: Ceviz Yakala + Oyun Kulübesi'nde Gezegen Koşusu (25 Ekim 2026, kart oyunlarının yerine).</summary>
-        public static readonly HashSet<string> ActiveMiniGames = new HashSet<string> { "coconut", "runner", "cave", "swim" };
+        /// <summary>Açık mini oyunlar (23 Aralık 2026: dağ, tepe, sahil ve iskele de açıldı): Ceviz Yakala + Oyun Kulübesi'nde Gezegen Koşusu (25 Ekim 2026, kart oyunlarının yerine).</summary>
+        public static readonly HashSet<string> ActiveMiniGames = new HashSet<string> { "coconut", "runner", "cave", "swim", "hike", "ski", "surf", "fishing" };
         /// <summary>Masa/kart oyunları (Oyun Kulübesi) da beklemede.</summary>
         public static bool CardsOnHold = true;
 
