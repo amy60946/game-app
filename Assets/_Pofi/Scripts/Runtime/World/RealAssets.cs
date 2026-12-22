@@ -59,7 +59,43 @@ namespace Pofi.World
             }
             anim.cullingType = AnimationCullingType.AlwaysAnimate;
             AddSockets(root, go.transform);
+            Grounded = FootGap(root, anim, height);
+            root.position -= Vector3.up * (Grounded * root.lossyScale.y);
             return root;
+        }
+
+        /// <summary>Son kurulan petin ayağı kaç birim havadaydı (hata ayıklama: "cos").</summary>
+        public static float Grounded { get; private set; }
+
+        /// <summary>
+        /// Çizici sınırı deri ağında gerçek ağdan büyüktür: sığdırma peti yerden biraz yukarıda bırakıyordu (22 Aralık 2026). Bekleme
+        /// duruşunda en alttaki köşe kemiklerle hesaplanır, kök o kadar indirilir; eşya yuvaları köke bağlı olduğu için kaymaz.
+        /// </summary>
+        private static float FootGap(Transform root, Animation anim, float height)
+        {
+            if (anim.isPlaying) anim.Sample();
+            var low = float.MaxValue;
+            foreach (var r in root.GetComponentsInChildren<SkinnedMeshRenderer>())
+            {
+                var mesh = r.sharedMesh;
+                if (mesh == null || !mesh.isReadable) continue;
+                var v = mesh.vertices; var w = mesh.boneWeights; var bind = mesh.bindposes; var bones = r.bones;
+                if (w.Length != v.Length || bind.Length != bones.Length) continue;
+                var m = new Matrix4x4[bones.Length];
+                for (var i = 0; i < m.Length; i++) m[i] = (bones[i] != null ? bones[i].localToWorldMatrix : Matrix4x4.identity) * bind[i];
+                for (var i = 0; i < v.Length; i++)
+                {
+                    var b = w[i];
+                    var y = b.weight0 * m[b.boneIndex0].MultiplyPoint3x4(v[i]).y;
+                    if (b.weight1 > 0f) y += b.weight1 * m[b.boneIndex1].MultiplyPoint3x4(v[i]).y;
+                    if (b.weight2 > 0f) y += b.weight2 * m[b.boneIndex2].MultiplyPoint3x4(v[i]).y;
+                    if (b.weight3 > 0f) y += b.weight3 * m[b.boneIndex3].MultiplyPoint3x4(v[i]).y;
+                    if (y < low) low = y;
+                }
+            }
+            if (low == float.MaxValue || root.lossyScale.y < 1e-4f) return 0f;
+            var gap = (low - root.position.y) / root.lossyScale.y;
+            return Mathf.Abs(gap) < height * 0.25f ? gap : 0f;      // beklenmeyen ölçü: dokunma
         }
 
         /// <summary>Gerçek çevre modeli (palmiye, ada parçası…). Yoksa null.</summary>

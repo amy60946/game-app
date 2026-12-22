@@ -65,7 +65,7 @@ namespace Pofi.Core
                         World.MapWorld.DebugShowAll = arg != "0";
                         break;
                     case "cos":         // son giydirmenin ölçüleri: pet ağı, yüzün önü, eşyaların alt/üst/genişlik (pet boyuna oran)
-                        Debug.Log("[PofiDebug] cos " + World.CosmeticModels.Describe());
+                        Debug.Log("[PofiDebug] cos ayak=" + World.RealAssets.Grounded.ToString("0.000") + " " + World.CosmeticModels.Describe());
                         break;
                     case "wear":        // test: eşyayı ver ve giydir ("wear hat_straw glasses_round …")
                         foreach (var id in arg.Split(' '))
