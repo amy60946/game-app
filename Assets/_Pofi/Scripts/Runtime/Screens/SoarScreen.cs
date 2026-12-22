@@ -26,8 +26,8 @@ namespace Pofi.Screens
             var k = z / _run.Length; var cx = SoarRun.PathX(k, _run.Phase); var n = Mathf.PerlinNoise(x * 0.05f + 9f, z * 0.05f); var n2 = Mathf.PerlinNoise(x * 0.17f, z * 0.17f + 4f); var d = Mathf.Abs(x - cx * 0.75f);
             var hills = 2.2f + n * 5.5f + n2 * 1.2f + Mathf.Max(0f, d - 13f) * 0.30f; var bed = Mathf.SmoothStep(-1.7f, 1.6f, Mathf.InverseLerp(2.6f, 7.5f, d + n2 * 2f)); var wall = bed + Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(12.0f, 15.5f, d + (n - 0.5f) * 4f)) * (15f + n * 11f) + Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(19f, 23f, d + n2 * 3f)) * 6f;
             var y = Mathf.Lerp(hills, wall, Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.15f, 0.24f, k))); y = Mathf.Lerp(y, -3.2f, Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.50f, 0.60f, k)));
-            y = Mathf.Lerp(y, -3.2f, Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(47f, 61f, Mathf.Abs(x) + n * 5f)));      // iki yanı denize iner: karanın kesik kenarı görünmez
-            var shore = _run.Length - 15f + 5f * Mathf.Sin(x * 0.07f) + x * x * 0.011f; return Mathf.Max(y, Mathf.Lerp(-3.2f, 1.1f + Mathf.Max(0f, z - _run.Length - 12f) * 0.16f + n2 * 0.5f, Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(shore - 9f, shore + 7f, z))));
+            var shore = _run.Length - 15f + 5f * Mathf.Sin(x * 0.07f) + x * x * 0.011f; y = Mathf.Max(y, Mathf.Lerp(-3.2f, 1.1f + Mathf.Max(0f, z - _run.Length - 12f) * 0.16f + n2 * 0.5f, Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(shore - 9f, shore + 7f, z))));
+            return Mathf.Lerp(y, -3.2f, Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(47f, 61f, Mathf.Abs(x) + n * 5f)));      // iki yanı denize iner: karanın kesik kenarı görünmez
         }
 
         protected override void BuildWorld()

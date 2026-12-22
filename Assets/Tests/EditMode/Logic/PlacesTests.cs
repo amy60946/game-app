@@ -115,6 +115,13 @@ namespace Pofi.Tests
         }
 
         [Test]
+        public void Kova_cukuru_doldururken_yandaki_kuleyi_gommez()
+        {
+            var ev = new List<SandEvent>(); var p = new SandPlay(); for (var z = 1.2f; z < 2.8f; z += 0.1f) p.Dig(-1.4f, z, 1.4f, z); Assert.IsTrue(p.Put(SandTool.Bucket, 0f, 2f, ev)); var k = SandPlay.At((int)System.Math.Round((0.25f + SandPlay.HalfX) / SandPlay.Cell), (int)System.Math.Round(2f / SandPlay.Cell)); var before = p.H[k];
+            for (var x = 0.60f; x < 0.95f; x += 0.02f) if (p.Put(SandTool.Bucket, x, 2f, ev)) break; Assert.AreEqual(2, p.Towers); Assert.AreEqual(before, p.H[k], 1e-5f);
+        }
+
+        [Test]
         public void Once_kanal_sonra_kule_de_hendek_sayilir()
         {
             var ev = new List<SandEvent>(); var p = new SandPlay(); p.Dig(-1.4f, 5f, -1.4f, 1.6f); p.Dig(1.4f, 5f, 1.4f, 1.6f); p.Dig(-1.4f, 1.6f, 1.4f, 1.6f); p.Dig(-1.4f, 1.6f, 1.4f, 1.6f); p.Dig(-1.4f, 5f, -1.4f, 1.6f); p.Dig(1.4f, 5f, 1.4f, 1.6f); p.Dig(-1.4f, 5f, -1.4f, 1.6f);

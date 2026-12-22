@@ -101,13 +101,16 @@ namespace Pofi.Logic.Places
         }
 
         /// <summary>Kale suyla çevrildi mi: önce kanal sonra kule de olur, önce kule sonra kanal da.</summary>
-        /// <summary>Çukuru kumla doldurur; dolan yerden su çekilir.</summary>
+        /// <summary>Burada kazılmış, suyla dolmuş kanal var mı (kâğıt tekne yalnız burada yüzer).</summary>
+        public bool Canal(float x, float z) { int i = Math.Max(0, Math.Min(W, (int)Math.Round((x + HalfX) / Cell))), j = Math.Max(0, Math.Min(D, (int)Math.Round(z / Cell))); return Fill[At(i, j)] > 0.9f && Base(X(i), Z(j)) > Tide + 0.02f; }
+
+        /// <summary>Çukuru kumla doldurur; dolan yerden su çekilir. Duran kulelerin altına dokunmaz.</summary>
         private void Refill(float x, float z, float r)
         {
             var wet = 0; for (var j = 0; j <= D; j++) for (var i = 0; i <= W; i++)
             {
                 var k = At(i, j); float dx = X(i) - x, dz = Z(j) - z, b = Base(X(i), Z(j)), d = (float)Math.Sqrt(dx * dx + dz * dz);
-                if (d < r + 0.15f) { var want = H[k] + (b - H[k]) * Smooth((r + 0.15f - d) / 0.15f); if (want > H[k]) H[k] = want; if (H[k] >= Tide) Fill[k] = 0f; }
+                if (d < r + 0.15f && !Under(X(i), Z(j), 0.05f)) { var want = H[k] + (b - H[k]) * Smooth((r + 0.15f - d) / 0.15f); if (want > H[k]) H[k] = want; if (H[k] >= Tide) Fill[k] = 0f; }
                 if (Fill[k] > 0.5f && b > Tide + 0.01f) wet++;
             }
             WetDug = wet;
