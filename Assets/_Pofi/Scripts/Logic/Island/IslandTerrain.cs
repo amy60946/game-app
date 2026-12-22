@@ -632,7 +632,7 @@ namespace Pofi.Logic.Island
 
         private void BuildMain()
         {
-            _main = new bool[_nx * _nz];
+            _main = new bool[_nx * _nz]; _near = new byte[_nx * _nz];
             var s = NearestWalkable(PlazaX, PlazaZ, 12f);
             if (float.IsNaN(s.x)) return;
             var q = new Queue<int>();
@@ -644,7 +644,6 @@ namespace Pofi.Logic.Island
                 if (i > 0) Go(k - 1); if (i < _nx - 1) Go(k + 1); if (j > 0) Go(k - _nx); if (j < _nz - 1) Go(k + _nx);
             }
             // süzülünecek alan: iniş yerine en çok 16 m uzak hücreler (açık denize doğru süzülüp kaybolunmaz)
-            _near = new byte[_nx * _nz];
             for (var k = 0; k < _main.Length; k++) if (_main[k]) { _near[k] = 1; q.Enqueue(k); }
             var most = (byte)Math.Min(250, 1 + (int)(16f / Cell));
             while (q.Count > 0)
@@ -688,7 +687,7 @@ namespace Pofi.Logic.Island
         }
 
         /// <summary>En yakın inilecek yer; arada yapı varsa o yön seçilmez. Yoksa NaN.</summary>
-        public (float x, float z) NearestLandable(float x, float z, float maxRadius = 25f)
+        public (float x, float z) NearestLandable(float x, float z, float maxRadius = 25f, Func<float, float, bool> taken = null)
         {
             for (var r = 0f; r <= maxRadius; r += Cell)
             {
@@ -697,7 +696,7 @@ namespace Pofi.Logic.Island
                 {
                     var t = a * 2.0 * Math.PI / n;
                     float px = x + (float)Math.Cos(t) * r, pz = z + (float)Math.Sin(t) * r;
-                    if (Landable(px, pz) && !CrossesBuilding(x, z, px, pz)) return (px, pz);
+                    if (Landable(px, pz) && (taken == null || !taken(px, pz)) && !CrossesBuilding(x, z, px, pz)) return (px, pz);
                 }
             }
             return (float.NaN, float.NaN);

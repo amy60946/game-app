@@ -849,7 +849,7 @@ namespace Pofi.World
 
         // ------------------------------------------------------------------ süzülme (22 Aralık 2026)
         private GlidePose _glide;
-        private bool _pocket;
+        private bool _pocket, _homing;
         /// <summary>Son sağlam bastığı (ya da yüzdüğü) yer: havadayken ekran kapanırsa buradan sürer.</summary>
         public Vector2 SafeSpot { get; private set; }
         /// <summary>Yürünecek bir hedefi var mı (rüzgâr yoldan geçeni kaldırmaz)?</summary>
@@ -877,11 +877,12 @@ namespace Pofi.World
         /// <summary>Altı yar ya da ağaçsa: joystick bırakılınca ya da alçalınca en yakın inilecek yere kendiliğinden kayar.</summary>
         private void DriftToLand()
         {
-            if (Hop.Gliding && _direct.sqrMagnitude > 0.0004f && Hop.Above > 2.6f) { _landT = 0f; return; }
+            if (!_homing && Hop.Gliding && _direct.sqrMagnitude > 0.0004f && Hop.Above > 2.6f) { _landT = 0f; return; }
+            _homing = true;      // inene kadar joystick yön vermez: açık denize doğru iterek havada kalınmaz
             if ((_landT -= Time.deltaTime) <= 0f)
             {
                 _landT = 0.5f;
-                var n = _world.Terrain.NearestLandable(_x, _z);
+                var n = _world.Terrain.NearestLandable(_x, _z, 25f, Blocked);
                 _landAt = float.IsNaN(n.x) ? SafeSpot : new Vector2(n.x, n.z);      // bulunamazsa havalandığı yere döner
             }
             var to = _landAt - Position;
@@ -922,6 +923,7 @@ namespace Pofi.World
             var ev = Hop.Tick(Time.deltaTime, ground, land || !Hop.Air, land ? 0f : _world.Terrain.GlideClear(_x, _z));
             if (_glide != null) _glide.Open = Hop.Gliding && !Performing;
             if (ev == Logic.Island.HopMotion.Event.GlideOpened) OpenedGlide();
+            if (!Hop.Air || land) _homing = false;
             if (Hop.Air && !land && _route.Count == 0) DriftToLand(); else _landT = 0f;
             if (_twirl > 0f) _twirl = Mathf.Max(0f, _twirl - Time.deltaTime / 0.5f);
             var was = _swimK;
@@ -1226,7 +1228,8 @@ namespace Pofi.World
                 var sp = Mathf.Lerp(WalkSpeed * 0.6f, RunSpeed, _direct.magnitude) * Mathf.Lerp(1f, 0.72f, _swimK) * (Hop.Gliding ? 1.2f : 1f);
                 var nx = _x + _direct.x * sp * Time.deltaTime; var nz = _z + _direct.y * sp * Time.deltaTime;
                 var moved = true;
-                if (Pass(nx, nz)) { _x = nx; _z = nz; }
+                if (_homing) moved = true;
+                else if (Pass(nx, nz)) { _x = nx; _z = nz; }
                 else if (Pass(nx, _z)) _x = nx;          // engelde kayarak ilerle
                 else if (Pass(_x, nz)) _z = nz;
                 else moved = false;
