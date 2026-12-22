@@ -129,7 +129,7 @@ VARIANTS = {
 
 # 22 Aralık 2026: yer oyunları (Fener Nöbeti, Kristal Işığı, Mercan Koyu), Keşif Teknesi ve Merak Dolabı — hepsi anlatıcı
 YER_OYUNLARI = ("mg.beam.howto", "beam.first", "beam.lit", "beam.home.1", "beam.home.2", "beam.home.3", "beam.bump", "beam.all_home", "beam.dawn",
-                "mg.crystal.howto", "crystal.good.1", "crystal.good.2", "crystal.good.3", "mg.reef.howto", "reef.friends", "reef.all",
+                "mg.crystal.howto", "crystal.good.1", "crystal.good.2", "crystal.good.3", "mg.reef.howto", "reef.all",
                 "voyage.pick", "voyage.no_snack", "voyage.full", "voyage.away_soon", "voyage.back_news", "voyage.not_yet", "garden.rain")
 
 
@@ -189,7 +189,7 @@ def catalog():
             add(v, "anlatici", "tr:" + k, "narrator")
     for k, v in tr.items():
         if k in YER_OYUNLARI or re.match(r"(beam|crystal)\.fact\.\d$|sea\.\w+\.fact$", k):
-            add(v, "anlatici", "tr:" + k, "narrator")
+            add(fill_pet(v), "anlatici", "tr:" + k, "narrator")
         elif re.match(r"sea\.(?!hello$)\w+$", k):   # "Merhaba {0}!": her deniz dostuyla ayrı kayıt
             add(tr["sea.hello"].replace("{0}", v), "anlatici", "tr:sea.hello:" + k[4:], "narrator")
     for c in story.get("curios", []):
