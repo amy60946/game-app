@@ -22,6 +22,7 @@ namespace Pofi.Logic.State
     [Serializable]
     public sealed class PlayerSettings
     {
+        [Newtonsoft.Json.JsonExtensionData] public IDictionary<string, Newtonsoft.Json.Linq.JToken> Unknown;   // yeni sürümün alanları kaybolmasın
         public float MusicVolume = 0.7f;
         public float SfxVolume = 1f;
         public bool VoiceOn = true;

@@ -42,10 +42,10 @@ namespace Pofi.Screens
         private void PusRain()
         {
             var day = Logic.Economy.XpSystem.DayNumber(App.LocalNow);
-            if (!App.State.Story.Seen.Contains("ch9_close") || !Logic.Story.StoryState.CanRain(App.State.Story.RainDay, day)) return;   // + 1: tarih bir gün geri alınınca yeniden yağmaz
+            if (!App.State.Story.Seen.Contains("ch9_close") || !App.State.Story.CanRain(day)) return;   // + 1: tarih bir gün geri alınınca yeniden yağmaz
             App.State.Garden.EnsurePlots(App.Level);
             if (App.State.Garden.Rain(App.UtcNow) == 0) return;
-            App.State.Story.RainDay = day; App.Save();
+            App.State.Story.Rained(day); App.Save();
             Audio.Sfx.Play(Audio.SfxKind.Rustle);
             _bubble.Say(T("garden.rain"), 3.5f);
         }

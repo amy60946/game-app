@@ -24,6 +24,7 @@ namespace Pofi.Logic.Story
 
     public sealed class VoyageState
     {
+        [Newtonsoft.Json.JsonExtensionData] public IDictionary<string, Newtonsoft.Json.Linq.JToken> Unknown;   // yeni sürümün alanları kaybolmasın
         public string Place;                 // boş = tekne kıyıda
         public long SentUtc, BackUtc;        // tick
         public string Curio;                 // yolda belirlenir, dönüşte görülür (uygulama silinip açılsa da değişmez)

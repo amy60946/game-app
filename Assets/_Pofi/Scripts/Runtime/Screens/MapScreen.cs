@@ -718,14 +718,17 @@ namespace Pofi.Screens
         private readonly List<(string Id, Button B, Vector3 At)> _reqBubbles = new List<(string, Button, Vector3)>();
         private readonly Dictionary<string, (Transform T, float H)> _reqAnchor = new Dictionary<string, (Transform, float)>();   // adalının başı (GB18-1)
 
+        /// <summary>Adalının yeri açık mı (kilitli yerdekinin isteği görünmez).</summary>
+        private bool CanMeet(string who) =>
+            who != null && Logic.Story.Residents.Home.TryGetValue(who, out var home) && _views.Any(x => x.Region.Id == home && x.Unlocked);
+
         private void BuildRequests()
         {
             var book = App.Data.Story;
             if (book == null || book.Requests.Count == 0) return;
-            System.Func<string, bool> canMeet = who => who != null && Logic.Story.Residents.Home.TryGetValue(who, out var home) && _views.Any(x => x.Region.Id == home && x.Unlocked);
-            Logic.Story.ResidentRequests.Refresh(App.State.Story, book.Requests, Day, App.Level, App.State.ChildId, canMeet);
+            Logic.Story.ResidentRequests.Refresh(App.State.Story, book.Requests, Day, App.Level, App.State.ChildId, CanMeet);
             App.Save();
-            foreach (var d in Logic.Story.ResidentRequests.Visible(App.State.Story, book.Requests, Logic.App.Guide.CoconutRequest, canMeet))
+            foreach (var d in Logic.Story.ResidentRequests.Visible(App.State.Story, book.Requests, Logic.App.Guide.CoconutRequest, CanMeet))
             {
                 if (d.Who == null || !Logic.Story.Residents.Home.TryGetValue(d.Who, out var regionId)) continue;
                 var v = _views.FirstOrDefault(x => x.Region.Id == regionId);
@@ -801,7 +804,7 @@ namespace Pofi.Screens
                 var done = Logic.Story.Residents.Fulfill(App.State, App.Data, id);
                 if (done == null) return;
                 OnRequestDone(id);   // GB17: Kıskaç'ın cevizleri akışı ilerletir
-                _reqBubbles.RemoveAll(x => { if (x.Id == id && x.B != null) { Destroy(x.B.gameObject); return true; } return x.Id == id; });
+                RebuildRequests();   // sırada bekleyen istek hemen görünsün
                 RefreshTracker();   // verilen odun/dal/taş sayaçtan ve şantiye yığınından düşsün
                 Audio.Sfx.Play(Audio.SfxKind.Success);
                 _world.Walker?.Cheer();

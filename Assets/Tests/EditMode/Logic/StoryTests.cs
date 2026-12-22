@@ -134,18 +134,21 @@ namespace Pofi.Tests.Logic
         [Test]
         public void Pus_yagmuru_tarih_geri_alininca_yeniden_yagmaz()
         {
-            Assert.IsTrue(StoryState.CanRain(0, 100)); Assert.IsTrue(StoryState.CanRain(99, 100));
-            Assert.IsFalse(StoryState.CanRain(100, 100)); Assert.IsFalse(StoryState.CanRain(102, 100));
-            Assert.IsTrue(StoryState.CanRain(400, 100), "yanlış kurulmuş ileri tarih yağmuru sonsuza dek kapatmaz");
+            var s = new StoryState(); Assert.IsTrue(s.CanRain(100)); s.Rained(100);
+            Assert.IsFalse(s.CanRain(100)); Assert.IsFalse(s.CanRain(98)); Assert.IsTrue(s.CanRain(101));
+            s.Rained(400);   // saat yanlışlıkla çok ileri
+            Assert.IsTrue(s.CanRain(101), "yanlış kurulmuş ileri tarih yağmuru sonsuza dek kapatmaz"); s.Rained(101);
+            Assert.IsFalse(s.CanRain(101)); Assert.IsFalse(s.CanRain(90)); Assert.IsTrue(s.CanRain(102));
+            Assert.IsFalse(s.CanRain(400), "geri dönünce aynı gün yeniden yağmaz");
         }
 
         [Test]
         public void Taninmayan_alan_kaydedince_korunur()
         {
-            var json = SaveCodec.Serialize(new GameState { ChildId = "c1" }, Local).Replace("\"Story\":{", "\"Gelecek\":{\"x\":1},\"Story\":{\"YeniAlan\":7,");
+            var json = SaveCodec.Serialize(new GameState { ChildId = "c1" }, Local).Replace("\"Story\":{", "\"Gelecek\":{\"x\":1},\"Story\":{\"YeniAlan\":7,").Replace("\"Voyage\":{", "\"Voyage\":{\"Rota\":5,");
             var s = SaveCodec.Deserialize(json); Assert.IsNotNull(s);
             var again = SaveCodec.Serialize(s, Local);
-            StringAssert.Contains("\"Gelecek\":{\"x\":1}", again); StringAssert.Contains("\"YeniAlan\":7", again);
+            StringAssert.Contains("\"Gelecek\":{\"x\":1}", again); StringAssert.Contains("\"YeniAlan\":7", again); StringAssert.Contains("\"Rota\":5", again);
         }
 
         [Test]

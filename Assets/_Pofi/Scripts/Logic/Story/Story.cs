@@ -154,9 +154,11 @@ namespace Pofi.Logic.Story
     {
         /// <summary>
         /// Yağmur günde bir. Tarih geri alınınca yeniden yağmaz; ama saat bir ara çok ileri kurulup düzeltildiyse (bir haftadan fazla fark)
-        /// eski ileri tarih yağmuru sonsuza dek kapatmaz.
+        /// eski ileri tarih yağmuru sonsuza dek kapatmaz: geçmişte kalan günler ayrı sayılır, hiçbir gün iki kez kullanılmaz.
         /// </summary>
-        public static bool CanRain(int lastDay, int day) => day > lastDay || lastDay - day > 7;
+        public bool CanRain(int day) => day > RainDay || (RainDay - day > 7 && day > RainPast);
+        public void Rained(int day) { if (day > RainDay) RainDay = day; else RainPast = day; }
+        public int RainPast;
 
         /// <summary>Bu sürümün tanımadığı alanlar (daha yeni sürümün kaydı) yeniden kaydedilirken korunur.</summary>
         [Newtonsoft.Json.JsonExtensionData] public IDictionary<string, Newtonsoft.Json.Linq.JToken> Unknown;

@@ -90,7 +90,7 @@ namespace Pofi.Logic.Story
             // yeri henüz açılmamış adalının isteği görünmez: ne seçilir ne de iki açık istek sınırını doldurur; bir adalının tek açık isteği olur
             var open = st.Requests.Select(o => defs.FirstOrDefault(d => d.Id == o.Id)).Where(d => d != null).ToList();
             if (open.Count(d => canMeet == null || canMeet(d.Who)) >= MaxOpen) return;
-            var pool = defs.Where(d => d.MinLevel <= level && open.All(o => o.Id != d.Id && o.Who != d.Who) && (canMeet == null || canMeet(d.Who))).ToList();
+            var pool = defs.Where(d => d.Id != App.Guide.CoconutRequest && d.MinLevel <= level && open.All(o => o.Id != d.Id && o.Who != d.Who) && (canMeet == null || canMeet(d.Who))).ToList();
             if (pool.Count == 0) return;
             var pick = pool[(int)((uint)StableHash((childId ?? "") + ":" + day) % (uint)pool.Count)];
             st.Requests.Add(new OpenRequest { Id = pick.Id, Day = day });
