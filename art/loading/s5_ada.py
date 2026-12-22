@@ -31,7 +31,9 @@ def main():
     sc = scene(view='Khronos PBR Neutral', look='None', exposure=opt('poz', 0.), bounces=5); q = opt('ince', 1); sc.cycles.transparent_max_bounces = 16
     pitch = math.radians(-7.5); aim = V((-math.sin(HEAD) * math.cos(pitch), math.cos(HEAD) * math.cos(pitch), math.sin(pitch))); yaw = HEAD; cam = camera(CAMP, CAMP + aim, 24, focus=CAMP + aim * 6.5, fstop=5.6); sc.camera.data.clip_end = 90000; bpy.context.view_layer.update()
     # ------------------------------------------------- ada (v6 hattı)
-    L = I.Land(os.path.join(CACHE, 'ada', 'ada.npz')); BF = I.biome_fields(L); cols, rw = I.terrain_colors(L, BF); I.terrain_mesh(L, cols, rw); I.water(L); log('arazi, su')
+    L = I.Land(os.path.join(CACHE, 'ada', 'ada.npz')); BF = I.biome_fields(L); cols, rw = I.terrain_colors(L, BF)
+    k = np.exp(-((L.X + 41) ** 2 + (L.Z - 49) ** 2) / (2 * 4.5 ** 2)).astype(np.float32); L.snw = L.snw * (1 - k); cols = cols + (np.array(K.srgb('#8f8794'), np.float32) - cols) * (k * .85)[..., None]      # karlı dağdaki düz beyaz teras
+    I.terrain_mesh(L, cols, rw); I.water(L); log('arazi, su')
     P = I.make_protos(); log('örnekler'); I.place_world(L, BF, P)
     for r in L.lay['regions']: r['size'] *= {'region_lighthouse': 3.0, 'region_home': 1.45, 'region_shop': 1.45, 'region_festival': 1.35, 'region_game_hut': 1.3, 'region_pier': 1.5}.get(r['id'], 1.2)
     I.buildings(L); I.beach_life(L, P, random.Random(11)); K3.place_temple(L, lambda c, x, z, y, r, s: I.inst(c, x, z, y, r, s), *TV.SPOTS['temple']); log('yapılar', len(bpy.data.objects))
@@ -48,7 +50,7 @@ def main():
     # tekneler
     for i, (u, v, s, a) in enumerate(((.30, .345, 9., 40), (.70, .235, 8., -30), (.96, .47, 11., 20))): model('fn_boat_%s' % 'abc'[i], frame_ground(u, v, 0.) + V((0, 0, -.5)), h=s, yaw=math.degrees(HEAD) + a)
     # ------------------------------------------------- ön plan: uçurum (yerel eksende kurulur, kameraya göre döndürülür)
-    fl = flowers(); fg = grab(lambda: foreground(q, fl), 'onplan'); fg.location = CAMP; fg.rotation_euler = (0, 0, HEAD); log('ön plan')
+    fl = flowers(); fg = grab(lambda: foreground(q, fl), 'onplan'); [(m.node_tree.nodes['Principled BSDF'].inputs['Coat Weight'].__setattr__('default_value', .12), m.node_tree.nodes['Principled BSDF'].inputs['Roughness'].__setattr__('default_value', .55)) for m in bpy.data.materials if m.name.startswith('okti')]; fg.location = CAMP; fg.rotation_euler = (0, 0, HEAD); log('ön plan')
     # ------------------------------------------------- ışık, gök, bulut denizi
     saz = math.degrees(-HEAD) + 25; so, sd = sun(opt('gy', 15.), saz + 40, opt('gunes', 6.0), 1.0, '#ffb877'); fl, _ = sun(38, math.degrees(-HEAD) + 180 + 25, opt('dolgu2', 1.9), 25, '#ffd2bd'); fl.data.cycles.cast_shadow = False; fl.visible_glossy = False; gl, _ = sun(5., saz, opt('yakamoz', .16), 5., '#ffcf86'); gl.visible_diffuse = False
     disc = V((math.sin(math.radians(saz)) * math.cos(math.radians(3.5)), math.cos(math.radians(saz)) * math.cos(math.radians(3.5)), math.sin(math.radians(3.5))))
@@ -94,14 +96,14 @@ def splash(p, r, n, seed):
         a = R.uniform(0, 6.3); q = r * R.uniform(.55, 1.25); ring = R.random() < .6; s = R.uniform(.15, .5); obj(s0.data, p + V((math.cos(a) * q, math.sin(a) * q, .1 if ring else 3.2 * R.random() ** 1.6)), (s * (2.2 if ring else 1), s * (2.2 if ring else 1), s * (.25 if ring else 1)))
 
 def spout(p):
-    """Balinanın su fıskiyesi: yukarı açılan damla bulutu."""
-    R = random.Random(2); m, g = new_mat('fiskiye'); g.out('#ffffff', .4); g._in(g.b.inputs['Emission Color'], '#ffe6d4'); g.b.inputs['Emission Strength'].default_value = .5; bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=2, radius=1); s0 = bpy.context.object; s0.data.materials.append(m); bpy.ops.object.shade_smooth(); s0.hide_render = True
-    for i in range(420):
-        t = R.random() ** .8; a = R.uniform(0, 6.3); r = (.12 + 2.6 * t ** 2.2) * R.random() ** .4; z = 9.5 * (1.7 * t - .72 * t * t) - 2.4 * max(0, t - .6) * r; s = R.uniform(.10, .34) * (1.1 - .5 * t); obj(s0.data, p + V((math.cos(a) * r, math.sin(a) * r, z)), (s, s, s * R.uniform(1, 1.8)))
+    """Balinanın su fıskiyesi: yukarı doğru açılan, tepesi yumuşak buğu + çevresinde damlalar."""
+    R = random.Random(2); m, g = new_mat('fiskiye'); g.out('#ffffff', .4); g._in(g.b.inputs['Emission Color'], '#ffe6d4'); g.b.inputs['Emission Strength'].default_value = .45; g.b.inputs['Alpha'].default_value = .15; bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=2, radius=1); s0 = bpy.context.object; s0.data.materials.append(m); bpy.ops.object.shade_smooth(); s0.hide_render = True
+    for i in range(900):
+        t = R.random() ** .75; a = R.uniform(0, 6.3); k = R.random() ** .5; r = (.18 + 2.5 * t ** 1.25) * k; z = 11.5 * t * (1 - .22 * k * k * t); s = R.uniform(.14, .42) * (.7 + .7 * t); obj(s0.data, p + V((math.cos(a) * r + .9 * t * t, math.sin(a) * r, z)), (s, s, s * 1.2))
 
 def flowers():
-    sm = B.leaf_mat('sap', ('#3d7a2e', '#5b9a3a', '#7fb84a'), .2); lm = B.leaf_mat('yaprak', ('#2f7a24', '#57a838', '#9ad452'), .45); kinds = [('#ffffff', '#fff3d8', '#f2b21e', 14, .05), ('#ff9a4a', '#ffd48a', '#8a3a1a', 11, .05), ('#ff7f9e', '#ffd0dc', '#ffd24a', 9, .05)]
-    return [grab_col(lambda i=i, k=k: B.daisy('ud%d' % i, i * 5, .22 + .04 * i, k[:2], k[2], k[3], k[4], (sm, lm)), 'ucic%d' % i) for i, k in enumerate(kinds)]
+    sm = B.leaf_mat('sap', ('#5f9a34', '#8cc850', '#b4e070'), .3); lm = B.leaf_mat('yaprak', ('#2f7a24', '#57a838', '#9ad452'), .45); kinds = [('#ffffff', '#fff3d8', '#f2b21e', 14, .05), ('#ff9a4a', '#ffd48a', '#8a3a1a', 11, .05), ('#ff7f9e', '#ffd0dc', '#ffd24a', 9, .05)]
+    return [grab_col(lambda i=i, k=k: B.daisy('ud%d' % i, i * 5, .135 + .012 * i, k[:2], k[2], k[3], k[4], (sm, lm), stem=.0075, leaf=1.25, face=.5, up=.9, n_leaf=9), 'ucic%d' % i) for i, k in enumerate(kinds)]
 
 def foreground(q, fl):
     nd, nu = (900, 1300) if q else (400, 600); D, U = np.meshgrid(np.linspace(1.2, 9.0, nd), np.linspace(-1.05, 1.05, nu), indexing='ij'); X = (U * D).astype(np.float32); Y = D.astype(np.float32); Z, d = cliff_h(X, Y); grid('ucurum', X, Y, Z, cliff_mat(), {'kenar': d}); H = lambda x, y: float(cliff_h([x], [y])[0][0])
@@ -109,7 +111,9 @@ def foreground(q, fl):
     for i, (x, y, s) in enumerate(((-3.6, 4.5, .62), (-4.6, 5.0, .9), (1.35, 3.25, .30), (1.95, 2.35, .34), (-.25, 4.75, .20), (-2.55, 4.85, .34))): o = K.boulder('ut%d' % i, (s, s * .85, s * .7), 90 + i, cuts=10, mat=rm, bevel=.14, top_flat=.2); o.location = (x, y, H(x, y) + s * .12); md = o.modifiers.new('s', 'SUBSURF'); md.subdivision_type = 'SIMPLE'; md.levels = 0; md.render_levels = 2
     Rn = np.random.default_rng(3); n = 90000 if q else 25000; y = 1.3 + 4.4 * Rn.random(n) ** .8; x = Rn.uniform(-1., 1., n) * y; z, d = cliff_h(x, y); ok = d > .03; x, y, z = x[ok], y[ok], z[ok]; sz = .7 + .6 * (fbm(x, y, .7, 12, 3) * .5 + .5); K.fast_blades('ucim', np.c_[x, y, z, sz], K.grass_blade_mat('uc_cim', '#4f8f2a', '#9cc944', '#ffe98a', .6), h=(.07, .20), w=(.005, .010), bend=.65, segs=4)
     for cx, cy, k, m_ in ((-2.5, 3.5, 0, 16), (-2.0, 2.9, 1, 14), (.95, 2.6, 1, 12), (1.35, 2.1, 2, 12), (-3.1, 4.1, 2, 12), (.35, 3.4, 0, 9), (-.2, 4.6, 0, 6), (.7, 3.6, 2, 9), (-.6, 2.7, 1, 5), (-1.6, 2.2, 2, 6)):
-        for _ in range(m_): x, y = cx + R.gauss(0, .24), cy + R.gauss(0, .18); (inst(fl[k], (x, y, H(x, y) - .01), R.uniform(.7, 1.15), (R.uniform(.2, .7), R.uniform(-.2, .2), R.uniform(-.5, .5))) if cliff_h([x], [y])[1][0] > .1 else None)
+        for _ in range(m_): x, y = cx + R.gauss(0, .24), cy + R.gauss(0, .18); (inst(fl[k], (x, y, H(x, y) - .01), R.uniform(.7, 1.15), (R.uniform(-.05, .15), R.uniform(-.15, .15), R.uniform(-.5, .5))) if cliff_h([x], [y])[1][0] > .1 else None)
+    for o in bpy.data.objects:                                                # taşın arkasında kalıp tepesinden görünen çiçek olmasın
+        if o.instance_collection in fl and abs(o.location.x + .25) < .3 and o.location.y > 4.62: o.hide_render = True
     ox, oy = -1.30, 4.35; okti('idle', 1, 1.12, (ox, oy, H(ox, oy) - .01), yaw=opt('oyaw', 132.), pose=dict(RightArm=(-34, 62, 0), LeftArm=(-6, -26, 0), RightForeArm=(0, 6, 0), Head=(-6, 0, 0)))
 
 def grab_col(fn, name): b = set(bpy.data.objects); fn(); return collection(name, [o for o in bpy.data.objects if o not in b])

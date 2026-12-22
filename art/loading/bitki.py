@@ -136,7 +136,7 @@ def bell_stem(name, seed, h=0.42, mats=None):
         for j in range(10): q = b + j * 3; F_ += [(q, q + 1, q + 4, q + 3), (q + 1, q + 2, q + 5, q + 4)]
     objs.append(raw_mesh(name + '_y', V_, F_, ml, {'t': T})); return group(name, objs)
 
-def daisy(name, seed, h=0.3, col=('#ffffff', '#fff3d8'), center='#f2b21e', petals=13, r=0.055, mats=None):
+def daisy(name, seed, h=0.3, col=('#ffffff', '#fff3d8'), center='#f2b21e', petals=13, r=0.055, mats=None, stem=.0035, leaf=1.0, face=0.0, up=0.0, n_leaf=4):
     """Papatya biçimli çiçek: iki sıra kavisli taç yaprak, kabarık orta, ince sap + iki yaprak."""
     R = random.Random(seed); ms, ml = mats; mp, g = new_mat(name + '_p'); t = g.attr('t'); c = g.mix(t, col[1], col[0]); g.out(c, 0.5); g.b.inputs['Subsurface Weight'].default_value = 0.15; g.b.inputs['Subsurface Scale'].default_value = .01
     tr = g.n.new('ShaderNodeBsdfTranslucent'); g._in(tr.inputs[0], c); mx = g.n.new('ShaderNodeMixShader'); mx.inputs[0].default_value = .3; g.l.new(g.b.outputs[0], mx.inputs[1]); g.l.new(tr.outputs[0], mx.inputs[2]); g.l.new(mx.outputs[0], g.n['Material Output'].inputs['Surface'])
@@ -149,12 +149,12 @@ def daisy(name, seed, h=0.3, col=('#ffffff', '#fff3d8'), center='#f2b21e', petal
     lx, ly = R.uniform(-.2, .2) * h, R.uniform(-.2, .2) * h; objs = []; hd = [raw_mesh(name + '_h', V_, F_, mp, {'t': T})]
     mc, g = new_mat(name + '_c'); g.out(g.mix(g.rng(g.vor(g.obj(), 260), 0, .6), center, '#b8720e'), 0.7, g.bump(g.vor(g.obj(), 260), .8, .004))
     bpy.ops.mesh.primitive_uv_sphere_add(segments=24, ring_count=12, radius=r * .27); o = bpy.context.object; o.scale = (1, 1, .6); o.location = (0, 0, r * .08); o.data.materials.append(mc); bpy.ops.object.shade_smooth(); hd.append(o)
-    hr = group(name + '_bas', hd); hr.location = (lx, ly, h); hr.rotation_euler = (R.uniform(-.5, .1), R.uniform(-.35, .35), 0); objs.append(hr)
-    n = 16; c = np.array([[lx * t * t, ly * t * t, h * t] for t in np.linspace(0, 1, n)]); a = np.linspace(0, 2 * np.pi, 7, endpoint=False); P = c[:, None] + np.stack([np.cos(a), np.sin(a), 0 * a], -1)[None] * .0035; objs.append(surf(name + '_s', P, None, ms, {'t': np.full((n, 7), .45)}))
+    hr = group(name + '_bas', hd); hr.location = (lx, ly, h); hr.rotation_euler = (R.uniform(-.5, .1) + face, R.uniform(-.35, .35), 0); objs.append(hr)
+    n = 16; c = np.array([[lx * t * t, ly * t * t, h * t] for t in np.linspace(0, 1, n)]); a = np.linspace(0, 2 * np.pi, 7, endpoint=False); P = c[:, None] + np.stack([np.cos(a), np.sin(a), 0 * a], -1)[None] * stem; objs.append(surf(name + '_s', P, None, ms, {'t': np.full((n, 7), .45)}))
     V_, F_, T = [], [], []
-    for i in range(4):
-        a_ = R.uniform(0, 6.3); l = h * R.uniform(.3, .5); dd = np.array([math.cos(a_), math.sin(a_), 0]); sd = np.array([-dd[1], dd[0], 0]); b = len(V_); z = h * .04
-        for j in range(8): t = j / 7; pp = dd * l * .8 * t + np.array([0, 0, z + l * (.8 * t - .8 * t * t)]); w = .013 * math.sin(math.pi * min(1, .12 + .88 * t)) ** .7; V_ += [pp - sd * w, pp - np.array([0, 0, w * .4]), pp + sd * w]; T += [t] * 3
+    for i in range(n_leaf):
+        a_ = R.uniform(0, 6.3); l = h * R.uniform(.3, .5) * (1 + 1.4 * up); dd = np.array([math.cos(a_), math.sin(a_), 0]); sd = np.array([-dd[1], dd[0], 0]); b = len(V_); z = h * .04
+        for j in range(8): t = j / 7; pp = dd * l * .8 * (1 - .3 * up) * t + np.array([0, 0, z + l * ((.8 + up) * t - .8 * t * t)]); w = .013 * leaf * math.sin(math.pi * min(1, .12 + .88 * t)) ** .7; V_ += [pp - sd * w, pp - np.array([0, 0, w * .4]), pp + sd * w]; T += [t] * 3
         for j in range(7): q = b + j * 3; F_ += [(q, q + 1, q + 4, q + 3), (q + 1, q + 2, q + 5, q + 4)]
     objs.append(raw_mesh(name + '_y', V_, F_, ml, {'t': T})); return group(name, objs)
 

@@ -24,7 +24,7 @@ namespace Pofi.UI
             ("film_2_firtina", 1.08f, 1f, 0f, 1f, 0f, 0f, 1),
             ("film_3_sis", 1f, 0f, 0f, 1.08f, 1.5f, 1f, 1),
             ("film_4_misafir", 1.06f, -1.5f, 0f, 1f, 0f, 0f, 1),
-            ("load_okti", 1f, 0f, 0f, 1.07f, 0f, -1.5f, 1),
+            ("load_lighthouse", 1f, 0f, 0f, 1.07f, 0f, -1.5f, 1),
         };
         private const float ShotSeconds = 8f, Breath = 0.7f, CrossFade = 1.1f, MaxCrop = 0.1f;
         private const float Aspect = 1376f / 768f;   // film görselleri 1376×768

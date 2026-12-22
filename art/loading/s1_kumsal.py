@@ -97,8 +97,8 @@ def main():
     q = 1.0 if opt('ince', 1) else 0.5; nd, nu = int(1500 * q), int(1900 * q)
     dist = np.geomspace(0.8, 16.0, nd); u = np.linspace(-0.75, 0.75, nu); D, U = np.meshgrid(dist, u, indexing='ij')
     X = (CAM[0] + U * D).astype(np.float32); Y = (CAM[1] + D).astype(np.float32); d = sd(X, Y); Z = sand_h(X, Y); r, rw = ripples(X, Y, d); Z = Z + 0.0105 * r * rw
-    steps = []; pts = [(1.95, -3.25), (1.45, -2.7), (0.85, -2.15), (0.25, -1.65), (-0.28, -1.12), (-0.62, -0.62)]
-    n = 11
+    steps = []; pts = [tuple(frame_ground(u_, v_, 0.05))[:2] for u_, v_ in ((-.02, .045), (.07, .085), (.16, .125), (.24, .165), (.295, .212), (.325, .250))]      # Okti soldan, arkasından gelmiş
+    n = 8
     for i in range(n):
         t = i / (n - 1) * (len(pts) - 1); k = min(int(t), len(pts) - 2); f = t - k; p = V(pts[k]).lerp(V(pts[k + 1]), f); a = math.atan2(pts[k + 1][1] - pts[k][1], pts[k + 1][0] - pts[k][0]); s = 1 if i % 2 else -1
         steps.append((p.x - math.sin(a) * 0.1 * s, p.y + math.cos(a) * 0.1 * s, a + 0.12 * s, 1.0))
@@ -134,7 +134,8 @@ def main():
     for i in range(70):
         u, v = R.uniform(0, 1), 0.05 + 0.3 * R.random() ** 0.8
         if 0.24 < u < 0.7 and v > 0.2 or (0.15 < u < 0.85 and v < 0.13): continue
-        s_ = R.uniform(0.008, 0.03) * (1.5 if R.random() < 0.15 else 1); put(CS.pebble('pb%d' % i, s_, R.choice(peb), i), u, v, s_ * 0.15, R.uniform(0, 6))
+        s_ = R.uniform(0.008, 0.03) * (1.5 if R.random() < 0.15 else 1); pr_ = put(CS.pebble('pb%d' % i, s_, R.choice(peb), i), u, v, s_ * 0.15, R.uniform(0, 6))
+        if min(math.hypot(pr_.location.x - a_[0], pr_.location.y - a_[1]) for a_ in steps) < .2: bpy.data.objects.remove(pr_)      # ayak izinin içinde taş olmasın
     # kum taneleri: yakın planda tek tek seçilen iri taneler
     bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=1, radius=0.5); base = bpy.context.object; protos = []
     for i, hx in enumerate(('#f6dfb2', '#e3b677', '#fff4dc', '#b98f60', '#d99a72')):

@@ -35,7 +35,7 @@ def spread(mv, deg):
     """Mavi'nin kanatlarını omuzdan yana açar (parçaların kökeni gövde ortasında: omuz noktası ağın üst-iç ucundan ölçülür)."""
     for k, o in parts(mv).items():
         if not k.startswith('wing'): continue
-        a = _co(o.data); sg = 1 if a[:, 0].mean() > 0 else -1; top = a[a[:, 2] > a[:, 2].max() - .12]; pv = V((sg * np.abs(a[:, 0]).min(), float(top[:, 1].mean()), float(a[:, 2].max()) - .06)); o.matrix_basis = o.matrix_basis @ M.Translation(pv) @ M.Rotation(math.radians(-sg * deg), 4, 'Y') @ M.Translation(-pv)
+        a = _co(o.data); sg = 1 if a[:, 0].mean() > 0 else -1; top = a[a[:, 2] > a[:, 2].max() - .12]; pv = V((sg * np.abs(a[:, 0]).min(), float(top[:, 1].mean()), float(a[:, 2].max()) - .06)); o.matrix_basis = o.matrix_basis @ M.Translation(pv + V((-sg * opt('kanat', .17), 0, -.05))) @ M.Rotation(math.radians(-sg * deg), 4, 'Y') @ M.Translation(-pv)
 
 def main():
     sc = scene(view='Khronos PBR Neutral', look='None', exposure=opt('poz', 0.)); q = opt('ince', 1); camera(CAM, (0.05, 0, 1.42), 33, focus=V((0, -.1, 1.0)), fstop=2.0)

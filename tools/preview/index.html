@@ -54,13 +54,13 @@ body { margin: 0; background: var(--sky); color: var(--ink); font-family: -apple
   var msg = document.getElementById('msg');
   var err = document.getElementById('err');
   var loader = document.getElementById('loader');
-  // Y1–Y5: ada hayatı, ahtapot, kırmızı fener, ada sakinleri, palmiyeler; art arda aynısı gelmez (yalnız bu tarayıcıda hatırlanır)
+  // ada hayatından beş sahne (art/loading): kumsal, kristal mağarası, fenerli ada, ada sakinleri, orman deresi; art arda aynısı gelmez (yalnız bu tarayıcıda hatırlanır)
   var ARTS = [
     ['load_beach', "Okti'ye dokun, sana bir hareket yapsın."],
     ['load_okti', 'Evde yaptığın her iyilik bir Güneş Taşı olur.'],
     ['load_lighthouse', 'Sisli yere Güneş Taşı koyunca sis kalkar.'],
     ['load_residents', "Kıskaç'ın dükkânında yeni şeyler var."],
-    ['load_palms', 'Palmiyelere dokun: sallanıp hışırdarlar.']
+    ['load_palms', 'Orman deresini izle: seni kumsala götürür.']
   ];
   var last = null; try { last = localStorage.getItem('pofi.loadart'); } catch (e) {}
   var pool = ARTS.filter(function (a) { return a[0] !== last; });

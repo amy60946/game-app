@@ -15,7 +15,7 @@ def wet_rock(name, base=('#0b1020', '#1b2947', '#42587f'), wet=.75):
     col = g.ramp(g.math('ADD', g.math('MULTIPLY', n1, .6), g.math('MULTIPLY', n2, .4)), [(.3, base[0]), (.52, base[1]), (.74, base[2])]); col = g.mix(g.rng(v, .0, .05, .28, 0), col, '#04060d')
     sp = g.xyz(g.vor(o, 90., 'F1', 'Color')); col = g.mix(g.math('MULTIPLY', g.rng(sp['X'], .990, .996), .6), col, '#8fd8ff')     # mineral pırıltısı
     wt = g.rng(g.noise(g.mapping(o, (1, 1, .35)), 1.8, 4), .38, .62)
-    h = g.math('ADD', g.math('ADD', g.math('MULTIPLY', g.rng(v, 0, .12), .3), g.math('MULTIPLY', g.rng(v2, 0, .1), .3)), g.math('MULTIPLY', n2, .8)); g.out(col, g.math('SUBTRACT', .62, g.math('MULTIPLY', wt, .5 * wet)), g.bump(h, .75, .05)); g._in(g.b.inputs['Coat Weight'], g.math('MULTIPLY', wt, wet)); g.b.inputs['Coat Roughness'].default_value = .08; return m
+    h = g.math('ADD', g.math('ADD', g.math('MULTIPLY', g.rng(v, 0, .12), .3), g.math('MULTIPLY', g.rng(v2, 0, .1), .08)), g.math('MULTIPLY', n2, .8)); g.out(col, g.math('SUBTRACT', .62, g.math('MULTIPLY', wt, .5 * wet)), g.bump(h, .75, .05)); g._in(g.b.inputs['Coat Weight'], g.math('MULTIPLY', wt, wet)); g.b.inputs['Coat Roughness'].default_value = .08; return m
 
 def wall(mat, q):
     """Mağara kovuğu: derinlik (y) boyunca halka; büyük oyuklar, sütunumsu dikey sırtlar, tabaka basamakları."""
@@ -70,6 +70,8 @@ def main():
     def rock(x, y, s, k, z=None, sq=1.): o = obj(rm[k % 5].data, (x, y, (float(floor_h([x], [y])[0]) if z is None else z) + s * .15), (s, s, s * sq), (R.uniform(-.15, .15), R.uniform(-.15, .15), R.uniform(0, 6))); md = o.modifiers.new('s', 'SUBSURF'); md.subdivision_type = 'SIMPLE'; md.levels = 0; md.render_levels = 2; return o
     rocks = [rock(-1.75, -2.55, .55, 0, -.12, .8), rock(1.8, -2.45, .6, 1, -.12, .8), rock(-2.5, -1.7, .8, 2, 0), rock(2.55, -1.5, .85, 3, 0), rock(-.98, -.2, .3, 4), rock(.62, .85, .75, 0, .25, .75), rock(1.5, .45, .55, 2, .2), rock(-1.9, .9, .8, 1, .3), rock(-.42, -.82, .2, 3, -.05), rock(.5, -.95, .16, 1, -.06)]
     for i in range(60): x = R.uniform(-3, 3); y = R.uniform(-2.8, 4); rocks.append(rock(x, y, R.uniform(.04, .16), i, None if y > float(bank(np.float32(x))) else -.1)) if abs(x) > 1.3 or y > -.4 else None
+    for o in [o for o in rocks if o and math.hypot(o.location.x + .12, o.location.y + .05) < .46]: rocks.remove(o); bpy.data.objects.remove(o)      # Okti'nin ayak dibi boş
+    rocks = [o for o in rocks if o]
     for i, (x, y, z, L, r) in enumerate(((-1.5, .6, 3.6, 1.5, .26), (-2.1, 1.6, 4.1, 2.1, .36), (-.75, 2.6, 4.3, 1.5, .24), (1.9, 1.3, 3.9, 1.6, .3), (2.5, .3, 3.6, 1.7, .28), (.2, 3.8, 4.7, 1.8, .3), (1.2, 4.6, 4.8, 2.3, .4), (-1.7, 4.4, 4.9, 2.6, .45), (-2.8, -.2, 3.6, 1.5, .3), (2.9, 2.6, 4.3, 2.2, .4), (-.2, 1.7, 4.2, .8, .13), (1.35, 2.4, 4.2, .9, .15), (-1.15, 1.3, 3.9, .7, .11))): spike('sarkit%d' % i, x, y, z, L, r, rk, True, i)
     for i, (x, y, L, r) in enumerate(((-2.2, 2.4, 1.3, .34), (2.3, 2.9, 1.5, .4), (-1.3, 4.2, 1.1, .3), (1.6, 5.2, 1.4, .36), (-3.0, 1.0, 1.2, .35), (-.5, 5.6, .9, .26))): spike('dikit%d' % i, x, y, float(floor_h([x], [y])[0]) - .1, L, r, rk2, False, i + 20)
     log('taş')
@@ -79,7 +81,7 @@ def main():
     # kristaller
     ca = crystal_mat('kr_camgobegi', '#0b4f9c', '#1fb6f0', '#c9fcff', 1.3); cb = crystal_mat('kr_lacivert', '#1b2c9c', '#4f86f7', '#cfe6ff', 1.1); cc = crystal_mat('kr_mor', '#3a1f94', '#8a6cf5', '#ecdcff', 1.); 
     hero = cluster('kahraman', (.80, .55, .78), 9, 1.25, .17, [ca, ca, cb], 3, .8, (-.16, -.10, .0))
-    cl = [((-2.0, .75, .75), 7, .95, .13, [cb, cc], 5), ((1.95, .1, .55), 6, .7, .1, [cc, cb], 6), ((-1.35, -2.42, .12), 6, .34, .05, [ca, cb], 7), ((2.05, -2.35, .22), 7, .42, .06, [ca, cc], 8), ((-1.6, 3.3, .5), 8, 1.2, .18, [ca, cb], 9), ((1.5, 3.6, .7), 8, 1.3, .2, [cc, cb], 10), ((-.1, 6.4, .9), 9, 1.5, .24, [ca, ca, cb], 11), ((1.15, -.42, .15), 6, .3, .045, [ca, cb], 13), ((-3.2, 2.6, 1.3), 7, 1.2, .17, [ca, cb], 14), ((3.2, 1.6, 1.2), 7, 1.1, .16, [ca, cb], 15)]
+    cl = [((-2.0, .75, .75), 7, .95, .13, [cb, cc], 5), ((1.95, .1, .55), 6, .7, .1, [cc, cb], 6), ((-1.35, -2.42, .12), 6, .34, .05, [ca, cb], 7), ((2.05, -2.35, .22), 7, .42, .06, [ca, cc], 8), ((-1.6, 3.3, .5), 8, 1.2, .18, [ca, cb], 9), ((1.5, 3.6, .7), 8, 1.3, .2, [cc, cb], 10), ((-.1, 6.4, .9), 9, 1.5, .24, [ca, ca, cb], 11), ((1.15, -.42, .15), 6, .3, .045, [ca, cb], 13), ((-3.2, 2.6, 1.3), 7, 1.2, .17, [ca, cb], 14), ((2.86, 1.25, 1.02), 7, .95, .15, [ca, cb], 15)]
     for i, (p, n, L, r, m, s) in enumerate(cl): cluster('kume%d' % i, p, n, L, r, m, s, .8)
     for i, (x, y, z, s) in enumerate(((-1.9, 2.3, 4.1, 4), (2.2, 2.0, 3.9, 5), (.2, 4.9, 4.8, 6))): c = cluster('tavan%d' % i, (x, y, z), 6, .8, .11, [ca, cb], 40 + s, .8); c.rotation_euler = (math.pi, 0, i)
     log('kristal')
@@ -102,6 +104,16 @@ def main():
     light('SPOT', (1.35, 1.5, 4.55), opt('ay', 5200.), '#d6e6ff', .07, (.22, .12, .4), 24, .25); shaft(.69, 1.08, .575, .16, 4.9, .14, .62, opt('huz', .30), '#a9ccff', 3, stripe=.35); light('AREA', (-2.4, -3.6, 2.6), opt('on', 60.), '#b4d2ff', 1.6, (-.1, 0, .8)); light('AREA', (1.15, -2.9, 1.5), opt('sicak', 46.), '#ffe9d4', .9, (-.12, 0, .75))
     for p, e, c in (((-3.2, 1.6, 3.4), 60., '#2f7bff'), ((3.2, 1.2, 3.3), 60., '#5a5cff'), ((0, 4.4, 4.2), 90., '#2fa8ff')): light('POINT', p, e * opt('duv', 1.), c, .5)
     sky([(0, '#0a1a3a'), (1, '#0a1a3a')], .5, amb='#24488e', amb_strength=opt('dolgu', .7)); volume_box((0, 5.2, 2.7), (12, 19, 7.2), opt('sis', .055), '#bcdcff', .55, noise=(.5, .25, .75))
+    # lamba diskleri kristal yüzeyinde daire olarak görünmesin: ay ışığı dışındaki lambalar kristallere bağlanmaz (ışık bağlama)
+    kc = bpy.data.collections.new('kristal_haric')
+    for o in bpy.data.objects:
+        if o.type == 'MESH' and any(m and m.name.startswith('kr_') for m in o.data.materials): kc.objects.link(o)
+    for c in kc.collection_objects: c.light_linking.link_state = 'EXCLUDE'
+    for o in bpy.data.objects:
+        if o.type == 'LIGHT':
+            o.visible_transmission = False
+            if o.data.type != 'SPOT': o.light_linking.receiver_collection = kc
+            if o.data.type == 'AREA': o.visible_glossy = False
     render()
 
 def grab_col(fn, name): b = set(bpy.data.objects); fn(); return collection(name, [o for o in bpy.data.objects if o not in b])

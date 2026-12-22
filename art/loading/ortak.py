@@ -361,7 +361,7 @@ def render(path=None):
 
 # ------------------------------------------------------------------ kadraj yardımcıları
 
-CACHE = os.environ.get('YUK_ONBELLEK', '/private/tmp/claude-501/s/523199216672/scratchpad/yukleme')
+CACHE = os.environ.get('YUK_ONBELLEK', os.path.join(os.environ.get('TMPDIR', '/tmp'), 'moyo_yukleme'))
 
 def frame_ray(u, v):
     """Ekran noktası (0..1, sol alt) → dünya ışını (merkez, yön)."""

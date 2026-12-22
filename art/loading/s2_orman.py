@@ -27,7 +27,7 @@ def ground_mat():
 def water_mat():
     m, g = new_mat('dere'); o = g.pos(); f = g.attr('kopuk'); flow = g.attr('akis')
     n = g.noise(g.mapping(o, (5.0, 2.2, 1)), 1.6, 5, .6); lace = g.math('MAXIMUM', g.rng(g.vor(g.mapping(o, (1.6, .8, 1)), 7, 'DISTANCE_TO_EDGE'), .1, .0), g.math('MULTIPLY', g.rng(g.vor(g.mapping(o, (1.6, .8, 1)), 19, 'DISTANCE_TO_EDGE'), .13, .0), .8))
-    stk = g.noise(g.mapping(o, (26, 2.5, 5)), 1.0, 4, .6); foam = g.math('MINIMUM', g.math('ADD', g.math('MULTIPLY', g.rng(f, .05, .55), lace), g.math('MULTIPLY', g.rng(g.math('ADD', f, g.math('MULTIPLY', g.math('SUBTRACT', n, .5), .7)), .55, .85), g.rng(stk, .36, .60))), 1.)
+    stk = g.noise(g.mapping(o, (26, 2.5, 5)), 1.0, 4, .6); foam = g.math('MINIMUM', g.math('ADD', g.math('MULTIPLY', g.math('MULTIPLY', g.math('MULTIPLY', g.rng(f, .05, .55), lace), g.rng(f, .75, .45)), .3), g.math('MULTIPLY', g.rng(g.math('ADD', f, g.math('MULTIPLY', g.math('SUBTRACT', g.noise(o, 9., 6, .7), .5), 1.5)), .62, .95), g.rng(stk, .34, .60, .25, 1.))), 1.)
     nn = g.bump(g.math('ADD', n, g.math('MULTIPLY', foam, .4)), .45, .05); g.out(g.mix(foam, '#38b2c4', '#f4fffd'), g.math('MULTIPLY_ADD', foam, .6, .03), nn); g.b.inputs['IOR'].default_value = 1.33
     gl = g.n.new('ShaderNodeBsdfGlossy'); gl.inputs['Roughness'].default_value = .03; g.l.new(nn, gl.inputs['Normal']); rf = g.n.new('ShaderNodeBsdfTransparent'); rf.inputs[0].default_value = C('#cdf3e6')
     fr = g.n.new('ShaderNodeFresnel'); fr.inputs[0].default_value = 1.33; g.l.new(nn, fr.inputs['Normal']); a = g.n.new('ShaderNodeMixShader'); g._in(a.inputs[0], g.math('MINIMUM', g.math('MULTIPLY', fr.outputs[0], 1.4), .75)); g.l.new(rf.outputs[0], a.inputs[1]); g.l.new(gl.outputs[0], a.inputs[2])
@@ -50,10 +50,13 @@ def main():
     rm = K.rock_mat('yosunlu', base='#8b8a8f', dark='#57555f', light='#b5b3b0', moss='#5f9426', moss_amt=1.15, cracks=.5); rm2 = K.rock_mat('islak_tas', base='#75757c', dark='#46464f', light='#a3a2a2', moss='#5f9426', moss_amt=.55, cracks=.4)
     for m in (rm, rm2): m.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value = .6
     R = random.Random(12); rocks = []; pr = [K.boulder('bp%d' % i, (1, .82 + .1 * (i % 3), .62 + .08 * (i % 4)), 30 + i, cuts=10, mat=rm, bevel=.16, top_flat=.25) for i in range(6)]
+    for p in pr:                                                               # uzun ince üçgenler gölgede koyu kırık yapıyordu: eşit ağ + yumuşatma
+        bpy.context.view_layer.objects.active = p; m_ = p.modifiers.new('r', 'REMESH'); m_.mode = 'VOXEL'; m_.voxel_size = .028; m_.use_smooth_shade = True; sm_ = p.modifiers.new('y', 'SMOOTH'); sm_.factor = .5; sm_.iterations = 5
+        dg = bpy.context.evaluated_depsgraph_get(); me_ = bpy.data.meshes.new_from_object(p.evaluated_get(dg)); mt_ = [m for m in p.data.materials]; p.modifiers.clear(); p.data = me_; me_.materials.clear(); [me_.materials.append(m) for m in mt_]; me_.polygons.foreach_set('use_smooth', [True] * len(me_.polygons))
     for p in pr: p.hide_render = True; p.location = (0, -50, -50)
     def rock(x, y, s, sink=.35, k=None, mat=None, zz=None):
         o = bpy.data.objects.new('tas', pr[k if k is not None else R.randrange(6)].data); sc.collection.objects.link(o); z = float(ground([x], [y])[0]) if zz is None else zz; o.location = (x, y, z + s * (.62 - sink)); o.scale = (s, s * R.uniform(.85, 1.1), s * R.uniform(.85, 1.1)); o.rotation_euler = (R.uniform(-.1, .1), R.uniform(-.1, .1), R.uniform(0, 6.3))
-        md = o.modifiers.new('sub', 'SUBSURF'); md.subdivision_type = 'SIMPLE'; md.levels = 0; md.render_levels = 3 if s > .25 else 1
+        md = o.modifiers.new('sub', 'SUBSURF'); md.subdivision_type = 'SIMPLE'; md.levels = 0; md.render_levels = 0
         if mat: o.material_slots[0].link = 'OBJECT'; o.material_slots[0].material = mat
         rocks.append(o); return o
     rock(-0.98, .28, .42, .25, 0); rock(1.12, -.12, .5, .25, 2)                                  # kalkış ve iniş taşı
@@ -116,16 +119,14 @@ def main():
         s = R.uniform(4, 9); inst(pc[i % 3], (x, y, float(ground([x], [y])[0]) - .3), s, (0, 0, R.uniform(0, 6)))
     # ------------------------------------------------- Okti (atlayış)
     r_, arm = okti('idle', 1, 1.02, OKP, yaw=34, root_tilt=(6, -8, 0), pose=dict(LeftArm=(-34, -78, 0), RightArm=(18, 74, 0), LeftForeArm=(0, -12, 0), RightForeArm=(0, 14, 0), LeftUpLeg=(-62, 0, 14), LeftLeg=(48, 0, 0), RightUpLeg=(34, 0, -10), RightLeg=(52, 0, 0), RightFoot=(20, 0, 0), Spine=(8, 0, 0), Head=(-8, 0, 3)))
-    # ayağından kopan su damlaları
-    dm, g = new_mat('damla'); g.out('#dff8ff', .03); g.b.inputs['Transmission Weight'].default_value = .85; g.b.inputs['IOR'].default_value = 1.33; bpy.ops.mesh.primitive_uv_sphere_add(segments=16, ring_count=10, radius=1); s0 = bpy.context.object; s0.data.materials.append(dm); bpy.ops.object.shade_smooth(); s0.hide_render = True
-    for i in range(46): t = R.random(); s = R.uniform(.004, .015) * (1.2 - t * .6); o = obj(s0.data, (-.62 + t * .75 + R.gauss(0, .06), .12 + R.gauss(0, .12), .02 + .62 * math.sin(t * 2.2) * R.uniform(.3, 1)), (s, s, s * R.uniform(1, 1.5)))
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=16, ring_count=10, radius=1); s0 = bpy.context.object; s0.hide_render = True
     # uçuşan toz / ateş böceği benekleri
     em = bpy.data.materials.new('toz'); em.use_nodes = True; nt = em.node_tree; nt.nodes.clear(); e = nt.nodes.new('ShaderNodeEmission'); e.inputs[0].default_value = C('#fff2b0'); e.inputs[1].default_value = 6; nt.links.new(e.outputs[0], nt.nodes.new('ShaderNodeOutputMaterial').inputs[0]); s1 = s0.data.copy(); s1.materials.clear(); s1.materials.append(em)
     for i in range(80): d = R.uniform(2.2, 9); s = R.uniform(.0007, .0024) * d ** .6; p = frame_at(R.random(), R.uniform(.25, .98), d); o = obj(s1, p, s); o.visible_shadow = False
     # ------------------------------------------------- ışık
-    so, sdv = sun(46, 24, opt('gunes', 24.0), .55, '#ffe4a0'); gobo(11.5, 60, opt('delik', .50), .55, (3, 8)); sky([(0, '#f7ffd2'), (.12, '#e4fbb6'), (.35, '#bfeeb0'), (1., '#a7e2c8')], opt('gok', 1.5), amb='#b4e0bd', amb_strength=opt('dolgu', 1.0))
-    volume_box((0, 16, 5.0), (44, 40.5, 11.5), opt('sis', .034), '#e4ffd2', .66, falloff=(1.0, 13.0))
-    light('AREA', (-2.6, -3.6, 3.2), opt('on', 120.), '#fff3da', 1.8, (0.1, 0, .9)); light('SPOT', (1.4, 2.6, 4.6), opt('kenar', 420.), '#ffe9a8', .12, (0.05, 0, .9), 26, .7)
+    so, sdv = sun(46, 24, opt('gunes', 24.0), .55, '#ffe4a0'); gobo(11.5, 60, opt('delik', .50), .55, (3, 8)); sky([(0, '#f7ffd2'), (.12, '#e4fbb6'), (.35, '#bfeeb0'), (1., '#a7e2c8')], opt('gok', 1.5), amb='#c4dfe4', amb_strength=opt('dolgu', 1.0))
+    volume_box((0, 16, 5.0), (44, 40.5, 11.5), opt('sis', .034), '#e8fbdf', .66, falloff=(1.0, 13.0))
+    light('AREA', (-2.6, -3.6, 3.2), opt('on', 125.), '#fff4ea', 1.8, (0.1, 0, .9)); light('SPOT', (1.4, 2.6, 4.6), opt('kenar', 420.), '#ffe9a8', .12, (0.05, 0, .9), 26, .7)
     light('AREA', (0, -4.5, .5), 14., '#a9e6ff', 2.0, (0, 0, .4))
     for y, z, e, s_ in ((5, 7.6, 1300., 9.), (12, 11.2, 2400., 9.), (-.2, 4.3, 130., 4.5)): light('AREA', (0, y, z), e * opt('tepe', 1.), '#f4ffb0', s_, (0, y, 0))
     for i, (u0, u1, v1, d, w0, w1, k) in enumerate(((.60, .50, .30, 6.6, .10, .42, .50), (.70, .665, .26, 7.6, .07, .36, .36), (.485, .345, .36, 6.0, .07, .30, .34), (.80, .80, .40, 9.0, .10, .5, .30), (.40, .20, .30, 7.5, .06, .28, .24))): shaft(u0, 1.06, u1, v1, d, w0, w1, k * opt('huz', 1.), '#fff0b0', i)
