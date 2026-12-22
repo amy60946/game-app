@@ -15,31 +15,15 @@ namespace Pofi.World
         private static readonly Dictionary<int, Mesh> Meshes = new Dictionary<int, Mesh>();
         private static readonly Dictionary<string, Material> Mats = new Dictionary<string, Material>();
 
-        public static bool Kind(string asset, out TreeKind k)
-        {
-            k = TreeKind.Pine;
-            if (asset == null || !asset.StartsWith("t_")) return false;
-            if (asset.StartsWith("t_pine")) return true;
-            if (asset.StartsWith("t_round")) { k = TreeKind.Round; return true; }
-            switch (asset)
-            {
-                case "t_cypress": k = TreeKind.Cypress; return true;
-                case "t_birch": k = TreeKind.Birch; return true;
-                case "t_blossom": k = TreeKind.Blossom; return true;
-                case "t_bush": k = TreeKind.Bush; return true;
-                default: return false;
-            }
-        }
-
         /// <summary>Örgünün süs boyuna oranı (önceki modellerin boyu korunur).</summary>
         private static float Fit(TreeKind k) => k == TreeKind.Round ? 1.18f : k == TreeKind.Blossom ? 1.20f : k == TreeKind.Birch ? 1.16f : 1f;
 
         /// <summary>Gövde yarıçapı / süs boyu; kökler (TreeRoots) buna göre kalınlaşır. Gövdesi olmayan türde 0.</summary>
-        public static float Trunk(string asset) => Kind(asset, out var k) ? TreeShape.Trunk(k) * Fit(k) : 0f;
+        public static float Trunk(string asset) => TreeShape.Of(asset, out var k) ? TreeShape.Trunk(k) * Fit(k) : 0f;
 
         public static Transform Create(string asset, Transform parent, float size, float yaw)
         {
-            if (!Kind(asset, out var k)) return null;
+            if (!TreeShape.Of(asset, out var k)) return null;
             var mat = Mat(asset, k); if (mat == null) return null;
             var seed = Mathf.Abs((int)(yaw * 97f) ^ (int)(size * 1013f)); var v = seed % TreeShape.Variants(k);
             var root = new GameObject(asset).transform; root.SetParent(parent, false);

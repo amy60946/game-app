@@ -23,7 +23,13 @@ import kit_v6 as K
 import kit2_v6 as K2
 import coconut_scene as CS
 sys.argv = _argv
-G = CS.G; srgb = K.srgb; new_mat = CS.new_mat
+srgb = K.srgb
+class G(CS.G):
+    def bump(self, h, strength, dist=0.02, normal=None):
+        b = self.n.new('ShaderNodeBump'); self._in(b.inputs['Strength'], strength); b.inputs['Distance'].default_value = dist; self.l.new(h, b.inputs['Height'])
+        if normal is not None: self.l.new(normal, b.inputs['Normal'])
+        return b.outputs['Normal']
+def new_mat(name): m = bpy.data.materials.new(name); m.use_nodes = True; return m, G(m)
 
 T0 = time.time()
 def log(*a): print('[%5.0fs]' % (time.time() - T0), *a, flush=True)
@@ -350,3 +356,47 @@ def render(path=None):
     s = sc.render.image_settings; s.file_format = 'PNG'; s.color_mode = 'RGB'; s.color_depth = '16'; s.compression = 15
     sc.render.filepath = path; t = time.time(); log('çekim başlıyor', sc.cycles.samples, 'örnek, %', sc.render.resolution_percentage)
     bpy.ops.render.render(write_still=True); log('çekim bitti', round(time.time() - t), 'sn', path)
+
+# ------------------------------------------------------------------ kadraj yardımcıları
+
+CACHE = os.environ.get('YUK_ONBELLEK', '/private/tmp/claude-501/s/523199216672/scratchpad/yukleme')
+
+def frame_ray(u, v):
+    """Ekran noktası (0..1, sol alt) → dünya ışını (merkez, yön)."""
+    sc = bpy.context.scene; cam = sc.camera; bpy.context.view_layer.update()
+    tr, br, bl, tl = [V(c) for c in cam.data.view_frame(scene=sc)]; lp = bl + (br - bl) * u + (tl - bl) * v
+    return cam.matrix_world.translation.copy(), (cam.matrix_world.to_3x3() @ lp).normalized()
+
+def frame_at(u, v, dist): o, d = frame_ray(u, v); return o + d * dist
+def frame_ground(u, v, z=0.0): o, d = frame_ray(u, v); return o + d * ((z - o.z) / d.z)
+
+def plate(name, png, u, v, dist, wfrac, strength=1.0, tint='#ffffff', haze=None, flip=False, glossy=True, sat=1.0):
+    """Saydam PNG'yi kameraya dönük, kendinden ışıklı levha olarak asar. wfrac: ekran genişliğine oran. haze=(renk, miktar)."""
+    sc = bpy.context.scene; cam = sc.camera; im = image(png); im.alpha_mode = 'STRAIGHT'; p = frame_at(u, v, dist)
+    fr = cam.data.view_frame(scene=sc); half = abs(fr[0].x / fr[0].z); fwd = cam.matrix_world.to_3x3() @ V((0, 0, -1)); dep = (p - cam.matrix_world.translation).dot(fwd)
+    w = 2 * half * dep * wfrac; h = w * im.size[1] / im.size[0]
+    me = bpy.data.meshes.new(name); me.from_pydata([(-w / 2, -h / 2, 0), (w / 2, -h / 2, 0), (w / 2, h / 2, 0), (-w / 2, h / 2, 0)], [], [(0, 1, 2, 3)])
+    uv = me.uv_layers.new(name='UVMap'); q = [(1, 0), (0, 0), (0, 1), (1, 1)] if flip else [(0, 0), (1, 0), (1, 1), (0, 1)]
+    for i, c in enumerate(q): uv.data[i].uv = c
+    m = bpy.data.materials.new(name); m.use_nodes = True; nt = m.node_tree; nt.nodes.clear(); g = _WG(nt); N, L = nt.nodes, nt.links
+    t = N.new('ShaderNodeTexImage'); t.image = im; t.extension = 'CLIP'; col = t.outputs['Color']
+    if sat != 1.0:
+        hs = N.new('ShaderNodeHueSaturation'); hs.inputs['Saturation'].default_value = sat; L.new(col, hs.inputs['Color']); col = hs.outputs[0]
+    if tint != '#ffffff': col = g.mix(1.0, col, tint, 'MULTIPLY')
+    if haze: col = g.mix(haze[1], col, haze[0])
+    em = N.new('ShaderNodeEmission'); L.new(col, em.inputs[0]); em.inputs[1].default_value = strength; tr = N.new('ShaderNodeBsdfTransparent')
+    mx = N.new('ShaderNodeMixShader'); L.new(t.outputs['Alpha'], mx.inputs[0]); L.new(tr.outputs[0], mx.inputs[1]); L.new(em.outputs[0], mx.inputs[2])
+    L.new(mx.outputs[0], N.new('ShaderNodeOutputMaterial').inputs[0]); me.materials.append(m)
+    o = bpy.data.objects.new(name, me); sc.collection.objects.link(o); o.location = p; o.rotation_euler = cam.matrix_world.to_euler()
+    o.visible_shadow = False; o.visible_diffuse = False; o.visible_volume_scatter = False; o.visible_glossy = glossy
+    return o
+
+def group(name, objs):
+    r = bpy.data.objects.new(name, None); bpy.context.scene.collection.objects.link(r)
+    for o in objs:
+        if o.parent is None: o.parent = r
+    return r
+
+def grab(fn, name='grup'):
+    """fn() içinde kurulan her şeyi tek köke bağlar (taşı/döndür/ölçekle)."""
+    b = set(bpy.data.objects); fn(); return group(name, [o for o in bpy.data.objects if o not in b])

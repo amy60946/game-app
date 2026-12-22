@@ -96,6 +96,8 @@ namespace Pofi.World
             if (Terrain.Baked != null)
             {
                 BuildLake();
+                StreamView.Create(this);
+                BuildWilds();
                 // büyük ada (v6): bulut halkası ve kuşlar adayı çevreler; zirve 38 m, bulutlar üstünde
                 Clouds.Spawn(transform, new Vector3(0f, 0f, 0f), 135f, 16, 46f, 70f, 16f, 5);
                 Birds.Spawn(transform, new Vector3(0f, 0f, -10f), 105f, 4, 9);
@@ -691,6 +693,30 @@ namespace Pofi.World
                 else if (p.Asset == "p_starfish" || p.Asset == "p_snow_lump") { foreach (var r in t.GetComponentsInChildren<Renderer>()) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; }
             }
             if (culler != null) TreeRoots.Build(this, _owned);
+        }
+
+        /// <summary>Köklerin sardığı kayalar, dev kütükler, mantarlar ve yar tepesi çamları (yerleri <see cref="Wilds"/>).</summary>
+        private void BuildWilds()
+        {
+            var parent = new GameObject("Wilds").transform; parent.SetParent(transform, false); var culler = GetComponent<PropCuller>(); var clear = GetComponent<CameraClear>();
+            foreach (var w in Terrain.Wild)
+            {
+                var cell = culler != null ? culler.Cell(parent, w.X, w.Z) : parent; var t = NatureMeshes.Wild(cell, w); if (t == null) continue;
+                t.localPosition = new Vector3(w.X, Terrain.Height(w.X, w.Z) - (w.Kind == WildKind.GiantLog ? 0.10f : 0.02f), w.Z) - cell.localPosition;
+                if (w.Kind == WildKind.RootedRock)
+                {
+                    // kayanın tepesinde büyüyen ağaç: kökler ona ait
+                    var top = NatureShape.Shape(w.Variant % 3 == 2 ? RockKind.Slab : RockKind.Boulder, 20 + w.Variant).Top * w.Size;
+                    var tree = TreeMeshes.Create(w.Variant % 2 == 0 ? "t_pine1" : "t_round2", cell, w.Variant % 2 == 0 ? 5.2f + w.Size : 3.6f + w.Size, w.Yaw + 40f);
+                    if (tree != null) { tree.localPosition = t.localPosition + Vector3.up * (top - 0.12f); clear?.Add(tree, 0f, false); SeasonLook.Mark(tree, w.Variant % 2 != 0); }
+                }
+                if (w.Kind != WildKind.Mushrooms) clear?.Add(t, 0f, false);
+            }
+            foreach (var w in Wilds.Cliffs(Terrain, Terrain.Props()))
+            {
+                var cell = culler != null ? culler.Cell(parent, w.X, w.Z) : parent; var tree = TreeMeshes.Create(w.Variant == 1 ? "t_pine_snow" : "t_pine0", cell, w.Size, w.Yaw); if (tree == null) continue;
+                tree.localPosition = new Vector3(w.X, Terrain.Height(w.X, w.Z) - 0.15f, w.Z) - cell.localPosition; clear?.Add(tree, 0f, false);
+            }
         }
 
         private const float CrabScale = 2f;

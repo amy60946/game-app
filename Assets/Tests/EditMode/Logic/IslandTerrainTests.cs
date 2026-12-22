@@ -110,6 +110,7 @@ namespace Pofi.Tests.Logic
             var env = System.IO.Path.Combine(System.IO.Directory.GetParent(TestData.PathOfData()).FullName, "Env");
             foreach (var a in T.Props().Select(p => p.Asset).Distinct())
             {
+                if (TreeShape.Of(a, out _) || NatureShape.Of(a, 1f, 0, out _)) continue;      // ağaç, çalı ve kaya kodla örülür
                 Assert.IsTrue(System.IO.File.Exists(System.IO.Path.Combine(env, a, a + ".fbx")), a + " modeli Resources/Env'de");
                 if (T.Props().First(p => p.Asset == a).Scaled) Assert.Greater(sizes.TryGetValue(a, out var h) ? h : 0f, 0f, a + " gerçek boyu");
             }

@@ -37,6 +37,7 @@ Shader "Pofi/Ground"
             TEXTURE2D(_MaskMap); SAMPLER(sampler_MaskMap);
             TEXTURE2D(_DetailMap); SAMPLER(sampler_DetailMap);
             TEXTURE2D(_PofiNoise); SAMPLER(sampler_PofiNoise);      // ortak gürültü (World/NoiseMap)
+            #include "PofiRock.hlsl"
 
             struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; float2 uv : TEXCOORD0; };
             struct Varyings { float4 positionCS : SV_POSITION; float3 positionWS : TEXCOORD0; float3 normalWS : TEXCOORD1; float2 uv : TEXCOORD2; };
@@ -61,59 +62,6 @@ Shader "Pofi/Ground"
             float3 Lin(float3 c) { return c * c * (c * 0.305306011 + 0.682171111) + 0.012522878; }   // sRGB → doğrusal (yaklaşık)
 
             float2 hash22(float2 p) { float3 p3 = frac(p.xyx * float3(0.1031, 0.1030, 0.0973)); p3 += dot(p3, p3.yzx + 33.33); return frac((p3.xx + p3.yz) * p3.zy); }
-
-            // v6 kaya (22 Ekim 2026, taslaktaki kanyon/yar görünümü): soğuk açık gri levhalar, 1,6 m'lik yatay tabakalar;
-            // her tabakada kaydırılmış dikey çatlaklarla bölünmüş bloklar (blok başına ton ve hafif eğim), çatlak ve tabaka
-            // altında koyu oyuk, üst kenarda açık pah; deniz kıyısında ıslak koyu. along: yüzeyin yatay yönü (iki izdüşüm karışımı).
-            float3 StrataAt(float y, float along, float2 q, out float groove, out float2 tilt)
-            {
-                // taslaktaki kanyon duvarı: serin gri, dikey akan kıvrımlar (perde gibi oluklar) ağır basar, yatay tabaka
-                // izi hafif; düzensiz genişlikte dikey sütunlar (çatlak çizgisi y boyunca kıvrılır), çatlak/oluk diplerinde koyu
-                float wob = vnoise(q * 0.17) * 1.6 + vnoise(q * 0.6) * 0.4;
-                float ly = y / 1.6 + wob / 6.2832;
-                float layer = floor(ly), fr = ly - layer;
-                float bw = lerp(1.4, 3.6, hash12(float2(floor(ly * 0.5), 7.1)));
-                float u = along / bw + vnoise(float2(y * 0.55, along * 0.2)) * 0.3 + hash12(float2(floor(ly * 0.5), 3.3)) * 10.0;
-                float cell = floor(u), fu = u - cell;
-                float rnd = hash12(float2(cell, floor(ly * 0.5)));
-                float crack = smoothstep(0.05, 0.0, fu) + smoothstep(0.95, 1.0, fu);
-                float under = smoothstep(0.10, 0.0, fr) * 0.8;                            // tabaka altı oyuğu
-                float lip = smoothstep(0.88, 0.97, fr) * (1.0 - smoothstep(0.97, 1.0, fr));
-                // dikey perde oluklar: geniş (ince kıvrık çizgi gibi okunmasın), dikeyde çok düşük frekans
-                float drape = vnoise(float2(along * 0.9, y * 0.10)) * 0.65 + vnoise(float2(along * 3.2, y * 0.3)) * 0.35;
-                float fold = smoothstep(0.30, 0.80, drape);
-                groove = saturate(max(crack * 0.95, under) + smoothstep(0.34, 0.16, drape) * 0.35);
-                // taslaktaki yar: orta-koyu serin gri bloklar, tabaka üstü açık pah, altı koyu (oyunda açık ton soluk/pembe okunuyordu)
-                // güneş sıcak (1, .95, .86) + renk süzgeci: albedo serine kaydırılır ki yar ekranda pembe-bej değil gri okunsun (ölçüm: 167,153,146)
-                float3 dark = Lin(float3(0.21, 0.23, 0.28)), mid = Lin(float3(0.37, 0.40, 0.46)), light = Lin(float3(0.51, 0.54, 0.60));
-                float3 rk = lerp(mid, light, saturate(fold * 0.75 + (rnd - 0.5) * 0.5));
-                rk = lerp(rk, dark, smoothstep(0.32, 0.14, drape) * 0.5);
-                rk = lerp(rk, Lin(float3(0.68, 0.70, 0.74)), lip * 0.5);
-                rk = lerp(rk, Lin(float3(0.30, 0.30, 0.33)), smoothstep(1.6, 0.0, y) * 0.55);
-                rk = lerp(rk, Lin(float3(0.20, 0.21, 0.26)), groove * 0.55);
-                // 22 Aralık 2026: düz gri duvar yerine sıcak/soğuk damarlar ve tabaka üstünde yosun
-                float vein = vnoise(float2(along * 0.22, y * 0.55) + 17.0);
-                rk = lerp(rk, rk * float3(1.16, 1.03, 0.86), smoothstep(0.45, 0.8, vein) * 0.7);
-                float moss = smoothstep(0.55, 0.8, vnoise(q * 0.45 + 5.0) * 0.6 + smoothstep(0.55, 0.95, fr) * 0.45);
-                rk = lerp(rk, Lin(float3(0.34, 0.47, 0.24)), moss * 0.55 * smoothstep(0.4, 1.6, y));
-                tilt = float2((fold - 0.5) * 0.7 + (rnd - 0.5) * 0.6, (hash12(float2(floor(ly * 0.5), cell + 9.0)) - 0.5) * 0.35 + 0.1);
-                return rk;
-            }
-
-            float3 Strata(float3 w, float3 n, out float groove, out float3 bend)
-            {
-                // yüzey x'e bakıyorsa z boyunca, z'ye bakıyorsa x boyunca ilerle; ikisini yönle karıştır (dikiş görünmesin)
-                float wx = abs(n.x), wz = abs(n.z); float s = wx + wz + 1e-4; wx /= s; wz /= s;
-                float g1, g2; float2 t1, t2;
-                float3 a = StrataAt(w.y, w.z, w.xz, g1, t1);
-                float3 b = StrataAt(w.y, w.x, w.xz + 31.0, g2, t2);
-                groove = g1 * wx + g2 * wz;
-                float2 t = t1 * wx + t2 * wz;
-                // eğim: yatay bileşen yüzeyin yatay teğetine, dikey bileşen yukarı
-                float3 side = normalize(float3(-n.z, 0, n.x) + 1e-4);
-                bend = side * t.x + float3(0, 1, 0) * t.y;
-                return a * wx + b * wz;
-            }
 
             // kanyon kaldırımı: dünya koordinatlı Voronoi taşları (~0,15 m), aralarda kahve toprak; uzakta söner (titreme olmasın)
             float3 Cobbles(float2 p, out float edge)
@@ -228,11 +176,14 @@ Shader "Pofi/Ground"
                 float steep = smoothstep(0.80, 0.55, n.y) * _RockStrata;
                 if (steep > 0.001)
                 {
-                    float groove; float3 bend;
-                    float3 rk = Strata(i.positionWS, n, groove, bend);
+                    // 23 Aralık 2026: tek tek kayalarla aynı taş (PofiRock.hlsl) — eğik, renk renk tabakalar, yarıklar, çıkıntılarda yosun
+                    half groove, rmoss; float3 bend;
+                    half3 rk = RockFace(i.positionWS, n, 1.0, groove, bend, rmoss);
+                    rk = lerp(rk, RockMoss(i.positionWS), rmoss * 0.85 * smoothstep(0.4, 1.6, i.positionWS.y));
+                    rk *= lerp(0.62, 1.0, smoothstep(0.0, 1.5, i.positionWS.y));      // deniz kıyısında ıslak
                     albedo = lerp(albedo, rk, steep);
                     // blok eğimi + oyuk gölgesi (normal aşağı/içe bükülür): tabaka altları ve çatlaklar ışık almaz
-                    n = normalize(n + (bend * 1.3 - float3(0, 0.6, 0) * groove) * steep);
+                    n = normalize(n + bend * 0.80 * steep);
                 }
                 // kanyon tabanı kaldırım taşı (maske dokusu r), kameraya yakınken
                 float4 mk = SAMPLE_TEXTURE2D(_MaskMap, sampler_MaskMap, i.uv);

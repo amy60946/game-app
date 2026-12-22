@@ -123,6 +123,8 @@ namespace Pofi.World
         {
             var tree = TreeMeshes.Create(name, parent, scale, yaw);      // ağaç ve çalılar kodla örülür (23 Aralık 2026)
             if (tree != null) return tree;
+            var rock = NatureMeshes.Prop(name, parent, scale, yaw);      // kayalar da
+            if (rock != null) return rock;
             var prefab = Resources.Load<GameObject>($"Env/{name}/{name}");
             if (prefab == null) return null;
             var root = new GameObject(name).transform;

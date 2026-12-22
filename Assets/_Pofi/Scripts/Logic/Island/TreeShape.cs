@@ -49,6 +49,22 @@ namespace Pofi.Logic.Island
 
         public static int Variants(TreeKind k) => k == TreeKind.Pine ? 6 : k == TreeKind.Round ? 4 : k == TreeKind.Bush ? 6 : 3;
 
+        /// <summary>Kodla örülen ağaç ve çalı adları (yerleşimdeki t_*; palmiyeler model dosyasıdır).</summary>
+        public static bool Of(string asset, out TreeKind k)
+        {
+            k = TreeKind.Pine; if (asset == null || !asset.StartsWith("t_", StringComparison.Ordinal)) return false;
+            if (asset.StartsWith("t_pine", StringComparison.Ordinal)) return true;
+            if (asset.StartsWith("t_round", StringComparison.Ordinal)) { k = TreeKind.Round; return true; }
+            switch (asset)
+            {
+                case "t_cypress": k = TreeKind.Cypress; return true;
+                case "t_birch": k = TreeKind.Birch; return true;
+                case "t_blossom": k = TreeKind.Blossom; return true;
+                case "t_bush": k = TreeKind.Bush; return true;
+                default: return false;
+            }
+        }
+
         public static TreeMesh Build(TreeKind kind, int variant, bool low)
         {
             var m = new TreeMesh(); var r = new Random(1000 * (int)kind + 37 * variant + 5);

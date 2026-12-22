@@ -61,6 +61,14 @@ namespace Pofi.Logic.Island
             return (_h[a] * (1 - tx) + _h[a + 1] * tx) * (1 - tz) + (_h[a + Nx] * (1 - tx) + _h[a + Nx + 1] * tx) * tz;
         }
 
+        /// <summary>Yüksekliği değiştirilmiş kopya (dere yatağı gibi); yüzey katmanları aynı kalır.</summary>
+        public BakedField Reshape(Func<float, float, float, float> f)
+        {
+            var h = (float[])_h.Clone();
+            for (var j = 0; j < Nz; j++) for (var i = 0; i < Nx; i++) h[j * Nx + i] = f(X0 + i * Step, Z0 + j * Step, h[j * Nx + i]);
+            return new BakedField(Nx, Nz, X0, Z0, Step, h, _layers);
+        }
+
         public float Get(Layer layer, float x, float z)
         {
             if ((int)layer >= _layers.Length || !Cell(x, z, out var i, out var j, out var tx, out var tz)) return 0f;
@@ -137,9 +145,15 @@ namespace Pofi.Logic.Island
     {
         public BakedField Field;
         public BakedLayout Layout;
+        /// <summary>Gölden denize inen dere (yatağı ızgaraya yüklerken kazılır); gölü olmayan adada yok.</summary>
+        public Stream Stream;
 
-        public static BakedIsland Load(byte[] field, string layoutJson) =>
-            new BakedIsland { Field = BakedField.Parse(field), Layout = BakedLayout.Parse(layoutJson) };
+        public static BakedIsland Load(byte[] field, string layoutJson)
+        {
+            var b = new BakedIsland { Field = BakedField.Parse(field), Layout = BakedLayout.Parse(layoutJson) };
+            if (b.Layout.Lake != null && b.Layout.Lake.R > 0f) { b.Stream = new Stream(); b.Field = b.Stream.Carve(b.Field); }
+            return b;
+        }
     }
 
     /// <summary>v6 modellerinin gerçek boyu (Data/env_v6_sizes.json; art/code3d/v6/measure_sizes.py). Sayı olmayan alanlar atlanır.</summary>

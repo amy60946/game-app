@@ -162,6 +162,12 @@ namespace Pofi.Logic.Island
 
         private float LakeEdge(float x, float z)
         {
+            var st = _t.Stream; var brook = st == null ? 1000f : st.Edge(x, z) - 0.10f;      // dere boyu da su kıyısıdır: saz, eğrelti
+            return Math.Min(brook, LakeOnly(x, z));
+        }
+
+        private float LakeOnly(float x, float z)
+        {
             var lake = _t.Baked?.Layout?.Lake;
             if (lake == null) return 1000f;
             float dx = x - lake.X, dz = z - lake.Z; var d = (float)Math.Sqrt(dx * dx + dz * dz);

@@ -27,6 +27,24 @@ namespace Pofi.Logic.Island
 
     public enum Surface { Water, Sand, Grass, Path, Rock, Snow }
 
+    /// <summary>Köprü tablası: x boyunca (Yaw kadar dönük) dikdörtgen; Arc artı ise kemer, eksi ise sarkma. Üstünde yürünür.</summary>
+    public sealed class Deck
+    {
+        public float X, Z, Yaw, Length, Width, Y, Slope, Arc; public bool Rope;
+        public float Top(float along) { var q = 2f * along / Length; return Y + Slope * along + Arc * Math.Max(0f, 1f - q * q); }
+        public static bool At(Deck[] all, float x, float z, out float h)
+        {
+            foreach (var d in all)
+            {
+                float dx = x - d.X, dz = z - d.Z; if (dx * dx + dz * dz > d.Length * d.Length) continue;
+                var a = d.Yaw * Math.PI / 180.0; float c = (float)Math.Cos(a), s = (float)Math.Sin(a); var al = dx * c - dz * s; var ac = dx * s + dz * c;
+                if (Math.Abs(al) > d.Length * 0.5f || Math.Abs(ac) > d.Width * 0.5f) continue;
+                h = d.Top(al); return true;
+            }
+            h = 0f; return false;
+        }
+    }
+
     /// <summary>Zemin yüzey ağırlıkları (çimen = geri kalan).</summary>
     public struct SurfaceMix { public float Water, Sand, Path, Rock, Snow; }
 
@@ -134,7 +152,7 @@ namespace Pofi.Logic.Island
             // Süsler yerleşir ve engel olur: ağaç, kaya, çalı, çit… içinden geçilmez
             // GB20-9a: suyun içinde çalı/ağaç yok; GB20-7: yapının tabanı ve kapı önü boş (taşınan bahçe/festival yerindeki süsler)
             _props = _field != null
-                ? BakedProps(baked.Layout).Where(p => !InLake(p.X, p.Z) && !Regions.Any(r => !r.Water && Dist(p.X, p.Z, r.X, r.Z) < r.Size * 0.62f + 1f)).ToList()
+                ? BakedProps(baked.Layout).Where(p => !InLake(p.X, p.Z) && StreamClear(p) && !Regions.Any(r => !r.Water && Dist(p.X, p.Z, r.X, r.Z) < r.Size * 0.62f + 1f)).ToList()
                 : BuildProps();
             foreach (var p in _props)
             {
@@ -148,6 +166,15 @@ namespace Pofi.Logic.Island
                 {
                     if (i < 0 || j < 0 || i >= _nx || j >= _nz) continue;
                     if (Dist(MinX + i * Cell, MinZ + j * Cell, p.X, p.Z) <= rad) Block(j * _nx + i);
+                }
+            }
+            Wild = Wilds.Ground(this, _props);
+            foreach (var w in Wild)
+            {
+                if (w.Kind == WildKind.RootedRock) BlockDisc(w.X, w.Z, w.Size * 0.95f);
+                else if (w.Kind == WildKind.GiantLog)
+                {
+                    var a = w.Yaw * Math.PI / 180.0; for (var d = -w.Size * 0.5f; d <= w.Size * 0.5f; d += 0.4f) BlockDisc(w.X + (float)Math.Cos(a) * d, w.Z - (float)Math.Sin(a) * d, 0.55f);
                 }
             }
             BuildSwim();      // engellerden sonra: sığdaki kayanın içinden yüzülmez
@@ -231,7 +258,15 @@ namespace Pofi.Logic.Island
         private const float StepDepth = 1.8f;
 
         /// <summary>Nokta tapınak terası ya da basamağı üstünde mi (yerleşim: toplama noktası, sürpriz buraya konmaz)?</summary>
-        public bool OnPlatform(float x, float z) => _temple.HasValue && TempleHeight(x, z, out _);
+        public bool OnPlatform(float x, float z) => (_temple.HasValue && TempleHeight(x, z, out _)) || (Stream != null && Deck.At(Decks, x, z, out _));
+
+        /// <summary>Dere ve üstündeki köprüler (23 Aralık 2026): kütük köprü batı patikasında, halat köprü vadicikte.</summary>
+        public Stream Stream => Baked?.Stream;
+        public static readonly Deck[] Decks =
+        {
+            new Deck { X = -29.3f, Z = -19.3f, Yaw = 7f, Length = 5.4f, Width = 2.6f, Y = 6.42f, Slope = -0.055f, Arc = 0.12f },
+            new Deck { X = -25.85f, Z = -12.4f, Yaw = -6f, Length = 6.4f, Width = 1.5f, Y = 6.48f, Slope = -0.075f, Arc = -0.25f, Rope = true },
+        };
 
         private bool TempleHeight(float x, float z, out float h)
         {
@@ -277,6 +312,21 @@ namespace Pofi.Logic.Island
                          (9.5f, 1.3f, 0.45f), (13.5f, 1.3f, 0.45f), (-13.6f, 2.9f, 0.45f), (-7.4f, 2.9f, 0.45f),                                       // yan ve köşk fenerleri
                          (-3.5f, -8f, 0.9f), (4.5f, -8.5f, 0.8f) })                                                                                   // çalılar
                 Disc(x, y, r);
+        }
+
+        /// <summary>Dere yatağında ve köprü başında süs durmaz; kıyıda kalan süs kazılan zemine iner.</summary>
+        private bool StreamClear(PropSpot p)
+        {
+            if (Stream == null) return true;
+            var e = Stream.Edge(p.X, p.Z); if (e > 6f) return true;
+            var tree = p.Asset.StartsWith("t_", StringComparison.Ordinal) && p.Asset != "t_bush"; if (e < (tree ? 1.2f : 0.5f)) return false;
+            foreach (var d in Decks)
+            {
+                float dx = p.X - d.X, dz = p.Z - d.Z; var a = d.Yaw * Math.PI / 180.0; float c = (float)Math.Cos(a), s = (float)Math.Sin(a);
+                if (Math.Abs(dx * c - dz * s) < d.Length * 0.5f + 2.2f && Math.Abs(dx * s + dz * c) < d.Width * 0.5f + 1.2f) return false;
+            }
+            if (e < Stream.Bank && !float.IsNaN(p.Y)) p.Y = Math.Min(p.Y, _field.Height(p.X, p.Z) - 0.02f);
+            return true;
         }
 
         private static List<PropSpot> BakedProps(BakedLayout layout) =>
@@ -370,6 +420,7 @@ namespace Pofi.Logic.Island
             if (_field != null)
             {
                 var hf = _field.Height(x, z);   // bina yastıkları ızgarada pişmiş
+                if (Stream != null && Deck.At(Decks, x, z, out var hd)) hf = Math.Max(hf, hd);      // köprünün üstü
                 return _temple.HasValue && TempleHeight(x, z, out var ht) ? Math.Max(hf, ht) : hf;
             }
             var h = BaseHeight(x, z) + HillHeight(x, z, out _);
@@ -393,6 +444,10 @@ namespace Pofi.Logic.Island
         /// <summary>Çiçek yoğunluğu 0..1 (pişmiş ada sürüm 2): mavi çan çiçeği ve turuncu çiçek. Eski adada 0.</summary>
         public float Bluebell(float x, float z) => _field != null ? _field.Get(BakedField.Layer.Bluebell, x, z) : 0f;
         public float OrangeFlower(float x, float z) => _field != null ? _field.Get(BakedField.Layer.Orange, x, z) : 0f;
+
+        /// <summary>Derenin suyunda mı (diz boyu: yürünür, yüzülmez)? Köprünün üstü sayılmaz.</summary>
+        public bool InStream(float x, float z) => Stream != null && Stream.In(x, z) && !Deck.At(Decks, x, z, out _);
+        private float StreamWet(float x, float z) => Stream == null ? 0f : SmoothStep(0.55f, 0.15f, Stream.Edge(x, z));
 
         public bool InLake(float x, float z)
         {
@@ -422,7 +477,7 @@ namespace Pofi.Logic.Island
                 float c = (float)Math.Cos(a), s = (float)Math.Sin(a);
                 _shore[k] = max;
                 for (var d = 0.5f; d <= max; d += 0.25f)
-                    if (Height(lake.X + c * d, lake.Z + s * d) >= lake.Level) { _shore[k] = d; break; }
+                    if (Height(lake.X + c * d, lake.Z + s * d) >= lake.Level || (Stream != null && Stream.Edge(lake.X + c * d, lake.Z + s * d, out var o) < Stream.Bank && o.S > 0.8f)) { _shore[k] = d; break; }      // derenin ağzında göl biter
             }
         }
 
@@ -449,7 +504,7 @@ namespace Pofi.Logic.Island
             var h = Height(x, z);
             if (_field != null)
             {
-                if (h < 0f || InLake(x, z)) return Surface.Water;
+                if (h < 0f || InLake(x, z) || InStream(x, z)) return Surface.Water;
                 if (_field.Get(BakedField.Layer.Snow, x, z) > 0.5f) return Surface.Snow;
                 if (_field.Get(BakedField.Layer.Rock, x, z) > 0.5f) return Surface.Rock;
                 if (Math.Max(_field.Get(BakedField.Layer.Path, x, z), ExtraPath(x, z)) > 0.5f) return Surface.Path;
@@ -472,7 +527,7 @@ namespace Pofi.Logic.Island
             if (_field != null)
                 return new SurfaceMix
                 {
-                    Water = Math.Max(SmoothStep(0.05f, -0.2f, h), LakeLayer(x, z)),
+                    Water = Math.Max(Math.Max(SmoothStep(0.05f, -0.2f, h), LakeLayer(x, z)), StreamWet(x, z)),
                     Sand = _field.Get(BakedField.Layer.Sand, x, z), Path = Math.Max(_field.Get(BakedField.Layer.Path, x, z), ExtraPath(x, z)),
                     Rock = _field.Get(BakedField.Layer.Rock, x, z), Snow = _field.Get(BakedField.Layer.Snow, x, z),
                 };
@@ -565,6 +620,14 @@ namespace Pofi.Logic.Island
         public const float SeaLevel = -0.02f, SwimReach = 24f;
         private bool[] _swim;
         private readonly bool[] _solid;      // süs ve yapı engelleri: ne yürünür ne yüzülür
+        /// <summary>Ormanın iri kaya, kütük ve mantarları (engeller işlenmiş).</summary>
+        public IReadOnlyList<WildSpot> Wild { get; } = new List<WildSpot>();
+        private void BlockDisc(float x, float z, float r)
+        {
+            for (var j = (int)((z - r - MinZ) / Cell); j <= (int)((z + r - MinZ) / Cell) + 1; j++)
+            for (var i = (int)((x - r - MinX) / Cell); i <= (int)((x + r - MinX) / Cell) + 1; i++)
+                if (i >= 0 && j >= 0 && i < _nx && j < _nz && Dist(MinX + i * Cell, MinZ + j * Cell, x, z) <= r) Block(j * _nx + i);
+        }
         private void Block(int k) { _walk[k] = false; _solid[k] = true; }
 
         /// <summary>
