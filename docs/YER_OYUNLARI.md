@@ -171,3 +171,25 @@ küçük bulut parçaları), `ex_whale` (balina o gece korkmuş bir buluta şark
 yağmuru oldu).
 
 Ayıklama: `PofiDebug minigame hike|ski|surf|fishing|sand`, sonra `game start|auto 1|at N|state|finish`.
+
+## Bütün oyun aynı dilde (23 Aralık 2026, ikinci tur)
+
+Kullanıcının isteği: logo, giriş, film, portreler, bahçe, ev içi, Ceviz Yakala, dükkân, eşyalar, festival alanı, "Dağ", Rüzgâr Tepesi, geçit, kamp ateşi, dalış, süsleme ve göstergeler dahil eski görünüşte kalan her şey yeni dile geçsin; çocuk her yerde bir becerisini kullansın.
+
+| Yer | Çocuk ne yapıyor | Beceri |
+|---|---|---|
+| Festival (`FestivalScreen`) | Kıskaç'ın ritmini dinler, davulda tekrar eder, sonra kendi ritmini uydurur | işitsel bellek, sıra |
+| Dalış (`DiveScreen`; deniz ve göl) | Gölgeye benzeyen üç eşyayı dipte arar, istiridyeyi uyandırır | görsel eşleme, yön |
+| Ceviz Yakala (`CoconutScreen`, `NutOrders`) | Sipariş fişindeki ürünleri yakalar, ötekini bırakır | seçici dikkat, dürtü kontrolü |
+| Evi topla (`TidySession`) | Her eşyayı kendi yerine sürükler, kitapları boyuna göre dizer | sınıflama, karşılaştırma |
+| Bahçe (`GardenScreen`) | Tohumu, suyu, hasadı parmağıyla sürükler; beklerken ot çeker | sıra, özen |
+| Dükkân (`PearlTray`) | İncileri tepsiye dizer, para üstünü görür | toplama, para |
+| Dolap (`WardrobeScreen`, `Occasions`) | "Dışarısı yağmurlu, ne giydirsek?" | neden-sonuç |
+| Süsleme (`DecorateScreen`) | Eşyayı odaya sürükler, döndürür, duvarı boyar | uzamsal planlama |
+| Oyna (`PlaySession`) | Topu çembere nişanlar, aynı baloncuğu seçer, izi sürer | nişan, eşleme, izleme |
+
+Hiçbirinde puan, süre ya da başarı yüzdesi yoktur; sayaçlar yalnız `<id>_played`.
+
+**Dükkân eşyası:** yeni eşya items.json'da `fresh` ile gelir ve sunucunun kataloğu onu tanıyana kadar dükkânda görünmez (`Logic/Shop/Shelf`). Önce ortak `game_items` önerisi.
+
+**Oynanışa dokunmayan küçük sürprizler** (`World/Delights`, `Whirl`, `LeafDance`, `Butterflies`): görev değildir, bir şey istemez, ödül vermez.

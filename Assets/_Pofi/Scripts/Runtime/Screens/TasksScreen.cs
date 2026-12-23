@@ -269,7 +269,7 @@ namespace Pofi.Screens
                         () => App.Open(AppPage.Map), 27, "ui_sunstone");
                 }
                 _goBtn = (RectTransform)go.transform;
-                Candy.Count(_goBtn, 40f).text = place.ToString();
+                var gc = Candy.Count(_goBtn, 40f); gc.text = place.ToString(); ((RectTransform)gc.transform.parent).anchoredPosition += new Vector2(12f, 12f);      // yazının üstüne binmesin
                 x -= _goBtn.sizeDelta.x + 14f;
                 used += _goBtn.sizeDelta.x + 14f;
             }

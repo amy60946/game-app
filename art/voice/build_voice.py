@@ -200,6 +200,12 @@ def catalog():
             add(fill_pet(v), "adali", "tr:" + k, who)
         elif re.match(r"(climb|soar|sail|whale|sand)\.(?!done$|fact_title$).+", k) or re.match(r"mg\.(climb|soar|sail|whale|sand)\.howto$|leaves\.|beam\.guest\.|pus\.rained$|reef\.(whale|school)$", k):
             add(fill_pet(v), "anlatici", "tr:" + k, "narrator")
+    # 23 Aralık 2026 (görsel yenileme): festival davulu, dalış, evi topla, ceviz siparişi, tapınak çanı, dükkânda inciyle ödeme, gardırop
+    for k, v in tr.items():
+        if re.match(r"fest\.(go|second|own|echo|finale|done|fact\.\d)$|dive\.(first|help|all|clam|find\.\w+)$|bell\.first$|decor\.drag_it$|tidy\.(tip|tip_book|wrong_home|gap_short|gap_tall)$"
+                    r"|garden\.(hole_left|water_tip|weeded)$|nut\.(go|order2|order3|wrong|golden|shower|done|fact\.\d)$|mg\.(coconut|festival)\.howto$|shop\.pay_tip$|occ\.(\w+\.(ask|yes)|done)$", k):
+            add(fill_pet(v), "anlatici", "tr:" + k, "narrator")
+    for n in range(1, 10): add(tr["shop.pay_change_say"].replace("{0}", str(n)), "anlatici", "tr:shop.pay_change_say:%d" % n, "narrator")      # para üstü en büyük inciden (10) küçüktür
     for c in story.get("curios", []):
         add(c["fact"], "anlatici", "curio:" + c["id"], "narrator")
     for keys, role, who in ((GB20_OKTI, "okti", "okti"), (GB20_MAVI, "adali", "mavi"), (GB20_NARR, "anlatici", "narrator")):
