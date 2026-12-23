@@ -1593,7 +1593,7 @@ namespace Pofi.Screens
                 w.Hop.Above, w.Hop.Air, w.Gliding, _terrain.Landable(w.Position.x, w.Position.y), car != null ? car.Describe() : "yok");
         }
 
-        private void BindWalker() { RebindWonders(); _world.Walker.EnteredWater = OnEnteredWater; _world.Walker.GlideStarted = OnGlideStarted; _world.Walker.Viewer = App.Stage.Camera != null ? App.Stage.Camera.transform : null; }
+        private void BindWalker() { RebindWonders(); foreach (var r in _world.GetComponentsInChildren<Resident3D>(true)) r.BindPet(_world.Walker.transform); _world.Walker.EnteredWater = OnEnteredWater; _world.Walker.GlideStarted = OnGlideStarted; _world.Walker.Viewer = App.Stage.Camera != null ? App.Stage.Camera.transform : null; }
 
         private System.Collections.IEnumerator PlayWhenLanded(PlayToy? toy, bool moved)
         {

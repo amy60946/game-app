@@ -142,6 +142,17 @@ namespace Pofi.Core
                         if (Story(app, arg)) break;
                         UI.StoryPlayer.Stop(); UI.FilmPlayer.Stop();
                         break;
+                    case "mood":        // adalıların yüz ifadesi: mood <normal|sevinc|saskin|uzgun|korku|kararli|uykulu> [kim] | mood react [kim]
+                        {
+                            var c = arg.Split(' '); var who = c.Length > 1 ? c[1] : "";
+                            foreach (var ad in Object.FindObjectsByType<World.Resident3D>(FindObjectsSortMode.None))
+                            {
+                                if (who.Length > 0 && ad.Who != who) continue;
+                                if (c[0] == "react") ad.React(); else ad.Mood(c[0]);
+                                Debug.Log("[PofiDebug] mood " + ad.Who + " iskelet " + (ad.Rig != null) + " yer " + ad.transform.localPosition);
+                            }
+                        }
+                        break;
                     case "news":        // Mavi'nin yeni görev haberi denemesi
                         Object.FindAnyObjectByType<Screens.MapScreen>()?.MaviNews(app.Loc.Get("mavi.news_many", 2));
                         break;

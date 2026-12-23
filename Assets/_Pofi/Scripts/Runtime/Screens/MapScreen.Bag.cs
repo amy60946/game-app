@@ -450,6 +450,11 @@ namespace Pofi.Screens
             var p = mb + right * 1.2f + fwd * 0.4f;
             p.y = _terrain.Height(p.x, p.z) + (RealAssets.HasEnv("ad_perch") ? 1.03f : 0f);   // tüneğinde durur
             _mavi = Resident3D.Create(_world.transform, "mavi", "res_mavi", p, 1.15f, _mailbox.transform.localEulerAngles.y, ground, pet, flyer: true);
+            if (_mavi != null)
+            {
+                _mavi.Walkable = (x, z) => _terrain.Walkable(x, z) && (_world.Walker == null || _world.Walker.Blocked == null || !_world.Walker.Blocked(x, z));
+                _mavi.PetOffGround = () => _world.Walker != null && (_world.Walker.Swimming || _world.Walker.Gliding || _world.Walker.Hop.Air);
+            }
             Furniture("ad_perch", _mavi, Vector2.zero, _mailbox.transform.localEulerAngles.y);
         }
 
@@ -458,7 +463,7 @@ namespace Pofi.Screens
         {
             if (this == null) return;
             var r = ResidentOf(who);
-            if (r != null) r.React();
+            if (r != null) r.Speak(); else Resident3D.Speaking = null;      // Okti ya da anlatıcı: adalının ağzı durur
         }
 
         /// <summary>Adalıya dokununca: tepki + kısa selam; açık isteği varsa yanına gidip kartı aç.</summary>
@@ -479,7 +484,8 @@ namespace Pofi.Screens
             if (r.Who == "pus" && SeekPus(true)) return;
             var hi = "res.hi_" + r.Who; if (r.Who == "pus" && _pusMood != Logic.Story.PusMood.Sheep) hi = "res.hi_pus_friend";   // res.hi_kiskac, _mavi, _pus, _tosbi, _pitir, _hisir
             if (r.Who == "mavi" && App.MailUnread > 0) hi = "res.hi_mavi_mail";   // GB20: okunmamış mektup varsa kutuyu gösterir
-            _toast.Say(T(hi, App.State.PetName), 4f, r.Who);   // selam alt kenarda, adalının canlı portresiyle
+            var say = T(hi, App.State.PetName); if (r.Rig != null) r.Speak(say);
+            _toast.Say(say, 4f, r.Who);   // selam alt kenarda, adalının canlı portresiyle
         }
 
         // ------------------------------------------------------------------ Mavi'nin haberi (Ev Görevleri B, kullanıcı 24 Ekim 2026)
