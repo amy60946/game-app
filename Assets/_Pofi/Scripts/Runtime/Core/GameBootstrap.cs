@@ -752,7 +752,7 @@ namespace Pofi.Core
             {
                 Telemetry.Track("level.up", new System.Collections.Generic.Dictionary<string, object> { ["level"] = r.LevelUp.To });
                 // mini oyun / kart oyunu sonucu ekrandayken kutlama üst üste binmesin (kullanıcı GB17-7): adaya dönünce açılır
-                if (DefersLevelUp(Page) || OysterMoment.Showing) _deferredUp = r.LevelUp;
+                if (DefersLevelUp(Page) || OysterMoment.Showing || StoryPlayer.Playing) _deferredUp = r.LevelUp;
                 else LevelUpCelebration.Show(this, r.LevelUp);
             }
             return r;
@@ -764,7 +764,7 @@ namespace Pofi.Core
         /// <summary>Ertelenmiş seviye kutlaması (oyundan dönüşte).</summary>
         private void ShowDeferredLevelUp()
         {
-            if (_deferredUp == null || DefersLevelUp(Page) || OysterMoment.Showing || State == null) return;
+            if (_deferredUp == null || DefersLevelUp(Page) || OysterMoment.Showing || StoryPlayer.Playing || State == null) return;
             var up = _deferredUp; _deferredUp = null;
             LevelUpCelebration.Show(this, up);
         }

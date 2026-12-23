@@ -467,6 +467,10 @@ namespace Pofi.World
             return screen.y > feet.y - h * 0.1f && screen.y < head.y + h * 0.15f && Mathf.Abs(screen.x - feet.x) < h * 0.55f;
         }
 
+        private float? _face;
+        /// <summary>Pet verilen açıya yumuşakça döner (0: yüzü kameraya, 150: sırtı görünür). Çocuk elle çevirince bırakır.</summary>
+        public void Face(float yaw) => _face = yaw;
+
         /// <summary>Petin kafa üstünün ekran konumu (konuşma balonu için).</summary>
         public Vector2 PetHeadScreenPoint()
         {
@@ -485,6 +489,7 @@ namespace Pofi.World
             }
             HandleDrag(dt);
 
+            if (_dragging) _face = null; else if (_face.HasValue) { _yaw = Mathf.LerpAngle(_yaw, _face.Value, 1f - Mathf.Exp(-6f * dt)); _yawVelocity = 0f; if (Mathf.Abs(Mathf.DeltaAngle(_yaw, _face.Value)) < 0.5f) _face = null; }
             if (!_dragging)
             {
                 _yaw += _yawVelocity * dt;
