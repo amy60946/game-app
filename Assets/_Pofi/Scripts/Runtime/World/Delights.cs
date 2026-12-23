@@ -123,6 +123,12 @@ namespace Pofi.World
             g.L = Wing(t, -1f); g.R = Wing(t, 1f); return g;
         }
 
+        /// <summary>Uçan martı (günün sürprizi): kanatlar "wing0" ve "wing1", çırpması çağıranda.</summary>
+        internal static Transform Flying(Transform parent)
+        {
+            var bird = new GameObject("bird").transform; bird.SetParent(parent, false); var g = Make(bird); g.T.localScale = Vector3.one * 2.1f; g.T.localPosition = new Vector3(0f, -0.35f, 0f); foreach (var w in new[] { g.L, g.R }) w.SetParent(bird, true); g.L.name = "wing0"; g.R.name = "wing1"; return bird;
+        }
+
         private static Transform Wing(Transform parent, float s)
         {
             var w = new GameObject("wing").transform; w.SetParent(parent, false); w.localPosition = new Vector3(0.058f * s, 0.205f, 0.045f);

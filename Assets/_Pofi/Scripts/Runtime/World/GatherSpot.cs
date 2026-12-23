@@ -142,7 +142,6 @@ namespace Pofi.World
         private Transform _stack;
         private int _pw = -1, _pb = -1, _ps = -1;
         private float _stackPop;
-        private static Material _logMat, _endMat, _barkMat, _stoneMat;
 
         public void SetProgress(int wood, int branch, int stone, float progress)
         {
@@ -154,54 +153,20 @@ namespace Pofi.World
             if (_stack != null) Destroy(_stack.gameObject);
             _stack = new GameObject("stack").transform;
             _stack.SetParent(transform, false);
-            if (_logMat == null)
-            {
-                _logMat = PetModels.NewMaterial(new Color(0.62f, 0.4f, 0.22f), 0.35f);
-                _endMat = PetModels.NewMaterial(new Color(0.93f, 0.78f, 0.52f), 0.35f);
-                _barkMat = PetModels.NewMaterial(new Color(0.45f, 0.3f, 0.18f), 0.3f);
-                _stoneMat = PetModels.NewMaterial(new Color(0.66f, 0.67f, 0.7f), 0.4f);
-            }
             // odun: 3-2-1 piramit (sol arka)
             int[] row = { 0, 0, 0, 1, 1, 2 };
             float[] col = { -1f, 0f, 1f, -0.5f, 0.5f, 0f };
-            for (var i = 0; i < wood; i++)
-            {
-                var at = new Vector3(-2.1f, 0.16f + row[i] * 0.27f, 0.7f + col[i] * 0.3f);
-                Piece(PrimitiveType.Cylinder, at, Quaternion.Euler(0f, 0f, 90f), new Vector3(0.28f, 0.48f, 0.28f), _logMat);
-                Piece(PrimitiveType.Cylinder, at + new Vector3(0.49f, 0f, 0f), Quaternion.Euler(0f, 0f, 90f), new Vector3(0.24f, 0.01f, 0.24f), _endMat);
-            }
+            for (var i = 0; i < wood; i++) SurpriseModels.Log(_stack, i).localPosition = new Vector3(-2.1f, 0.15f + row[i] * 0.245f, 0.7f + col[i] * 0.285f);
             // dal demeti (sağ arka): çapraz duran ince dallar
-            for (var i = 0; i < branch; i++)
-                Piece(PrimitiveType.Cylinder, new Vector3(2.0f + (i - 1.5f) * 0.12f, 0.12f + i * 0.05f, 0.8f), Quaternion.Euler(0f, 25f * (i % 2 == 0 ? 1f : -1f), 86f),
-                    new Vector3(0.08f, 0.55f, 0.08f), _barkMat);
-            // taşlar (önde): yassı yuvarlak
-            for (var i = 0; i < stone; i++)
-                Piece(PrimitiveType.Sphere, new Vector3((i - 1f) * 0.5f, 0.15f, -2.0f), Quaternion.Euler(0f, i * 40f, 0f),
-                    new Vector3(0.48f, 0.3f, 0.42f) * (1f - i * 0.08f), _stoneMat);
+            for (var i = 0; i < branch; i++) { var b = SurpriseModels.Branch(_stack, i); b.localPosition = new Vector3(2.0f + (i - 1.5f) * 0.12f, 0.10f + i * 0.05f, 0.8f); b.localRotation = Quaternion.Euler(0f, 25f * (i % 2 == 0 ? 1f : -1f), 86f); }
+            // taşlar (önde)
+            for (var i = 0; i < stone; i++) { var r = NatureMeshes.Stone(_stack, RockKind.Boulder, i + 1, 0.25f - 0.02f * i, i * 40f); if (r != null) r.localPosition = new Vector3((i - 1f) * 0.5f, 0.02f, -2.0f); }
             // köşe direkleri ve tamamlanınca üst kirişler
             var h = Mathf.Lerp(0.15f, 2.1f, Mathf.Clamp01(progress));
-            for (var i = 0; i < 4; i++)
-            {
-                var x = (i % 2 == 0 ? -1f : 1f) * 1.25f; var z = (i < 2 ? -1f : 1f) * 1.25f;
-                Piece(PrimitiveType.Cylinder, new Vector3(x, h * 0.5f, z), Quaternion.identity, new Vector3(0.16f, h * 0.5f, 0.16f), _logMat);
-            }
+            for (var i = 0; i < 4; i++) SurpriseModels.Post(_stack, h).localPosition = new Vector3((i % 2 == 0 ? -1f : 1f) * 1.25f, 0f, (i < 2 ? -1f : 1f) * 1.25f);
             if (progress >= 0.999f)
-                for (var i = 0; i < 4; i++)
-                {
-                    var along = i % 2 == 0; var off = (i < 2 ? -1f : 1f) * 1.25f;
-                    Piece(PrimitiveType.Cylinder, along ? new Vector3(0f, h, off) : new Vector3(off, h, 0f),
-                        Quaternion.Euler(along ? 0f : 90f, 0f, along ? 90f : 0f), new Vector3(0.12f, 1.33f, 0.12f), _logMat);
-                }
+                for (var i = 0; i < 4; i++) { var along = i % 2 == 0; var off = (i < 2 ? -1f : 1f) * 1.25f; var b = SurpriseModels.Beam(_stack); b.localPosition = along ? new Vector3(0f, h, off) : new Vector3(off, h + 0.10f, 0f); b.localRotation = Quaternion.Euler(0f, along ? 0f : 90f, 0f); }
             if (grew) { _stackPop = 1f; Puff(transform.position + new Vector3(0f, 0.4f, 0f), 1.1f); }
-        }
-
-        private void Piece(PrimitiveType type, Vector3 at, Quaternion rot, Vector3 scale, Material m)
-        {
-            var go = GameObject.CreatePrimitive(type);
-            Destroy(go.GetComponent<Collider>());
-            go.transform.SetParent(_stack, false);
-            go.transform.localPosition = at; go.transform.localRotation = rot; go.transform.localScale = scale;
-            var r = go.GetComponent<MeshRenderer>(); r.sharedMaterial = m;
         }
 
         /// <summary>İnşa: alan kaybolur, kulübe toz bulutuyla büyüyerek yükselir.</summary>

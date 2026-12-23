@@ -74,7 +74,7 @@ namespace Pofi.World
                 uv[i] = new Vector2(d.Uv[i * 2], d.Uv[i * 2 + 1]); c[i] = new Color(d.C[i * 4], d.C[i * 4 + 1], d.C[i * 4 + 2], d.C[i * 4 + 3]);
             }
             m = new Mesh { name = k + "_" + variant + (low ? "_far" : ""), vertices = p, normals = nr, uv = uv, colors = c };
-            m.SetTriangles(d.T, 0); m.RecalculateBounds(); m.UploadMeshData(true);
+            m.SetTriangles(d.T, 0); m.RecalculateBounds(); m.UploadMeshData(!low);      // uzak hâli okunur kalır: hücre ağı ondan örülür (FarCell)
             Meshes[key] = m; return m;
         }
 

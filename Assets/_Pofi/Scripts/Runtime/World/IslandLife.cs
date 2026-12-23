@@ -13,7 +13,11 @@ namespace Pofi.World
         /// <summary>Görünür yarıçap (m). MapScreen kuşbakışında büyütür.</summary>
         public static float Radius = 95f;
         private readonly Dictionary<long, Transform> _cells = new Dictionary<long, Transform>();
+        private readonly Dictionary<Transform, FarCell> _far = new Dictionary<Transform, FarCell>();
+        private readonly Queue<FarCell> _bake = new Queue<FarCell>();
         private float _t;
+
+        private void OnDestroy() { foreach (var f in _far.Values) f.Dispose(); }
 
         public Transform Cell(Transform parent, float x, float z)
         {
@@ -23,12 +27,13 @@ namespace Pofi.World
             c = new GameObject("cell_" + ci + "_" + cj).transform;
             c.SetParent(parent, false);
             c.localPosition = new Vector3((ci + 0.5f) * CellSize, 0f, (cj + 0.5f) * CellSize);
-            _cells[key] = c;
+            _cells[key] = c; _far[c] = new FarCell(c);
             return c;
         }
 
         private void Update()
         {
+            if (_bake.Count > 0) _bake.Dequeue().Bake();      // karede bir hücre: açılışta takılma olmasın
             _t -= Time.unscaledDeltaTime;
             if (_t > 0f) return;
             _t = 0.25f;
@@ -37,12 +42,13 @@ namespace Pofi.World
             var p = transform.InverseTransformPoint(cam.transform.position);
             var f = transform.InverseTransformDirection(cam.transform.forward);
             var look = new Vector2(p.x + f.x * 30f, p.z + f.z * 30f);   // önü (bakılan yer) merkez: arkadaki hücreler daha erken kapanır
-            var r2 = Radius * Radius;
+            var r2 = Radius * Radius; var tan = Mathf.Tan(cam.fieldOfView * 0.5f * Mathf.Deg2Rad);
             foreach (var c in _cells.Values)
             {
                 var lp = c.localPosition;
                 var on = (new Vector2(lp.x, lp.z) - look).sqrMagnitude < r2;
                 if (c.gameObject.activeSelf != on) c.gameObject.SetActive(on);
+                if (on && _far[c].Tick(p, tan, QualitySettings.lodBias) && _bake.Count < 64 && !_bake.Contains(_far[c])) _bake.Enqueue(_far[c]);
             }
         }
     }

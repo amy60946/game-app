@@ -390,7 +390,6 @@ namespace Pofi.World
 
         private PetLife _life;
         private bool _sleeping;
-        private Ambient _ambient;
 
         /// <summary>Gece: pet uyur (gözler kapalı, yavaş nefes).</summary>
         public void SetSleeping(bool sleeping)
@@ -398,13 +397,6 @@ namespace Pofi.World
             _sleeping = sleeping;
             if (_life != null) _life.Sleeping = sleeping;
             RealAssets.Play(Pet, sleeping ? "sleep" : "idle", false);
-        }
-
-        /// <summary>Ada sakinleri (yengeç, martı): yalnızca ev ekranında.</summary>
-        public void SetAmbient(bool on)
-        {
-            if (on && _ambient == null) _ambient = Ambient.Create(transform);
-            else if (!on && _ambient != null) { Destroy(_ambient.gameObject); _ambient = null; }
         }
 
         public void Hop()

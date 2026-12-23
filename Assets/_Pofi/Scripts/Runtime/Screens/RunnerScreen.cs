@@ -1497,22 +1497,27 @@ namespace Pofi.Screens
             }
         }
 
-        private void OnDestroy()
+        // sahnenin ortak ayarları burada geri alınır: Route() yeni ekranı aynı karede kurar, OnDestroy ondan sonra çalışır
+        private void OnDisable()
         {
             if (Current == this) Current = null;
-            if (_world != null) Destroy(_world.gameObject);
-            foreach (var m in _owned) if (m != null) Destroy(m);
-            if (_kit.Space && App != null && App.Stage != null)
+            if (App != null && App.Stage != null)
             {
-                // uzay göğü ve serin ışık geri alınır (ada / ev gündüz)
-                App.Stage.SetSky(App.Theme.Sky);
-                RenderSettings.ambientSkyColor = _ambSky; RenderSettings.ambientEquatorColor = _ambEq; RenderSettings.ambientGroundColor = _ambGround;
-                foreach (var l in _lights) if (l.L != null) { l.L.transform.rotation = l.Rot; l.L.color = l.Col; l.L.intensity = l.Int; }
-                SpeedLine.Strength = 0f;
+                if (_kit.Space)
+                {
+                    // uzay göğü ve serin ışık geri alınır (ada / ev gündüz)
+                    App.Stage.SetSky(App.Theme.Sky);
+                    RenderSettings.ambientSkyColor = _ambSky; RenderSettings.ambientEquatorColor = _ambEq; RenderSettings.ambientGroundColor = _ambGround;
+                    foreach (var l in _lights) if (l.L != null) { l.L.transform.rotation = l.Rot; l.L.color = l.Col; l.L.intensity = l.Int; }
+                    SpeedLine.Strength = 0f;
+                }
+                App.Stage.AllowDrag = true;
             }
-            if (App != null && App.Stage != null) App.Stage.AllowDrag = true;
+            if (_world != null) { Destroy(_world.gameObject); _world = null; }
             if (_musicLow) { _musicLow = false; Audio.Music.Scene(false); }
         }
+
+        private void OnDestroy() { foreach (var m in _owned) if (m != null) Destroy(m); }
     }
 
     /// <summary>Hız çizgisi: ekran merkezinden dışa doğru akar; görünürlük <see cref="Strength"/> ile (0 = gizli).</summary>

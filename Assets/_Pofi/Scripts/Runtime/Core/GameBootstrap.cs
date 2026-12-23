@@ -975,7 +975,6 @@ namespace Pofi.Core
             }
             Stage.SetPetVisible(true);
             Stage.SetHomeItems(null, false);   // ev eşyaları yalnızca ev ekranında
-            Stage.SetAmbient(false);
             Stage.SetSleeping(false);
             Stage.SetBackdrop(null);
             Stage.SetRoom(false); Stage.SetScene(null); World.SeasonLook.Clear();      // kış karı yalnız adada: bahçe, dükkân ve oyunlar kendi rengiyle

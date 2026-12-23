@@ -198,4 +198,8 @@ Hiçbirinde puan, süre ya da başarı yüzdesi yoktur; sayaçlar yalnız `<id>_
 
 **Bulutlar** (`Logic/Island/CloudShape`, `World/Clouds`): altı biçim bir kez örülür, bütün gökyüzü paylaşır. Loblar tek gövdedir; ayrı küre dizilmez (uzaktan boncuk dizisi gibi görünüyordu).
 
+**Uzak hücreler** (`World/FarCells`): 24 m'lik süs hücresinin tamamı uzak görünüm eşiğini geçince içindeki ağaç, çalı ve kayaların uzak hâli tek ağda çizilir (hücre başına en çok üç çizim). Kök yeri, ton, huş, kar ve sonbahar dönüşü köşelerde taşınır (`Pofi/Leaf` `_Cell`): görünüş tek tek çizilenle aynıdır. Yaprak malzemesine yeni bir tür özelliği eklenirse `FarCell.Bake` içindeki `kind`'a da eklenir.
+
+**Günün sürprizleri ve şantiye** (`World/SurpriseModels`): kabuk, kelebek, balon, uçurtma, mantar, kumdan kale, martı; odun, dal, direk ve kiriş. Her biri tek ağ. Hareketleri `Surprises.Update`'te, parça sırası değişmedi.
+
 **Yüzey yönü:** kodla örülen parçada dışa bakması gereken yüz içe bakarsa oyunda delik görünür. `Craft.Lathe` yönünü kendi bulur; `Sheet` için normal = ∂w × ∂u; ince eşya `Craft.Thin` ile iki yüzlü olur.
