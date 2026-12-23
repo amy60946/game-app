@@ -15,7 +15,7 @@ on:
 
 # Play'e yükleyen çalışma ayrı sırada: aynı dala gelen push yüklemeyi yarıda kesmesin
 concurrency:
-  group: ci-${{ github.ref }}${{ inputs.play && '-play' || '' }}
+  group: ${{ inputs.play && 'play' || 'ci' }}-${{ github.ref }}
   cancel-in-progress: ${{ !inputs.play }}
 
 # En az yetki (güvenlik denetimi 24 Ekim 2026): yazma yalnız gereken işte (test sonucu → checks, önizleme dalı → contents).
