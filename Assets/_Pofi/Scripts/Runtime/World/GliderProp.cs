@@ -88,11 +88,12 @@ namespace Pofi.World
             Seat = new GameObject("seat").transform; Seat.SetParent(transform, false); Seat.localPosition = new Vector3(0f, -0.40f, 0.02f);
         }
 
+        private float _beat;      // kanat evresi ayrı birikir: hız değişince kanat sıçramaz
         private static readonly Vector3 _wingAt = new Vector3(0f, 2.15f, 0.05f);
 
         private void Update()
         {
-            _t += Time.deltaTime; var k = UI.Theme.ReduceMotion ? 0.25f : 1f; var beat = Mathf.Sin(_t * Mathf.Lerp(1.7f, 7.5f, Flap)) * Mathf.Lerp(2.4f, 13f, Flap) * k;
+            _t += Time.deltaTime; var k = UI.Theme.ReduceMotion ? 0.25f : 1f; _beat += Time.deltaTime * Mathf.Lerp(1.7f, 7.5f, Flap); var beat = Mathf.Sin(_beat) * Mathf.Lerp(2.4f, 13f, Flap) * k;
             if (_left != null) { _left.localRotation = Quaternion.Euler(0f, 0f, -beat + Bank * 6f); _right.localRotation = Quaternion.Euler(0f, 0f, beat + Bank * 6f); }
             for (var i = 0; i < _tail.Count; i++) _tail[i].localRotation = Quaternion.Euler(Mathf.Sin(_t * 2.1f - i * 0.7f) * 5f * k + (i == 0 ? 8f : 0f), Mathf.Sin(_t * 1.6f - i * 0.8f) * 9f * k + Bank * 8f, 0f);
             if (Basket != null) Basket.localRotation = Quaternion.Euler(Mathf.Sin(_t * 1.3f) * 1.6f * k, 0f, Mathf.Sin(_t * 1.1f) * 2f * k - Bank * 4f);

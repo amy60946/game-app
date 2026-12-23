@@ -8,7 +8,8 @@ namespace Pofi.Logic.Places
     public enum NutKind { Coconut, Banana, Date, Golden, Leaf }
     public enum NutState { Shaking, Falling, Caught, Bounced, Missed }
     public enum NutEventKind { Shake, Drop, Caught, Bounced, Missed, OrderDone, Shower, Finished }
-    public struct NutEvent { public NutEventKind Kind; public Falling Item; }
+    /// <summary><see cref="As"/>: yakalanan meyvenin siparişte yerine geçtiği tür (altın ceviz eksik olanın yerine sayılır).</summary>
+    public struct NutEvent { public NutEventKind Kind; public Falling Item; public NutKind As; }
     public sealed class Falling { public int Palm; public NutKind Kind; public NutState State; public float T, X; }
 
     /// <summary>
@@ -44,8 +45,8 @@ namespace Pofi.Logic.Places
                 var f = Live[i]; f.T += dt; if (f.State == NutState.Shaking) { if (f.T >= (Shower ? Shake * 0.5f : Shake)) { f.State = NutState.Falling; f.T = 0f; ev.Add(new NutEvent { Kind = NutEventKind.Drop, Item = f }); } continue; }
                 if (f.T < FallTime(f)) continue; Live.RemoveAt(i); if (Math.Abs(f.X - basket) > Reach) { f.State = NutState.Missed; ev.Add(new NutEvent { Kind = NutEventKind.Missed, Item = f }); continue; }
                 if (!Wanted(f.Kind)) { f.State = NutState.Bounced; ev.Add(new NutEvent { Kind = NutEventKind.Bounced, Item = f }); continue; }
-                f.State = NutState.Caught; Caught++; if (f.Kind == NutKind.Coconut || f.Kind == NutKind.Golden) Coconuts++; ev.Add(new NutEvent { Kind = NutEventKind.Caught, Item = f }); if (Shower) continue;
-                var k = f.Kind == NutKind.Golden ? Left.OrderByDescending(p => p.Value).First().Key : f.Kind; Left[k]--; if (Left.Values.Any(v => v > 0)) continue;
+                f.State = NutState.Caught; Caught++; if (f.Kind == NutKind.Coconut || f.Kind == NutKind.Golden) Coconuts++; var k = !Shower && f.Kind == NutKind.Golden ? Left.OrderByDescending(p => p.Value).First().Key : f.Kind; ev.Add(new NutEvent { Kind = NutEventKind.Caught, Item = f, As = k }); if (Shower) continue;
+                Left[k]--; if (Left.Values.Any(v => v > 0)) continue;
                 ev.Add(new NutEvent { Kind = NutEventKind.OrderDone }); _gold = false; Order++; if (Order < Orders.Count) { Left = new Dictionary<NutKind, int>(Orders[Order]); _pause = 1.6f; } else { Shower = true; _pause = 1.8f; _shower = -1.8f; ev.Add(new NutEvent { Kind = NutEventKind.Shower }); }
             }
         }

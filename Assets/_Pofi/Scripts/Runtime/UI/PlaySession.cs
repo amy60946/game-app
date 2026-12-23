@@ -15,9 +15,15 @@ namespace Pofi.UI
     public sealed class TouchPad : MonoBehaviour, IPointerDownHandler, IDragHandler, IPointerUpHandler
     {
         public Action<int, Vector2> Down, Move, Up;
-        public void OnPointerDown(PointerEventData e) => Down?.Invoke(e.pointerId, e.position);
-        public void OnDrag(PointerEventData e) => Move?.Invoke(e.pointerId, e.position);
-        public void OnPointerUp(PointerEventData e) => Up?.Invoke(e.pointerId, e.position);
+        private readonly Dictionary<int, Vector2> _live = new Dictionary<int, Vector2>();
+        public void OnPointerDown(PointerEventData e) { _live[e.pointerId] = e.position; Down?.Invoke(e.pointerId, e.position); }
+        public void OnDrag(PointerEventData e) { if (_live.ContainsKey(e.pointerId)) _live[e.pointerId] = e.position; Move?.Invoke(e.pointerId, e.position); }
+        public void OnPointerUp(PointerEventData e) { _live.Remove(e.pointerId); Up?.Invoke(e.pointerId, e.position); }
+
+        // telefon çaldı, uygulama arkaya gitti: parmağın kalktığı haberi gelmez, elde tutulan şey takılı kalmasın
+        private void OnApplicationPause(bool paused) { if (paused) LetGo(); }
+        private void OnApplicationFocus(bool focus) { if (!focus) LetGo(); }
+        private void LetGo() { if (_live.Count == 0) return; var held = new List<KeyValuePair<int, Vector2>>(_live); _live.Clear(); foreach (var p in held) Up?.Invoke(p.Key, p.Value); }
     }
 
     /// <summary>

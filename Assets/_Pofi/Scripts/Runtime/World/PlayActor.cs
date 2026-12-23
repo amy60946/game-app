@@ -46,19 +46,20 @@ namespace Pofi.World
             var w = world.Walker; at = w.Position;
             var rad = camYaw * Mathf.Deg2Rad;
             var f = new Vector2(Mathf.Sin(rad), Mathf.Cos(rad)); var r = new Vector2(f.y, -f.x);
-            if (Clear(at)) return false;
-            for (var d = 1.5f; d <= 7f; d += 1.1f)
+            // önce önü de arkası da açık yer (kamera ile oyun arasına ev, kaya girmesin); yoksa yalnız kendi yeri açık olan
+            for (var pass = 0; pass < 2; pass++) { if (Clear(at, pass == 0)) return false;
+            for (var d = 1.5f; d <= 8f; d += 1.1f)
                 for (var k = 0; k < 12; k++)
                 {
                     var a = k * Mathf.PI / 6f; var p = w.Position + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * d;
-                    if (Clear(p) && world.Terrain.FindPath(w.Position.x, w.Position.y, p.x, p.y).Count > 0) { at = p; return true; }
-                }
+                    if (Clear(p, pass == 0) && world.Terrain.FindPath(w.Position.x, w.Position.y, p.x, p.y).Count > 0) { at = p; return true; }
+                } }
             return false;
 
-            bool Clear(Vector2 c)
+            bool Clear(Vector2 c, bool wide)
             {
                 for (var x = -2f; x <= 2f; x += 0.5f)
-                    for (var y = -0.5f; y <= 1f; y += 0.5f)
+                    for (var y = wide ? -3.5f : -0.5f; y <= (wide ? 2.5f : 1f); y += 0.5f)
                     {
                         var q = c + r * x + f * y;
                         if (!w.CanStand(q.x, q.y)) return false;

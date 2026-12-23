@@ -34,5 +34,25 @@ namespace Pofi.Tests
         {
             var (_, ev, _) = Play(AgeBand.C, 9, 5f); foreach (var d in ev.Where(e => e.Kind == NutEventKind.Drop)) Assert.IsTrue(ev.TakeWhile(e => !(e.Kind == NutEventKind.Drop && e.Item == d.Item)).Any(e => e.Kind == NutEventKind.Shake && e.Item == d.Item));
         }
+
+        [Test] public void Golden_nut_reports_the_fruit_it_stands_for_and_the_list_matches_the_count()
+        {
+            var golds = 0;
+            foreach (var band in new[] { AgeBand.K, AgeBand.B, AgeBand.C }) for (var seed = 0; seed < 25; seed++)
+            {
+                var g = new NutOrders(band, seed); var ev = new List<NutEvent>(); var x = 0f; var order = 0; var seen = new Dictionary<NutKind, int>(); var t = 0f;
+                while (!g.Shower && t < 400f)
+                {
+                    ev.Clear(); var to = g.Bot(x); x += System.Math.Max(-0.1f, System.Math.Min(0.1f, to - x)); g.Step(0.02f, x, ev); t += 0.02f;
+                    foreach (var e in ev)
+                    {
+                        if (e.Kind == NutEventKind.Caught) { if (e.Item.Kind == NutKind.Golden) golds++; Assert.AreNotEqual(NutKind.Golden, e.As); seen[e.As] = (seen.TryGetValue(e.As, out var n) ? n : 0) + 1; }
+                        if (e.Kind != NutEventKind.OrderDone) continue; foreach (var p in g.Orders[order]) Assert.AreEqual(p.Value, seen[p.Key], band + " " + seed); order++; seen.Clear();
+                    }
+                }
+                Assert.IsTrue(g.Shower);
+            }
+            Assert.Greater(golds, 0, "altın ceviz hiç yakalanmadıysa test bir şey ölçmüyor");
+        }
     }
 }

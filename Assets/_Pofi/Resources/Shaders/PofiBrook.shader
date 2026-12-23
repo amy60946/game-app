@@ -58,9 +58,10 @@ Shader "Pofi/Brook"
                 return col * (0.72 + 0.55 * h2.y) * lerp(0.30, 1.08, dome);
             }
             // kum yatağı: akışa dik ince kırışıklar, seyrek kabuk kırıntısı; ıslakken koyulaşır
-            half3 SandBed(float2 p, float2 uv, half3 q)
+            half3 NoiseG(float2 p, float2 dx, float2 dy) { return SAMPLE_TEXTURE2D_GRAD(_PofiNoise, sampler_PofiNoise, p, dx, dy).rgb; }      // dal içinde: türev dışarıdan
+            half3 SandBed(float2 p, float2 dx, float2 dy, float2 uv, half3 q)
             {
-                half3 a = Noise3(p * 0.9), b = Noise3(p * 4.6); float w = uv.y * 21.0 + (a.r - 0.5) * 9.0 + sin(uv.x * 2.1 + a.g * 5.0) * 1.7;
+                half3 a = NoiseG(p * 0.9, dx * 0.9, dy * 0.9), b = NoiseG(p * 4.6, dx * 4.6, dy * 4.6); float w = uv.y * 21.0 + (a.r - 0.5) * 9.0 + sin(uv.x * 2.1 + a.g * 5.0) * 1.7;
                 half rip = 0.5 + 0.5 * sin(w); half3 col = lerp(half3(0.60, 0.46, 0.28), half3(0.78, 0.64, 0.42), 0.35 + 0.45 * rip * (0.4 + 0.6 * a.b)) * (0.86 + 0.28 * b.g);
                 float2 g = p / 0.62, c = floor(g), h = hash22(c); half chip = step(0.80, h.x) * smoothstep(0.085, 0.045, length(g - c - 0.25 - 0.5 * h.yx)); return lerp(col, h.y < 0.5 ? half3(0.86, 0.80, 0.70) : half3(0.55, 0.40, 0.32), chip * 0.8);
             }
@@ -83,7 +84,7 @@ Shader "Pofi/Brook"
                 float2 bedp = i.positionWS.xz - V.xz / max(0.35, V.y) * max(0.0, d) * 0.72 + slope * 0.10 * water;
                 half dome; half3 bed = Pebbles(bedp, dome); half3 q = Noise3(i.positionWS.xz / 7.0);
                 bed *= 0.80 + 0.45 * q.g; bed = lerp(bed, half3(0.105, 0.155, 0.045), smoothstep(0.52, 0.70, q.r) * 0.55 * dome);
-                half sand = i.uv.z; [branch] if (sand > 0.002) bed = lerp(bed, SandBed(bedp, i.uv.xy, q), smoothstep(0.0, 1.0, saturate(sand * 1.5 - 0.5 * dome)));
+                half sand = i.uv.z; float2 bx = ddx(bedp), by = ddy(bedp); [branch] if (sand > 0.002) bed = lerp(bed, SandBed(bedp, bx, by, i.uv.xy, q), smoothstep(0.0, 1.0, saturate(sand * 1.5 - 0.5 * dome)));
                 float2 cp = bedp * 0.55 + slope * 0.12; half c1 = Noise3(cp + _Time.y * 0.021).g, c2 = Noise3(cp * 1.25 - _Time.y * 0.026 + 0.4).g;
                 half web = smoothstep(0.075, 0.0, abs(c1 - c2)) * saturate(d * 6.0);
                 Light l = GetMainLight(TransformWorldToShadowCoord(i.positionWS)); half sh = lerp(0.45, 1.0, l.shadowAttenuation);

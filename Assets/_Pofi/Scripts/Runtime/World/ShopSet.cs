@@ -16,17 +16,18 @@ namespace Pofi.World
 
         private Transform _item, _table, _lamp, _crab, _scale; private string _id; private float _pop = 1f, _hop, _yaw; private Vector3 _flyTo; private Transform _fly; private float _flyK;
 
-        public static ShopSet Build(Transform parent)
+        /// <param name="sold">Bu eşya şu an satılıyor mu (sunucu listesinde olmayan yeni eşya rafta da durmaz).</param>
+        public static ShopSet Build(Transform parent, System.Func<string, bool> sold = null)
         {
-            var root = new GameObject("ShopSet").transform; root.SetParent(parent, false); var s = root.gameObject.AddComponent<ShopSet>(); s.Make(root); return s;
+            var root = new GameObject("ShopSet").transform; root.SetParent(parent, false); var s = root.gameObject.AddComponent<ShopSet>(); s.Make(root, sold); return s;
         }
 
-        private void Make(Transform root)
+        private void Make(Transform root, System.Func<string, bool> sold)
         {
             Craft.Put(root, "shop_wall", Wall); Craft.Put(root, "shop_floor", Floor, null, false); Craft.Put(root, "shop_counter", Counter); Craft.Put(root, "shop_hang", Hang, Craft.Sail); Craft.Put(root, "shop_barrels", Barrels);
             // raflar: gerçek ürünler (dükkânda ne satılıyorsa o durur)
             var goods = new[] { ("food_bread", -2.55f, 1.96f), ("food_honey", -1.95f, 1.96f), ("food_simit", -1.35f, 1.96f), ("clean_shampoo", -0.80f, 1.96f), ("clean_soap", -0.30f, 1.96f), ("food_pumpkin", -2.4f, 2.82f), ("seed_carrot", -1.75f, 2.82f), ("seed_strawberry", -1.30f, 2.82f), ("seed_corn", -0.85f, 2.82f), ("clean_brush", -0.3f, 2.82f), ("food_soup", 3.85f, 1.96f), ("food_banana", 4.40f, 1.96f), ("clean_sponge", 4.95f, 1.96f), ("food_watermelon", 5.55f, 1.96f), ("food_tomato", 3.95f, 2.82f), ("food_apple", 4.45f, 2.82f), ("food_corn", 4.9f, 2.82f), ("food_carrot", 5.5f, 2.82f) };
-            foreach (var (id, x, y) in goods) { var g = FoodCraft.Build(id, root); if (g == null) continue; Fit(g, 0.40f); g.localPosition = P(x, y, WallZ - 0.30f) - Vector3.up * Low(g); g.localRotation = R(0f, 180f + 30f * (H((int)(x * 10f) + 99) - 0.5f), 0f) * g.localRotation; }
+            var spare = new[] { "food_apple", "food_carrot", "food_bread", "food_corn", "food_tomato" }; var sp = 0; foreach (var (want, x, y) in goods) { var id = sold == null || sold(want) ? want : spare[sp++ % spare.Length]; var g = FoodCraft.Build(id, root); if (g == null) continue; Fit(g, 0.40f); g.localPosition = P(x, y, WallZ - 0.30f) - Vector3.up * Low(g); g.localRotation = R(0f, 180f + 30f * (H((int)(x * 10f) + 99) - 0.5f), 0f) * g.localRotation; }
             _table = Craft.Put(root, "shop_table", c => { c.With("#8E5F36", Craft.Wood).Lathe(new[] { Q(0.001f, 0f), Q(0.36f, 0f), Q(0.38f, 0.04f), Q(0.34f, 0.08f), Q(0.001f, 0.08f) }, 32); c.With("#E8C27E", Craft.Wood).Push(P(0f, 0.075f)).Lathe(new[] { Q(0.44f, 0f), Q(0.46f, 0.025f), Q(0.44f, 0.05f), Q(0.001f, 0.05f) }, 36).Pop(); c.With("#D9A93E", Craft.Shine).Push(P(0f, 0.11f), R(90f, 0f, 0f)).Ring(0.445f, 0.014f, 40, 6).Pop(); }); _table.localPosition = P(Plate.x, Top, Plate.z);
             _lamp = Craft.Put(root, "shop_lamp", Lantern); _lamp.localPosition = P(0.95f, 3.62f, 1.7f); _scale = Craft.Put(root, "shop_scale", Scale); _scale.localPosition = P(3.95f, Top, 1.45f); Craft.Put(root, "shop_pearls", Pearls).localPosition = P(1.05f, Top, 1.22f);
             _crab = RealAssets.Env("res_kiskac", root, 1.2f); if (_crab != null) { _crab.localPosition = P(3.15f, 0.80f, 2.25f); _crab.localRotation = R(0f, 192f, 0f); }

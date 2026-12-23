@@ -45,7 +45,7 @@ namespace Pofi.Screens
             App.Stage.AllowDrag = false;
             PetCamera(0.2f, 0.08f, 0.60f);
             App.Stage.ShowPet(def, App.Growth, App.State.Inventory.Equipped.Values);
-            App.Stage.SetScene(t => { _set = World.ShopSet.Build(t); return _set.transform; });
+            App.Stage.SetScene(t => { _set = World.ShopSet.Build(t, id => { var it = App.Data.Item(id); return it != null && Shelf.OnSale(it); }); return _set.transform; });
 
             Candy.Caption(Root, T("shop.title"), 64, new Vector2(0.5f, 1f), new Vector2(600f, 90f), new Vector2(0f, -66f));
             _coins = Candy.Badge(Root, "ui_coin", "", new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(CoinRight, -24f), 84f, 250f);
@@ -98,9 +98,9 @@ namespace Pofi.Screens
 
         private void OpenTab(string cat)
         {
-            if (_paid) return; _tray = null; _paying = null;
+            if (_paid) return;
             if (cat == RealTab && !RewardsOpen) { _bubble.Say(T("rewards.locked", App.Levels.UnlockLevel(RewardsUnlock))); return; }
-            _tab = cat; _page = 0; _selected = 0; Fill();
+            _tray = null; _paying = null; _tab = cat; _page = 0; _selected = 0; Fill();
             if (cat == ItemCategory.Seed && SeedTourOn) { SeedTour(); return; }
             if (cat != RealTab) return;
             _ = RefreshRewards();
@@ -398,8 +398,7 @@ namespace Pofi.Screens
                 if (v.Item.Category == ItemCategory.Seed) SeedTourBought();
                 _ = App.SyncNow();
             }
-            else if (r == BuyCheck.NotEnoughCoins) NotEnough();
-            else Fill();
+            else { Fill(); if (r == BuyCheck.NotEnoughCoins) NotEnough(); }   // ödeme sırasında bakiye değiştiyse tepsi kapanır
         }
 
         // ------------------------------------------------------------ gerçek ödüller (Güneş Taşı; ParentApp ile ortak sözleşme)
@@ -595,6 +594,14 @@ namespace Pofi.Screens
             var root = Modal(420f, out var box);
             Ui.Label(box, text, Th.Font(46), Th.Text, new Vector2(0.5f, 0.64f), new Vector2(860f, 220f), FontStyle.Bold);
             Ui.Button(box, Th, T("common.ok"), new Vector2(0.5f, 0.2f), new Vector2(360f, 110f), () => Destroy(root.gameObject), false, default, 44);
+        }
+
+        /// <summary>İnciler tamamken dükkândan çıkan çocuk eşyasını yine alır: parayı koydu, yalnız gösteri yarıda kaldı.</summary>
+        private void OnDisable()
+        {
+            if (!_paid || _paying == null || App == null || App.State == null) return; var v = _paying; _tray = null; _paying = null; _paid = false; var pet = App.Data.Pet(App.State.PetId);
+            if (ShopRules.Buy(v.Item, 1, App.Level, App.State.Wallet, App.State.Inventory, pet, Guid.NewGuid().ToString("N"), App.UtcNow, out _) != BuyCheck.Ok) return;
+            App.SaveTogether(() => { if (v.Item.IsWearable) { App.State.Inventory.TryEquip(pet, v.Item); App.RecordActivity("item_equipped"); App.RecordActivity("wear_bought"); } App.RecordActivity("item_bought"); }); _ = App.SyncNow();
         }
 
         private void OnDestroy()

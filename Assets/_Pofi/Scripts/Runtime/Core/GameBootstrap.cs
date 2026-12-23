@@ -506,6 +506,8 @@ namespace Pofi.Core
                 DemoParent.EnsureMail(Backend, UtcNow);
                 Sync = new SyncCoordinator(Backend, Backend, Backend, Data, Backend) { Levels = Levels };
             }
+            // sunucunun listesi gelene kadar yeni eşya ne satılır ne sandıktan çıkar; null yalnız sahte arka uçta ("süzme yok")
+            Logic.Shop.Shelf.Known = _remote is Logic.Shop.IShelfService ? Logic.Shop.Shelf.Known ?? new System.Collections.Generic.HashSet<string>() : null;
             Page = AppPage.Map;
             _ = SyncNow();
             if (route) Route();

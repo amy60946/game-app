@@ -208,8 +208,8 @@ namespace Pofi.World
             for (var q = 0; q < 6; q++)
             {
                 float a0 = q * Mathf.PI / 3f, a1 = (q + 1) * Mathf.PI / 3f, y1 = len * (0.72f + 0.06f * (q % 2)), y2 = len * (0.72f + 0.06f * ((q + 1) % 2));
-                c.Tint = Color.Lerp(col, Color.white, q % 3 == 0 ? 0.34f : q % 3 == 1 ? 0.12f : 0f); c.Sheet(1, 2, (u, w) => Vector3.Lerp(E(a0, r * 0.9f, -0.08f), E(a1, r * 0.9f, -0.08f), u) * (1f - w) + Vector3.Lerp(E(a0, r, y1), E(a1, r, y2), u) * w, new Vector2(r, len), true);
-                c.Tint = Color.Lerp(col, Color.white, 0.25f + 0.25f * (q % 2)); c.Sheet(1, 1, (u, w) => w > 0.5f ? tip : Vector3.Lerp(E(a0, r, y1), E(a1, r, y2), u), new Vector2(r, r), true);
+                c.Tint = Color.Lerp(col, Color.white, q % 3 == 0 ? 0.34f : q % 3 == 1 ? 0.12f : 0f); c.Sheet(1, 2, (u, w) => Vector3.Lerp(E(a0, r * 0.9f, -0.08f), E(a1, r * 0.9f, -0.08f), u) * (1f - w) + Vector3.Lerp(E(a0, r, y1), E(a1, r, y2), u) * w, new Vector2(r, len), false);
+                c.Tint = Color.Lerp(col, Color.white, 0.25f + 0.25f * (q % 2)); c.Sheet(1, 1, (u, w) => w > 0.5f ? tip : Vector3.Lerp(E(a0, r, y1), E(a1, r, y2), u), new Vector2(r, r), false);
             }
         }
 

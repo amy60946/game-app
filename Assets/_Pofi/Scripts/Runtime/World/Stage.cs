@@ -232,7 +232,7 @@ namespace Pofi.World
             SetCosmetics(equipped);
             _baseScale = PetModels.StageScale(stage);
             _appear = 0f;
-            if (resetYaw) { _yaw = -18f; _yawVelocity = 0f; }
+            if (resetYaw) { _yaw = -18f; _yawVelocity = 0f; _face = null; }
         }
 
         /// <summary>Giyilenleri yeniler (pet yeniden kurulmaz, dönüş korunur).</summary>

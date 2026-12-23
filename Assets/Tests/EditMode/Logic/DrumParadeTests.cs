@@ -59,5 +59,14 @@ namespace Pofi.Tests
                 Assert.AreEqual(total, g.Lit, b.ToString()); Assert.AreEqual(DrumPart.Done, g.Part);
             }
         }
+
+        [Test]
+        public void Two_drums_hit_together_are_played_back_as_two_drums()
+        {
+            var g = new DrumParade(AgeBand.B, 5); var ev = new List<DrumEvent>(); while (g.Part != DrumPart.Own) g.Step(0.02f, ev); ev.Clear();
+            g.Tap(0, ev); g.Tap(2, ev); while (g.Part != DrumPart.Done) g.Step(0.02f, ev);
+            var own = 0; foreach (var e in ev) if (e == DrumEvent.Own) own++; Assert.AreEqual(own, g.Echoes.Count); var lanes = new List<int>(); foreach (var n in g.Echoes) lanes.Add(n.Lane);
+            CollectionAssert.AreEqual(new[] { 0, 2, 0, 2 }, lanes);
+        }
     }
 }

@@ -160,11 +160,12 @@ Shader "Pofi/Ground"
 
             // karlı tepe (23 Aralık 2026, kullanıcı: "kar detayı, toprak zemindeki detaylar gibi"): rüzgârın yonttuğu uzun dalgalar, ince kırışık,
             // yer yer sert kabuk, tavşan ve kuş izleri. x yükseklik (m), y çukur payı 0..1, z iz
-            float3 SnowForm(float2 p, float nearK)
+            float3 SnowForm(float2 p, float2 px, float2 py, float nearK)      // px, py: p'nin ekran türevi (dal içinde türev alınmaz)
             {
                 float2 w = float2(p.x * 0.88 + p.y * 0.47, p.y * 0.88 - p.x * 0.47);                       // esme yönü boyunca
-                float3 a = SAMPLE_TEXTURE2D(_PofiNoise, sampler_PofiNoise, float2(w.x, w.y * 2.4) / 26.0).rgb;
-                float3 b = SAMPLE_TEXTURE2D(_PofiNoise, sampler_PofiNoise, float2(w.x * 1.0 + a.r * 1.5, w.y * 3.4) / 7.5 + 0.37).rgb;
+                float2 wx = float2(px.x * 0.88 + px.y * 0.47, px.y * 0.88 - px.x * 0.47), wy = float2(py.x * 0.88 + py.y * 0.47, py.y * 0.88 - py.x * 0.47);
+                float3 a = SAMPLE_TEXTURE2D_GRAD(_PofiNoise, sampler_PofiNoise, float2(w.x, w.y * 2.4) / 26.0, float2(wx.x, wx.y * 2.4) / 26.0, float2(wy.x, wy.y * 2.4) / 26.0).rgb;
+                float3 b = SAMPLE_TEXTURE2D_GRAD(_PofiNoise, sampler_PofiNoise, float2(w.x * 1.0 + a.r * 1.5, w.y * 3.4) / 7.5 + 0.37, float2(wx.x, wx.y * 3.4) / 7.5, float2(wy.x, wy.y * 3.4) / 7.5).rgb;
                 float crest = 1.0 - abs(a.g * 2.0 - 1.0); crest *= crest;                                 // sırtı keskin, yamacı uzun
                 float h = a.r * 0.30 + crest * 0.085 + b.g * 0.030 + (1.0 - abs(b.r * 2.0 - 1.0)) * 0.045 + b.b * 0.007 * nearK;
                 float hollow = saturate(1.15 - (a.r * 0.9 + crest * 0.55 + b.r * 0.25));
@@ -251,12 +252,13 @@ Shader "Pofi/Ground"
                 }
                 // kar: pişmiş dokunun beyazı; kenarı gürültüyle kırılır (düz geçiş değil, erimiş öbekler)
                 float snowK = 0.0, snowH = 0.0, snowN = saturate(1.6 - camd / 22.0);
+                float2 px = ddx(p), py = ddy(p);
                 [branch] if (i.positionWS.y > 8.0 && min(albedo.r, albedo.b) > 0.06)
                 {
                     float3 wide = SAMPLE_TEXTURE2D_LOD(_BaseMap, sampler_BaseMap, i.uv, 5.0).rgb;      // 3 m çevrede kar var mı: çıplak gri kaya etkilenmez
                     snowK = smoothstep(0.40, 0.56, min(albedo.r, albedo.b) + (nz.g - 0.5) * 0.34 + (nz.b - 0.5) * 0.14) * (1.0 - sand);
-                    float3 sf = SnowForm(p, snowN); snowH = sf.x * snowK;
-                    float3 powder = lerp(float3(0.90, 0.935, 0.98), float3(0.60, 0.72, 0.90), sf.y * 0.50 + sf.z * 0.75);
+                    float3 sf = SnowForm(p, px, py, snowN); snowH = sf.x * snowK;
+                    float3 powder = 0.80 * lerp(float3(0.90, 0.935, 0.98), float3(0.60, 0.72, 0.90), sf.y * 0.50 + sf.z * 0.75);
                     powder *= lerp(0.955, 1.03, nz.b) * lerp(0.94, 1.02, big);
                     // karın eridiği kenar: donmuş toprak ve ezilmiş kuru ot
                     float3 thaw = lerp(Lin(float3(0.42, 0.36, 0.27)), Lin(float3(0.66, 0.60, 0.42)), nz.g) * lerp(0.75, 1.1, nz.b);
@@ -264,7 +266,8 @@ Shader "Pofi/Ground"
                     albedo = lerp(lerp(albedo, thaw, edge), powder, snowK);
                 }
                 float3 sx = ddx(i.positionWS), sy = ddy(i.positionWS), s1 = cross(sy, n), s2 = cross(n, sx); float sdet = dot(sx, s1);
-                if (snowK > 0.01) n = normalize(abs(sdet) * n - sign(sdet) * lerp(0.70, 1.10, snowN) * (ddx(snowH) * s1 + ddy(snowH) * s2) + n * 1e-9);
+                float hx = ddx(snowH), hy = ddy(snowH);
+                if (snowK > 0.01) n = normalize(abs(sdet) * n - sign(sdet) * lerp(0.70, 1.10, snowN) * (hx * s1 + hy * s2) + n * 1e-9);
                 // ıslak kum: suya yakın alçak kum koyulaşır
                 float wet = saturate((_WetLevel - i.positionWS.y) / _WetLevel) * sand;
                 albedo *= lerp(1.0, 0.72, wet);

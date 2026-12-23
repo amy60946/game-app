@@ -1661,6 +1661,8 @@ namespace Pofi.Screens
 
         private void OnDisable()
         {
+            // ortak sahnenin ayarları burada geri verilir: OnDestroy yeni ekran kurulduktan SONRA çalışır ve onun ayarını ezer
+            Spotlight.Suppress = () => false; if (App != null && App.Stage != null) App.Stage.AllowDrag = true;
             _haze = 0f; Shader.SetGlobalVector(HazeId, Vector4.zero);
             Toast.Cheered -= OnCheered;
             StoryPlayer.Speaker -= OnSpeaker;
@@ -1673,11 +1675,9 @@ namespace Pofi.Screens
 
         private void OnDestroy()
         {
-            Spotlight.Suppress = () => false;
             HudDestroy();
             if (_pickMat != null) Destroy(_pickMat);
             if (_world != null) Destroy(_world.gameObject);
-            if (App != null && App.Stage != null) App.Stage.AllowDrag = true;
         }
     }
 

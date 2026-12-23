@@ -97,6 +97,18 @@ namespace Pofi.Tests.Logic
         }
 
         [Test]
+        public void Daily_chest_never_gives_an_item_the_server_does_not_know_yet()
+        {
+            var d = TestData.Load(); var was = Pofi.Logic.Shop.Shelf.Known;
+            try
+            {
+                Pofi.Logic.Shop.Shelf.Known = new System.Collections.Generic.HashSet<string>();
+                for (var day = 1; day < 400; day++) { var p = DailyChest.Roll(new DailyQuestState { Day = day }, d, new Pofi.Logic.Shop.Inventory(), 30, "c"); Assert.IsFalse(d.Item(p.ItemId).Fresh, p.ItemId); }
+            }
+            finally { Pofi.Logic.Shop.Shelf.Known = was; }
+        }
+
+        [Test]
         public void Garden_plant_water_grow_harvest()
         {
             var d = TestData.Load();

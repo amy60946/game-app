@@ -18,8 +18,15 @@ namespace Pofi.World
         public static void Fit(SkinnedMeshRenderer body, List<SkinnedMeshRenderer> wear)
         {
             if (body == null || body.sharedMesh == null || !body.sharedMesh.isReadable || wear.Count == 0) return; var plain = body.sharedMesh; var key = plain.GetInstanceID().ToString(); foreach (var w in wear) key += "/" + (w.sharedMesh != null ? w.sharedMesh.GetInstanceID() : 0);
-            if (!Cache.TryGetValue(key, out var mesh) || mesh == null) { mesh = Tuck(plain, wear); if (Cache.Count >= Keep) Cache.Clear(); Cache[key] = mesh; }
+            if (!Cache.TryGetValue(key, out var mesh) || mesh == null) { mesh = Tuck(plain, wear); if (Cache.Count >= Keep) Evict(); Cache[key] = mesh; }
             if (mesh == null) return; var t = body.GetComponent<BodyTuck>(); if (t == null) t = body.gameObject.AddComponent<BodyTuck>(); t._plain = plain; body.sharedMesh = mesh;
+        }
+
+        /// <summary>Kimsenin giymediği ağlar bellekten silinir; üstünde olanlar kalır.</summary>
+        private static void Evict()
+        {
+            var worn = new HashSet<Mesh>(); foreach (var t in Object.FindObjectsByType<BodyTuck>(FindObjectsInactive.Include, FindObjectsSortMode.None)) { var r = t.GetComponent<SkinnedMeshRenderer>(); if (r != null) worn.Add(r.sharedMesh); }
+            foreach (var k in new List<string>(Cache.Keys)) { var m = Cache[k]; if (m != null && worn.Contains(m)) continue; Cache.Remove(k); if (m != null) Object.Destroy(m); }
         }
 
         private static Mesh Tuck(Mesh plain, List<SkinnedMeshRenderer> wear)

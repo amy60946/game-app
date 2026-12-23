@@ -17,6 +17,7 @@ namespace Pofi.World
         {
             kind = ((kind % Count) + Count) % Count; return Craft.Put(parent, "seafind_" + Ids[kind], c =>
             {
+                c.Thin = true;
                 switch (kind)
                 {
                     case 0: Anchor(c); break; case 1: Amphora(c); break; case 2: Shell(c); break; case 3: Bottle(c); break; case 4: Wheel(c); break;
@@ -59,7 +60,7 @@ namespace Pofi.World
             // sarmal deniz kabuğu: sıkı sarımlar, büyüme çizgileri, omuzda dikenler, ağzı içeride pembe
             const float turns = 4.6f; float Tube(float k) => 0.012f + 0.200f * Mathf.Pow(k, 1.55f); Vector3 Mid(float k) { var a = k * turns * 2f * Mathf.PI; var r = 0.004f + 0.185f * Mathf.Pow(k, 1.6f); return P(0.50f - 0.70f * Mathf.Pow(k, 1.25f), 0.33f + Mathf.Sin(a) * r, Mathf.Cos(a) * r); }
             Vector3 Out(float k) { var a = k * turns * 2f * Mathf.PI; return P(0f, Mathf.Sin(a), Mathf.Cos(a)); } Vector3 F(float k, float w) { var a = w * 2f * Mathf.PI; return Mid(k) + (Out(k) * Mathf.Cos(a) + P(0.92f * Mathf.Sin(a), 0f)) * Tube(k); }
-            c.With("#FFFFFF", Craft.Shine).Sheet(150, 14, F, new Vector2(8f, 1f), true, (k, w) => 0.90f + 0.12f * Mathf.Sin(k * 260f), (k, w) => Color.Lerp(UI.Theme.Hex("#F6DDB4"), UI.Theme.Hex("#D9824E"), Mathf.Clamp01(0.5f + 0.9f * Mathf.Sin(k * 92f + Mathf.Sin(w * 12.6f) * 0.8f)) * (0.35f + 0.65f * Mathf.Abs(w - 0.5f) * 2f)));
+            c.With("#FFFFFF", Craft.Shine).Sheet(150, 14, F, new Vector2(8f, 1f), false, (k, w) => 0.90f + 0.12f * Mathf.Sin(k * 260f), (k, w) => Color.Lerp(UI.Theme.Hex("#F6DDB4"), UI.Theme.Hex("#D9824E"), Mathf.Clamp01(0.5f + 0.9f * Mathf.Sin(k * 92f + Mathf.Sin(w * 12.6f) * 0.8f)) * (0.35f + 0.65f * Mathf.Abs(w - 0.5f) * 2f)));
             c.With("#C9713F", Craft.Paint); for (var i = 0; i < 17; i++) { var k = 0.42f + 0.56f * i / 16f; var o = (Out(k) + P(-0.35f, 0f)).normalized; var q = 0.4f + k; c.Push(Mid(k) + o * Tube(k) * 0.96f, Quaternion.FromToRotation(Vector3.up, o)).Lathe(new[] { P2(0.030f * q, -0.02f), P2(0.018f * q, 0.03f * q), P2(0.001f, 0.062f * q) }, 6).Pop(); }
             var dir = (Mid(1f) - Mid(0.992f)).normalized; c.With("#F7A8A0", Craft.Shine).Push(Mid(1f), Quaternion.FromToRotation(Vector3.up, dir)).Lathe(new[] { P2(0.200f, -0.03f), P2(0.232f, 0.02f), P2(0.236f, 0.045f), P2(0.19f, 0.03f), P2(0.12f, -0.06f), P2(0.01f, -0.13f) }, 18).Pop();
         }
@@ -114,7 +115,7 @@ namespace Pofi.World
         /// <summary>Dev istiridye (≈ 2,6 m): alt kabuk sabit, üst kabuk <paramref name="lid"/> ile açılır; içi sedef.</summary>
         public static Transform Clam(Transform parent, out Transform lid)
         {
-            var root = new GameObject("clam").transform; root.SetParent(parent, false); Craft.Put(root, "clam_low", c => Half(c, false)); lid = new GameObject("lid").transform; lid.SetParent(root, false); lid.localPosition = P(0f, 0.42f, 0.95f); var u = Craft.Put(lid, "clam_top", c => Half(c, true)); u.localPosition = P(0f, 0f, -0.95f); return root;
+            var root = new GameObject("clam").transform; root.SetParent(parent, false); Craft.Put(root, "clam_low", c => { c.Thin = true; Half(c, false); }); lid = new GameObject("lid").transform; lid.SetParent(root, false); lid.localPosition = P(0f, 0.42f, 0.95f); var u = Craft.Put(lid, "clam_top", c => { c.Thin = true; Half(c, true); }); u.localPosition = P(0f, 0f, -0.95f); return root;
         }
 
         private static void Half(Craft c, bool top)

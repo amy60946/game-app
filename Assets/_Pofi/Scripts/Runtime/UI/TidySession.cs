@@ -23,7 +23,7 @@ namespace Pofi.UI
 
         private GameBootstrap _app; private Camera _cam; private RectTransform _root; private Action<bool> _done; private Coach _coach; private TidyRound _round; private int[] _gaps;
         private readonly List<Piece> _pieces = new List<Piece>(); private readonly List<Image> _dots = new List<Image>(); private readonly Transform[] _homes = new Transform[3];
-        private Transform _set; private Piece _held; private int _finger = int.MinValue, _placed; private float _idle, _said; private bool _ended;
+        private Transform _set; private Piece _held; private int _finger = int.MinValue, _placed; private float _idle, _said; private bool _ended, _finale;
         private static readonly Vector3 OktiAt = new Vector3(0.10f, 0f, 1.45f);
 
         private string T(string key) => _app.Loc.Get(key, _app.State.PetName);
@@ -118,7 +118,7 @@ namespace Pofi.UI
             var up = book ? 0.08f : 0.42f; for (var t = 0f; t < 1f; t += Time.deltaTime / 0.34f) { p.Tr.position = Vector3.Lerp(from, to, Mathf.SmoothStep(0f, 1f, t)) + Vector3.up * up * Mathf.Sin(t * Mathf.PI); p.Tr.rotation = Quaternion.Slerp(rot, end, t); yield return null; }
             p.Tr.position = to; p.Tr.rotation = end; Audio.Sfx.Play(book ? Audio.SfxKind.Clink : Audio.SfxKind.Rustle); Audio.Sfx.Play(Audio.SfxKind.Sparkle); Audio.Haptics.Light();
             if (_placed < _dots.Count) { _dots[_placed].color = Color.white; Bump.Play(_dots[_placed].transform, 0.45f); } _placed++; var h = _homes[(int)p.T.Kind]; for (var t = 0f; t < 1f; t += Time.deltaTime / 0.28f) { var k = Mathf.Sin(t * Mathf.PI) * 0.07f; h.localScale = new Vector3(1f + k, 1f - k, 1f + k); yield return null; } h.localScale = Vector3.one; p.Busy = false;
-            if (_round.Done) StartCoroutine(Finale()); else if (_placed % 3 == 0) RealAssets.Play(_app.Stage.Pet, "happy");
+            if (_round.Done) { if (!_finale) { _finale = true; StartCoroutine(Finale()); } } else if (_placed % 3 == 0) RealAssets.Play(_app.Stage.Pet, "happy");
         }
 
         private IEnumerator Back(Piece p, bool wrong)

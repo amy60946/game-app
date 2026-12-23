@@ -23,7 +23,7 @@ namespace Pofi.Screens
         private sealed class Friend { public Transform T; public Vector3 At; public float Yaw, Hop, In, Phase; public int Lane; public bool Fly; }
 
         private DrumParade _g; private readonly List<DrumEvent> _ev = new List<DrumEvent>(); private readonly List<Transform> _drums = new List<Transform>(), _rings = new List<Transform>(); private readonly List<float> _hit = new List<float>(); private readonly List<Lamp3> _lamps = new List<Lamp3>(); private readonly List<Friend> _friends = new List<Friend>(); private readonly List<Vector3> _slots = new List<Vector3>();
-        private Transform _okti, _pet, _sun; private RectTransform _strip; private readonly List<Image> _dots = new List<Image>(); private HandHint _hand; private int _slot, _shownPart = -1, _made; private float _beat, _end, _jump; private bool _photo, _rewarded;
+        private Transform _okti, _pet, _sun; private RectTransform _strip; private readonly List<Image> _dots = new List<Image>(); private HandHint _hand; private int _slot, _shownPart = -1, _made, _xp = 15; private float _beat, _end, _jump; private bool _photo, _rewarded;
         private const float Gap = 1.62f, Speed = 5.2f;
         private float LaneX(int i) => (i - (_g.Lanes - 1) * 0.5f) * Gap;
 
@@ -121,7 +121,7 @@ namespace Pofi.Screens
                 case DrumEvent.PartDone: Bring(); Bring(); if (_g.Part == DrumPart.Second) { Say.Say(T("fest.second"), 2.6f); Fill(); } if (_pet != null) RealAssets.Play(_pet, "happy"); Audio.Sfx.Play(Audio.SfxKind.Success); break;
                 case DrumEvent.YourRhythm: Say.Say(T("fest.own"), 3.6f); _strip.gameObject.SetActive(true); Strip(); break;
                 case DrumEvent.Echo: Say.Say(T("fest.echo"), 3.2f); while (_made < _friends.Count) Bring(); if (_pet != null) RealAssets.Play(_pet, "dance"); break;
-                case DrumEvent.Own: _hit[_g.LastLane] = 1f; Audio.Sfx.Drum(_g.LastLane, 0.9f); Audio.Sfx.Note(_g.LastTone, false); Burst(_g.LastLane, 3); foreach (var f in _friends) if (f.Lane == _g.LastLane || Random.value < 0.4f) f.Hop = 1f; break;
+                case DrumEvent.Own: { var n = _g.Echoes.Dequeue(); _hit[n.Lane] = 1f; Audio.Sfx.Drum(n.Lane, 0.9f); Audio.Sfx.Note(n.Tone, false); Burst(n.Lane, 3); foreach (var f in _friends) if (f.Lane == n.Lane || Random.value < 0.4f) f.Hop = 1f; break; }
                 case DrumEvent.Done: Reward(); Say.Say(T("fest.finale"), 2.8f); Audio.Sfx.Play(Audio.SfxKind.Success); Audio.Haptics.Medium(); break;
             }
         }
@@ -129,7 +129,7 @@ namespace Pofi.Screens
         /// <summary>Ödül son bölüm bittiği AN: gösteriyi beklemeden çıkan da alır. Günün festival ödülü günde bir kez.</summary>
         private void Reward()
         {
-            if (_rewarded) return; _rewarded = true; Earn(-1, 22); App.SaveTogether(() => { App.RecordActivity("festival_lit"); if (IslandEvents.ClaimFestival(App.State.Events, XpSystem.DayNumber(App.LocalNow))) App.GrantXp(IslandEvents.FestivalXp, XpSource.Achievement); });
+            if (_rewarded) return; _rewarded = true; App.SaveTogether(() => { App.RecordActivity("festival_lit"); _xp = 15 + (IslandEvents.ClaimFestival(App.State.Events, XpSystem.DayNumber(App.LocalNow)) ? IslandEvents.FestivalXp : 0); Earn(-1, _xp); });   // günün ilki 40, sonrakiler 15
         }
 
         private void Bring() { if (_made < _friends.Count) { _friends[_made].In = Mathf.Max(0.01f, _friends[_made].In); _made++; } }
@@ -145,7 +145,7 @@ namespace Pofi.Screens
             var was = _end; _end += dt; if (was < 0.5f && _end >= 0.5f) { _strip.gameObject.SetActive(false); Confetti.Burst(App.Overlay.transform, 70, 3f); if (_pet != null) RealAssets.Play(_pet, "happy", false); }
             if (_end < 4.5f && Random.value < dt * 7f) { var t = FestivalProps.Lantern(Set, Rnd.Next(4), 0.5f); t.localPosition = new Vector3(R(-7f, 7f), R(0.6f, 2f), R(4f, 20f)); _lamps.Add(new Lamp3 { N = new DrumNote { State = DrumNoteState.Floated }, T = t, Up = true, From = t.localPosition, Phase = R(0f, 6f) }); }
             if (!_photo && _end > 2.2f) { _photo = true; Photo(); }
-            if (_end > 4.6f) Results(T("fest.done"), -1, new[] { ("decor_lanterns", _g.Lit.ToString()) }, 22, T("whale.fact_title"), T("fest.fact." + (1 + Played % 4)), "decor_lanterns");
+            if (_end > 4.6f) Results(T("fest.done"), -1, new (string, string)[0], _xp, T("whale.fact_title"), T("fest.fact." + (1 + Played % 4)), "decor_lanterns");
         }
 
         private void Draw(float dt)

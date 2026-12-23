@@ -87,8 +87,8 @@ namespace Pofi.World
         private void LateUpdate()
         {
             _t += Mathf.Min(0.05f, Time.deltaTime);
-            if (_t > _life) { Destroy(gameObject); return; }
-            if (_around != null) _at = Vector3.Lerp(_at, _around.position, 1f - Mathf.Exp(-9f * Time.deltaTime));
+            if (_t > _life || _around == null) { Destroy(gameObject); return; }      // çevresinde döndüğü kapandıysa (ekran değişti) o da gider
+            _at = Vector3.Lerp(_at, _around.position, 1f - Mathf.Exp(-9f * Time.deltaTime));
             transform.position = _at;
             Pose(); _mesh.vertices = _v; _mesh.normals = _n;
         }

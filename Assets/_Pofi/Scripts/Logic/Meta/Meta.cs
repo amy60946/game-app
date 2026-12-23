@@ -89,7 +89,7 @@ namespace Pofi.Logic.Meta
             var rng = new Random(st.Day * 17 + 5 + DailyQuests.StableHash(childId));
             var roll = rng.Next(100);
             var kind = roll < Odds[0].Percent ? ChestPrize.Food : roll < Odds[0].Percent + Odds[1].Percent ? ChestPrize.Seed : ChestPrize.Surprise;
-            List<ItemDef> Pick(Func<ItemDef, bool> f) => data.Items.Where(i => f(i) && i.Level <= level).OrderBy(i => i.Id, StringComparer.Ordinal).ToList();
+            List<ItemDef> Pick(Func<ItemDef, bool> f) => data.Items.Where(i => f(i) && i.Level <= level && Shop.Shelf.Has(i)).OrderBy(i => i.Id, StringComparer.Ordinal).ToList();
             if (kind == ChestPrize.Surprise)
             {
                 var pool = Pick(i => (i.Category == ItemCategory.Accessory || i.Category == ItemCategory.Decor) && Shop.Shelf.OnSale(i) && i.Price > 0 && !inv.Owns(i.Id));

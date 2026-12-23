@@ -45,6 +45,9 @@ namespace Pofi.Logic.Places
             Beat = -4f;
         }
 
+        /// <summary>Tekrarlanan kendi vuruşları: her <see cref="DrumEvent.Own"/> için sırayla bir nota (iki davula aynı anda vurulmuş olabilir).</summary>
+        public readonly Queue<DrumNote> Echoes = new Queue<DrumNote>();
+
         public float Seconds(float beats) => beats * 60f / Bpm;
 
         public void Step(float dt, List<DrumEvent> ev)
@@ -63,7 +66,7 @@ namespace Pofi.Logic.Places
             }
             else
             {
-                foreach (var n in Mine) if (n.State == DrumNoteState.Coming && Beat >= n.Beat) { n.State = DrumNoteState.Hit; LastLane = n.Lane; LastTone = n.Tone; ev.Add(DrumEvent.Own); }
+                foreach (var n in Mine) if (n.State == DrumNoteState.Coming && Beat >= n.Beat) { n.State = DrumNoteState.Hit; LastLane = n.Lane; LastTone = n.Tone; Echoes.Enqueue(n); ev.Add(DrumEvent.Own); }
                 if (Beat < OwnBeats) return; if (++_loop < 2) { Beat -= OwnBeats; foreach (var n in Mine) n.State = DrumNoteState.Coming; } else { Part = DrumPart.Done; ev.Add(DrumEvent.Done); }
             }
         }

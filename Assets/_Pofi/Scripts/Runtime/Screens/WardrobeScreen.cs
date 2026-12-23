@@ -37,7 +37,7 @@ namespace Pofi.Screens
         /// </summary>
         protected override void Build()
         {
-            _pet = App.Data.Pet(App.State.PetId); var W = Ui.CanvasWidth(Root); _sw = W >= 1800f ? 790f : 640f; _tile = Mathf.Min(208f, (_sw - 96f - 2f * 18f) / Cols);
+            _pet = App.Data.Pet(App.State.PetId); var W = Ui.CanvasWidth(Root); _sw = W >= 1800f ? 790f : 640f; _tile = Mathf.Min(192f, (_sw - 96f - 2f * 18f) / Cols);
             App.Stage.SetRoom(true, App.State.HomePaint); App.Stage.AllowDrag = true;
             PetCamera(Mathf.Clamp((W - _sw - 176f) * 0.5f / W, 0.2f, 0.4f), 0.135f, 0.83f, World.PetModels.RealHeight * World.PetModels.StageScale(App.Growth));      // Okti soldaki boşluğun ortasında, bütün boyuyla
             App.Stage.ShowPet(_pet, App.Growth, App.State.Inventory.Equipped.Values);
@@ -186,7 +186,7 @@ namespace Pofi.Screens
                 if (locked) Candy.Badge(cell, "ui_star", T("wardrobe.level", item.Level), new Vector2(0.5f, 0f), new Vector2(0.5f, 0.5f), new Vector2(0f, 12f), 46f, 128f); else if (!have) Candy.Badge(cell, "ui_coin", item.Price.ToString(), new Vector2(0.5f, 0f), new Vector2(0.5f, 0.5f), new Vector2(0f, 12f), 46f, 128f);
                 foreach (var g in cell.GetComponentsInChildren<Graphic>()) if (g != bg) g.raycastTarget = false;
                 var d = cell.gameObject.AddComponent<DragItem>(); d.Layer = Root; d.Tapped = () => { if (have) Toggle(item, on); else if (locked) _bubble.Say(T("wardrobe.locked", item.Level)); else App.Open(AppPage.Shop); };
-                if (have) { d.IconId = item.Id; d.Dragging = p => _dragging = true; d.Dropped = p => { _dragging = false; if (on || !App.Stage.PetHit(p)) return false; Toggle(item, false); return true; }; }
+                if (have) { d.IconId = item.Id; d.Dragging = p => _dragging = true; d.Cancelled = () => _dragging = false; d.Dropped = p => { _dragging = false; if (on || !App.Stage.PetHit(p)) return false; Toggle(item, false); return true; }; }
                 cell.gameObject.AddComponent<PressBounce>(); LongPressInfo.Add(cell.gameObject, item.Name); _cells[item.Id] = cell;
             }
             if (pages > 1) { if (_page > 0) Candy.Round(_items, Candy.Blue, "ui_next", 88f, new Vector2(0f, 0f), new Vector2(70f, 62f), () => { _page--; Fill(); }).transform.localRotation = Quaternion.Euler(0f, 0f, 180f); if (_page < pages - 1) Candy.Round(_items, Candy.Blue, "ui_next", 88f, new Vector2(0f, 0f), new Vector2(166f, 62f), () => { _page++; Fill(); }); }

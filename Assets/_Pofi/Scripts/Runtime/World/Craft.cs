@@ -106,6 +106,8 @@ namespace Pofi.World
         public Craft Lathe(IList<Vector2> prof, int seg, bool inside = false, Func<float, float, float> wobble = null, Func<float, float> shade = null)
         {
             var len = new float[prof.Count]; for (var i = 1; i < prof.Count; i++) len[i] = len[i - 1] + (prof[i] - prof[i - 1]).magnitude; var s = _v.Count; var mean = 0f; foreach (var p in prof) mean += p.x; mean = Mathf.Max(0.02f, mean / prof.Count);
+            // yukarıdan aşağı yazılmış profil de dışa baksın: dönen biçimin işaretli hacmi eksiyse yön çevrilir
+            var turn = 0f; for (var i = 1; i < prof.Count; i++) { var q = (prof[i].x + prof[i - 1].x) * 0.5f; turn += (prof[i].y - prof[i - 1].y) * q * q; } if (turn < 0f) inside = !inside;
             for (var i = 0; i < prof.Count; i++)
             {
                 var t = (prof[Mathf.Min(prof.Count - 1, i + 1)] - prof[Mathf.Max(0, i - 1)]).normalized; var nr = new Vector2(t.y, -t.x);
@@ -163,10 +165,10 @@ namespace Pofi.World
             return this;
         }
 
-        /// <summary>Sivri uçlu yaprak (iki yüzlü malzeme ister ya da arkası görünmez): dipten uca kıvrık, ortası çökük.</summary>
+        /// <summary>Sivri uçlu yaprak (yaprağı olan ağ kendiliğinden iki yüzlü malzeme alır): dipten uca kıvrık, ortası çökük.</summary>
         public Craft Leaf(Vector3 root, Vector3 dir, Vector3 up, float len, float width, float bend, int seg = 5)
         {
-            dir.Normalize(); var side = Vector3.Cross(up, dir).normalized; up = Vector3.Cross(dir, side);
+            Thin = true; dir.Normalize(); var side = Vector3.Cross(up, dir).normalized; up = Vector3.Cross(dir, side);
             Vector3 P(float u, float w) { var hw = width * Mathf.Sin(Mathf.Pow(Mathf.Clamp01(w), 0.75f) * Mathf.PI) * 0.5f; var x = u * 2f - 1f; return root + dir * (len * w * (1f - 0.25f * Mathf.Abs(bend) * w)) + side * (x * hw) + up * (Mathf.Abs(x) * hw * 0.35f - bend * len * w * w * 0.6f); }
             return Sheet(2, seg, P, new Vector2(width, len), false, (u, w) => (u > 0.4f && u < 0.6f ? 0.72f : 1f) * Mathf.Lerp(0.7f, 1.05f, w));
         }
@@ -185,10 +187,15 @@ namespace Pofi.World
         // ------------------------------------------------------------ ortak ağ ve malzeme
 
         private static readonly Dictionary<string, Mesh> Meshes = new Dictionary<string, Mesh>();
-        private static Material _solid, _cloth;
+        private static readonly HashSet<string> ThinOnes = new HashSet<string>();
+        private static Material _solid, _cloth, _thin;
+
+        /// <summary>Bu ağda arkası da görünen ince yüzey var (yaprak, kabuk kenarı): <see cref="Put"/> iki yüzlü malzeme seçer.</summary>
+        public bool Thin;
 
         /// <summary>Tek yüzlü katı malzeme; <see cref="Sail"/> iki yüzlü ve rüzgârda dalgalanır.</summary>
         public static Material Solid => _solid != null ? _solid : _solid = Make(2f, 0f);
+        public static Material TwoSided => _thin != null ? _thin : _thin = Make(0f, 0f);
         public static Material Sail => _cloth != null ? _cloth : _cloth = Make(0f, 1f);
 
         public static Material Make(float cull, float sway)
@@ -200,9 +207,9 @@ namespace Pofi.World
         /// <summary>Biçim bir kez örülür (<paramref name="key"/>), sonraki kullanımlar aynı ağı paylaşır.</summary>
         public static Transform Put(Transform parent, string key, Action<Craft> make, Material mat = null, bool shadow = true)
         {
-            if (!Meshes.TryGetValue(key, out var mesh) || mesh == null) { var c = new Craft(); make(c); Meshes[key] = mesh = c.Mesh(key); }
+            if (!Meshes.TryGetValue(key, out var mesh) || mesh == null) { var c = new Craft(); make(c); Meshes[key] = mesh = c.Mesh(key); if (c.Thin) ThinOnes.Add(key); }
             var go = new GameObject(key); go.transform.SetParent(parent, false); go.AddComponent<MeshFilter>().sharedMesh = mesh;
-            var r = go.AddComponent<MeshRenderer>(); r.sharedMaterial = mat != null ? mat : Solid; r.shadowCastingMode = shadow ? ShadowCastingMode.On : ShadowCastingMode.Off; r.receiveShadows = true; return go.transform;
+            var r = go.AddComponent<MeshRenderer>(); r.sharedMaterial = mat != null ? mat : ThinOnes.Contains(key) ? TwoSided : Solid; r.shadowCastingMode = shadow ? ShadowCastingMode.On : ShadowCastingMode.Off; r.receiveShadows = true; return go.transform;
         }
     }
 }
