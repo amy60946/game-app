@@ -55,7 +55,10 @@ namespace Pofi.Audio
             _scene = Mathf.Max(0, _scene + (on ? 1 : -1));
         }
 
-        private static float Target => _vol * (_duck ? DuckLevel : _scene > 0 ? SceneLevel : 1f);
+        /// <summary>Ritim oyununda ada müziği susar: çocuk yalnız davulların temposunu duysun.</summary>
+        public static bool Hush;
+
+        private static float Target => Hush ? 0f : _vol * (_duck ? DuckLevel : _scene > 0 ? SceneLevel : 1f);
 
         private static void Apply()
         {

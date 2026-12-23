@@ -264,7 +264,7 @@ namespace Pofi.Screens
             return _mouse;
         }
 
-        private static bool OverUi(int pointer) =>
+        protected static bool OverUi(int pointer) =>
             EventSystem.current != null && (pointer >= 0 ? EventSystem.current.IsPointerOverGameObject(pointer) : EventSystem.current.IsPointerOverGameObject());
 
         /// <summary>Ekran noktasının oyun kökündeki yatay düzleme (y yüksekliği) düştüğü yer.</summary>

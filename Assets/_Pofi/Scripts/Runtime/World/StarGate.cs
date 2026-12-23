@@ -1,237 +1,200 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace Pofi.World
 {
     /// <summary>
-    /// Oyun Kulübesi'nin Yıldız Kapısı (K4 A, kullanıcı 3 Kasım 2026; benchmark Super Mario 64 tablosu: gidilecek yerin önizlemesi
-    /// korkuyu yok eder; Spyro taş kemerleri, Mario Galaxy gözlemevi, Disney Dreamlight Valley diyar kapıları). Kulübenin önünde
-    /// yuvarlak taş kemer; içinde gidilecek dünyanın aydınlık resmi (uzak yıldızlar, büyük Dünya, Ay ufku — ortası hiç kararmaz,
-    /// girdap yok). Okti yaklaşınca kemer taşları sırayla yanar, uzaklaşınca söner; "Gir"de yüzey dalgalanır (<see cref="Ripple"/>),
-    /// ardından kısa yıldız tüneli (UI/StarTunnel). Çatıda küçük teleskop silueti (uzaktan görünür). Kemerin üstünde üç küçük
-    /// pul: ortadaki yanar (bugünkü dünya), yanlardaki sönük (ileride Mısır gibi yeni dünyalar). Hepsi kodla, ParticleSystem yok.
+    /// Gezegen Kapısı (K4 A; 23 Aralık 2026, kullanıcı: "daha gösterişli, geçit kapısı gibi; oyun tasarım diliyle hizalansın ve başka bir
+    /// yere taşı"). Adanın kuzeyindeki uçurumun başında, arkası deniz: üç basamaklı oyma taş kürsü, iri taş halka, içinde pirinç kuşak,
+    /// çevresinde ağır ağır dönen iki yıldız çemberi (üstlerinde küçük gezegenler) ve havada süzülen kaya parçaları. Halkanın içi dönerek
+    /// derinleşen ışık tüneli (Pofi/Portal), ucunda gidilecek gezegen. Okti yaklaşınca taşlardaki damgalar alttan yukarı sırayla yanar,
+    /// çemberler hızlanır; "Gir"de yüzey dalgalanır, ardından UI/StarTunnel. Hepsi kodla (<see cref="Craft"/>), parçacık modülü yok.
     /// </summary>
     public sealed class StarGate : MonoBehaviour
     {
-        public const float Radius = 1.35f, NearDist = 8f;
-        private const int Stones = 14;
-        private static readonly Color StoneCol = new Color(0.79f, 0.71f, 0.55f), LitCol = new Color(1f, 0.88f, 0.52f), GlowCol = new Color(1f, 0.82f, 0.35f);
+        public const float Radius = 2.05f, NearDist = 9f;
+        private const float Top = 0.66f, Centre = Top + Radius + 0.42f;
+        private const int Stones = 16;
 
-        private static Texture2D _tex;
         private MapWorld _world;
-        private readonly Material[] _stoneMats = new Material[Stones];
-        private readonly Transform[] _glows = new Transform[Stones];
-        private Transform _disk, _halo;
-        private Material _diskMat;
-        private readonly System.Collections.Generic.List<Material> _mats = new System.Collections.Generic.List<Material>();
-        private Material Mat(Color c, float smooth) { var m = PetModels.NewMaterial(c, smooth); _mats.Add(m); return m; }
-        private float _lit, _ripple = -1f, _t;
+        private Material _portal, _runes;
+        private Transform _ringA, _ringB, _halo;
+        private readonly List<(Transform T, Vector3 At, float Phase)> _rocks = new List<(Transform, Vector3, float)>();
+        private float _lit, _ripple = -1f, _t, _spin;
         private bool _told, _open = true;
 
         /// <summary>Okti kapıya ilk kez yaklaştı (bu oturumda bir kez; MapScreen Mavi'ye tek cümle söyletir).</summary>
         public System.Action Approached;
 
-        /// <summary>Kapıyı bölgenin kapı noktasına kurar (bölge kökünün çocuğu; yapı modeli kurulduktan sonra).</summary>
-        /// <param name="open">Kulübe açık mı (Sv3): kilitliyken kapı görünür ama yanmaz, Mavi konuşmaz (GB21-7).</param>
-        public static StarGate Build(MapWorld world, Transform root, float doorX, float doorZ, float centerX, float centerZ, float roofY, bool open = true)
+        /// <summary>Kapıyı bölgenin ortasına kurar; ön yüzü bölge açısına (0 = güney) bakar.</summary>
+        /// <param name="open">Bölge açık mı (Sv3): kilitliyken kapı görünür ama uyur, Mavi konuşmaz (GB21-7).</param>
+        public static StarGate Build(MapWorld world, Transform root, float yaw, bool open = true)
         {
-            var dir = new Vector2(doorX - centerX, doorZ - centerZ);
-            if (dir.sqrMagnitude < 0.01f) dir = Vector2.up;
-            dir.Normalize();
-            var gx = doorX - dir.x * 0.9f; var gz = doorZ - dir.y * 0.9f;   // Okti kapı noktasında, kemerin hemen önünde durur
-            var go = new GameObject("star_gate");
-            go.transform.SetParent(root, false);
-            go.transform.localPosition = new Vector3(gx - centerX, world.Terrain.Height(gx, gz) - root.localPosition.y, gz - centerZ);
-            go.transform.localRotation = Quaternion.LookRotation(new Vector3(dir.x, 0f, dir.y));   // +z dışarı (Okti'ye doğru)
-            var g = go.AddComponent<StarGate>();
-            g._world = world; g._open = open;
-            g.BuildArch();
-            g.BuildTelescope(root, roofY, dir);
+            var go = new GameObject("star_gate"); go.transform.SetParent(root, false);
+            go.transform.localPosition = new Vector3(0f, -0.12f, 0f);
+            go.transform.localRotation = Quaternion.Euler(0f, 180f + yaw, 0f);      // +z dışarı (Okti'ye doğru)
+            var g = go.AddComponent<StarGate>(); g._world = world; g._open = open;
+            g.Make();
             return g;
         }
 
-        private void BuildArch()
+        private const string Pale = "#CDBE9E", Dark = "#A8977A", Brass = "#E8B24A";
+
+        private void Make()
         {
-            var cy = Radius + 0.12f;
-            // iç resim (Pofi/Sprite: ışıksız, aydınlık) + arkasında yumuşak ışık
-            _halo = GainFx.Glow(transform, new Color(0.55f, 0.75f, 1f), 0.55f, false);
-            _halo.localPosition = new Vector3(0f, cy, -0.05f); _halo.localScale = Vector3.one * Radius * 2.9f;
-            var q = GameObject.CreatePrimitive(PrimitiveType.Quad);
-            q.name = "gate_view";
-            Destroy(q.GetComponent<Collider>());
-            q.transform.SetParent(transform, false);
-            q.transform.localPosition = new Vector3(0f, cy, 0f);
-            q.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
-            q.transform.localScale = Vector3.one * (Radius * 2f - 0.22f);
-            _diskMat = InkHeart.SpriteMat(Tex());
-            var qr = q.GetComponent<MeshRenderer>(); qr.sharedMaterial = _diskMat;
-            qr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; qr.receiveShadows = false;
-            _disk = q.transform;
-            // kemer taşları: halka boyunca, tangent yönünde basık yuvarlak taşlar
-            for (var i = 0; i < Stones; i++)
+            // ---- kürsü: üç basamak, kenarında oluk, önünde merdiven, üstünde pusula döşemesi
+            Craft.Put(transform, "gate_base", c =>
             {
-                var a = i / (float)Stones * Mathf.PI * 2f + Mathf.PI * 0.5f;
-                var s = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-                s.name = "gate_stone" + i;
-                Destroy(s.GetComponent<Collider>());
-                s.transform.SetParent(transform, false);
-                s.transform.localPosition = new Vector3(Mathf.Cos(a) * Radius, cy + Mathf.Sin(a) * Radius, 0f);
-                s.transform.localRotation = Quaternion.Euler(0f, 0f, a * Mathf.Rad2Deg + 90f);
-                s.transform.localScale = new Vector3(0.62f, 0.4f, 0.42f) * (i % 2 == 0 ? 1f : 0.92f);
-                var m = Mat(StoneCol * (0.92f + 0.08f * Mathf.Sin(i * 2.3f)), 0.25f);
-                s.GetComponent<MeshRenderer>().sharedMaterial = m;
-                _stoneMats[i] = m;
-                var gl = GainFx.Glow(s.transform.parent, GlowCol, 0.9f, false);
-                gl.localPosition = s.transform.localPosition + Vector3.forward * 0.25f;
-                gl.localScale = Vector3.zero;
-                _glows[i] = gl;
+                c.With(Dark, Craft.Stone).Lathe(new[] { new Vector2(3.42f, -0.4f), new Vector2(3.40f, 0.16f), new Vector2(3.34f, 0.22f), new Vector2(3.02f, 0.225f) }, 44, false, null, k => Mathf.Lerp(0.45f, 1.05f, k));
+                c.With(Pale, Craft.Stone).Lathe(new[] { new Vector2(3.04f, 0.2f), new Vector2(3.02f, 0.39f), new Vector2(2.96f, 0.44f), new Vector2(2.66f, 0.445f) }, 44, false, null, k => Mathf.Lerp(0.6f, 1.05f, k));
+                c.With("#D8CBAC", Craft.Stone).Lathe(new[] { new Vector2(2.68f, 0.42f), new Vector2(2.66f, 0.61f), new Vector2(2.60f, Top), new Vector2(2.2f, Top), new Vector2(2.14f, Top - 0.03f), new Vector2(2.06f, Top - 0.03f), new Vector2(2.0f, Top), new Vector2(0f, Top) }, 44, false, null, k => Mathf.Lerp(0.6f, 1.05f, k));
+                // pusula: sekiz kollu yıldız, taş üstüne pirinç kakma
+                for (var i = 0; i < 8; i++)
+                {
+                    var q = Quaternion.Euler(0f, i * 45f, 0f); var l = i % 2 == 0 ? 1.7f : 1.05f; Vector3 up = Vector3.up * (Top + 0.012f);
+                    c.With(i % 2 == 0 ? Brass : "#4FA7B5", Craft.Shine);
+                    var a = c.Add(up, Vector3.up, Vector2.zero); var b = c.Add(up + q * new Vector3(0.16f, 0f, 0.34f), Vector3.up, new Vector2(0.2f, 0.3f)); var e = c.Add(up + q * new Vector3(0f, 0f, l), Vector3.up, new Vector2(0f, l)); var d = c.Add(up + q * new Vector3(-0.16f, 0f, 0.34f), Vector3.up, new Vector2(-0.2f, 0.3f));
+                    c.Tri(a, e, b); c.Tri(a, d, e);
+                }
+                // ön merdiven ve iki yanında tırabzan taşı
+                for (var i = 0; i < 3; i++) c.With(i % 2 == 0 ? Pale : Dark, Craft.Stone).Push(new Vector3(0f, 0.10f + i * 0.2f, 3.62f - i * 0.36f)).Box(new Vector3(1.9f - i * 0.08f, 0.24f, 0.46f), 0.035f).Pop();
+                foreach (var s in new[] { -1f, 1f })
+                {
+                    c.With(Pale, Craft.Stone).Push(new Vector3(s * 1.22f, 0.34f, 3.12f)).Box(new Vector3(0.42f, 0.92f, 0.52f), 0.05f).Pop();
+                    c.With(Dark, Craft.Stone).Push(new Vector3(s * 1.22f, 0.86f, 3.12f)).Box(new Vector3(0.52f, 0.14f, 0.62f), 0.04f).Pop();
+                    c.With("#8FE3E8", Craft.Shine, 1f, 0.35f).Push(new Vector3(s * 1.22f, 1.10f, 3.12f)).Ball(Vector3.one * 0.19f, 18, 12).Pop();
+                    c.With(Brass, Craft.Shine).Push(new Vector3(s * 1.22f, 1.0f, 3.12f), Quaternion.Euler(90f, 0f, 0f)).Ring(0.17f, 0.035f, 20, 7).Pop();
+                }
+            });
+
+            // ---- taş halka: 16 kama taş, araları derzli; içte ve dışta pirinç kuşak
+            Craft.Put(transform, "gate_ring", c =>
+            {
+                c.Push(new Vector3(0f, Centre, 0f));
+                for (var i = 0; i < Stones; i++)
+                {
+                    float a0 = (i + 0.03f) / Stones * Mathf.PI * 2f, a1 = (i + 0.97f) / Stones * Mathf.PI * 2f; var tone = i % 2 == 0 ? Pale : "#BCAB8B"; float ri = Radius - 0.05f, ro = Radius + (i % 4 == 2 ? 0.66f : 0.56f), h = i % 4 == 2 ? 0.40f : 0.34f;
+                    Wedge(c.With(tone, Craft.Stone), a0, a1, ri, ro, h);
+                }
+                c.With("#7E6C50", Craft.Stone, 0.7f).Ring(Radius + 0.24f, 0.24f, 64, 8);                    // derzlerin arkası dolu
+                c.With(Brass, Craft.Shine).Ring(Radius - 0.06f, 0.075f, 72, 10);
+                c.Push(Vector3.forward * 0.30f).With(Brass, Craft.Shine).Ring(Radius + 0.46f, 0.035f, 72, 7).Pop();
+                c.Push(Vector3.back * 0.30f).With(Brass, Craft.Shine).Ring(Radius + 0.46f, 0.035f, 72, 7).Pop();
+                // tepede kilit taşı: pirinç yıldız
+                c.Push(new Vector3(0f, Radius + 0.52f, 0.30f)); for (var i = 0; i < 5; i++) { var q = Quaternion.Euler(0f, 0f, i * 72f); c.With(Brass, Craft.Shine).Push(q * Vector3.up * 0.10f, q).Leaf(Vector3.zero, Vector3.up, Vector3.forward, 0.32f, 0.22f, 0f, 3).Pop(); } c.With("#FF8B6A", Craft.Shine).Ball(Vector3.one * 0.10f, 14, 9).Pop();
+                c.Pop();
+                // halkayı kürsüye bağlayan iki omuz taşı
+                foreach (var s in new[] { -1f, 1f }) { c.With(Dark, Craft.Stone).Push(new Vector3(s * 1.55f, Top + 0.30f, 0f), Quaternion.Euler(0f, 0f, s * 14f)).Box(new Vector3(0.9f, 0.95f, 0.98f), 0.08f).Pop(); c.With(Pale, Craft.Stone).Push(new Vector3(s * 1.75f, Top + 0.12f, 0f)).Box(new Vector3(1.05f, 0.26f, 1.2f), 0.05f).Pop(); }
+                // sarmaşık: iki yandan tırmanır
+                foreach (var s in new[] { -1f, 1f })
+                {
+                    var path = new List<Vector3>(); for (var i = 0; i <= 14; i++) { var a = (-90f + s * (38f + i * 7.5f)) * Mathf.Deg2Rad; path.Add(new Vector3(Mathf.Cos(a) * (Radius + 0.36f + 0.14f * Mathf.Sin(i * 1.3f)), Centre + Mathf.Sin(a) * (Radius + 0.36f + 0.14f * Mathf.Sin(i * 1.3f)), 0.36f + 0.05f * Mathf.Sin(i * 2.1f))); }
+                    c.With("#6B5233", Craft.Wood).Tube(path, k => Mathf.Lerp(0.055f, 0.018f, k), 7);
+                    for (var i = 1; i < path.Count; i++) for (var k = 0; k < 3; k++) { var d = Quaternion.Euler(0f, 0f, i * 47f + k * 118f) * Vector3.up + Vector3.forward * 0.5f; c.With((i + k) % 3 == 0 ? "#7DB84A" : "#4F9340", Craft.Paint).Leaf(path[i], d, Vector3.forward, 0.30f, 0.17f, 0.35f, 4); }
+                    foreach (var i in new[] { 3, 8, 12 }) { c.Push(path[i] + Vector3.forward * 0.10f, Quaternion.Euler(0f, 180f, 0f)); HoopProp.Flower(c, Vector3.zero, 0.15f, i == 8 ? "#FFC24D" : "#F2F4FF"); c.Pop(); }
+                }
+            }, Craft.Sail);
+
+            // ---- damgalar: her taşta bir ada işareti, alttan yukarı sırayla yanar
+            _runes = Craft.Make(2f, 0f); _runes.SetFloat("_Glow", 0f);
+            Craft.Put(transform, "gate_runes", c =>
+            {
+                c.Push(new Vector3(0f, Centre, 0f));
+                for (var i = 0; i < Stones; i++)
+                {
+                    var a = (i + 0.5f) / Stones * 360f; var order = Mathf.Abs(Mathf.DeltaAngle(a, 270f)) / 180f; var p = Quaternion.Euler(0f, 0f, a) * Vector3.right * (Radius + 0.27f);
+                    c.With("#5FD9E6", Craft.Shine, 1f, 2f + order * 0.84f); c.Push(p + Vector3.forward * (i % 4 == 2 ? 0.405f : 0.345f), Quaternion.Euler(0f, 0f, a - 90f));
+                    switch (i % 4)
+                    {
+                        case 0: c.Ring(0.115f, 0.017f, 22, 6); c.Ball(Vector3.one * 0.038f, 10, 7); break;                                                             // güneş
+                        case 1: for (var w = -1; w <= 1; w++) c.Tube(new[] { new Vector3(-0.13f, w * 0.075f, 0f), new Vector3(-0.045f, w * 0.075f + 0.035f, 0f), new Vector3(0.045f, w * 0.075f - 0.035f, 0f), new Vector3(0.13f, w * 0.075f, 0f) }, _ => 0.015f, 6); break;      // dalga
+                        case 2: for (var k = 0; k < 5; k++) { var q = Quaternion.Euler(0f, 0f, k * 72f); c.Tube(Vector3.zero, q * Vector3.up * 0.15f, 0.022f, 0.008f, 6); } break;                                          // yıldız
+                        default: { var sp = new List<Vector3>(); for (var k = 0; k <= 18; k++) { var b = k * 0.62f; var r = 0.012f + k * 0.0068f; sp.Add(new Vector3(Mathf.Cos(b) * r, Mathf.Sin(b) * r, 0f)); } c.Tube(sp, _ => 0.015f, 6); break; }       // kabuk
+                    }
+                    c.Pop();
+                }
+                c.Pop();
+            }, _runes, false);
+
+            // ---- içi: ışık tüneli + arkasında yumuşak hale
+            var sh = Shader.Find("Pofi/Portal");
+            if (sh != null)
+            {
+                NoiseMap.Ensure(); _portal = new Material(sh);
+                var q = GameObject.CreatePrimitive(PrimitiveType.Quad); q.name = "gate_view"; Destroy(q.GetComponent<Collider>()); q.transform.SetParent(transform, false);
+                q.transform.localPosition = new Vector3(0f, Centre, 0f); q.transform.localRotation = Quaternion.Euler(0f, 180f, 0f); q.transform.localScale = Vector3.one * (Radius * 2f - 0.10f);
+                var qr = q.GetComponent<MeshRenderer>(); qr.sharedMaterial = _portal; qr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; qr.receiveShadows = false;
+                _portal.SetFloat("_Lit", _open ? 0.2f : 0f); _portal.SetFloat("_Fade", _open ? 1f : 0.72f);
             }
-            // iki ayak taşı + üstte üç pul (ortadaki yanık: bugünkü dünya; yanlardaki sönük: yakında)
-            foreach (var side in new[] { -1f, 1f })
+            _halo = GainFx.Glow(transform, new Color(0.42f, 0.86f, 1f), 0.5f, false); _halo.localPosition = new Vector3(0f, Centre, -0.35f); _halo.localScale = Vector3.zero;
+
+            // ---- yıldız çemberleri: iki eğik pirinç halka, üstlerinde küçük gezegenler
+            _ringA = Orbit("gate_orbit_a", Radius + 0.98f, new[] { ("#F2785C", 0.20f, 20f, false), ("#F6D37A", 0.13f, 150f, false), ("#7CC7E8", 0.25f, 255f, true) });
+            _ringB = Orbit("gate_orbit_b", Radius + 1.30f, new[] { ("#8E7BD8", 0.23f, 75f, false), ("#8CCB6B", 0.16f, 205f, false), ("#FFE7B0", 0.11f, 320f, false) });
+
+            // ---- süzülen kayalar
+            var spots = new[] { new Vector3(-3.6f, 3.4f, -0.6f), new Vector3(3.5f, 4.5f, -0.9f), new Vector3(3.9f, 2.3f, 0.3f), new Vector3(-3.1f, 5.4f, -0.4f), new Vector3(1.6f, 6.2f, -0.8f) };
+            for (var i = 0; i < spots.Length; i++)
             {
-                var f = GameObject.CreatePrimitive(PrimitiveType.Cube);
-                Destroy(f.GetComponent<Collider>());
-                f.transform.SetParent(transform, false);
-                f.transform.localPosition = new Vector3(side * (Radius * 0.62f), 0.12f, 0f);
-                f.transform.localScale = new Vector3(0.7f, 0.3f, 0.6f);
-                f.GetComponent<MeshRenderer>().sharedMaterial = Mat(StoneCol * 0.85f, 0.2f);
-            }
-            for (var i = -1; i <= 1; i++)
-            {
-                var a = Mathf.PI * 0.5f + i * 0.42f;
-                var p = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-                Destroy(p.GetComponent<Collider>());
-                p.transform.SetParent(transform, false);
-                p.transform.localPosition = new Vector3(Mathf.Cos(a) * (Radius + 0.42f), cy + Mathf.Sin(a) * (Radius + 0.42f), 0f);
-                p.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
-                p.transform.localScale = new Vector3(0.3f, 0.04f, 0.3f);
-                var on = i == 0;
-                p.GetComponent<MeshRenderer>().sharedMaterial = Mat(on ? new Color(0.42f, 0.7f, 1f) : new Color(0.55f, 0.55f, 0.6f), 0.6f);
-                if (on) { var gl = GainFx.Glow(transform, new Color(0.6f, 0.82f, 1f), 0.7f, false); gl.localPosition = p.transform.localPosition + Vector3.forward * 0.1f; gl.localScale = Vector3.one * 0.7f; }
+                var s = NatureMeshes.Stone(transform, Logic.Island.RockKind.Boulder, i % 5, 0.42f - i * 0.045f, i * 1.3f); if (s == null) break;
+                s.localPosition = spots[i]; _rocks.Add((s, spots[i], i * 1.7f));
+                foreach (var r in s.GetComponentsInChildren<Renderer>()) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             }
         }
 
-        /// <summary>Çatıda küçük pirinç teleskop: üç ayak + gökyüzüne bakan tüp.</summary>
-        private void BuildTelescope(Transform root, float roofY, Vector2 dir)
+        private Transform Orbit(string key, float r, (string Hex, float R, float At, bool Belt)[] planets)
         {
-            var t = new GameObject("telescope").transform;
-            t.SetParent(root, false);
-            t.localPosition = new Vector3(-dir.x * 0.6f, roofY - 0.25f, -dir.y * 0.6f);
-            t.localRotation = Quaternion.LookRotation(new Vector3(dir.x, 0f, dir.y));
-            var brass = Mat(new Color(0.78f, 0.58f, 0.25f), 0.7f);
-            var dark = Mat(new Color(0.3f, 0.24f, 0.2f), 0.3f);
-            void Part(PrimitiveType pt, Vector3 pos, Vector3 rot, Vector3 scale, Material m)
+            var t = Craft.Put(transform, key, c =>
             {
-                var g = GameObject.CreatePrimitive(pt);
-                Destroy(g.GetComponent<Collider>());
-                g.transform.SetParent(t, false);
-                g.transform.localPosition = pos; g.transform.localRotation = Quaternion.Euler(rot); g.transform.localScale = scale;
-                g.GetComponent<MeshRenderer>().sharedMaterial = m;
-            }
-            for (var i = 0; i < 3; i++)
-            {
-                var yaw = i * 120f;
-                var off = Quaternion.Euler(0f, yaw, 0f) * new Vector3(0f, 0f, 0.22f);
-                Part(PrimitiveType.Cylinder, new Vector3(off.x, 0.3f, off.z), new Vector3(-18f, yaw, 0f) , new Vector3(0.05f, 0.32f, 0.05f), dark);
-            }
-            Part(PrimitiveType.Cylinder, new Vector3(0f, 0.72f, 0.1f), new Vector3(55f, 0f, 0f), new Vector3(0.17f, 0.5f, 0.17f), brass);
-            Part(PrimitiveType.Cylinder, new Vector3(0f, 1.0f, 0.5f), new Vector3(55f, 0f, 0f), new Vector3(0.24f, 0.06f, 0.24f), brass);
+                c.With(Brass, Craft.Shine).Ring(r, 0.028f, 88, 7);
+                for (var i = 0; i < 24; i++) { var a = i * 15f; c.Push(Quaternion.Euler(0f, 0f, a) * Vector3.right * r, Quaternion.Euler(0f, 0f, a)).Box(new Vector3(i % 6 == 0 ? 0.16f : 0.08f, 0.03f, 0.05f), 0.008f).Pop(); }
+                foreach (var (hex, pr, at, belt) in planets)
+                {
+                    c.Push(Quaternion.Euler(0f, 0f, at) * Vector3.right * r); c.With(hex, Craft.Shine).Ball(Vector3.one * pr, 20, 14);
+                    if (belt) c.Push(Vector3.zero, Quaternion.Euler(68f, 18f, 0f), new Vector3(1f, 1f, 0.25f)).With("#F4E3C0", Craft.Shine).Ring(pr * 1.6f, pr * 0.16f, 30, 6).Pop();
+                    c.Pop();
+                }
+            }, null, false);
+            t.localPosition = new Vector3(0f, Centre, 0f); return t;
         }
 
-        /// <summary>"Gir": yüzey dalgalanır, taşlar parlar (geçişin başı).</summary>
-        public void Ripple() { _ripple = 0f; _lit = 1f; }
+        /// <summary>Halkanın bir taşı: iç ve dış yay arasında, önü arkası pahlı kama.</summary>
+        private static void Wedge(Craft c, float a0, float a1, float ri, float ro, float h)
+        {
+            const int n = 4; const float b = 0.045f; Vector3 P(float a, float r, float z) => new Vector3(Mathf.Cos(a) * r, Mathf.Sin(a) * r, z);
+            foreach (var s in new[] { 1f, -1f })
+            {
+                c.Sheet(n, 1, (u, w) => P(Mathf.Lerp(a0 + b * 0.35f, a1 - b * 0.35f, u), Mathf.Lerp(ri + b, ro - b, w), s * h), new Vector2((a1 - a0) * ro, ro - ri), s < 0f);
+                c.Sheet(n, 1, (u, w) => P(Mathf.Lerp(a0, a1, u), Mathf.Lerp(ro - b, ro, w), s * Mathf.Lerp(h, h - b, w)), new Vector2((a1 - a0) * ro, b), s < 0f, (u, w) => 1.1f);
+                c.Sheet(n, 1, (u, w) => P(Mathf.Lerp(a0, a1, u), Mathf.Lerp(ri, ri + b, w), s * Mathf.Lerp(h - b, h, w)), new Vector2((a1 - a0) * ri, b), s < 0f, (u, w) => 1.0f);
+            }
+            c.Sheet(n, 1, (u, w) => P(Mathf.Lerp(a0, a1, u), ro, Mathf.Lerp(h - b, -h + b, w)), new Vector2((a1 - a0) * ro, h * 2f));
+            c.Sheet(n, 1, (u, w) => P(Mathf.Lerp(a0, a1, u), ri, Mathf.Lerp(-h + b, h - b, w)), new Vector2((a1 - a0) * ri, h * 2f), false, (u, w) => 0.7f);
+            c.Sheet(1, 1, (u, w) => P(a0, Mathf.Lerp(ri, ro, u), Mathf.Lerp(h - b, -h + b, w)), new Vector2(ro - ri, h * 2f), true, (u, w) => 0.6f);
+            c.Sheet(1, 1, (u, w) => P(a1, Mathf.Lerp(ri, ro, u), Mathf.Lerp(h - b, -h + b, w)), new Vector2(ro - ri, h * 2f), false, (u, w) => 0.6f);
+        }
+
+        /// <summary>"Gir": yüzey dalgalanır, bütün damgalar yanar, çevredeki yapraklar içeri döner (geçişin başı).</summary>
+        public void Ripple() { _ripple = 0f; _lit = 1f; Whirl.Play(transform, Centre + Radius, Whirl.Petals, 60, Radius + 0.6f); }
 
         private void Update()
         {
-            _t += Time.deltaTime;
-            var w = _world != null ? _world.Walker : null;
-            var near = _open && w != null && Vector3.Distance(w.transform.position, transform.position) < NearDist;
-            if (!_open) return;   // kilitli: renkleri bölgenin gri tonu belirler, ışık yok
+            var dt = Time.deltaTime; _t += dt;
+            var w = _world != null ? _world.Walker : null; var d = w != null ? Vector3.Distance(w.transform.position, transform.position) : 99f;
+            if (d > 70f) return;                                       // uzaktayken yalnız duruş
+            var near = _open && d < NearDist;
             if (near && !_told) { _told = true; Approached?.Invoke(); }
-            _lit = Mathf.MoveTowards(_lit, near ? 1f : 0f, Time.deltaTime / 1.4f);
-            for (var i = 0; i < Stones; i++)
-            {
-                // sırayla yanar: alttan iki yana, tepede buluşur
-                var order = Mathf.Min(i, Stones - i) / (Stones * 0.5f);
-                var k = Mathf.Clamp01((_lit - order * 0.6f) / 0.4f);
-                if (_stoneMats[i] != null) _stoneMats[i].SetColor("_BaseColor", Color.Lerp(StoneCol, LitCol, k));
-                if (_glows[i] != null) _glows[i].localScale = Vector3.one * 0.75f * k * (1f + 0.08f * Mathf.Sin(_t * 3f + i));
-            }
-            var pulse = 1f + 0.04f * Mathf.Sin(_t * 1.6f) * _lit;
-            if (_ripple >= 0f)
-            {
-                _ripple += Time.deltaTime;
-                pulse *= 1f + 0.1f * Mathf.Sin(_ripple * 14f) * Mathf.Exp(-_ripple * 2.2f);
-                if (_ripple > 2f) _ripple = -1f;
-            }
-            if (_disk != null) _disk.localScale = Vector3.one * (Radius * 2f - 0.22f) * pulse;
-            if (_halo != null) _halo.localScale = Vector3.one * Radius * (2.4f + 0.7f * _lit) * pulse;
+            _lit = Mathf.MoveTowards(_lit, near ? 1f : 0f, dt / 1.6f);
+            _spin += dt * (_open ? Mathf.Lerp(9f, 34f, _lit) : 2f) * (UI.Theme.ReduceMotion ? 0.3f : 1f);
+            if (_ringA != null) _ringA.localRotation = Quaternion.Euler(16f * Mathf.Sin(_t * 0.23f), 24f + 10f * Mathf.Sin(_t * 0.17f), _spin);
+            if (_ringB != null) _ringB.localRotation = Quaternion.Euler(-20f + 8f * Mathf.Sin(_t * 0.19f), -30f, -_spin * 0.7f);
+            foreach (var (t, at, ph) in _rocks) { t.localPosition = at + Vector3.up * Mathf.Sin(_t * 0.7f + ph) * 0.16f; t.localRotation = Quaternion.Euler(Mathf.Sin(_t * 0.3f + ph) * 8f, _t * 6f + ph * 40f, 0f); }
+            if (_runes != null) _runes.SetFloat("_Glow", _open ? _lit * 1.02f : 0f);
+            if (_ripple >= 0f) { _ripple += dt; if (_ripple > 2f) _ripple = -1f; }
+            if (_portal != null) { _portal.SetFloat("_Lit", _open ? Mathf.Lerp(0.25f, 1f, _lit) : 0f); _portal.SetFloat("_Ripple", _ripple >= 0f ? Mathf.Exp(-_ripple * 1.6f) : 0f); }
+            if (_halo != null) _halo.localScale = Vector3.one * Radius * (_open ? 2.7f + 0.8f * _lit + 0.08f * Mathf.Sin(_t * 1.6f) : 0f);
         }
 
-        private void OnDestroy()
-        {
-            foreach (var m in _mats) if (m != null) Destroy(m);
-            if (_diskMat != null) Destroy(_diskMat);
-        }
-
-        /// <summary>Kapının içindeki dünya resmi: alacakaranlık mavisi gök + yıldızlar, büyük Dünya, Ay ufku (yuvarlak, yumuşak kenar).</summary>
-        private static Texture2D Tex()
-        {
-            if (_tex != null) return _tex;
-            const int n = 256;
-            _tex = new Texture2D(n, n, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, name = "star_gate_view" };
-            var px = new Color[n * n];
-            var rnd = new System.Random(4242);
-            var stars = new Vector3[70];
-            for (var i = 0; i < stars.Length; i++) stars[i] = new Vector3((float)rnd.NextDouble(), 0.35f + 0.65f * (float)rnd.NextDouble(), 0.6f + 1.6f * (float)rnd.NextDouble());
-            var earth = new Vector2(0.64f, 0.68f); const float er = 0.19f;
-            for (var y = 0; y < n; y++)
-                for (var x = 0; x < n; x++)
-                {
-                    var u = (x + 0.5f) / n; var v = (y + 0.5f) / n;
-                    // gök: üstte koyu mavi değil, aydınlık lacivert → mor → ufukta açık mavi (ortası kararmasın)
-                    var sky = Color.Lerp(new Color(0.42f, 0.6f, 0.95f), new Color(0.2f, 0.27f, 0.62f), Mathf.SmoothStep(0.25f, 1f, v));
-                    sky = Color.Lerp(sky, new Color(0.45f, 0.33f, 0.72f), 0.25f * Mathf.Sin(v * Mathf.PI));
-                    var c = sky;
-                    foreach (var s in stars)
-                    {
-                        var dd = (new Vector2(u, v) - new Vector2(s.x, s.y)).magnitude * n;
-                        if (dd < s.z) c = Color.Lerp(c, Color.white, 1f - dd / s.z);
-                    }
-                    // Dünya: okyanus + kıta lekeleri + bulut, gün ışığı kenarı ve ince atmosfer
-                    var de = (new Vector2(u, v) - earth).magnitude;
-                    if (de < er * 1.12f)
-                    {
-                        var atm = Mathf.Clamp01(1f - (de - er) / (er * 0.12f));
-                        c = Color.Lerp(c, new Color(0.7f, 0.9f, 1f), de > er ? atm * 0.7f : 0f);
-                        if (de <= er)
-                        {
-                            var lx = (u - earth.x) / er; var ly = (v - earth.y) / er;
-                            var land = Mathf.Sin(lx * 7.1f + 1.3f) * Mathf.Cos(ly * 5.3f - 0.4f) + 0.6f * Mathf.Sin((lx + ly) * 11f);
-                            var e = land > 0.55f ? new Color(0.36f, 0.7f, 0.38f) : new Color(0.2f, 0.52f, 0.9f);
-                            var cloud = Mathf.Sin(lx * 13f + ly * 3f) * Mathf.Sin(ly * 9f - lx * 2f);
-                            if (cloud > 0.55f) e = Color.Lerp(e, Color.white, 0.75f);
-                            var shade = Mathf.Clamp01(0.55f + 0.6f * (-lx * 0.5f + ly * 0.6f + 0.4f));
-                            c = e * Mathf.Lerp(0.6f, 1.08f, shade);
-                            c.a = 1f;
-                        }
-                    }
-                    // Ay ufku: altta kavisli açık gri yüzey + küçük kraterler
-                    var hz = 0.24f + 0.07f * Mathf.Cos((u - 0.5f) * 2.4f);
-                    if (v < hz)
-                    {
-                        var g = Mathf.Lerp(0.86f, 0.7f, (hz - v) / hz);
-                        var moon = new Color(g, g, g * 1.04f);
-                        var cr = Mathf.Sin(u * 37f) * Mathf.Sin(v * 51f);
-                        if (cr > 0.8f) moon *= 0.86f;
-                        c = Color.Lerp(moon, new Color(0.95f, 0.95f, 1f), Mathf.Clamp01((v - hz + 0.012f) / 0.012f) * 0.6f);
-                    }
-                    // yuvarlak kesim, yumuşak kenar
-                    var dc = (new Vector2(u, v) - new Vector2(0.5f, 0.5f)).magnitude;
-                    c.a = Mathf.Clamp01((0.5f - dc) / 0.015f);
-                    px[y * n + x] = c;
-                }
-            _tex.SetPixels(px); _tex.Apply();
-            return _tex;
-        }
+        private void OnDestroy() { if (_portal != null) Destroy(_portal); if (_runes != null) Destroy(_runes); }
     }
 }

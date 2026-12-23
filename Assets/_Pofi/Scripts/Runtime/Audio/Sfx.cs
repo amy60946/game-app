@@ -29,6 +29,24 @@ namespace Pofi.Audio
             if (kind != SfxKind.Whoosh) Haptics.Light();   // her aksiyonda kısa hafif titreşim
         }
 
+        private static readonly AudioClip[] Drums = new AudioClip[5];
+        /// <summary>Ada davulları (festival): 0 ağaç gövdesi (kalın) · 1 hindistan cevizi (orta) · 2 bambu (tok, kısa) · 3 deniz kabuğu zili · 4 yumuşak marakas (tempo).</summary>
+        public static void Drum(int kind, float power = 1f)
+        {
+            if (Volume <= 0.001f) { if (kind != 4) Haptics.Light(); return; } EnsureSource(); kind = Mathf.Clamp(kind, 0, 4);
+            if (Drums[kind] == null)
+            {
+                var len = new[] { 0.55f, 0.38f, 0.22f, 0.85f, 0.09f }[kind]; var hz = new[] { 92f, 168f, 620f, 1180f, 0f }[kind]; var n = (int)(Rate * len); var d = new float[n]; float ph = 0f, ph2 = 0f, lp = 0f; var rnd = new System.Random(17 + kind);
+                for (var i = 0; i < n; i++)
+                {
+                    var t = i / (float)Rate; var k = t / len; var noise = (float)rnd.NextDouble() * 2f - 1f; lp += (noise - lp) * 0.35f; var f = hz * (kind < 2 ? 1f + 0.9f * Mathf.Exp(-t * 34f) : 1f); ph += f * 6.2831853f / Rate; ph2 += f * (kind == 3 ? 1.503f : 2.76f) * 6.2831853f / Rate; var fade = Mathf.Pow(1f - k, kind == 3 ? 2.6f : 1.5f);
+                    d[i] = kind == 4 ? (noise - lp) * 0.30f * Mathf.Sin(k * Mathf.PI) : kind == 3 ? (0.42f * Mathf.Sin(ph) + 0.30f * Mathf.Sin(ph2) + 0.16f * Mathf.Sin(ph * 2.71f)) * fade * Mathf.Clamp01(t * 400f) + (noise - lp) * 0.20f * Mathf.Exp(-t * 26f) : (0.92f * Mathf.Sin(ph) + (kind == 2 ? 0.42f : 0.22f) * Mathf.Sin(ph2) * Mathf.Exp(-t * 28f)) * fade * Mathf.Exp(-t * (kind == 2 ? 16f : 5.5f)) + lp * 0.55f * Mathf.Exp(-t * 90f);
+                }
+                Drums[kind] = AudioClip.Create("drum" + kind, n, 1, Rate, false); Drums[kind].SetData(d, 0);
+            }
+            _src.PlayOneShot(Drums[kind], Volume * power * (kind == 4 ? 0.35f : 0.85f)); if (kind != 4) Haptics.Light();
+        }
+
         private static readonly AudioClip[] Notes = new AudioClip[12];
         /// <summary>Balina şarkısının sesi (pentatonik): alttan kayarak başlar, hafif titrer, yankıyla söner. <paramref name="whale"/>: balinanın kalın sesi (bir oktav aşağı).</summary>
         public static void Note(int step, bool whale)

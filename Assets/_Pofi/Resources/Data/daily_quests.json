@@ -12,6 +12,7 @@
     { "id": "dq_cards_1",    "text": "Bir masa oyunu oyna",                 "counter": "card_games_played","target": 1, "xp": 20, "unlock": "card_color_match" },
     { "id": "dq_harvest_2",  "text": "Bahçeden 2 ürün topla",              "counter": "harvests",         "target": 2, "xp": 15, "unlock": "region_garden" },
     { "id": "dq_water_3",    "text": "Bahçede 3 bitki sula",                "counter": "plants_watered",   "target": 3, "xp": 15, "unlock": "region_garden" },
+    { "id": "dq_festival_1", "text": "Ada orkestrasında davul çal", "counter": "festival_played", "target": 1, "xp": 20, "unlock": "event_festival" },
     { "id": "dq_whale_1", "text": "Balinayla şarkı söyle", "counter": "whale_played", "target": 1, "xp": 20, "unlock": "minigame_fishing" },
     { "id": "dq_sail_1", "text": "Yelkenliyle posta götür", "counter": "sail_played", "target": 1, "xp": 20, "unlock": "minigame_surf" },
     { "id": "dq_soar_1", "text": "Halkaların içinden süzül", "counter": "soar_played", "target": 1, "xp": 20, "unlock": "minigame_ski" },

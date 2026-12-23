@@ -1,5 +1,5 @@
 // El işi yüzeyler (23 Aralık 2026): sepet örgüsü, kumaş, boyalı ahşap, oyma taş, cilalı kabuk. Köşe rengi asıl rengi, alfa türü taşır;
-// uv metre cinsinden (x en, y boy). uv2.x gölge (0 dip), uv2.y kendi ışığı. Desenler ortak gürültü dokusundan, ek doku yok.
+// uv metre cinsinden (x en, y boy). uv2.x gölge (0 dip), uv2.y kendi ışığı (0–1); 2 + sıra (0–1) ise _Glow o sırayı geçince yanar. Desenler ortak gürültü dokusundan, ek doku yok.
 Shader "Pofi/Craft"
 {
     Properties
@@ -125,7 +125,8 @@ Shader "Pofi/Craft"
                 float3 v = normalize(GetWorldSpaceViewDir(w)); half sp = pow(saturate(dot(n, normalize(l.direction + v))), lerp(18.0, 90.0, gloss));
                 half fr = pow(1.0 - saturate(dot(n, v)), 4.0);
                 col += l.color * sp * gloss * 0.42 * l.shadowAttenuation + SampleSH(reflect(-v, n)) * c * fr * gloss * 0.8;
-                col += i.color.rgb * i.uv.w * _Glow;
+                half em = i.uv.w < 1.5 ? i.uv.w * _Glow : saturate((_Glow - (i.uv.w - 2.0)) * 8.0) * 1.25;
+                col += i.color.rgb * em;
                 col = PofiHaze(col, w);
                 return half4(MixFog(col, i.fog), 1.0);
             }

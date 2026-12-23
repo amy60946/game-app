@@ -97,7 +97,7 @@ TOSBI = ("bridge.tour_place", "bridge.tour_need.say", "bridge.tour_first.say")
 
 
 # GB20: sabit (değişen bilgisi olmayan) konuşma ve yönlendirme cümleleri — kim söylüyorsa onun sesiyle
-GB20_OKTI = ("glide.first", "play.ball_tip", "play.bubble_tip", "play.hide_tip", "care.clean", "care.ok.feed", "care.ok.wash", "care.ok.play", "care.ok.tidy", "care.full", "care.no_item", "care.sad.fullness",
+GB20_OKTI = ("glide.first", "play.ball_tip", "play.bubble_tip", "play.hide_tip", "play.ball_hold", "play.bubble_order", "play.hide_prints", "play.hide_basket", "care.clean", "care.ok.feed", "care.ok.wash", "care.ok.play", "care.ok.tidy", "care.full", "care.no_item", "care.sad.fullness",
              "care.sad.cleanliness", "care.sad.happiness", "care.sad.home", "care.sleeping", "pet.welcome", "wardrobe.looks_good",
              "runner.out_bubble", "runner.oops",
              "care.resting", "care.petted")   # K2 B (3 Kasım 2026): top oyunu arası, okşama

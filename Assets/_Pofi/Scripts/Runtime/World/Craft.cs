@@ -170,6 +170,11 @@ namespace Pofi.World
 
         public Mesh Mesh(string name, bool keep = false)
         {
+            // üçgen yönü normale uysun: aynalı ölçek ve ters sarılan parçalar tek yüzlü malzemede kaybolmasın
+            for (var i = 0; i < _t.Count; i += 3)
+            {
+                int a = _t[i], b = _t[i + 1], c = _t[i + 2]; if (Vector3.Dot(Vector3.Cross(_v[b] - _v[a], _v[c] - _v[a]), _n[a] + _n[b] + _n[c]) < 0f) { _t[i + 1] = c; _t[i + 2] = b; }
+            }
             var m = new Mesh { name = name }; if (_v.Count > 65000) m.indexFormat = IndexFormat.UInt32;
             m.SetVertices(_v); m.SetNormals(_n); m.SetUVs(0, _u); m.SetUVs(1, _x); m.SetColors(_c); m.SetTriangles(_t, 0); m.RecalculateBounds(); if (!keep) m.UploadMeshData(true); return m;
         }

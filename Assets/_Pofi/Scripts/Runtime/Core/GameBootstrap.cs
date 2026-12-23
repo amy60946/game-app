@@ -1004,7 +1004,7 @@ namespace Pofi.Core
                         case AppPage.Settings: _screen = root.gameObject.AddComponent<SettingsScreen>(); break;
                         case AppPage.Decorate: _screen = root.gameObject.AddComponent<DecorateScreen>(); break;
                         case AppPage.Lighthouse: _screen = root.gameObject.AddComponent<LightWatchScreen>(); break;
-                        case AppPage.Festival: _screen = root.gameObject.AddComponent<EventScreen>(); break;
+                        case AppPage.Festival: _screen = root.gameObject.AddComponent<FestivalScreen>(); break;
                         default: _screen = root.gameObject.AddComponent<HomeScreen>(); break;
                     }
                     break;

@@ -441,8 +441,8 @@ namespace Pofi.UI
             var wand = Keep(HoopProp.Make(0.16f)).transform; wand.localScale = Vector3.one * h * 0.17f;
             Tray(game.Wish.Count, i => BubIcons[game.Wish[i]]);
             shown = 0;
-            var touching = false; var last = Vector2.zero;
-            _pad.Down = (id, p) => { touching = true; last = p; Try(p); };
+            var last = Vector2.zero;
+            _pad.Down = (id, p) => { last = p; Try(p); };
             _pad.Move = (id, p) =>
             {
                 // parmakla savrulan hava: yakındaki baloncuklar esintiyle itilir
@@ -455,7 +455,7 @@ namespace Pofi.UI
                     b.V = Vector3.ClampMagnitude(b.V, 2.6f * h);
                 }
             };
-            _pad.Up = (id, p) => touching = false;
+            _pad.Up = null;
             Func<Vector2> wanted = () => { var w = Wanted(); return w != null ? (Vector2)_cam.WorldToScreenPoint(w.T.position) : new Vector2(Screen.width * 0.5f, Screen.height * 0.6f); };
             var first = FirstTime("hunt");
 
