@@ -208,11 +208,11 @@ namespace Pofi.UI
             // kutu yazının ihtiyacı kadar (kullanıcı, 23 Ekim 2026: "gereksiz yer kaplamasın"), alt kenarda; karakter varsa onun
             // yanına kayar (üst üste binmez). Genişlik ekrana göre: karakterin yeri kadar boşluk bırakılır.
             var rootW = Mathf.Max(1200f, _root.rect.width);
-            var side = any ? PortraitSize * 0.7f : 0f;
+            var side = any && !film ? PortraitSize * 0.7f : 0f;
             if (film) _text.fontSize = _th.Font(54);
             var maxW = Mathf.Min(1500f, rootW - side - 120f);
             Fit(_box, maxW, 420f, 56f, 34f, 130f);
-            var x = !any ? 0f : (okti ? -1f : 1f) * Mathf.Min(side * 0.5f + 30f, (rootW - _box.sizeDelta.x) * 0.5f - 40f);
+            var x = film || !any ? 0f : (okti ? -1f : 1f) * Mathf.Min(side * 0.5f + 30f, (rootW - _box.sizeDelta.x) * 0.5f - 40f);
             _box.anchoredPosition = new Vector2(x, BoxBottom + _box.sizeDelta.y * 0.5f);
             if (_go != null)
             {
