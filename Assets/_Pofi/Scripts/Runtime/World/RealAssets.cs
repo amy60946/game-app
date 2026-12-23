@@ -107,7 +107,7 @@ namespace Pofi.World
             root.SetParent(parent, false);
             var go = Object.Instantiate(prefab, root, false);
             ApplyMaterial(go, $"Env/{name}/{name}", 0.15f);
-            Fit(root, go.transform, height);
+            if (!name.StartsWith("res_") || ResidentRig.Attach(root, go.transform, name.Substring(4), height) == null) Fit(root, go.transform, height);
             return root;
         }
 

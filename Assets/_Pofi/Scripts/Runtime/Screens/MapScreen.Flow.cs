@@ -86,6 +86,12 @@ namespace Pofi.Screens
             if (_mavi != null && _maviArriveT < 0f && _maviLandT < 0f && _maviNewsT <= 0f
                 && (id == "gift" || id == "clear" || id == "gather" || id == "hut" || (id == "mavi" && App.State.Counters.Total("mavi_arrived") > 0)))
                 _mavi.Hover(1.2f, PetTop, App.Stage.Camera);
+            else if (_mavi != null && _mavi.Rig != null && _maviArriveT < 0f && _maviLandT < 0f && _maviNewsT <= 0f && !_overview)
+            {
+                // tünekteyken Okti yakından geçince katılır; sonra yanından ayrılmaz (oklar yol gösterirken önden uçar)
+                var mp = _mavi.transform.localPosition;
+                if (_mavi.Busy || Vector2.Distance(_world.Walker.Position, new Vector2(mp.x, mp.z)) < 7f) _mavi.Hover(1.2f, PetTop, App.Stage.Camera, stay: false);
+            }
             var walk = id == "gift" && _kiskac != null && !_cine && App.State.Story.Seen.Contains("ch2_open");   // panoya birlikte (hoş geldin görevi)
             if (walk && !_kiskacWalks)
             {

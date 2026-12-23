@@ -450,6 +450,11 @@ namespace Pofi.Screens
             var p = mb + right * 1.2f + fwd * 0.4f;
             p.y = _terrain.Height(p.x, p.z) + (RealAssets.HasEnv("ad_perch") ? 1.03f : 0f);   // tüneğinde durur
             _mavi = Resident3D.Create(_world.transform, "mavi", "res_mavi", p, 1.15f, _mailbox.transform.localEulerAngles.y, ground, pet, flyer: true);
+            if (_mavi != null)
+            {
+                _mavi.Walkable = (x, z) => _terrain.Walkable(x, z) && (_world.Walker == null || _world.Walker.Blocked == null || !_world.Walker.Blocked(x, z));
+                _mavi.PetOffGround = () => _world.Walker != null && (_world.Walker.Swimming || _world.Walker.Gliding);
+            }
             Furniture("ad_perch", _mavi, Vector2.zero, _mailbox.transform.localEulerAngles.y);
         }
 
@@ -458,7 +463,7 @@ namespace Pofi.Screens
         {
             if (this == null) return;
             var r = ResidentOf(who);
-            if (r != null) r.React();
+            if (r != null) r.Speak();
         }
 
         /// <summary>Adalıya dokununca: tepki + kısa selam; açık isteği varsa yanına gidip kartı aç.</summary>

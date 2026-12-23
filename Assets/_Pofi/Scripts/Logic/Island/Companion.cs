@@ -1,0 +1,122 @@
+using System;
+
+namespace Pofi.Logic.Island
+{
+    /// <summary>
+    /// Yol arkadaşı martı (Oguz, 23 Aralık 2026: "yanında yürüsün, sen hızlanırsan uçarak sana yetişsin"). Unity'siz hareket kuralları:
+    /// Okti yürürken yanında paytak paytak yürür; Okti hızlanınca, havalanınca, yüzünce ya da arayı açınca kalkar ve yanında uçar;
+    /// yavaşlayınca süzülüp konar. Konum hiç sıçramaz (yalnız <see cref="Place"/> taşır).
+    /// </summary>
+    public sealed class Companion
+    {
+        /// <summary>Okti'nin o anki hâli (ada yerel ölçüleri: metre, derece).</summary>
+        public struct Leader
+        {
+            public float X, Z, Y, Yaw, Speed;
+            /// <summary>Süzülüyor, yüzüyor ya da uçurumdan düşüyor: yerde eşlik edilemez.</summary>
+            public bool OffGround;
+        }
+
+        public const float WalkMax = 3.0f, FlyMax = 9.5f, TakeOffSpeed = 3.4f, LandSpeed = 2.9f, FarAway = 4.5f;
+        public const float SideGap = 1.15f, BackGap = 0.25f, Cruise = 1.25f;
+
+        public float X, Y, Z, Yaw;
+        /// <summary>Yatay hız (m/sn), dikey hız (m/sn), dönüş (derece/sn; yana yatış için).</summary>
+        public float Speed, Climb, Turn;
+        /// <summary>0 yerde … 1 havada (kanat ve bacak geçişi).</summary>
+        public float Fly;
+        /// <summary>0 süzülme … 1 güçlü kanat çırpma.</summary>
+        public float Flap;
+        /// <summary>Adım evresi (radyan); yürüdükçe ilerler.</summary>
+        public float Step;
+        public bool Flying { get; private set; }
+        /// <summary>Okti'nin yanında durup beklediği süre (sn): bekleme hareketleri.</summary>
+        public float Waiting { get; private set; }
+
+        /// <summary>Hangi yanında: +1 sağ, −1 sol (Kıskaç da yürüyorsa sağ onundur).</summary>
+        public float Side { get => _side; set => _side = value < 0f ? -1f : 1f; }
+        private float _side = 1f, _fast, _slow, _vx, _vz, _sideT;
+
+        public void Place(float x, float y, float z, float yaw, bool flying)
+        {
+            X = x; Y = y; Z = z; Yaw = yaw; Flying = flying; Fly = flying ? 1f : 0f; Speed = Climb = Turn = _vx = _vz = _fast = _slow = Waiting = 0f;
+        }
+
+        public void Tick(float dt, Leader l, Func<float, float, float> ground, Func<float, float, bool> walkable)
+        {
+            if (dt <= 0f) return;
+            dt = Math.Min(dt, 0.1f);
+            var rad = l.Yaw * Deg; float fx = Sin(rad), fz = Cos(rad), rx = fz, rz = -fx;
+
+            // hangi yanında: yer uygun değilse öbür yana geçer (her karede yer değiştirmesin)
+            _sideT -= dt;
+            var ok = Spot(l, fx, fz, rx, rz, _side, walkable, out var gx, out var gz);
+            if (!ok && _sideT <= 0f && Spot(l, fx, fz, rx, rz, -_side, walkable, out var ox, out var oz)) { _side = -_side; _sideT = 1.5f; gx = ox; gz = oz; ok = true; }
+
+            float dx = gx - X, dz = gz - Z, dist = Len(dx, dz), far = Len(l.X - X, l.Z - Z);
+            _fast = l.Speed > TakeOffSpeed ? _fast + dt : 0f;
+            _slow = l.Speed < LandSpeed && !l.OffGround ? _slow + dt : 0f;
+            if (!Flying && (l.OffGround || _fast > 0.25f || far > FarAway || !ok && l.Speed > 0.3f)) { Flying = true; _slow = 0f; }
+            else if (Flying && _slow > 0.7f && ok && dist < 1.4f) Flying = false;
+
+            float wantX, wantZ, limit, accel;
+            if (Flying || Fly > 0.55f)
+            {
+                // yanında, omuz hizasının biraz üstünde; arayı hızla kapatır, yaklaşınca Okti'nin hızına uyar
+                limit = Math.Min(FlyMax, Math.Max(l.Speed * 1.55f, 3.2f) + dist * 0.8f); accel = 14f;
+                wantX = fx * l.Speed + dx * 2.6f; wantZ = fz * l.Speed + dz * 2.6f;
+            }
+            else
+            {
+                limit = WalkMax; accel = 11f;
+                var stop = l.Speed < 0.15f ? 0.45f : 0.05f;            // Okti dururken dibine girmeye çalışmaz
+                if (dist < stop) { wantX = wantZ = 0f; }
+                else { wantX = fx * l.Speed * 0.9f + dx * 2.4f; wantZ = fz * l.Speed * 0.9f + dz * 2.4f; }
+            }
+            Clamp(ref wantX, ref wantZ, limit);
+            float ax = wantX - _vx, az = wantZ - _vz; Clamp(ref ax, ref az, accel * dt); _vx += ax; _vz += az;
+            float nx = X + _vx * dt, nz = Z + _vz * dt;
+            if (!Flying && Fly < 0.05f && walkable != null && !walkable(nx, nz) && walkable(X, Z)) { nx = X; nz = Z; _vx = _vz = 0f; }
+            X = nx; Z = nz; Speed = Len(_vx, _vz);
+
+            // yükseklik: kalkışta hızla yükselir, inişte yavaşlayarak konar
+            var g = ground != null ? ground(X, Z) : 0f;
+            var top = Math.Max(g, l.Y) + Cruise;
+            var y0 = Y;
+            if (Flying) Y += Limit((top - Y) * 3.2f, 5.5f) * dt;
+            else if (Fly > 0f && Y > g + 0.02f) Y = Math.Max(g, Y - Math.Min(2.6f, 0.5f + (Y - g) * 2.2f) * dt);
+            else Y = g;
+            if (Y < g) Y = g;
+            Climb = (Y - y0) / dt;
+            var air = Flying || Y > g + 0.12f;
+            Fly = Move(Fly, air ? 1f : 0f, dt * (air ? 4.5f : 3.6f));
+
+            // baktığı yön: giderken yoluna, dururken Okti'ye
+            var moving = Speed > 0.35f;
+            var want = moving ? (float)Math.Atan2(_vx, _vz) / Deg : far > 0.2f && l.Speed < 0.15f ? (float)Math.Atan2(l.X - X, l.Z - Z) / Deg : l.Yaw;
+            var d = Wrap(want - Yaw); var turn = Limit(d * 6f, air ? 260f : 320f); Yaw = Wrap(Yaw + turn * dt); Turn = turn;
+
+            // kanat: yükselirken ve yetişirken çırpar, aynı hızda giderken arada süzülür
+            var work = Clamp01(Climb * 0.6f) + Clamp01((dist - 0.6f) * 0.5f) + (l.OffGround ? 0f : 0.25f) + (Speed < 2f ? 0.6f : 0f);
+            Flap = Move(Flap, air ? Clamp01(work) : 0f, dt * 2.2f);
+            if (!air && Speed > 0.05f) Step += dt * Speed * 2f * (float)Math.PI / (0.40f + 0.15f * Speed);
+            Waiting = !air && !moving && l.Speed < 0.15f ? Waiting + dt : 0f;
+        }
+
+        private static bool Spot(Leader l, float fx, float fz, float rx, float rz, float side, Func<float, float, bool> walkable, out float x, out float z)
+        {
+            x = l.X + rx * SideGap * side - fx * BackGap; z = l.Z + rz * SideGap * side - fz * BackGap;
+            return walkable == null || walkable(x, z);
+        }
+
+        private const float Deg = (float)(Math.PI / 180.0);
+        private static float Sin(float a) => (float)Math.Sin(a);
+        private static float Cos(float a) => (float)Math.Cos(a);
+        private static float Len(float a, float b) => (float)Math.Sqrt(a * a + b * b);
+        private static float Limit(float v, float m) => v > m ? m : v < -m ? -m : v;
+        private static float Clamp01(float v) => v < 0f ? 0f : v > 1f ? 1f : v;
+        private static float Move(float a, float b, float d) => Math.Abs(b - a) <= d ? b : a + Math.Sign(b - a) * d;
+        private static float Wrap(float a) { a %= 360f; return a > 180f ? a - 360f : a < -180f ? a + 360f : a; }
+        private static void Clamp(ref float x, ref float z, float m) { var l = Len(x, z); if (l > m) { x *= m / l; z *= m / l; } }
+    }
+}
