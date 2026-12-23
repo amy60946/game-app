@@ -4,7 +4,7 @@
 # oyun da (ServerConfig.LooksSecret) böyle bir anahtarı yok sayar. Anahtar loga yazdırılmaz.
 set -euo pipefail
 f=Assets/_Pofi/Resources/Data/server.json
-key="${SUPABASE_PUBLISHABLE_KEY:-}"
+key=$(printf '%s' "${SUPABASE_PUBLISHABLE_KEY:-}" | tr -d '[:space:]')   # yapıştırırken gelen boşluk denetimi atlatmasın
 store="${STORE_BUILD:-false}"   # mağaza derlemesi (ios.yml store): deneme kodları ve deneme paneli kapalı
 push="${PUSH_BUILD:-false}"     # çocuğa bildirim (ios.yml push): server.json push → IosPostBuild bildirim yetkisini ekler, oyunda akış açılır
 if [ -z "$key" ]; then
@@ -15,6 +15,7 @@ if [ -z "$key" ]; then
   exit 0
 fi
 case "$key" in
+  sb_publishable_*) ;;
   sb_secret_*) echo "::error::SUPABASE_PUBLISHABLE_KEY gizli anahtar (sb_secret_). Publishable anahtarı yaz."; exit 1 ;;
   eyJ*)
     # eski tip JWT anahtar: yalnız "anon" rolü kabul (service_role derlemeye gömülmesin; güvenlik denetimi L1)
@@ -24,6 +25,7 @@ case "$key" in
     if [ "$role" != "anon" ]; then
       echo "::error::SUPABASE_PUBLISHABLE_KEY anon anahtarı değil (rol: ${role:-okunamadı}). Publishable/anon anahtarı yaz."; exit 1
     fi ;;
+  *) echo "::error::SUPABASE_PUBLISHABLE_KEY tanınmayan biçimde. Publishable anahtarı (sb_publishable_…) yaz."; exit 1 ;;
 esac
 if [ "$store" = "true" ]; then
   jq --arg k "$key" '.publishableKey = $k | .demoCodes = false' "$f" > "$f.tmp"

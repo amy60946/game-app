@@ -32,6 +32,8 @@ jobs:
         with:
           dotnet-version: "8.0.x"
       - run: dotnet test tests-dotnet --logger "console;verbosity=normal"
+      - name: Oyuna yalnız yayınlanabilir sunucu anahtarı girer
+        run: bash tools/ci/test-server-config.sh
 
   # Unity lisansı GitHub Secrets'a eklenmiş mi? (yoksa Unity işleri atlanır, CI kırmızı olmaz)
   license:
