@@ -129,10 +129,10 @@ namespace Pofi.World
             else _fly = Fly.Back;
         }
 
-        /// <summary>Kondurduysa biraz daha kalsın (hikâye konuşması bitene kadar).</summary>
-        public void Linger(float seconds)
+        /// <summary>Yanında kalsın (konuşma bitene kadar); <paramref name="landed"/>: haber için konduysa orada da beklesin.</summary>
+        public void Linger(float seconds, bool landed)
         {
-            if (_fly == Fly.Land) _landFor = Mathf.Max(_landFor, seconds);
+            if (landed && _fly == Fly.Land) _landFor = Mathf.Max(_landFor, seconds);
             if (_fly == Fly.Hover) _hoverFor = Mathf.Max(_hoverFor, seconds);
         }
 

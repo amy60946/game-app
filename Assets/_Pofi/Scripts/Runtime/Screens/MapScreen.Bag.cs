@@ -520,7 +520,7 @@ namespace Pofi.Screens
             if (_maviNewsT > 0f)
             {
                 // haber: Okti'nin yanına uç, varınca kon (sonra kendi yerine döner)
-                _maviNewsT -= Time.deltaTime;
+                _maviNewsT -= Time.deltaTime; _mavi.LeadTo(null);
                 var q = _world.Walker.Position;
                 var side = q + new Vector2(1.2f, 0.6f);
                 _mavi.Guide(new Vector3(q.x, _terrain.Height(q.x, q.y), q.y), new Vector3(side.x, _terrain.Height(side.x, side.y), side.y));

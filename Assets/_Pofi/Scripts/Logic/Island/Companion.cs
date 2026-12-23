@@ -59,9 +59,9 @@ namespace Pofi.Logic.Island
             // hangi yanında: yer uygun değilse öbür yana geçer (her karede yer değiştirmesin)
             _sideT -= dt;
             var toward = l.LeadX * rx + l.LeadZ * rz;
-            if (_sideT <= 0f && Math.Abs(toward) > 0.45f && toward * _side < 0f && Spot(at, fx, fz, rx, rz, -_side, walkable, out _, out _)) { _side = -_side; _sideT = 1.5f; }
-            var ok = Spot(at, fx, fz, rx, rz, _side, walkable, out var gx, out var gz);
-            if (!ok && _sideT <= 0f && Spot(at, fx, fz, rx, rz, -_side, walkable, out var ox, out var oz)) { _side = -_side; _sideT = 1.5f; gx = ox; gz = oz; ok = true; }
+            if (_sideT <= 0f && Math.Abs(toward) > 0.45f && toward * _side < 0f && Lead(at, l, fx, fz, rx, rz, -_side, walkable, out _, out _)) { _side = -_side; _sideT = 1.5f; }
+            var ok = Lead(at, l, fx, fz, rx, rz, _side, walkable, out var gx, out var gz);
+            if (!ok && _sideT <= 0f && Lead(at, l, fx, fz, rx, rz, -_side, walkable, out var ox, out var oz)) { _side = -_side; _sideT = 1.5f; gx = ox; gz = oz; ok = true; }
             if (!ok) ok = Behind(l, fx, fz, rx, rz, walkable, ref gx, ref gz);      // iki yanı da kapalı (dar geçit): arkasından gider
 
             float dx = gx - X, dz = gz - Z, dist = Len(dx, dz), far = Len(l.X - X, l.Z - Z);
@@ -120,6 +120,10 @@ namespace Pofi.Logic.Island
             x = l.X + rx * SideGap * side - fx * BackGap; z = l.Z + rz * SideGap * side - fz * BackGap;
             return walkable == null || walkable(x, z);
         }
+
+        /// <summary>Hedefe kaymış yer Okti'nin içine düşüyorsa (hedef öbür yanda, orası kapalı) kaymamış yan yer.</summary>
+        private static bool Lead(Leader at, Leader l, float fx, float fz, float rx, float rz, float side, Func<float, float, bool> walkable, out float x, out float z)
+            => Spot(at, fx, fz, rx, rz, side, walkable, out x, out z) && Len(x - l.X, z - l.Z) > 0.95f || Spot(l, fx, fz, rx, rz, side, walkable, out x, out z);
 
         private static bool Behind(Leader l, float fx, float fz, float rx, float rz, Func<float, float, bool> walkable, ref float gx, ref float gz)
         {

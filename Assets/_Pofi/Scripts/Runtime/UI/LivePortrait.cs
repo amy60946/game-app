@@ -18,7 +18,6 @@ namespace Pofi.UI
     {
         private const int Layer = 29;
         private const int Pixels = 640;
-        private static int _booth;
         private static Material _mat;
 
         // Okti'nin çerçevesi elle (iskeletli ağın sınırı kaba): boya göre bakılan yükseklik, görünen pay, dönüş. Taşan kol WidenForBones ile açılır.
@@ -261,12 +260,12 @@ namespace Pofi.UI
         private void LateUpdate() => WidenForBones();
 
         // aynı anda birkaç portre açık olabilir (konuşma + kart): her biri kendi kabininde, yoksa birinin karakteri ötekinin içinde çıkar
-        private static readonly bool[] Used = new bool[24];
+        private static readonly HashSet<int> Used = new HashSet<int>();
         private int _slot;
         private static int Booth()
         {
-            for (var i = 0; i < Used.Length; i++) { var k = _booth++ % Used.Length; if (!Used[k]) { Used[k] = true; return k; } }
-            return _booth % Used.Length;
+            var k = 0; while (!Used.Add(k)) k++;
+            return k;
         }
 
         private void Clear()
@@ -277,7 +276,7 @@ namespace Pofi.UI
             if (_model != null)
                 foreach (var r in _model.GetComponentsInChildren<Renderer>(true))
                     foreach (var m in r.sharedMaterials) if (m != null && !RealAssets.IsShared(m)) Destroy(m);
-            if (_set != null) { Destroy(_set.gameObject); Used[_slot] = false; }
+            if (_set != null) { Destroy(_set.gameObject); Used.Remove(_slot); }
             if (_rt != null) { _rt.Release(); Destroy(_rt); }
             _set = _turn = _model = null; _cam = null; _rt = null; _bones = null; _rig = null;
         }

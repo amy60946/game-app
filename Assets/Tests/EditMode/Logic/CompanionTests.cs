@@ -66,6 +66,13 @@ namespace Pofi.Tests.Logic
         }
 
         [Test]
+        public void Hedef_yani_kapaliysa_Oktinin_icine_girmez()
+        {
+            var c = Beside(); var l = new Companion.Leader { LeadX = -1f };
+            for (var i = 0; i < 300; i++) { c.Tick(0.02f, l, (x, z) => 0f, (x, z) => x > -0.4f); Assert.That(Dist(c, l), Is.GreaterThan(0.8f)); }
+        }
+
+        [Test]
         public void Dusuk_kare_hizinda_da_yetisir()
         {
             var c = Beside(); var l = new Companion.Leader { Speed = 5.2f };

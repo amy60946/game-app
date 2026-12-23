@@ -36,7 +36,7 @@ namespace Pofi.Screens
         {
             if (_world.Walker == null) return;
             UpdateVoyage();
-            if (_maviWith && _mavi != null) _mavi.Linger(1f);      // konuşma ya da harita sürerken Mavi yerinde bekler, evine dönmez
+            if (_maviWith && _mavi != null) _mavi.Linger(1f, _overview || _cine || StoryPlayer.Playing);      // konuşma ya da harita sürerken Mavi yerinde bekler, evine dönmez
             if (_overview || _cine || StoryPlayer.Playing) return;
             UpdateMaviArrival(dt);
             if ((_flowT -= dt) > 0f) return;
