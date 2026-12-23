@@ -102,7 +102,7 @@ namespace Pofi.Screens
 
             _okti = new GameObject("Ride").transform; _okti.SetParent(Set, false); _craft = GliderProp.Make(_okti, true); _rider = Okti(_craft.Seat, out _pet); if (_pet != null) RealAssets.Play(_pet, "idle", false);
             _dots.Clear(); for (var i = 0; i < 6; i++) { var g = GainFx.Glow(Set, Theme.Hex("#FFF6C8"), 0.9f, false); g.localScale = Vector3.zero; _dots.Add(g); } _aim = new Vector2(_run.X, _run.Y);
-            for (var i = 0; i < 2; i++) _trails[i] = Trail(_okti, new Vector3(i == 0 ? -2.45f : 2.45f, 2.1f, -0.7f), 0.30f, 1.5f, Color.white); _mavi = Model("res_mavi", Set, new Vector3(0f, -60f, 0f), 0.8f, 0f, false, Color.white, 0.5f);
+            for (var i = 0; i < 2; i++) _trails[i] = Trail(_okti, new Vector3(i == 0 ? -2.45f : 2.45f, 2.1f, -0.7f), 0.30f, 1.5f, Color.white); _mavi = Model("res_mavi", Set, new Vector3(0f, -60f, 0f), 0.8f, 0f, false, Color.white, 0.5f); { var rig = _mavi.GetComponentInChildren<ResidentRig>(); if (rig != null) rig.Fly = 1f; }
             _roll = _pitch = 0f; _cam = new Vector3(_run.X, _run.Y, 0f); Draw(0f); PlaceCamera(1f);
         }
 

@@ -17,6 +17,12 @@ namespace Pofi.World
             { "kiskac", 1.25f }, { "mavi", 1.15f }, { "pus", 1f }, { "tosbi", 1.15f }, { "pitir", 2.55f }, { "hisir", 2.1f }, { "nur", 1.5f },
         };
 
+        // ilk 3B dosyaların boyu: ölçekle yerleştiren oyun ekranları (RealAssets.EnvScaled) aynı boyu görsün
+        public static float OldHeight(string who)
+        {
+            switch (who) { case "mavi": return 1.90f; case "kiskac": return 1.86f; case "pus": return 1.30f; case "tosbi": return 1.14f; case "pitir": return 2.57f; case "hisir": return 2.09f; default: return 1.5f; }
+        }
+
         private struct Joint { public int Id; public Transform T; public Quaternion L0, Q0, Q0Inv; public Vector3 P0, S0, Ax, Ay, Az, Up; }
 
         private ResidentPose _pose;

@@ -129,6 +129,16 @@ namespace Pofi.World
             if (prefab == null) return null;
             var root = new GameObject(name).transform;
             root.SetParent(parent, false);
+            if (name.StartsWith("res_"))
+            {
+                // iskeletli adalı: aynı duruş ve eski dosyanın boyu; iskelet kendi yönlü köküne bağlanır (kapalı/açık kanat ayrımı onun işi)
+                var turn = new GameObject("yon").transform; turn.SetParent(root, false); turn.localRotation = Quaternion.Euler(0f, 180f + yaw, 0f);
+                var rigged = Object.Instantiate(prefab, turn, false);
+                ApplyMaterial(rigged, $"Env/{name}/{name}", 0.15f);
+                var who = name.Substring(4);
+                if (ResidentRig.Attach(turn, rigged.transform, who, ResidentRig.OldHeight(who) * scale) != null) return root;
+                Object.DestroyImmediate(turn.gameObject);
+            }
             var go = Object.Instantiate(prefab, root, false);
             // Blender→FBX (ileri −Z, yukarı Y) + Unity'nin X çevirmesi: Blender (x, y) → Unity (−x, −y). Taslak koordinatı (x, z) = Blender (x, y)
             // olduğundan model 180° döndürülür (mağara ağzı, tapınak önü, kayak bayrakları taslaktaki yöne bakar).
