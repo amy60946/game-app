@@ -92,7 +92,7 @@ namespace Pofi.World
         }
 
         public void Place(Vector3 at) { _ride = null; _move = -1f; At = at; }
-        public void Ride(FilmActor on, float up, Vector3 off) { _ride = on; _rideUp = up; _rideOff = off; _move = -1f; At = RideAt(); }   // aynı anda kurulan kadraj eşyanın yeni yerini görsün
+        public void Ride(FilmActor on, float up, Vector3 off) { _ride = on; _rideUp = up; _rideOff = off; _move = -1f; if (on != null) At = RideAt(); }   // aynı anda kurulan kadraj eşyanın yeni yerini görsün
         private Vector3 RideAt() => _ride.At + Vector3.up * (_ride._float + _ride.Height * _ride._puff * _rideUp + Mathf.Max(0f, _ride._lastUp)) + _rideOff * _ride._puff;
         private Vector3 _rideOff;
 
