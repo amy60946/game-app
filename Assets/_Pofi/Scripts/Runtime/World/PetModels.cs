@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Pofi.Logic.Data;
 using Pofi.Logic.Progression;
 using UnityEngine;
@@ -278,6 +279,39 @@ namespace Pofi.World
             return m;
         }
 
+        // Yalnız tek nesne için üretilmiş malzemeler. Bir nesne kaldırılırken SADECE bunlar yok edilir: önceden "önbellekte tanımadığım her
+        // malzeme" siliniyordu; ada, ev ve dükkânın ortak boyası (Craft.Sail/Solid/TwoSided) da gidiyor, onu kullanan her şey pembe çiziliyordu
+        // (kullanıcı fotoğrafı, 23 Aralık 2026: Evim → Defter → ada yolunda festival alanı).
+        private static readonly HashSet<Material> Owned = new HashSet<Material>();
+
+        /// <summary>Nesneye özel malzeme: nesne kaldırılırken <see cref="Release"/> ile yok edilir. Paylaşılan malzeme için kullanılmaz.</summary>
+        internal static Material OwnMaterial(Color c, float smooth = 0.72f) { var m = NewMaterial(c, smooth); Owned.Add(m); return m; }
+
+        /// <summary>Kaldırılan nesnenin kendine özel malzemelerini yok eder; ortak malzemelere dokunmaz.</summary>
+        internal static void Release(Transform root)
+        {
+            if (root == null) return;
+            foreach (var r in root.GetComponentsInChildren<Renderer>(true))
+                foreach (var m in r.sharedMaterials) if (m != null && Owned.Remove(m)) Object.Destroy(m);
+            Owned.RemoveWhere(m => m == null);
+        }
+
+        /// <summary>
+        /// Üst nesnenin <paramref name="name"/> adlı bütün eski köklerini kaldırır. Destroy kare sonunda çalışır: aynı karede ikinci kez kurulunca
+        /// Find ölmekte olan kökü buluyor, asıl eski kök sahnede kalıyordu; bu yüzden kök önce üstünden ayrılır.
+        /// </summary>
+        internal static void Retire(Transform parent, string name)
+        {
+            for (var i = parent.childCount - 1; i >= 0; i--)
+            {
+                var old = parent.GetChild(i);
+                if (old.name != name) continue;
+                Release(old);
+                old.gameObject.SetActive(false); old.SetParent(null, false);
+                Object.Destroy(old.gameObject);
+            }
+        }
+
         private sealed class Builder
         {
             public readonly Transform Root;
@@ -287,14 +321,14 @@ namespace Pofi.World
             public Builder(Transform root, Color main, Color accent)
             {
                 Root = root;
-                Main = NewMaterial(main);
-                Accent = NewMaterial(accent);
-                Dark = NewMaterial(new Color(0.08f, 0.08f, 0.12f), 0.95f);
-                White = NewMaterial(Color.white, 0.9f);
-                Blush = NewMaterial(new Color(1f, 0.55f, 0.6f), 0.4f);
+                Main = OwnMaterial(main);
+                Accent = OwnMaterial(accent);
+                Dark = OwnMaterial(new Color(0.08f, 0.08f, 0.12f), 0.95f);
+                White = OwnMaterial(Color.white, 0.9f);
+                Blush = OwnMaterial(new Color(1f, 0.55f, 0.6f), 0.4f);
             }
 
-            public Material M(Color c) => NewMaterial(c);
+            public Material M(Color c) => OwnMaterial(c);
 
             public GameObject S(string n, Vector3 p, Vector3 s, Material m) => Prim(PrimitiveType.Sphere, n, p, s, m, Vector3.zero);
             public GameObject C(string n, Vector3 p, Vector3 s, Material m, Vector3 euler = default) => Prim(PrimitiveType.Capsule, n, p, s, m, euler);

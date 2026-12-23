@@ -176,6 +176,10 @@ namespace Pofi.World
         private readonly List<(Renderer R, Material M, int Group)> _bulbs = new List<(Renderer, Material, int)>();
         private static readonly Color[] Colors = { new Color(1f, 0.35f, 0.35f), new Color(1f, 0.85f, 0.3f), new Color(0.4f, 0.85f, 0.5f), new Color(0.45f, 0.7f, 1f) };
 
+        private readonly List<Material> _own = new List<Material>();
+        private Material Own(Material m) { _own.Add(m); return m; }
+        private void OnDestroy() { foreach (var m in _own) if (m != null) Destroy(m); }
+
         public static void Build(MapWorld world)
         {
             var root = new GameObject("holiday_lights").transform;
@@ -183,7 +187,8 @@ namespace Pofi.World
             var h = root.gameObject.AddComponent<HolidayLights>();
             var cx = world.Terrain.PlazaX; var cz = world.Terrain.PlazaZ;
             const int poles = 10; const float rad = 7.5f, top = 2.7f;
-            var pole = PetModels.NewMaterial(new Color(0.35f, 0.25f, 0.2f), 0.3f);
+            var pole = h.Own(PetModels.NewMaterial(new Color(0.35f, 0.25f, 0.2f), 0.3f));
+            var glow = new Material[12];   // 4 renk × 3 yanma grubu: 70 ampul 12 malzemeyi paylaşır
             var tops = new Vector3[poles];
             for (var i = 0; i < poles; i++)
             {
@@ -209,7 +214,7 @@ namespace Pofi.World
                     Destroy(bulb.GetComponent<Collider>());
                     bulb.transform.SetParent(root, false);
                     bulb.transform.localPosition = at; bulb.transform.localScale = Vector3.one * 0.16f;
-                    var m = PetModels.NewMaterial(Colors[k % Colors.Length], 0.9f);
+                    var m = glow[k % 12] != null ? glow[k % 12] : glow[k % 12] = h.Own(PetModels.NewMaterial(Colors[k % Colors.Length], 0.9f));
                     var r = bulb.GetComponent<MeshRenderer>(); r.sharedMaterial = m;
                     r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                     h._bulbs.Add((r, m, k % 3));

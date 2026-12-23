@@ -58,6 +58,18 @@ namespace Pofi.Core
                     case "hud":         // görsel karşılaştırma çekimleri: arayüz katmanlarını gizle/göster
                         app.Canvas.enabled = arg != "0"; app.Overlay.enabled = arg != "0";
                         break;
+                    case "pink":        // malzemesi silinmiş ya da gölgelendiricisi çalışmayan (ekranda pembe çizilen) parçaları sayar: 0 olmalı
+                    {
+                        var bad = new System.Collections.Generic.List<string>(); var all = 0;
+                        foreach (var rd in UnityEngine.Object.FindObjectsByType<Renderer>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
+                        {
+                            all++;
+                            foreach (var mt in rd.sharedMaterials)
+                                if (mt == null || mt.shader == null || !mt.shader.isSupported || mt.shader.name == "Hidden/InternalErrorShader") { bad.Add(rd.name); break; }
+                        }
+                        Debug.Log($"[PofiDebug] pink={bad.Count}/{all} {string.Join(", ", System.Linq.Enumerable.Take(System.Linq.Enumerable.Distinct(bad), 12))}");
+                        break;
+                    }
                     case "season":      // görsel deneme: autumn | winter | spring | summer | holiday | auto (adaya yeniden girince)
                         World.SeasonLook.Override = arg == "auto" ? null : arg;
                         break;

@@ -382,8 +382,7 @@ namespace Pofi.World
         public void ClearPet()
         {
             if (Pet == null) return;
-            foreach (var r in Pet.GetComponentsInChildren<Renderer>())
-                foreach (var m in r.sharedMaterials) if (m != null && !RealAssets.IsShared(m)) Destroy(m);
+            PetModels.Release(Pet);
             Destroy(Pet.gameObject);
             Pet = null;
         }

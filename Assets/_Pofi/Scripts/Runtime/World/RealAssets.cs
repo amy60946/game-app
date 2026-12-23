@@ -13,9 +13,6 @@ namespace Pofi.World
         private static Material _base;
         private static readonly Dictionary<string, Material> Materials = new Dictionary<string, Material>();
 
-        /// <summary>Paylaşılan (önbellekteki) malzeme mi? Bunlar sahne temizlenirken yok edilmez.</summary>
-        public static bool IsShared(Material m) => m != null && Materials.ContainsValue(m);
-
         public static bool HasPet(string petId) => Resources.Load<GameObject>($"Pets/{petId}/{petId}") != null;
 
         /// <summary>
@@ -253,7 +250,7 @@ namespace Pofi.World
                 gl.name = "glass";
                 if (!Materials.TryGetValue($"Items/{id}/{id}_glass", out var gm))
                 {
-                    gm = new Material(InkHeart.SpriteMat(Resources.Load<Texture2D>($"Items/{id}/{id}_glass_basecolor"))) { name = id + "_glass" };
+                    gm = InkHeart.SpriteMat(Resources.Load<Texture2D>($"Items/{id}/{id}_glass_basecolor")); gm.name = id + "_glass";
                     Materials[$"Items/{id}/{id}_glass"] = gm;
                 }
                 foreach (var r in gl.GetComponentsInChildren<Renderer>())

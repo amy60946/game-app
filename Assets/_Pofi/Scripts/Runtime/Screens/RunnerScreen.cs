@@ -1513,7 +1513,7 @@ namespace Pofi.Screens
                 }
                 App.Stage.AllowDrag = true;
             }
-            if (_world != null) { Destroy(_world.gameObject); _world = null; }
+            if (_world != null) { PetModels.Release(_pet); Destroy(_world.gameObject); _world = null; }
             if (_musicLow) { _musicLow = false; Audio.Music.Scene(false); }
         }
 
