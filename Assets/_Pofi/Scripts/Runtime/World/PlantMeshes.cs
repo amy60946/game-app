@@ -44,6 +44,9 @@ namespace Pofi.World
                 case PlantKind.Poppy: Poppy(m, rnd, low, variant == 0 ? 4 : 3); break;
                 case PlantKind.Broadleaf: Broadleaf(m, rnd, low, variant == 0 ? 9 : 7); break;
                 case PlantKind.Reed: Reed(m, rnd, low, variant == 0 ? 3 : 1); break;
+                case PlantKind.Shrub: Shrub(m, rnd, low, variant); break;
+                case PlantKind.Clover: Clover(m, rnd, low, variant == 0 ? 15 : 11); break;
+                case PlantKind.Clod: Clods(m, rnd, low, variant); break;
             }
             return Cache[key] = m;
         }
@@ -58,12 +61,20 @@ namespace Pofi.World
                 case PlantKind.Broadleaf: slots[0] = Mix(0.20f, 0.42f, 0.25f, 0.34f, 0.56f, 0.27f); break;
                 case PlantKind.TallGrass: slots[0] = Mix(0.38f, 0.55f, 0.20f, 0.60f, 0.68f, 0.30f); break;
                 case PlantKind.Reed: slots[0] = Mix(0.34f, 0.52f, 0.24f, 0.50f, 0.62f, 0.28f); break;
+                case PlantKind.Clover: slots[0] = Mix(0.13f, 0.30f, 0.12f, 0.24f, 0.42f, 0.14f); break;
+                case PlantKind.Shrub: slots[0] = Mix(0.17f, 0.36f, 0.15f, 0.30f, 0.47f, 0.17f); break;
+                case PlantKind.Clod: slots[0] = Mix(0.46f, 0.33f, 0.21f, 0.60f, 0.46f, 0.30f); break;
                 default: slots[0] = Mix(0.28f, 0.48f, 0.20f, 0.40f, 0.58f, 0.24f); break;
             }
             slots[1] = Color.Lerp(slots[0], new Color(0.74f, 0.82f, 0.40f), 0.42f);
             slots[2] = Color.white; slots[3] = new Color(0.80f, 0.68f, 0.40f);
             switch (kind)
             {
+                case PlantKind.Clod: slots[1] = Color.Lerp(slots[0], new Color(0.72f, 0.60f, 0.42f), 0.4f); slots[3] = Color.Lerp(new Color(0.50f, 0.49f, 0.47f), new Color(0.72f, 0.68f, 0.60f), tone); break;
+                case PlantKind.Clover: slots[2] = new Color(0.93f, 0.90f, 0.95f); break;
+                case PlantKind.Shrub:
+                    slots[2] = tone < 0.34f ? new Color(0.95f, 0.52f, 0.66f) : tone < 0.58f ? new Color(0.97f, 0.94f, 0.90f) : tone < 0.80f ? new Color(0.98f, 0.62f, 0.34f) : new Color(0.80f, 0.42f, 0.78f);
+                    slots[3] = new Color(0.98f, 0.82f, 0.36f); break;
                 case PlantKind.Lupin:
                     slots[2] = tone < 0.52f ? Color.Lerp(new Color(0.36f, 0.32f, 0.80f), new Color(0.52f, 0.40f, 0.86f), tone * 1.9f)
                         : tone < 0.82f ? new Color(0.88f, 0.46f, 0.66f) : new Color(0.90f, 0.86f, 0.97f);
@@ -257,6 +268,57 @@ namespace Pofi.World
                     last = id;
                 }
                 m.Tri(cc, last, first);
+            }
+        }
+
+        /// <summary>Çiçekli çalı: yelpaze gibi açılan kemerli dallar, dal boyunca küçük yapraklar, uçlarda çiçek kümeleri. Kubbe değil: dal araları boş.</summary>
+        private static void Shrub(PlantMesh m, System.Random r, bool low, int variant)
+        {
+            var n = low ? 6 : variant == 0 ? 10 : 8;
+            for (var k = 0; k < n; k++)
+            {
+                var a = k * 6.283f / n + R(r, -0.35f, 0.35f); var d = Dir(a); var len = R(r, 0.55f, 0.95f); var el = R(r, 48f, 82f) * Mathf.Deg2Rad; var p = d * 0.04f; var last = p;
+                var seg = low ? 3 : 5;
+                for (var i = 1; i <= seg; i++)
+                {
+                    var e = el - i / (float)seg * R(r, 0.5f, 0.85f); p += (d * Mathf.Cos(e) + Vector3.up * Mathf.Sin(e)) * (len / seg); Stem(m, last, p, (low ? 0.014f : 0.010f) * (1.2f - i / (float)seg)); last = p; var s = i / (float)seg;
+                    for (var q = 0; q < (low ? 2 : 4); q++) Leaf(m, p, a + R(r, -1.7f, 1.7f), R(r, 0.10f, 0.17f), low ? 0.055f : 0.036f, R(r, 5f, 65f), R(r, -30f, 15f), low ? 1 : 2, false, s * 0.55f, 0.45f);
+                }
+                var heads = low ? 1 : 3; for (var q = 0; q < heads; q++) Bloom(m, r, last + new Vector3(R(r, -0.07f, 0.07f), R(r, -0.05f, 0.05f), R(r, -0.07f, 0.07f)), R(r, 0.045f, 0.065f) * (low ? 1.5f : 1f), low);
+            }
+        }
+
+        private static void Bloom(PlantMesh m, System.Random r, Vector3 at, float rad, bool low)
+        {
+            var c = m.Add(at + Vector3.up * rad * 0.35f, Vector3.up, 0f, 0.8f, low ? 2 : 3, 1f); var n = low ? 4 : 5; var off = R(r, 0f, 3f); var up = new Vector3(R(r, -0.5f, 0.5f), 1f, R(r, -0.5f, 0.5f)).normalized;
+            var x = Vector3.Cross(up, Vector3.forward).normalized; var z = Vector3.Cross(x, up);
+            for (var q = 0; q < n; q++)
+            {
+                float a = off + q * 6.283f / n, w = 6.283f / n * 0.46f; Vector3 P(float g, float k) => at + (x * Mathf.Cos(g) + z * Mathf.Sin(g)) * rad * k;
+                var u = m.Add(P(a - w, 0.78f), up, 0f, 0.85f, 2, 0.82f); var t = m.Add(P(a, 1.08f) + up * rad * 0.12f, up, 0f, 0.9f, 2, 1f); var v = m.Add(P(a + w, 0.78f), up, 0f, 0.85f, 2, 0.82f); m.Tri(c, t, u); m.Tri(c, v, t);
+            }
+        }
+
+        /// <summary>Yonca halısı: kısa saplarda üçlü yapraklar, arada tek tük minik beyaz çiçek.</summary>
+        private static void Clover(PlantMesh m, System.Random r, bool low, int count)
+        {
+            var n = low ? 6 : count; for (var k = 0; k < n; k++)
+            {
+                float a = R(r, 0f, 6.283f), d = Mathf.Sqrt(R(r, 0f, 1f)) * 0.42f, h = R(r, 0.07f, 0.17f), size = R(r, 0.050f, 0.085f) * (low ? 1.9f : 1f); var top = Dir(a) * d + Vector3.up * h; var off = R(r, 0f, 6.283f);
+                for (var q = 0; q < 3; q++) Leaf(m, top, off + q * 2.094f, size * 1.25f, size * 0.55f, 24f, -14f, 1, !low && k % 2 == 0, 0.25f, 0.62f);
+                if (!low && k % 6 == 0) Bloom(m, r, top + Vector3.up * 0.05f, 0.026f, true);
+            }
+        }
+
+        /// <summary>Patikadaki toprak kesekleri (köşeli, alçak) ve çakıllar.</summary>
+        private static void Clods(PlantMesh m, System.Random r, bool low, int variant)
+        {
+            var n = low ? 3 : variant == 0 ? 7 : 5; for (var k = 0; k < n; k++)
+            {
+                var pebble = k % 3 == 2; var c = Dir(R(r, 0f, 6.283f)) * R(r, 0.02f, 0.34f); var rad = pebble ? R(r, 0.018f, 0.040f) : R(r, 0.022f, 0.062f); var h = rad * R(r, 0.7f, 1.1f); int side = low ? 4 : 5, slot = pebble ? 3 : k % 2; var off = R(r, 0f, 3f);
+                var t = m.Add(c + new Vector3(R(r, -0.3f, 0.3f) * rad, h, R(r, -0.3f, 0.3f) * rad), Vector3.up, 0f, 0f, slot, 1f); var ring = new int[side]; var foot = new int[side];
+                for (var q = 0; q < side; q++) { var d = Dir(off + q * 6.283f / side) * rad * R(r, 0.8f, 1.2f); ring[q] = m.Add(c + d * 0.86f + Vector3.up * h * R(r, 0.5f, 0.75f), d.normalized + Vector3.up * 0.7f, 0f, 0f, slot, 0.8f); foot[q] = m.Add(c + d * 1.06f - Vector3.up * 0.012f, d.normalized, 0f, 0f, slot, 0.25f); }
+                for (var q = 0; q < side; q++) { var w = (q + 1) % side; m.Tri(t, ring[w], ring[q]); m.Tri(ring[q], ring[w], foot[q]); m.Tri(foot[q], ring[w], foot[w]); }
             }
         }
 

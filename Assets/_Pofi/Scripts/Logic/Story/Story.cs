@@ -25,6 +25,7 @@ namespace Pofi.Logic.Story
         [JsonProperty("chapter")] public int Chapter;
         [JsonProperty("trigger")] public string Trigger;   // intro | level | spot | event
         [JsonProperty("arg")] public string Arg;           // seviye no, onarım noktası kimliği ya da sayaç adı
+        [JsonProperty("after")] public string After;       // önce bu sahne izlenmiş olmalı (yan sahne ana hikâyenin önüne geçmesin)
         [JsonProperty("summary")] public string Summary;   // hikâye kapalıyken tek satırlık balon
         [JsonProperty("art")] public string Art;           // sahne/yükleme görseli (Resources/Art/Story/<art>)
         [JsonProperty("lines")] public List<StoryLine> Lines = new List<StoryLine>();
@@ -213,7 +214,8 @@ namespace Pofi.Logic.Story
             st.Initialized = true;
             if (!existingPlayer) return;
             st.IntroSeen = true;
-            var due = book.Scenes.Where(s => s.Trigger != Intro && Due(s, level, spots, ev)).ToList();
+            var due = new List<StoryScene>();      // öncülü yaşanmamış yan sahne izlenmiş sayılmaz; zamanı gelince oynar
+            foreach (var s in book.Scenes) if (s.Trigger != Intro && Due(s, level, spots, ev) && (string.IsNullOrEmpty(s.After) || due.Any(d => d.Id == s.After))) due.Add(s);
             foreach (var s in due.Take(Math.Max(0, due.Count - 1))) st.Seen.Add(s.Id);
             foreach (var s in book.Scenes.Where(s => s.Trigger == Intro)) st.Seen.Add(s.Id);
         }
@@ -225,6 +227,7 @@ namespace Pofi.Logic.Story
             {
                 if (st.Seen.Contains(s.Id)) continue;
                 if (s.Trigger == Intro && st.IntroSeen) continue;
+                if (!string.IsNullOrEmpty(s.After) && !st.Seen.Contains(s.After)) continue;
                 if (Due(s, level, spots, ev)) return s;
             }
             return null;

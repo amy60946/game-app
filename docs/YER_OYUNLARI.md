@@ -131,3 +131,43 @@ hedef cihaz telefon, bu yüzden aynı his daha ucuz yollarla kurulur.
 Görünüş ayarı canlı denenir: `PofiDebug camp <yürüyüş°> <yapı°> <süzülme°>`, `PofiDebug mat <gölgelendirici> <özellik> <değer>`
 (ör. `mat Pofi/Ground _Detail 0`, `mat Pofi/Sky _Pano 0`, `mat Pofi/Toon _Bark 0`).
 Bilerek alınmayanlar: karanlık mağara, yoğun sis, parlama (bloom), kamera sarsıntısı, sıralı ya da süreli halka.
+
+## Tasarım ayrıntısı ve küçük oyunlar (23 Aralık 2026)
+
+Kullanıcı isteği: referans oynanış videosunda saniye saniye işaretlenen ayrıntılar (kökle sarılı kaya, yosunlu geniş gövde, halat köprü, taşlar arasında
+akan dere, tek tek görünen çam dalları, su altı, halkalardan geçme, toprak patika, sis) ve bunlardan yola çıkan yeni küçük oyunlar. Analiz Astra 6.3,
+geliştirme Claude, denetim yine Astra. İlke alındı; karakter, model, görsel ve kod alınmadı. Her şey kodla üretilir, yeni hazır varlık yok.
+
+### Doğa
+
+| Ayrıntı | Bizde nasıl | Nerede |
+|---|---|---|
+| Çamda ayrık dallar, dal arasından gök | dallı ağaç kodla; yaprak kartı + gövde tek ağda, dal ucu açık içi koyu | `Logic/Island/TreeShape`, `World/TreeMeshes`, `Pofi/Leaf` |
+| Kökle sarılı iri kaya, devrilmiş dev kütük, yar tepesinde çamlar | yerleri kuralla bulunur; patikayı, kapıyı, dereyi kapatmaz | `Logic/Island/{NatureShape,Wilds}`, `World/NatureMeshes`, `Pofi/Nature` |
+| Taşlar arasında dere, küçük çağlayan, odun ve halat köprü | derenin yolu haritaya oyulur; köprüler yürünür | `Logic/Island/Stream`, `World/StreamView`, `Pofi/Brook`, `Pofi/Fall` |
+| Orman tabanında sis ve ışık demeti | yere yatık sis şeritleri; parlama yok | `World/ForestLight`, `Pofi/Shaft` |
+| Kaya tabakası, yosun, çatlak | gürültü tek ortak dokudan | `PofiRock.hlsl` |
+
+### Yerlerin oyunları (hepsi kaybetmesiz, yıldızsız, süresiz; sayaç yalnız "oynandı")
+
+| Yer | Oyun | Ne yapılır | Vay ânı |
+|---|---|---|---|
+| Dağ | Bulut Basamakları (`ClimbScreen`, hike) | dokun yakına, basılı tut uzağa atla; düşeni Pus tutar | bulutların üstü, zirvede çiçeklenen ada |
+| Rüzgâr Tepesi | Halkalı Süzülüş (`SoarScreen`, ski) | parmakla süzül, halkalar kanat izini boyar | izin gökte resim olarak kalması |
+| Yelken Sahili | Rüzgâr Postası (`SailScreen`, surf) | tekneyle dağılan sakinlere mektup | yanından geçen balina |
+| İskele | Balina Şarkısı (`WhaleScreen`, fishing) | dinle, aynı baloncuklara dokun | balinanın sıçrayışı |
+| Kumsal | Kumsal Ustası (`SandScreen`, sand) | kaz, kule dik, süsle; su kanaldan akar | gün batımı, yengeçlerin taşınması |
+| Mercan Koyu | derinlik (`ReefScreen.Depths`) | aynı kurallar | yosun ormanı, dağılan sürü, uzaktan geçen balina |
+| Fener | gecenin konuğu (`LightWatchScreen.Guest`) | parıltıya ışık tut | balina, fenerler, yıldız yağmuru, yunuslar, ay gökkuşağı (5 gecede bir döner) |
+
+Adada düğmesiz sürprizler: tapınak avlusunda yaprak dansı (`World/LeafDance`: beş öbek → gökte kelebek, balina, kuş, kalp) ve fener yandıktan sonra Pus'un
+gezici yağmuru (`World/PusRain`). Kod bağlantısı `MapScreen.Wonders`. Oyunların en güzel ânında anı resmi çekilir (`UI/Memories`): Defter › Günlük'te durur,
+yalnız cihazdadır, bağlantı kapanınca silinir.
+
+### Sis hikâyesinin devamı
+
+Yeni sahneler bir yerin oyunu ilk kez oynanınca gelir, sırayı değiştirmez: `ex_sand` (fırtına kumsalı), `ex_sail` (dağılan sakinler adayı göremiyor), `ex_soar` (sis
+küçük bulut parçaları), `ex_whale` (balina o gece korkmuş bir buluta şarkı söylemiş), `ex_leaf` (rüzgâr döndü), `ex_peak` (Pus: "Sis bendim"), `ex_rain` (sis adanın
+yağmuru oldu).
+
+Ayıklama: `PofiDebug minigame hike|ski|surf|fishing|sand`, sonra `game start|auto 1|at N|state|finish`.

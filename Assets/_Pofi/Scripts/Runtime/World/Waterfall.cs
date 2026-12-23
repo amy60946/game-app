@@ -81,6 +81,30 @@ namespace Pofi.World
             return f;
         }
 
+        /// <summary>Derenin yardan sahile dökülüşü: dudaktan serbest düşüş eğrisi, yar yüzüne değdiği yerde kayanın üstünden akar.</summary>
+        public static Waterfall Cascade(MapWorld world, Transform parent, Vector3 lip, Vector2 dir, float width, float pool)
+        {
+            var sh = Shader.Find("Pofi/Fall"); if (sh == null) return null; dir.Normalize(); var side = new Vector2(-dir.y, dir.x); var t = world.Terrain;
+            const int cols = 8; const float step = 0.12f; var v = new List<Vector3>(); var uv = new List<Vector2>(); var col = new List<Color>(); var tri = new List<int>(); var len = new float[cols + 1]; var prev = new Vector3[cols + 1]; var rows = 0;
+            for (var d = -0.9f; d < 5f; d += step)
+            {
+                var low = 0f;
+                for (var c = 0; c <= cols; c++)
+                {
+                    var u = c / (float)cols; var s = (u - 0.5f) * width * Mathf.Lerp(0.92f, 1.22f, Mathf.Clamp01(d / 2.4f)); float x = lip.x + dir.x * d + side.x * s, z = lip.z + dir.y * d + side.y * s;
+                    var y = Mathf.Max(d <= 0f ? lip.y + 0.02f : lip.y + 0.02f - 1.25f * d * d, Mathf.Max(t.Baked.Field.Height(x, z) + 0.10f, pool + 0.03f)) + (1f - Mathf.Pow(Mathf.Abs(u * 2f - 1f), 2f)) * 0.07f;
+                    var p = new Vector3(x, y, z); if (rows > 0) len[c] += Vector3.Distance(p, prev[c]); prev[c] = p; v.Add(p); uv.Add(new Vector2(u, len[c])); low = Mathf.Max(low, y);
+                    col.Add(new Color(1f - Mathf.Clamp01((y - pool) / 1.1f), Mathf.Clamp01(-d / 0.8f), 0f, 1f));
+                }
+                rows++; if (low < pool + 0.16f) break;
+            }
+            for (var r = 0; r < rows - 1; r++) for (var c = 0; c < cols; c++) { var a = r * (cols + 1) + c; tri.Add(a); tri.Add(a + cols + 1); tri.Add(a + 1); tri.Add(a + 1); tri.Add(a + cols + 1); tri.Add(a + cols + 2); }
+            var go = new GameObject("Cascade"); go.transform.SetParent(parent, false); var f = go.AddComponent<Waterfall>(); f._mesh = new Mesh { name = "cascade" };
+            f._mesh.SetVertices(v); f._mesh.SetUVs(0, uv); f._mesh.SetColors(col); f._mesh.SetTriangles(tri, 0); f._mesh.RecalculateBounds(); go.AddComponent<MeshFilter>().sharedMesh = f._mesh;
+            var mr = go.AddComponent<MeshRenderer>(); mr.sharedMaterial = f._mat = new Material(sh); mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; mr.receiveShadows = false;
+            f._side = new Vector3(side.x, 0f, side.y) * 0.5f; f._in = new Vector3(dir.x, 0f, dir.y); f._foot = v[v.Count - 1 - cols / 2]; f._foot.y = pool; return f;
+        }
+
         private void Update()
         {
             var cam = Camera.main;

@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace Pofi.Audio
 {
-    public enum SfxKind { Tap, Pop, Coin, Success, Fail, Whoosh, Chop, Rustle, Clink, Gain, Chime, Sparkle }
+    public enum SfxKind { Tap, Pop, Coin, Success, Fail, Whoosh, Chop, Rustle, Clink, Gain, Chime, Sparkle, Splash }
 
     /// <summary>
     /// Ses dosyası gelene kadar kodla üretilen kısa efektler (yumuşak "pop", coin şıngırtısı, başarı arpeji).
@@ -27,6 +27,24 @@ namespace Pofi.Audio
             if (!Clips.TryGetValue(kind, out var clip)) Clips[kind] = clip = Make(kind);
             _src.PlayOneShot(clip, Volume * 0.6f);
             if (kind != SfxKind.Whoosh) Haptics.Light();   // her aksiyonda kısa hafif titreşim
+        }
+
+        private static readonly AudioClip[] Notes = new AudioClip[12];
+        /// <summary>Balina şarkısının sesi (pentatonik): alttan kayarak başlar, hafif titrer, yankıyla söner. <paramref name="whale"/>: balinanın kalın sesi (bir oktav aşağı).</summary>
+        public static void Note(int step, bool whale)
+        {
+            if (Volume <= 0.001f) { Haptics.Light(); return; } EnsureSource(); step = Mathf.Clamp(step, 0, 5); var id = step + (whale ? 6 : 0);
+            if (Notes[id] == null)
+            {
+                float[] ratio = { 1f, 1.125f, 1.25f, 1.5f, 1.6667f, 2f }; var hz = 392f * ratio[step] * (whale ? 0.5f : 1f); var len = whale ? 1.0f : 0.75f; var n = (int)(Rate * len); var d = new float[n]; var ph = 0f;
+                for (var i = 0; i < n; i++)
+                {
+                    var t = i / (float)Rate; var k = t / len; var f = hz * (1f - 0.16f * Mathf.Exp(-t * (whale ? 11f : 20f))) * (1f + 0.007f * Mathf.Sin(t * 34f) * Mathf.Clamp01(t * 5f)); ph += f / Rate * 2f * Mathf.PI;
+                    var env = Mathf.Clamp01(t * (whale ? 14f : 45f)) * Mathf.Pow(1f - k, 1.6f); d[i] = (Mathf.Sin(ph) + 0.28f * Mathf.Sin(ph * 2f) * (1f - k) + (whale ? 0.20f : 0.08f) * Mathf.Sin(ph * 3f) * (1f - k)) * env * 0.42f;
+                }
+                for (var i = (int)(Rate * 0.13f); i < n; i++) d[i] += d[i - (int)(Rate * 0.13f)] * 0.26f; Notes[id] = AudioClip.Create("note" + id, n, 1, Rate, false); Notes[id].SetData(d, 0);
+            }
+            _src.PlayOneShot(Notes[id], Volume * 0.8f); Haptics.Light();
         }
 
         private static void EnsureSource()
@@ -83,6 +101,18 @@ namespace Pofi.Audio
             return clip;
         }
 
+        private static AudioClip Water()
+        {
+            var n = (int)(Rate * 0.62f); var d = new float[n]; var r = new System.Random(71); float lp = 0f, hp = 0f, ph = 0f;
+            for (var i = 0; i < n; i++)
+            {
+                var t = i / (float)Rate; var w = (float)(r.NextDouble() * 2.0 - 1.0); lp += (0.42f * Mathf.Exp(-t * 5f) + 0.05f) * (w - lp); hp += 0.05f * (lp - hp);
+                ph += 2f * Mathf.PI * (150f + 260f * Mathf.Exp(-t * 20f)) / Rate; var spray = (lp - hp) * 1.7f * Mathf.Min(1f, t * 90f) * Mathf.Exp(-t * 7.5f); d[i] = Mathf.Clamp(spray + Mathf.Sin(ph) * 0.42f * Mathf.Exp(-t * 19f), -1f, 1f) * 0.8f;
+            }
+            for (var k = 0; k < 7; k++) { var at = (int)(Rate * (0.16f + 0.055f * k + 0.02f * (float)r.NextDouble())); var hz = 780f + 760f * (float)r.NextDouble(); for (var i = 0; i < Rate / 28 && at + i < n; i++) { var t = i / (float)Rate; d[at + i] += Mathf.Sin(2f * Mathf.PI * (hz + 9000f * t) * t) * Mathf.Exp(-t * 85f) * 0.15f; } }
+            var c = AudioClip.Create("splash", n, 1, Rate, false); c.SetData(d, 0); return c;
+        }
+
         private static AudioClip Make(SfxKind kind)
         {
             switch (kind)
@@ -93,6 +123,7 @@ namespace Pofi.Audio
                 case SfxKind.Success: return Tone("success", new[] { 523.25f, 659.25f, 783.99f, 1046.5f }, 0.09f, 0.55f);
                 case SfxKind.Fail: return Tone("fail", new[] { 392f, 311f }, 0.14f, 0.5f);
                 case SfxKind.Chop: return Hit("chop", 190f, 0.32f, 0.10f, 0.9f);     // tahta "tok"
+                case SfxKind.Splash: return Water();                                 // suya giriş: tok "cup" + dağılan damlalar
                 case SfxKind.Rustle: return Hit("rustle", 0f, 0.55f, 0.22f, 0.7f);  // yaprak hışırtısı
                 case SfxKind.Clink: return Hit("clink", 1250f, 0.2f, 0.12f, 0.75f); // taş "çın"
                 case SfxKind.Gain: return Tone("gain", new[] { 1046.5f, 1318.5f, 1568f, 2093f }, 0.055f, 0.45f);    // XP pete girdi: parlak yükselen pırıltı

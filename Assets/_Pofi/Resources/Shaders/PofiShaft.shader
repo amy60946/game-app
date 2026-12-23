@@ -7,13 +7,14 @@ Shader "Pofi/Shaft"
     {
         _Color ("Renk", Color) = (1, 0.93, 0.70, 1)
         _Power ("Güç", Float) = 0.14
-        _Kind ("0 demet, 1 polen", Float) = 0
+        _Kind ("0 demet, 1 polen, 2 sis", Float) = 0
+        [HideInInspector] _Dst ("Karışım", Float) = 1
         _FloorY ("Su yüzeyi: polen altına inmez", Float) = -1000
     }
     SubShader
     {
         Tags { "RenderType" = "Transparent" "RenderPipeline" = "UniversalPipeline" "Queue" = "Transparent+20" "IgnoreProjector" = "True" }
-        Blend SrcAlpha One
+        Blend SrcAlpha [_Dst]
         ZWrite Off
         Cull Off
         Pass
@@ -29,6 +30,7 @@ Shader "Pofi/Shaft"
                 float4 _Color;
                 float _Power, _Kind, _FloorY;
             CBUFFER_END
+            TEXTURE2D(_PofiNoise); SAMPLER(sampler_PofiNoise);
 
             // demet: konum = dip noktası; uv = (-1..1, 0..1); k = (boy, yarı en, tohum). Polen: konum = 0..1 tohum, k.z = tohum
             struct Attributes { float4 positionOS : POSITION; float2 uv : TEXCOORD0; float3 k : TEXCOORD1; };
@@ -49,6 +51,14 @@ Shader "Pofi/Shaft"
                     float d = distance(cam, mid);
                     a = smoothstep(3.0, 9.0, d) * smoothstep(52.0, 30.0, d) * (0.62 + 0.38 * sin(t * 0.35 + v.k.z * 40.0));
                 }
+                else if (_Kind > 1.5)
+                {
+                    // sis şeridi: yere yatık, kameraya döner, ağır ağır kayar
+                    float3 at = TransformObjectToWorld(v.positionOS.xyz); at.x += sin(t * 0.07 + v.k.z * 30.0) * 1.2; at.z += cos(t * 0.06 + v.k.z * 17.0) * 1.2;
+                    float3 to = cam - at; float3 side = normalize(cross(float3(0, 1, 0), to) + 1e-4);
+                    w = at + side * v.uv.x * v.k.x + float3(0, 1, 0) * v.uv.y * v.k.y; float d = length(to.xz);
+                    a = smoothstep(4.0, 11.0, d) * smoothstep(62.0, 34.0, d) * (0.70 + 0.30 * sin(t * 0.23 + v.k.z * 40.0));
+                }
                 else
                 {
                     const float3 box = float3(16.0, 7.0, 16.0);
@@ -57,8 +67,8 @@ Shader "Pofi/Shaft"
                     float3 rel = c * box; w = cam + rel;
                     float d = length(rel);
                     float3 f = normalize(rel), r = normalize(cross(float3(0, 1, 0), f) + float3(1e-4, 0, 0)), u = cross(f, r);
-                    w += (r * v.uv.x + u * v.uv.y) * lerp(0.008, 0.020, v.k.x);
-                    a = step(_FloorY, w.y) * smoothstep(1.2, 2.6, d) * smoothstep(8.0, 5.0, d) * (0.45 + 0.55 * sin(t * (0.8 + v.k.x) + v.k.z * 90.0));
+                    w += (r * v.uv.x + u * v.uv.y) * lerp(0.007, 0.015, v.k.x);
+                    a = step(_FloorY, w.y) * smoothstep(2.2, 4.2, d) * smoothstep(8.0, 5.4, d) * (0.45 + 0.55 * sin(t * (0.8 + v.k.x) + v.k.z * 90.0));
                 }
                 o.positionCS = TransformWorldToHClip(w);
                 o.uv = v.uv; o.a = float2(a, v.k.z);
@@ -74,6 +84,11 @@ Shader "Pofi/Shaft"
                     float e = 1.0 - x * x;
                     float streak = 0.70 + 0.30 * sin(x * 9.0 + i.a.y * 60.0) * sin(x * 4.3 + i.a.y * 23.0);
                     s = e * e * streak * smoothstep(0.0, 0.30, y) * smoothstep(1.0, 0.45, y);
+                }
+                else if (_Kind > 1.5)
+                {
+                    float x = i.uv.x, y = i.uv.y; float n1 = SAMPLE_TEXTURE2D(_PofiNoise, sampler_PofiNoise, float2(x * 0.11 + i.a.y * 3.7 + _Time.y * 0.004, y * 0.05 + i.a.y)).r, n2 = SAMPLE_TEXTURE2D(_PofiNoise, sampler_PofiNoise, float2(x * 0.09 - _Time.y * 0.006, y * 0.07 + i.a.y * 5.1)).g;
+                    float top = 0.55 + 0.45 * n1; s = smoothstep(1.0, 0.35, abs(x)) * smoothstep(0.0, 0.16, y) * smoothstep(top, top * 0.25, y) * (0.45 + 0.9 * n1 * n2 * 2.0);
                 }
                 else { float r2 = dot(i.uv, i.uv); s = saturate(1.0 - r2); s *= s; }
                 return half4(_Color.rgb, saturate(s * i.a.x) * _Power);

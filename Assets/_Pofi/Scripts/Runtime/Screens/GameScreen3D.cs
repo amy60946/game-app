@@ -42,7 +42,7 @@ namespace Pofi.Screens
         protected AgeBand Band => App.Session.AgeBand;
         protected float Aspect => Mathf.Max(0.5f, (float)Screen.width / Mathf.Max(1, Screen.height));
 
-        private readonly List<UnityEngine.Object> _owned = new List<UnityEngine.Object>();
+        private readonly List<UnityEngine.Object> _owned = new List<UnityEngine.Object>(), _run = new List<UnityEngine.Object>(); private bool _perRun;
         private readonly List<(Light L, Quaternion Rot, Color Col, float Int)> _lights = new List<(Light, Quaternion, Color, float)>();
         private Color _ambSky, _ambEq, _ambGround;
         private bool _musicLow;
@@ -89,6 +89,7 @@ namespace Pofi.Screens
             if (Current == this) Current = null;
             if (Root3 != null) Destroy(Root3.gameObject);
             foreach (var o in _owned) if (o != null) Destroy(o);
+            foreach (var o in _run) if (o != null) Destroy(o);
         }
 
         private void Update()
@@ -110,7 +111,11 @@ namespace Pofi.Screens
                 if (l.L != null && l.L.name == name) { l.L.transform.rotation = Quaternion.Euler(pitch, yaw, 0f); l.L.color = c; l.L.intensity = intensity; }
         }
 
-        protected T Own<T>(T o) where T : UnityEngine.Object { _owned.Add(o); return o; }
+        protected T Own<T>(T o) where T : UnityEngine.Object { (_perRun ? _run : _owned).Add(o); return o; }
+
+        /// <summary>Dünyasını her turda yeniden kuran oyun: önceki turun ağ, doku ve malzemeleri hemen bırakılır ("Tekrar" belleği büyütmez).
+        /// Hemen: saklanan başvurular aynı karede boş görünsün, yenisi üretilsin.</summary>
+        protected void FreeRun() { foreach (var o in _run) if (o != null) DestroyImmediate(o); _run.Clear(); _perRun = true; }
 
         protected Material Mat(Color c, float smooth = 0.2f) => Own(PetModels.NewMaterial(c, smooth));
 
@@ -131,7 +136,7 @@ namespace Pofi.Screens
                 var b = GameObject.CreatePrimitive(PrimitiveType.Sphere).transform; Destroy(b.GetComponent<Collider>());
                 b.SetParent(t, false); b.localScale = Vector3.one * fallbackSize * scale; b.localPosition = new Vector3(0f, fallbackSize * scale * 0.5f, 0f);
                 var fc = fallback ?? new Color(0.7f, 0.7f, 0.8f);
-                if (!_fallbacks.TryGetValue(fc, out var fm)) _fallbacks[fc] = fm = Mat(fc);
+                if (!_fallbacks.TryGetValue(fc, out var fm) || fm == null) _fallbacks[fc] = fm = Mat(fc);
                 b.GetComponent<Renderer>().sharedMaterial = fm;
             }
             t.localPosition = pos;
@@ -145,6 +150,14 @@ namespace Pofi.Screens
             go.AddComponent<MeshFilter>().sharedMesh = mesh;
             var r = go.AddComponent<MeshRenderer>(); r.sharedMaterial = mat; r.shadowCastingMode = ShadowCastingMode.Off; r.receiveShadows = false;
             return go.transform;
+        }
+
+        /// <summary>İnce yüzeyi (bez, kâğıt, şemsiye) arkadan da görünür yapar. Arka yüzün köşeleri ayrıdır: köşeler paylaşılırsa iki yüzün normalleri birbirini götürür ve yüzey simsiyah çizilir.</summary>
+        protected static Mesh BothSides(Mesh m)
+        {
+            var v = m.vertices; var uv = m.uv; var t = m.triangles; var n = v.Length; var vv = new Vector3[n * 2]; v.CopyTo(vv, 0); v.CopyTo(vv, n); var tt = new int[t.Length * 2]; t.CopyTo(tt, 0);
+            for (var i = 0; i < t.Length; i += 3) { tt[t.Length + i] = t[i] + n; tt[t.Length + i + 1] = t[i + 2] + n; tt[t.Length + i + 2] = t[i + 1] + n; }
+            m.vertices = vv; if (uv.Length == n) { var uu = new Vector2[n * 2]; uv.CopyTo(uu, 0); uv.CopyTo(uu, n); m.uv = uu; } m.triangles = tt; m.RecalculateNormals(); m.RecalculateBounds(); return m;
         }
 
         /// <summary>Zemin düzlemi (iki üçgen; ayrıntı gölgelendiricide).</summary>
@@ -277,6 +290,9 @@ namespace Pofi.Screens
         /// <summary>Giriş kartının ortası (yükseklik payı 0,3–0,7): resim, sayı ya da koleksiyon.</summary>
         protected virtual void IntroArt(RectTransform box) { }
 
+        /// <summary>Yıldızsız sonucun ortasındaki hatıra resmi (0,5 · 0,83 yöresinde).</summary>
+        protected virtual RectTransform Memory(RectTransform box) => Ui.IconImage(box, "ui_heart", new Vector2(0.5f, 0.83f), 132f) as RectTransform;
+
         protected void Intro()
         {
             Playing = false;
@@ -322,7 +338,7 @@ namespace Pofi.Screens
                 _earned = App.GrantXp(xpWanted, XpSource.MiniGame);
                 App.RecordActivity(Id + "_played");
                 App.RecordActivity("minigames_played");
-                App.State.Counters.SetMax(Id + "_best", stars);
+                if (stars >= 0) App.State.Counters.SetMax(Id + "_best", stars);      // yıldızsız oyunlar (23 Aralık 2026) yalnız oynandığını kaydeder
             });
             return _earned;
         }
@@ -338,13 +354,18 @@ namespace Pofi.Screens
             Ui.Clear(Root);
             var root = Modal(900f, out var box, closeOutside: false);
             ModalTitle(box, title);
-            var pops = new List<RectTransform>();
-            for (var i = 0; i < 3; i++)
+            var pops = new List<RectTransform>(); var low = false;      // resim varsa satır onun altına iner
+            if (stars < 0)
+            {
+                // yıldızsız sonuç: oyunun kendi hatırası (resim) ortada açılır; ölçü değil, anı
+                var mem = Memory(box); if (mem != null) { low = mem.name == "Photo"; mem.localScale = Vector3.zero; pops.Add(mem); }
+            }
+            else for (var i = 0; i < 3; i++)
             {
                 var st = Ui.IconImage(box, "ui_star", new Vector2(0.5f, 0.83f), i == 1 ? 132f : 108f, new Vector2((i - 1) * 140f, i == 1 ? 8f : -8f), i < stars ? Color.white : new Color(0.55f, 0.5f, 0.45f, 0.35f));
                 if (st != null && i < stars) { st.localScale = Vector3.zero; pops.Add(st); }
             }
-            var line = Ui.Rect(box, "Row", new Vector2(0.5f, 0.675f), new Vector2(860f, 84f));
+            var line = Ui.Rect(box, "Row", new Vector2(0.5f, low ? 0.635f : 0.675f), new Vector2(860f, 84f));
             var n = row.Count + 1;
             for (var i = 0; i < row.Count; i++)
             {
@@ -354,7 +375,7 @@ namespace Pofi.Screens
             }
             Ui.Label(line, T("xp.gain", xp.Grant.Granted), Th.Font(50), Th.Primary, new Vector2((n - 0.5f) / n, 0.5f), new Vector2(260f, 84f), FontStyle.Bold);
             if (xp.Grant.CapReached || xp.Grant.Granted < xp.Grant.Requested)
-                Ui.Label(box, T("mg.cap"), Th.Font(28), Th.SubtleText, new Vector2(0.5f, 0.6f), new Vector2(860f, 44f));
+                Ui.Label(box, T("mg.cap"), Th.Font(28), Th.SubtleText, new Vector2(0.5f, low ? 0.562f : 0.6f), new Vector2(860f, 44f));
             var card = Ui.Rect(box, "Fact", new Vector2(0.5f, 0.41f), new Vector2(840f, 230f));
             var ci = card.gameObject.AddComponent<Image>(); ci.sprite = GoldKit.Capsule(GoldKit.CreamTop, GoldKit.CreamBot); ci.type = Image.Type.Sliced; ci.raycastTarget = false; ci.pixelsPerUnitMultiplier = 0.8f;
             var icon = !string.IsNullOrEmpty(factIcon) && Ui.IconImage(card, factIcon, new Vector2(0.11f, 0.5f), 150f) != null;

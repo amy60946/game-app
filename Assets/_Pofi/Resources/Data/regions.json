@@ -83,7 +83,7 @@
     },
     {
       "id": "region_surf_beach",
-      "name": "Sörf Plajı",
+      "name": "Yelken Sahili",
       "pos": [
         75.0,
         -12.0
@@ -109,7 +109,7 @@
     },
     {
       "id": "region_ski_hill",
-      "name": "Kayak Tepesi",
+      "name": "Rüzgâr Tepesi",
       "pos": [
         -38.0,
         40.0

@@ -35,21 +35,26 @@ Shader "Pofi/Fall"
                 o.uv = v.uv; o.k = v.color.rg;
                 return o;
             }
-            float hash21(float2 p) { p = frac(p * float2(123.34, 456.21)); p += dot(p, p + 45.32); return frac(p.x * p.y); }
-            float Noise(float2 p)
+            TEXTURE2D(_PofiNoise); SAMPLER(sampler_PofiNoise);
+            // Akış kollara ayrılır (23 Aralık 2026): her kol kendi hızında düşer (ortada 5, kenarda 2,8 m/sn), komşular yumuşakça karışır.
+            half3 Lane(float k, float2 uv)
             {
-                float2 i = floor(p), f = frac(p); f = f * f * (3.0 - 2.0 * f);
-                return lerp(lerp(hash21(i), hash21(i + float2(1, 0)), f.x), lerp(hash21(i + float2(0, 1)), hash21(i + float2(1, 1)), f.x), f.y);
+                float sp = _Speed * lerp(1.45, 0.82, saturate(abs(k / 6.0 * 2.0 - 1.0))) * (0.92 + 0.16 * frac(sin(k * 91.7) * 47.3));
+                float y = uv.y - _Time.y * sp; return SAMPLE_TEXTURE2D(_PofiNoise, sampler_PofiNoise, float2(uv.x * 0.62 + k * 0.173, y * 0.052 + k * 0.31)).rgb;
             }
             half4 frag(Varyings i) : SV_Target
             {
-                float fall = i.uv.y - _Time.y * _Speed;
-                float strands = Noise(float2(i.uv.x * 11.0, fall * 0.55)) * 0.6 + Noise(float2(i.uv.x * 26.0, fall * 0.95 + 7.0)) * 0.4;
-                float clump = Noise(float2(i.uv.x * 4.0 + 3.0, fall * 0.32));
-                float white = smoothstep(0.48, 0.68, strands * 0.7 + clump * 0.3 + i.k.x * 0.22 + i.k.y * 0.12);
-                float3 col = lerp(_Water.rgb * (0.86 + 0.18 * clump), _Foam.rgb, white * 0.85);
-                float side = min(i.uv.x, 1.0 - i.uv.x) + (Noise(float2(i.uv.x > 0.5 ? 9.0 : 2.0, fall * 0.7)) - 0.5) * 0.12;
-                float a = smoothstep(0.02, 0.12, side) * lerp(0.72, 0.96, white) * smoothstep(0.0, 0.25, 1.0 - i.k.y * 0.75);
+                float u = i.uv.x, wav = (SAMPLE_TEXTURE2D(_PofiNoise, sampler_PofiNoise, float2(u * 0.4, i.uv.y * 0.05 - _Time.y * 0.11)).r - 0.5) * 0.16;
+                float k = (u + wav) * 6.0, k0 = floor(k), f = smoothstep(0.25, 0.75, k - k0);
+                half3 q = lerp(Lane(k0, i.uv), Lane(k0 + 1.0, i.uv), f);
+                // kol kenarları koyu, ortası açık: tek düz perde değil, yan yana akan teller
+                half rope = 1.0 - abs(frac(k) * 2.0 - 1.0), body = q.r * 0.55 + q.g * 0.45;
+                half white = smoothstep(0.40, 0.66, body * 0.72 + rope * 0.16 + (q.b - 0.5) * 0.22 + i.k.x * 0.34 + i.k.y * 0.05);
+                half3 deep = _Water.rgb * half3(0.42, 0.66, 0.74), col = lerp(lerp(deep, _Water.rgb, smoothstep(0.25, 0.62, body) * 0.75 + rope * 0.25), _Foam.rgb * (0.80 + 0.20 * body), white * 0.90);
+                col *= lerp(0.80, 1.0, smoothstep(0.0, 0.22, min(u, 1.0 - u)));
+                float side = min(u, 1.0 - u) + (q.g - 0.5) * 0.16 + (SAMPLE_TEXTURE2D(_PofiNoise, sampler_PofiNoise, float2(u > 0.5 ? 0.7 : 0.2, i.uv.y * 0.10 - _Time.y * 0.30)).g - 0.5) * 0.12;
+                float hole = smoothstep(0.30, 0.42, body + rope * 0.10 + i.k.y);      // arada kaya görünen boşluklar
+                float a = smoothstep(0.02, 0.10, side) * lerp(0.62, 0.95, white) * lerp(0.62, 1.0, hole) * smoothstep(0.0, 0.25, 1.0 - i.k.y * 0.75);
                 return half4(col, a);
             }
             ENDHLSL

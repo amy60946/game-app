@@ -192,6 +192,14 @@ def catalog():
             add(fill_pet(v), "anlatici", "tr:" + k, "narrator")
         elif re.match(r"sea\.(?!hello$)\w+$", k):   # "Merhaba {0}!": her deniz dostuyla ayrı kayıt
             add(tr["sea.hello"].replace("{0}", v), "anlatici", "tr:sea.hello:" + k[4:], "narrator")
+    # 23 Aralık 2026: dağ, tepe, yelkenli, iskele, kumsal; tapınakta yapraklar, Pus'un yağmuru, fenerin konukları
+    for k, v in tr.items():
+        m = re.match(r"sail\.thanks\.(\w+)$", k)
+        if m or k in ("soar.mavi", "climb.pus"):
+            who = m.group(1) if m else k[-4:] if k == "soar.mavi" else "pus"
+            add(fill_pet(v), "adali", "tr:" + k, who)
+        elif re.match(r"(climb|soar|sail|whale|sand)\.(?!done$|fact_title$).+", k) or re.match(r"mg\.(climb|soar|sail|whale|sand)\.howto$|leaves\.|beam\.guest\.|pus\.rained$|reef\.(whale|school)$", k):
+            add(fill_pet(v), "anlatici", "tr:" + k, "narrator")
     for c in story.get("curios", []):
         add(c["fact"], "anlatici", "curio:" + c["id"], "narrator")
     for keys, role, who in ((GB20_OKTI, "okti", "okti"), (GB20_MAVI, "adali", "mavi"), (GB20_NARR, "anlatici", "narrator")):

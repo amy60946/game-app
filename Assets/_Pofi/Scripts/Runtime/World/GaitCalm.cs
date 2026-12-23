@@ -13,12 +13,13 @@ namespace Pofi.World
     {
         private static readonly (string bone, float walk, float run)[] Keep =
         {
-            ("LeftShoulder", 0.6f, 0.5f), ("RightShoulder", 0.6f, 0.5f),
-            ("LeftArm", 0.5f, 0.42f), ("RightArm", 0.5f, 0.42f),
-            ("LeftForeArm", 0.45f, 0.4f), ("RightForeArm", 0.45f, 0.4f),
-            ("LeftHand", 0.45f, 0.4f), ("RightHand", 0.45f, 0.4f),
+            ("LeftShoulder", 0.6f, 0.75f), ("RightShoulder", 0.6f, 0.75f),
+            ("LeftArm", 0.5f, 0.78f), ("RightArm", 0.5f, 0.78f),
+            ("LeftForeArm", 0.45f, 0.72f), ("RightForeArm", 0.45f, 0.72f),
+            ("LeftHand", 0.45f, 0.6f), ("RightHand", 0.45f, 0.6f),
             ("Neck", 0.7f, 0.6f), ("Head", 0.7f, 0.6f),
         };   // gövde (Spine*) klipteki gibi: yumuşatınca sırt çantası yetişkin koşusunda sırta giriyordu (Blender ölçüsü)
+        // 23 Aralık 2026 (kullanıcı: "adımları ve uzuv hareketleri koştuğunu açıkça göstersin"): yürüyüş sakin kalır, koşuda kollar kulaçlanır
         private const int Samples = 24;
 
         private Animation _anim;

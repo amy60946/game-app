@@ -5,7 +5,7 @@ import os
 from PIL import Image, ImageEnhance, ImageFilter
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'Assets', '_Pofi', 'Resources', 'Art')
-NAMES = ['film_1_ada', 'film_2_firtina', 'film_3_sis', 'film_4_misafir', 'load_okti']
+NAMES = ['film_1_ada', 'film_2_firtina', 'film_3_sis', 'film_4_misafir', 'load_lighthouse']
 
 os.makedirs(os.path.join(ROOT, 'Soft'), exist_ok=True)
 for n in NAMES:

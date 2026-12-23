@@ -466,7 +466,7 @@ namespace Pofi.Core
         public void OnSignedIn(ChildSession session, bool route = true)
         {
             NewSessionScope();   // önceki oturumun süren senkronu iptal, geç yanıtları atılır
-            Session = session;
+            Session = session; UI.Memories.Owner = session.ChildId;
             MapSpot = null;   // başka çocuk / yeni oturum: kapıdan başla
             Theme = Theme.For(session.AgeBand);
             Levels.UseBand(session.AgeBand);   // seviye eşikleri yaş grubuna göre (S1)
@@ -584,6 +584,7 @@ namespace Pofi.Core
             if (PushBridge.Native) PushBridge.TakeTap();   // Bekleyen dokunma başka hesaba taşınmasın.
             _pushRegistered = false; PushEnabledByParent = false; _pushReadAt = DateTime.MinValue;
             ClearSession();            // önce: otomatik kayıt silinen kaydı yeniden yazmasın
+            UI.Memories.Forget(id);    // anı resimleri de yalnız bu çocuğun
             Telemetry.Restart();       // oturum kapandı: bekleyen olaylar gönderilemez
             if (id != null) { Store.Delete(SaveKey(id)); Store.Delete(ServerKey(id)); Store.Delete(SupabaseGameService.SeenKeyPrefix + id); }
             Store.Delete(SupabaseGameService.LocalSaveKey);
@@ -987,6 +988,11 @@ namespace Pofi.Core
                             if (MiniGameId == Logic.Runner.RunnerTheme.Id) _screen = root.gameObject.AddComponent<RunnerScreen>();
                             else if (MiniGameId == "cave") _screen = root.gameObject.AddComponent<CrystalScreen>();   // 22 Aralık 2026: yerlerin kendi 3B oyunları
                             else if (MiniGameId == "swim") _screen = root.gameObject.AddComponent<ReefScreen>();
+                            else if (MiniGameId == "hike") _screen = root.gameObject.AddComponent<ClimbScreen>();     // 23 Aralık 2026: dağ, tepe, sahil, iskele
+                            else if (MiniGameId == "ski") _screen = root.gameObject.AddComponent<SoarScreen>();
+                            else if (MiniGameId == "surf") _screen = root.gameObject.AddComponent<SailScreen>();
+                            else if (MiniGameId == "fishing") _screen = root.gameObject.AddComponent<WhaleScreen>();
+                            else if (MiniGameId == "sand") _screen = root.gameObject.AddComponent<SandScreen>();      // kumsaldaki kova (bölge değil, MapScreen.Wonders)
                             else _screen = root.gameObject.AddComponent<MiniGameScreen>();
                             break;
                         case AppPage.Cards: _screen = root.gameObject.AddComponent<CardsScreen>(); break;

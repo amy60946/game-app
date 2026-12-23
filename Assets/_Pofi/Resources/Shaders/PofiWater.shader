@@ -40,6 +40,7 @@ Shader "Pofi/Water"
                 float4 _Deep, _Shallow, _Sky, _Foam, _ShoreRect, _EnvAt;
                 float _WaveAmp, _Gloss, _SpecStrength, _Clear, _Calm, _Reflect;
             CBUFFER_END
+            float4 _PofiSwim;      // yüzen Okti: xyz yer, w güç
             TEXTURE2D(_ShoreMap); SAMPLER(sampler_ShoreMap);
             TEXTURECUBE(_EnvCube); SAMPLER(sampler_EnvCube);
 
@@ -123,6 +124,9 @@ Shader "Pofi/Water"
                 float3 n1 = NoiseD(p * 0.85 + float2(t * 0.34, t * 0.21));
                 float3 n2 = NoiseD(p * 1.9 + float2(-t * 0.42, t * 0.33) + n1.x * 0.8);
                 float2 rip = (n1.yz * 0.16 + n2.yz * 0.10) * nearF * lerp(1.0, 0.65, _Calm);
+                // Okti'nin başının çevresinde açılan halkalar ve ardında kalan iz: su ona eşlik eder
+                float2 sd = i.positionWS.xz - _PofiSwim.xz; float sr = length(sd), swim = _PofiSwim.w * smoothstep(2.6, 0.2, sr);
+                float swimRing = sin(sr * 13.0 - _Time.y * 7.0) * swim; rip += sd / max(sr, 0.05) * swimRing * 0.30;
                 float3 n = normalize(i.normalWS + float3(-rip.x, 0, -rip.y));
                 float swell = n1.x * 0.6 + n2.x * 0.4;
 
@@ -171,6 +175,7 @@ Shader "Pofi/Water"
                 // açıktan gelen ince dalga çizgisi: gürültüyle kopuk kopuk, yama gibi kalın değil
                 float wl = smoothstep(0.0, 0.03, run) * smoothstep(0.075, 0.03, run) * smoothstep(0.72, 0.95, shallow) * smoothstep(0.45, 0.8, n2.x) * nearF;
                 foam = saturate(lerp(foam, foam * 0.35, _Calm) + wl * lerp(0.5, 0.0, _Calm));
+                foam = saturate(foam + smoothstep(0.55, 0.95, swimRing * (0.75 + n2.x * 0.5)) * 0.55 + smoothstep(0.62, 0.34, sr + n2.x * 0.10) * _PofiSwim.w * 0.35);
                 col = lerp(col, _Foam.rgb * (0.9 + 0.1 * lam), foam * 0.92);
 
                 // güneş yolu: dalgacıkta kırılan pırıltı; geniş parlama yok

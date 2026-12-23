@@ -49,11 +49,10 @@ namespace Pofi.Tests.Logic
             Assert.IsTrue(v1.First(v => v.Region.Id == "region_home").Unlocked);
             Assert.IsFalse(v1.First(v => v.Region.Id == "region_home").IsNew);   // başlangıç bölgeleri "yeni" sayılmaz
             Assert.IsFalse(v1.First(v => v.Region.Id == "region_swim_cove").Unlocked);
-            Assert.IsTrue(map.View(3, visited).First(v => v.Region.Id == "region_surf_beach").OnHold, "mini oyun beklemede (kullanıcı, 24 Ekim 2026)");
-            Assert.IsFalse(map.View(3, visited).First(v => v.Region.Id == "region_surf_beach").Unlocked);
+            Assert.IsTrue(map.View(3, visited).First(v => v.Region.Id == "region_surf_beach").Unlocked, "Rüzgâr Postası açık (23 Aralık 2026)");
+            foreach (var id in new[] { "region_ski_hill", "region_pier", "region_mountain" }) Assert.IsFalse(map.View(13, visited).First(v => v.Region.Id == id).OnHold, id + " oyunu açık");
             Assert.IsTrue(map.View(2, visited).First(v => v.Region.Id == "region_swim_cove").Unlocked, "Mercan Koyu açık (22 Aralık 2026)");
-            // beklemedeki bölge (Sv3 sörf) sıradaki hedef olmaz; Oyun Kulübesi (Sv3) Gezegen Koşusu'yla açık (25 Ekim 2026)
-            Assert.AreEqual("region_game_hut", map.NextToUnlock(2, visited).Region.Id, "beklemedeki bölgeler sıradaki hedef olmaz");
+            Assert.AreEqual("region_surf_beach", map.NextToUnlock(2, visited).Region.Id);
             var v6 = map.View(6, visited);
             Assert.IsTrue(v6.First(v => v.Region.Id == "region_garden").IsNew);
             visited.Add("region_garden");
@@ -67,7 +66,7 @@ namespace Pofi.Tests.Logic
             up.Unlocked.AddRange(new[] { "region_surf_beach", "minigame_surf", "region_game_hut", "minigame_runner", "card_color_match", "shop_hats", "minigame_coconut" });
             GameHold.FilterLevelUp(up, Map);
             // Oyun Kulübesi artık Gezegen Koşusu'nu açar (25 Ekim 2026); kart oyunları beklemede
-            CollectionAssert.AreEquivalent(new[] { "shop_hats", "minigame_coconut", "region_game_hut", "minigame_runner" }, up.Unlocked);
+            CollectionAssert.AreEquivalent(new[] { "region_surf_beach", "minigame_surf", "shop_hats", "minigame_coconut", "region_game_hut", "minigame_runner" }, up.Unlocked);
         }
 
         [Test]

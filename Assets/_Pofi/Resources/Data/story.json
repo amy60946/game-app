@@ -372,7 +372,7 @@
    "trigger": "level",
    "arg": "4",
    "art": "load_ski",
-   "summary": "Tepeden bir kartopu yuvarlandı: Kayak Tepesi'nde kar var.",
+   "summary": "Tepeden bir kartopu yuvarlandı: Rüzgâr Tepesi'nde kar var.",
    "lines": [
     {
      "who": "narrator",
@@ -391,8 +391,8 @@
     },
     {
      "who": "okti",
-     "text": "O zaman kayak zamanı!",
-     "a": "Kayak zamanı!",
+     "text": "O zaman tepeden süzülme zamanı!",
+     "a": "Süzülme zamanı!",
      "mood": "happy"
     }
    ]
@@ -924,6 +924,215 @@
      "mood": "happy"
     }
    ]
+  },
+  {
+   "id": "ex_sand",
+   "chapter": 1,
+   "trigger": "event",
+   "arg": "sand_played",
+   "art": "load_beach",
+   "summary": "Fırtına kumsalı da bozmuştu. Şimdi orada yeni bir kale var.",
+   "lines": [
+    {
+     "who": "kiskac",
+     "text": "Fırtına gecesi dalgalar bütün kalelerimizi aldı.",
+     "a": "Dalgalar kaleleri aldı."
+    },
+    {
+     "who": "okti",
+     "text": "Üzülme, birlikte yenisini yaptık!",
+     "a": "Yenisini yaptık!",
+     "mood": "happy"
+    },
+    {
+     "who": "kiskac",
+     "text": "Kum gider, yine gelir. Birlikte yaptın mı hep daha güzel olur.",
+     "a": "Birlikte daha güzel!",
+     "mood": "happy"
+    }
+   ]
+  },
+  {
+   "id": "ex_sail",
+   "chapter": 2,
+   "trigger": "event",
+   "arg": "sail_played",
+   "art": "load_mavi",
+   "summary": "Fırtınada uzaklara giden arkadaşlardan mektup var. Hepsi iyi!",
+   "lines": [
+    {
+     "who": "mavi",
+     "text": "Bu mektuplar fırtınada uzaklara giden arkadaşlarımızdan. Hepsi iyi!",
+     "a": "Uzaktaki arkadaşlardan mektup var!",
+     "mood": "happy"
+    },
+    {
+     "who": "okti",
+     "text": "O zaman neden geri dönmüyorlar?",
+     "a": "Neden dönmüyorlar?"
+    },
+    {
+     "who": "mavi",
+     "text": "Fırtınada fener söndü, sis denizi sardı. Yolu kaybettiler.",
+     "a": "Siste yolu kaybettiler."
+    },
+    {
+     "who": "okti",
+     "text": "Onlara yaz: ada onları bekliyor. Yolu birlikte aydınlatıyoruz!",
+     "a": "Yaz: ada onları bekliyor!",
+     "mood": "happy"
+    }
+   ]
+  },
+  {
+   "id": "ex_soar",
+   "chapter": 3,
+   "trigger": "event",
+   "arg": "soar_played",
+   "art": "load_ski",
+   "summary": "Yukarıdan bakınca sis, küçük bulut parçalarına benziyor.",
+   "lines": [
+    {
+     "who": "okti",
+     "text": "Yukarıdan gördüm! Sis tek parça değil, küçük küçük bulutlar gibi.",
+     "a": "Sis küçük bulutlar gibi!"
+    },
+    {
+     "who": "pitir",
+     "text": "Eskiden zirvede kocaman beyaz bir bulut yaşardı!",
+     "a": "Zirvede büyük bir bulut vardı!"
+    },
+    {
+     "who": "hisir",
+     "text": "...fırtınadan beri onu gören olmadı.",
+     "a": "...artık yok."
+    },
+    {
+     "who": "okti",
+     "text": "Belki de hâlâ buralardadır...",
+     "a": "Belki buradadır..."
+    }
+   ]
+  },
+  {
+   "id": "ex_whale",
+   "chapter": 4,
+   "trigger": "event",
+   "arg": "whale_played",
+   "art": "load_beach",
+   "summary": "Balina o şarkıyı fırtına gecesi korkmuş bir buluta söylemiş.",
+   "lines": [
+    {
+     "who": "tosbi",
+     "text": "Bu şarkıyı tanıyorum. Balina onu fırtına gecesi de söylemişti.",
+     "a": "Bu şarkıyı tanıyorum."
+    },
+    {
+     "who": "okti",
+     "text": "Kime söylüyordu?",
+     "a": "Kime söyledi?"
+    },
+    {
+     "who": "tosbi",
+     "text": "Gökte korkmuş, küçük bir buluta. Sesi duyunca titremesi durmuş.",
+     "a": "Korkmuş bir buluta."
+    },
+    {
+     "who": "okti",
+     "text": "Pus! Demek hep yalnız değilmiş.",
+     "a": "Pus'a söylemiş!",
+     "mood": "happy"
+    }
+   ]
+  },
+  {
+   "id": "ex_leaf",
+   "chapter": 4,
+   "trigger": "event",
+   "arg": "leaves_danced",
+   "summary": "Fırtınadan beri susan rüzgâr tapınağa geri döndü.",
+   "lines": [
+    {
+     "who": "tosbi",
+     "text": "Tapınağın avlusunda rüzgâr eskiden her sabah dans ederdi.",
+     "a": "Rüzgâr burada dans ederdi."
+    },
+    {
+     "who": "okti",
+     "text": "Yapraklar yine dans etti! Gökte resim bile çizdiler.",
+     "a": "Yapraklar dans etti!",
+     "mood": "happy"
+    },
+    {
+     "who": "tosbi",
+     "text": "Demek rüzgâr da adaya geri dönmüş. Ada uyanıyor, evlat.",
+     "a": "Ada uyanıyor!"
+    }
+   ],
+   "after": "ch4_open"
+  },
+  {
+   "id": "ex_peak",
+   "chapter": 8,
+   "trigger": "event",
+   "arg": "climb_played",
+   "summary": "Pus gerçeği anlattı: adaya çöken sis, korkudan parçalanan kendisiydi.",
+   "lines": [
+    {
+     "who": "pus",
+     "text": "Burası benim evimdi. Zirvede, güneşin yanında.",
+     "a": "Burası benim evimdi."
+    },
+    {
+     "who": "pus",
+     "text": "Fırtına gelince çok korktum. Parçalara ayrılıp adaya düştüm. Sis... bendim.",
+     "a": "Korktum, parçalandım. Sis bendim."
+    },
+    {
+     "who": "okti",
+     "text": "Biz de seni parça parça bulduk! Kaldırdığımız her sis sana geri döndü.",
+     "a": "Seni parça parça bulduk!",
+     "mood": "happy"
+    },
+    {
+     "who": "pus",
+     "text": "Ondan artık korkmuyorum. Korkunca bir arkadaşa söylüyorum.",
+     "a": "Artık korkmuyorum!",
+     "mood": "happy"
+    }
+   ]
+  },
+  {
+   "id": "ex_rain",
+   "chapter": 9,
+   "trigger": "event",
+   "arg": "pus_rained",
+   "summary": "Adaya çöken sis artık çiçekleri uyandıran yağmur.",
+   "lines": [
+    {
+     "who": "pus",
+     "text": "Artık yolları kapatmıyorum. Çiçekleri uyandırıyorum!",
+     "a": "Çiçekleri uyandırıyorum!",
+     "mood": "happy"
+    },
+    {
+     "who": "nur",
+     "text": "Eskiden yolumuzu yalnız ışıkla bulurduk.",
+     "a": "Yolumuzu ışıkla bulurduk."
+    },
+    {
+     "who": "okti",
+     "text": "Şimdi çiçeklerin kokusu da yol gösteriyor!",
+     "a": "Şimdi çiçekler de var!",
+     "mood": "happy"
+    },
+    {
+     "who": "narrator",
+     "text": "Bir zamanlar adayı saklayan sis, adanın yağmuru oldu.",
+     "a": "Sis, adanın yağmuru oldu."
+    }
+   ],
+   "after": "ex_peak"
   }
  ],
  "pages": [
@@ -1242,7 +1451,7 @@
   {
    "id": "load_palms",
    "chapter": 1,
-   "tip": "Palmiyelere dokun: sallanıp hışırdarlar."
+   "tip": "Orman deresini izle: seni kumsala götürür."
   },
   {
    "id": "load_shop",
@@ -1257,7 +1466,7 @@
   {
    "id": "load_ski",
    "chapter": 3,
-   "tip": "Kayak Tepesi'nde kardan adam yapabilirsin."
+   "tip": "Rüzgâr Tepesi'nde kardan adam yapabilirsin."
   },
   {
    "id": "load_pier",

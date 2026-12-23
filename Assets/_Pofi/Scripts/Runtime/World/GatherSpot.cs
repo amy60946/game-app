@@ -46,6 +46,7 @@ namespace Pofi.World
             }
             if (s._model == null) s._model = Placeholder(root, n.Kind);
             s.Fit();
+            GroundGlow.Under(root, n.Kind == GatherKind.Coconut ? 0.62f : 0.9f + s.Radius * 0.7f, n.Kind == GatherKind.Bush ? new Color(0.72f, 1f, 0.55f) : n.Kind == GatherKind.Rock ? new Color(0.62f, 0.86f, 1f) : new Color(1f, 0.86f, 0.52f));
             return s;
         }
 
@@ -327,6 +328,30 @@ namespace Pofi.World
             transform.localScale = Vector3.one * Mathf.Max(0.001f, s);
             transform.position += Vector3.up * Time.deltaTime * 0.8f;
             if (_t >= 1f) Destroy(gameObject);
+        }
+    }
+
+    /// <summary>Toplanabilen şeyin altında yere yatık, soluk alan hafif ışık (1,2 sn): çocuk neyin toplanabildiğini uzaktan görür.</summary>
+    public sealed class GroundGlow : MonoBehaviour
+    {
+        private float _size, _seed;
+
+        public static GroundGlow Under(Transform parent, float size, Color c)
+        {
+            var t = GainFx.Glow(parent, c, 0.42f, false); var face = t.GetComponent<FaceCamera>(); if (face != null) { face.enabled = false; Destroy(face); }
+            t.localPosition = Vector3.up * 0.07f; t.localRotation = Quaternion.Euler(90f, 0f, 0f); var g = t.gameObject.AddComponent<GroundGlow>(); g._size = size * 2.2f; g._seed = parent.position.x * 1.7f; t.localScale = Vector3.one * g._size; return g;
+        }
+
+        private Renderer _r; private float _look;
+
+        private void Update()
+        {
+            if ((_look -= Time.deltaTime) <= 0f)      // uzaktaki ışık çizilmez
+            {
+                _look = 0.4f + 0.05f * Mathf.Repeat(_seed, 4f); if (_r == null) _r = GetComponent<Renderer>(); var c = Camera.main;
+                if (_r != null && c != null) _r.enabled = (c.transform.position - transform.position).sqrMagnitude < 34f * 34f;
+            }
+            if (_r != null && !_r.enabled) return; transform.localScale = Vector3.one * (_size * (UI.Theme.ReduceMotion ? 1f : 1f + 0.10f * Mathf.Sin(Time.time * 5.24f + _seed)));
         }
     }
 }

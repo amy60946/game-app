@@ -96,6 +96,8 @@ namespace Pofi.World
             if (Terrain.Baked != null)
             {
                 BuildLake();
+                StreamView.Create(this);
+                BuildWilds();
                 // büyük ada (v6): bulut halkası ve kuşlar adayı çevreler; zirve 38 m, bulutlar üstünde
                 Clouds.Spawn(transform, new Vector3(0f, 0f, 0f), 135f, 16, 46f, 70f, 16f, 5);
                 Birds.Spawn(transform, new Vector3(0f, 0f, -10f), 105f, 4, 9);
@@ -670,7 +672,8 @@ namespace Pofi.World
                 var cell = culler != null ? culler.Cell(parent, p.X, p.Z) : parent;
                 // yengeç v2 (26 Ekim 2026): gerçek boyda Okti'nin yanında ayrıntısı görünmüyordu → iki kat; her yengecin yanına bir eş
                 var size = p.Asset == "p_crab" ? p.Size * CrabScale : p.Size;
-                var t = p.Scaled ? RealAssets.EnvScaled(p.Asset, cell, size, p.Yaw) : RealAssets.EnvFootprint(p.Asset, cell, size, p.Yaw);
+                var lake = Terrain.Baked?.Layout?.Lake; var yaw = lake != null && Vector2.Distance(new Vector2(p.X, p.Z), new Vector2(lake.X, lake.Z)) < lake.R + 11f ? NatureMeshes.LowYaw(p.Asset, size, p.Yaw) : p.Yaw;      // göl manzarası açık kalsın
+                var t = p.Scaled ? RealAssets.EnvScaled(p.Asset, cell, size, yaw) : RealAssets.EnvFootprint(p.Asset, cell, size, p.Yaw);
                 if (t == null) continue;
                 if (p.Asset == "p_crab") AddCrabMate(cell, p);
                 RealAssets.AddLod(t, p.Asset, p.Asset == "t_bush" || p.Asset.StartsWith("r_"));
@@ -691,6 +694,30 @@ namespace Pofi.World
                 else if (p.Asset == "p_starfish" || p.Asset == "p_snow_lump") { foreach (var r in t.GetComponentsInChildren<Renderer>()) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; }
             }
             if (culler != null) TreeRoots.Build(this, _owned);
+        }
+
+        /// <summary>Köklerin sardığı kayalar, dev kütükler, mantarlar ve yar tepesi çamları (yerleri <see cref="Wilds"/>).</summary>
+        private void BuildWilds()
+        {
+            var parent = new GameObject("Wilds").transform; parent.SetParent(transform, false); var culler = GetComponent<PropCuller>(); var clear = GetComponent<CameraClear>();
+            foreach (var w in Terrain.Wild)
+            {
+                var cell = culler != null ? culler.Cell(parent, w.X, w.Z) : parent; var t = NatureMeshes.Wild(cell, w); if (t == null) continue;
+                t.localPosition = new Vector3(w.X, Terrain.Height(w.X, w.Z) - (w.Kind == WildKind.GiantLog ? 0.10f : 0.02f), w.Z) - cell.localPosition;
+                if (w.Kind == WildKind.RootedRock)
+                {
+                    // kayanın tepesinde büyüyen ağaç: kökler ona ait
+                    var top = NatureShape.Shape(w.Variant % 3 == 2 ? RockKind.Slab : RockKind.Boulder, 20 + w.Variant).Top * w.Size;
+                    var tree = TreeMeshes.Create(w.Variant % 2 == 0 ? "t_pine1" : "t_round2", cell, w.Variant % 2 == 0 ? 5.2f + w.Size : 3.6f + w.Size, w.Yaw + 40f);
+                    if (tree != null) { tree.localPosition = t.localPosition + Vector3.up * (top - 0.12f); clear?.Add(tree, 0f, false); SeasonLook.Mark(tree, w.Variant % 2 != 0); }
+                }
+                if (w.Kind != WildKind.Mushrooms) clear?.Add(t, 0f, false);
+            }
+            foreach (var w in Terrain.CliffPines)
+            {
+                var cell = culler != null ? culler.Cell(parent, w.X, w.Z) : parent; var tree = TreeMeshes.Create(w.Variant == 1 ? "t_pine_snow" : "t_pine0", cell, w.Size, w.Yaw); if (tree == null) continue;
+                tree.localPosition = new Vector3(w.X, Terrain.Height(w.X, w.Z) - 0.15f, w.Z) - cell.localPosition; clear?.Add(tree, 0f, false);
+            }
         }
 
         private const float CrabScale = 2f;
@@ -859,7 +886,7 @@ namespace Pofi.World
         /// <summary>Okti suda yüzüyor mu (bel hizasından derin)?</summary>
         public bool Swimming => _swimK > 0.6f;
         private float _swimK, _splashT, _twirl, _dip, _wet;
-        private static readonly int FootId = Shader.PropertyToID("_PofiFoot");
+        private static readonly int FootId = Shader.PropertyToID("_PofiFoot"), SwimId = Shader.PropertyToID("_PofiSwim");
 
         // ------------------------------------------------------------------ süzülme (22 Aralık 2026)
         private GlidePose _glide;
@@ -980,7 +1007,7 @@ namespace Pofi.World
                 if (swim > 0.5f)
                 {
                     var deep = _diving || Hop.LandSpeed > 6.5f;       // yunus dalışı ya da yardan atlayış: suyun altından geçip çıkar
-                    Puff.Splash(at, deep ? 1.7f : 1.2f); Ripple.Spawn(at, deep ? 1.5f : 1f, 2, null); Audio.Sfx.Play(Audio.SfxKind.Whoosh);
+                    Puff.Splash(at, deep ? 1.7f : 1.2f); Ripple.Spawn(at, deep ? 1.5f : 1f, 2, null); Audio.Sfx.Play(Audio.SfxKind.Splash);
                     if (deep) { _under = _underFor = 1.15f; _bubbleT = 0f; }
                 }
                 else { Puff.Dust(at, Mathf.Clamp(Hop.LandSpeed / 8f, 0.5f, 1.3f), _world.Terrain.Height(_x, _z) < 1.4f); Audio.Sfx.Step(true); }
@@ -993,7 +1020,7 @@ namespace Pofi.World
             if (_under > 0f)
             {
                 if ((_bubbleT -= Time.deltaTime) <= 0f) { _bubbleT = 0.13f; Puff.Pop(at + new Vector3(Random.Range(-0.2f, 0.2f), 0.04f, Random.Range(-0.2f, 0.2f)), 0.16f, new Color(0.88f, 0.98f, 1f)); Ripple.Quiet(at, 0.4f, 0.3f); }
-                if (_under < 0.18f && !_out) { _out = true; Puff.Splash(at, 1f); Audio.Sfx.Play(Audio.SfxKind.Pop); PlayFor("happy", 0.8f); }   // neşeyle çıkar
+                if (_under < 0.18f && !_out) { _out = true; Puff.Splash(at, 1f); Audio.Sfx.Play(Audio.SfxKind.Splash); PlayFor("happy", 0.8f); }   // neşeyle çıkar
             }
             else _out = false;
             if (was < 0.5f && _swimK >= 0.5f)
@@ -1009,6 +1036,7 @@ namespace Pofi.World
                 _wet = 0f;
             }
             Shader.SetGlobalVector(FootId, new Vector4(at.x, at.y, at.z, Hop.Air ? 0f : 0.95f));   // çimen Okti'nin ayağından yana yatar
+            Shader.SetGlobalVector(SwimId, new Vector4(at.x, at.y, at.z, Hop.Air ? 0f : Mathf.Clamp01(_swimK * 1.6f - 0.6f)));
             if (_swimK > 0.5f && !Hop.Air)
             {
                 var going = _direct.sqrMagnitude > 0.0004f || _route.Count > 0;

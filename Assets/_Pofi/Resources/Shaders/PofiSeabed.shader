@@ -87,7 +87,7 @@ Shader "Pofi/Seabed"
                 col += float3(0.85, 1.0, 0.85) * cau * 0.17 * l.shadowAttenuation * (1.0 - dead * 0.5);
 
                 float dist = distance(GetCameraPositionWS(), i.w);
-                float deep = saturate(smoothstep(12.0, 46.0, dist) * 0.9 + smoothstep(_HalfW * 0.85, _HalfW * 1.7, abs(i.p.x)) * 0.8);
+                float deep = saturate((1.0 - exp(-max(0.0, dist - 9.0) / 13.0)) * 0.96 + smoothstep(_HalfW * 0.85, _HalfW * 1.7, abs(i.p.x)) * 0.8);
                 col = lerp(col * float3(0.86, 1.04, 1.12), _Water.rgb, deep);
                 return half4(min(col, 1.0), 1);
             }

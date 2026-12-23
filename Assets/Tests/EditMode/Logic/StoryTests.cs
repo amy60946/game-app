@@ -57,6 +57,13 @@ namespace Pofi.Tests.Logic
         }
 
         [Test]
+        public void Onculu_yasanmamis_yan_sahne_izlenmis_sayilmaz()
+        {
+            var st = new StoryState(); StoryDirector.Init(st, Book, true, 4, None, e => e == "leaves_danced" || e == "pus_rained" || e == "reef_played");
+            Assert.IsFalse(st.Seen.Contains("ex_leaf")); Assert.IsFalse(st.Seen.Contains("ex_rain")); Assert.IsTrue(st.Seen.Contains("ch1_open"));
+        }
+
+        [Test]
         public void Eski_oyuncuya_gecmis_sahneler_yigilmaz()
         {
             var st = new StoryState();

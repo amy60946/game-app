@@ -22,6 +22,8 @@ namespace Pofi.Logic.Meta
                 case "pet_fed": return (Kind.Pet, "food");
                 case "pet_washed": return (Kind.Pet, "soap");
                 case "voyage_sent": return (Kind.Place, "voyage");          // kıyıdaki keşif teknesi
+                case "sand_played": return (Kind.Place, "sand");            // kumsaldaki kova
+                case "leaves_danced": return (Kind.Place, "leaves");        // tapınak avlusu
                 case "surprise_found": return (Kind.Place, "surprise");     // en yakın sürpriz
             }
             var list = regions as IList<RegionDef> ?? regions.ToList();
@@ -42,7 +44,10 @@ namespace Pofi.Logic.Meta
                     "swim_runs" => "minigame:swim",
                     "crystal_played" => "minigame:cave",
                     "beam_played" => "page:lighthouse",
-                    "fish_caught" => "minigame:fishing",
+                    "whale_played" => "minigame:fishing",
+                    "climb_played" => "minigame:hike",
+                    "soar_played" => "minigame:ski",
+                    "sail_played" => "minigame:surf",
                     "pets_helped" => "minigame:help_pet",
                     "card_games_played" => "cards",
                     _ => null,

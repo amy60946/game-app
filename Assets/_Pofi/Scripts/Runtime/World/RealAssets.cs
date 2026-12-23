@@ -121,6 +121,10 @@ namespace Pofi.World
         /// </summary>
         public static Transform EnvScaled(string name, Transform parent, float scale, float yaw = 0f)
         {
+            var tree = TreeMeshes.Create(name, parent, scale, yaw);      // ağaç ve çalılar kodla örülür (23 Aralık 2026)
+            if (tree != null) return tree;
+            var rock = NatureMeshes.Prop(name, parent, scale, yaw);      // kayalar da
+            if (rock != null) return rock;
             var prefab = Resources.Load<GameObject>($"Env/{name}/{name}");
             if (prefab == null) return null;
             var root = new GameObject(name).transform;
@@ -151,7 +155,7 @@ namespace Pofi.World
         /// </summary>
         public static void AddLod(Transform root, string name, bool low)
         {
-            if (root == null || root.childCount == 0) return;
+            if (root == null || root.childCount == 0 || root.GetComponent<LODGroup>() != null) return;
             if (!LodPrefab.TryGetValue(name, out var prefab)) LodPrefab[name] = prefab = Resources.Load<GameObject>($"Env/{name}/{name}_lod");
             if (prefab == null) return;      // çoğu süsün uzak modeli yok: arama ad başına bir kez
             var full = root.GetChild(0); var fr = full.GetComponentsInChildren<Renderer>();

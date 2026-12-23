@@ -57,6 +57,10 @@ namespace Pofi.Logic.App
             new HowToCard("home_tasks", "ui_board"),
             new HowToCard("stones", "ui_sunstone"),
             new HowToCard("map", "ui_map"),
+            new HowToCard("places", "act_play"),      // 23 Aralık 2026: yerlerin oyunları, süzülme, kumsal, anı resimleri
+            new HowToCard("glide", "act_jump"),
+            new HowToCard("sand", "tool_bucket"),
+            new HowToCard("photos", "ui_album"),
             new HowToCard("shop", "ui_shop"),
             new HowToCard("mail", "ui_gift"),
         };

@@ -26,7 +26,8 @@ namespace Pofi.Tests.Logic
             foreach (var p in All())
             {
                 var at = p.Kind + " " + p.X.ToString("0.0") + ";" + p.Z.ToString("0.0");
-                Assert.That(t.PathDistance(p.X, p.Z), Is.GreaterThanOrEqualTo(Flora.PathClear), at);
+                if (p.Kind == PlantKind.Clod) Assert.That(t.PathDistance(p.X, p.Z), Is.LessThan(Flora.PathClear), at);   // kesek yalnız patikada
+                else Assert.That(t.PathDistance(p.X, p.Z), Is.GreaterThanOrEqualTo(Flora.PathClear), at);
                 Assert.IsNull(t.BuildingAt(p.X, p.Z), at);
                 Assert.IsFalse(t.InLake(p.X, p.Z), at);
                 Assert.That(t.Height(p.X, p.Z), Is.GreaterThan(0.3f), at);

@@ -19,7 +19,7 @@ namespace Pofi.Screens
     /// kalan tekneler yolunu kendi bulur (kaybetmek yok). İlk gelişte önce fener yakılır; eski "sekiz dokunuşla tırman" ekranının yerine
     /// geçer, final ödülü (100 XP, hikâye sayfası) aynı kurallarla burada verilir. Kurallar: Pofi.Logic.Beam.
     /// </summary>
-    public sealed class LightWatchScreen : GameScreen3D
+    public sealed partial class LightWatchScreen : OutdoorGame
     {
         protected override string Id => "beam";
         protected override Vector3 Origin => new Vector3(-900f, 0f, 0f);
@@ -108,8 +108,7 @@ namespace Pofi.Screens
 
         protected override void Restart()
         {
-            if (_set != null) Destroy(_set.gameObject);
-            _set = new GameObject("Night").transform; _set.SetParent(Root3, false);
+            NewSet("Night"); _set = Set;
             _boats.Clear(); _sparks.Clear(); _rocks.Clear(); _fogs.Clear();
             _watch = new LightWatch(Band, Night, Environment.TickCount);
             for (var i = 0; i < _rockData.Length; i++) _rockData[i] = Vector4.zero;
@@ -141,7 +140,7 @@ namespace Pofi.Screens
             _friend = null; _friendT = 0f;
             _light = _aim = new Vector2(0f, 14f); _dawn = 0f; _shown = 0f; _ending = false; _moved = false; _saidBump = false; _wait = 0f;
             _power = FirstLight ? 0f : 0.35f;
-            Tones(0f); PlaceCamera(); Draw(0f);
+            BuildGuest(); Tones(0f); PlaceCamera(); Draw(0f);
         }
 
         protected override void BuildHud()
@@ -269,6 +268,7 @@ namespace Pofi.Screens
             var night = Color.Lerp(new Color(0.74f, 0.80f, 1.12f), Color.white, _dawn); var warm = new Color(1.22f, 1.08f, 0.82f);
             float Lit(float x, float z) => Mathf.Clamp01((r * 1.1f - Vector2.Distance(_light, new Vector2(x, z))) / (r * 0.45f)) * glow;
             foreach (var k in _rocks) k.L.Set(Color.Lerp(night, warm, Lit(k.X, k.Z)));
+            Guest(dt, Lit(_gAt.x, _gAt.z) > 0.45f);
             for (var i = 0; i < _fogs.Count; i++) { var f = _watch.Map.Fogs[i]; _fogs[i].localPosition = new Vector3(f.X, 0f, f.Z); _fogs[i].gameObject.SetActive(_dawn < 0.6f); }
 
             foreach (var b in _boats)
@@ -346,6 +346,7 @@ namespace Pofi.Screens
         public override string Debug(string arg)
         {
             if (arg == "finish") { while (!_watch.Over) _watch.Step(0.2f, 0f, 14f); _ending = true; _endTimer = 0.2f; return "gün doğdu"; }
+            if (arg != null && arg.StartsWith("guest")) return DebugGuest(arg);
             if (arg == "state") return $"gece {Night} tekne {_watch.HomeCount}/{_watch.Config.Boats} yakamoz {_watch.Sparks} dost {_watch.FriendFound} sekme {_watch.Bumps} {_watch.Time:0}s";
             return base.Debug(arg);
         }
