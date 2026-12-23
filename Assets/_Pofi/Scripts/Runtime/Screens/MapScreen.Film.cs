@@ -99,7 +99,7 @@ namespace Pofi.Screens
             var at = _set.Okti + _set.Dir * along + _set.Side * side; var to = _set.Okti + _set.Dir * lookAlong + _set.Side * lookSide;
             var pos = _world.World(at.x, at.y) + Vector3.up * up;
             _cinePos = pos; _cineLook = _world.World(to.x, to.y) + Vector3.up * lookUp; _cineFov = fov;
-            if (cut) _cineCut = true;
+            if (cut) { _cineCut = true; World.CameraClear.Cuts = 3; }
         }
 
         private float YawTo(Vector2 from, Vector2 to) { var d = to - from; return Mathf.Atan2(d.x, d.y) * Mathf.Rad2Deg; }
@@ -131,7 +131,7 @@ namespace Pofi.Screens
                     for (var t = 0f; t < 1f; t += Time.deltaTime / 3.4f)
                     {
                         var e = Mathf.SmoothStep(0f, 1f, t);
-                        if (fog != null) fog.SetLift(e);
+                        if (fog != null) fog.SetLift(0.3f + 0.7f * e);
                         var turn = e * 72f * Mathf.Deg2Rad;   // Pus'un çevresinde yay çizer
                         var far = Mathf.Lerp(5.3f, 4.5f, e);
                         Shot(2.9f - Mathf.Cos(turn) * far, 1.15f * (1f - e) + Mathf.Sin(turn) * far, Mathf.Lerp(h * 0.98f, 1.3f, e), Mathf.Lerp(2.9f, 2.4f, e), 0f, 0.72f, Mathf.Lerp(42f, 36f, e), false);
@@ -144,11 +144,13 @@ namespace Pofi.Screens
                 }
                 case 1:   // Okti el sallar: kamera Pus'un omzundan
                     p.Yaw = toOkti;
-                    Shot(4.3f, 1.25f, 1.15f, 0f, 0.1f, h * 0.62f, 34f);
+                    p.Show(false);
+                    Shot(3.0f, 1.35f, 1.1f, 0f, 0.1f, h * 0.62f, 34f);
                     _world.Walker.React(Logic.Story.OktiReactions.Wave);
                     yield return Said();
                     break;
                 case 2:   // Pus yakalandı: büzülür, sağa sola bakar, sonra göğsünü kabartıp "Mee!"
+                    p.Show(true);
                     Shot(0.45f, 1.15f, 1.0f, 2.9f, 0f, 0.62f, 36f);
                     p.Puff = 0.8f; p.Lean = -8f; Audio.Sfx.Play(Audio.SfxKind.Pop);
                     yield return new WaitForSeconds(0.45f);
@@ -160,7 +162,7 @@ namespace Pofi.Screens
                     p.Puff = 1.2f; p.Lean = -4f; p.Hop(0.4f); Audio.Sfx.Play(Audio.SfxKind.Chime);
                     yield return new WaitForSeconds(0.7f);
                     yield return Said();
-                    p.Puff = 1f; p.Lean = 0f;
+                    p.Puff = 1f; p.Lean = 0f; p.Yaw = Mathf.LerpAngle(toOkti, toCam, 0.75f);   // sonraki geniş planda yandan ince görünmesin
                     yield return new WaitForSeconds(0.5f);   // kısa sessizlik: şaka otursun
                     break;
                 case 3:   // Kıskaç arkadan tıpış tıpış girer, araya sokulur
@@ -175,9 +177,10 @@ namespace Pofi.Screens
                         yield return null;
                     }
                     k.Lean = 0f; k.Yaw = YawTo(s.Kiskac, s.Pus); k.Hop(0.3f); Audio.Sfx.Play(Audio.SfxKind.Pop);
-                    p.Yaw = Mathf.LerpAngle(YawTo(s.Pus, s.Kiskac), toCam, 0.45f);
+                    p.Yaw = Mathf.LerpAngle(YawTo(s.Pus, s.Kiskac), toCam, 0.6f);
                     yield return new WaitForSeconds(0.45f);
                     k.Yaw = Mathf.LerpAngle(YawTo(s.Kiskac, s.Pus), toCam, 0.6f);   // inanan Kıskaç'ın kendi planı
+                    p.Show(false);
                     Shot(3.75f, 2.15f, 0.95f, 4.6f, -0.35f, 0.62f, 36f);
                     k.Hop(0.35f);
                     yield return new WaitForSeconds(0.7f);
@@ -186,7 +189,7 @@ namespace Pofi.Screens
                     break;
                 }
                 case 4:   // gökkuşağına yakın plan; Pus onu saklamak için döner
-                    p.Yaw = Mathf.LerpAngle(toOkti, toCam, 0.35f);
+                    p.Show(true); p.Yaw = Mathf.LerpAngle(toOkti, toCam, 0.35f);
                     Shot(2.0f, 3.1f, 1.45f, 3.0f, 0f, 0.8f, 34f);
                     yield return new WaitForSeconds(0.7f);
                     p.Yaw = YawTo(s.Pus, s.Pus + s.Side - s.Dir * 0.3f); p.Puff = 0.86f; p.Lean = -7f; Audio.Sfx.Play(Audio.SfxKind.Pop);   // gökkuşağını arkasına saklar
@@ -213,7 +216,7 @@ namespace Pofi.Screens
                     var c = _world.World(s.Pus.x, s.Pus.y);
                     Ripple.Spawn(c + Vector3.up * 0.06f, 1.5f, 2, new Color(1f, 1f, 1f));
                     StartCoroutine(SneezePuffs(s));
-                    var puff = FogBank.Spawn(_world.transform, Local3(s.Pus - s.Dir * 1.4f), 2.4f, 77, (x, z) => _terrain.Height(x, z));
+                    var puff = FogBank.Spawn(_world.transform, Local3(s.Pus - s.Dir * 1.5f), 1.7f, 77, (x, z) => _terrain.Height(x, z));
                     if (puff != null) s.Props.Add(puff.gameObject);
                     k.Hop(0.7f); k.Lean = -22f;
                     _world.Walker.React(Logic.Story.OktiReactions.Clap);
@@ -221,7 +224,7 @@ namespace Pofi.Screens
                     for (var t = 0f; t < 1f; t += Time.deltaTime / 1.5f)
                     {
                         s.OktiBack = Mathf.Lerp(0f, 0.75f, 1f - Mathf.Pow(1f - Mathf.Clamp01(t * 3f), 3f));
-                        if (puff != null) puff.SetLift(Mathf.Clamp01(t * 1.1f - 0.1f));
+                        if (puff != null) puff.SetLift(Mathf.Clamp01(0.25f + t * 1.2f));
                         if (t > 0.45f) { p.Puff = 0.8f; p.Yaw = Mathf.LerpAngle(toOkti, toCam, 0.6f); p.Lean = 0f; k.Lean = 0f; }
                         yield return null;
                     }

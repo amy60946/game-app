@@ -34,6 +34,9 @@ namespace Pofi.World
             return a;
         }
 
+        /// <summary>Tek kişilik planda ötekiler kadrajın kenarında kesik durmasın diye çizilmez; durmaya devam eder.</summary>
+        public void Show(bool on) { foreach (var r in GetComponentsInChildren<Renderer>(true)) r.enabled = on; }
+
         public void Hop(float up = 0.35f) { _hop = 0f; _hopUp = up; }
 
         /// <summary>Duruşu hemen al (sahneye girmeden önce).</summary>

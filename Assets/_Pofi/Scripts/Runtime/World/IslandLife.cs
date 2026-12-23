@@ -72,6 +72,9 @@ namespace Pofi.World
         private readonly Vector4[] _roots = new Vector4[16];
         private int _rootCount;
 
+        /// <summary>Film kesmesi: kamera yer değiştirince soldurma beklemez (yarı solmuş yaprak karakterin üstünde noktalı görünüyordu). Kalan kare sayısı.</summary>
+        public static int Cuts;
+
         private void OnDestroy() { PushRoots(0); }
 
         private void PushRoots(int count)
@@ -129,7 +132,7 @@ namespace Pofi.World
             for (var n = _active.Count - 1; n >= 0; n--)
             {
                 var e = _active[n];
-                e.Fade = Mathf.Abs(e.Fade - e.Target) < 0.01f ? e.Target : Mathf.Lerp(e.Fade, e.Target, k);
+                e.Fade = Cuts > 0 || Mathf.Abs(e.Fade - e.Target) < 0.01f ? e.Target : Mathf.Lerp(e.Fade, e.Target, k);
                 if (e.Fade >= 0.999f)
                 {
                     foreach (var r in e.R) if (r != null) r.SetPropertyBlock(null);
@@ -141,6 +144,7 @@ namespace Pofi.World
                 if (e.Rooted && roots < _roots.Length) _roots[roots++] = new Vector4(e.Foot.x, e.Foot.y, e.Fade, 1f);
             }
             PushRoots(roots);
+            if (Cuts > 0) Cuts--;
         }
 
         /// <summary>Kamera–pet doğru parçası nesnenin dikey silindirinden (taban–tepe, yarıçap) geçiyor mu? Parçanın silindir
