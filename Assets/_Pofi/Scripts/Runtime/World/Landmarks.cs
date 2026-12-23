@@ -119,6 +119,100 @@ namespace Pofi.World
             for (var i = 0; i < 7; i++) { var d = Craft.Put(t, "drift" + i % 3, c => { var s = i % 3; c.With("#F4F9FF", Craft.Paint).Push(Vector3.zero, Quaternion.identity, new Vector3(1.0f, 0.24f, 0.62f)).Ball(Vector3.one, 24, 10, q => 1f + 0.12f * Mathf.Sin(q.x * 3.4f + s) + 0.05f * Mathf.Sin(q.z * 7f + s * 2f)).Pop(); }, null, false); var a = i * 0.9f + 0.3f; d.localPosition = new Vector3(Mathf.Cos(a) * 4.3f, -0.03f, Mathf.Sin(a) * 3.4f); d.localRotation = Quaternion.Euler(0f, i * 61f, 0f); d.localScale = Vector3.one * (0.7f + 0.25f * (i % 3)); }
         }
 
+        internal static void Preview_cave(Transform t) => CrystalCave(null, t, 0f);
+
+        /// <summary>
+        /// Mağara (region_cave): içindeki kristal oyununu dışarıdan söyler. Kaya kemeri, derinden gelen turkuaz ışık, duvarlardan ve kayaların arasından
+        /// çıkan kristaller, dudaktan sarkan sarmaşık, girişte fenerler ve oyma kristalli levha; tavanda uyuyan yarasa.
+        /// </summary>
+        public static void CrystalCave(MapWorld world, Transform root, float yaw)
+        {
+            var t = new GameObject("crystal_cave").transform; t.SetParent(root, false); t.localRotation = Quaternion.Euler(0f, 180f + yaw, 0f);
+            var shape = NatureShape.CaveMouth(2); NatureMeshes.Put(t, "mouth", NatureMeshes.Get("cave_mouth", () => shape)).transform.localPosition = new Vector3(0f, -0.05f, 0f);
+            // kayanın gerçek yüzeyi: kristal, ot ve sarmaşık havada kalmaz
+            Vector3 Lip(float deg, int row = NatureShape.CaveLip) { var q = 3 * (row * (NatureShape.CaveRing + 1) + Mathf.Clamp(Mathf.RoundToInt((deg + 10f) / 200f * NatureShape.CaveRing), 0, NatureShape.CaveRing)); return new Vector3(shape.V[q], shape.V[q + 1] - 0.05f, shape.V[q + 2]); }
+            foreach (var (k, v, x, z, r, yw, tall) in new[] { (RockKind.Boulder, 1, -3.55f, -0.4f, 1.15f, 0.7f, 1.0f), (RockKind.Boulder, 3, 3.60f, -0.7f, 1.30f, 2.1f, 1.05f), (RockKind.Slab, 1, -2.85f, 1.25f, 0.80f, 1.1f, 1.0f), (RockKind.Slab, 3, 2.95f, 1.15f, 0.72f, 2.7f, 1.0f), (RockKind.Spire, 2, 2.35f, -2.5f, 1.25f, 0.4f, 1.55f), (RockKind.Spire, 0, -2.1f, -2.9f, 1.20f, 1.7f, 1.85f), (RockKind.Boulder, 4, 0.2f, -5.0f, 2.35f, 0.2f, 1.35f), (RockKind.Pebble, 1, -1.95f, 1.95f, 0.24f, 0.3f, 1f), (RockKind.Pebble, 2, 2.1f, 1.9f, 0.20f, 1.3f, 1f), (RockKind.Pebble, 3, 2.4f, 2.2f, 0.13f, 2.3f, 1f) })
+            { var s = NatureMeshes.Stone(t, k, v, r, yw); if (s == null) continue; s.localPosition = new Vector3(x, -0.03f, z); s.localScale = new Vector3(1f, tall, 1f); }
+            // derindeki ışık: sıcak turkuazdan mora sönen parlak perde; önünde kristal öbekleri
+            Craft.Put(t, "deep_glow", c =>
+            {
+                c.Kind = Craft.Paint; c.Shade = 1f; c.Light = 1f;
+                c.Sheet(20, 14, (u, w) => new Vector3((u - 0.5f) * 3.1f, w * 2.1f - 0.05f, -2.85f), new Vector2(3f, 2f), true, null, (u, w) => { var d = Mathf.Sqrt((u - 0.5f) * (u - 0.5f) * 3.2f + (w - 0.30f) * (w - 0.30f) * 1.9f); return d < 0.45f ? Color.Lerp(UI.Theme.Hex("#C9FFF4"), UI.Theme.Hex("#3FC7C9"), d / 0.45f) : Color.Lerp(UI.Theme.Hex("#3FC7C9"), UI.Theme.Hex("#2A2450"), (d - 0.45f) / 0.55f); });
+                c.Light = 0f; c.With("#4A4560", Craft.Stone, 0.55f).Push(new Vector3(0f, -0.03f, -1.75f), Quaternion.identity, new Vector3(1.75f, 0.05f, 2.2f)).Ball(Vector3.one, 24, 6).Pop();
+            }, null, false);
+            Craft.Put(t, "cave_crystals", c =>
+            {
+                void Bunch(Vector3 at, Vector3 up, float size, int n, string a, string b, int seed)
+                {
+                    for (var i = 0; i < n; i++)
+                    {
+                        var h = Mathf.Repeat(Mathf.Sin(seed * 12.9f + i * 78.2f) * 43758f, 1f); var h2 = Mathf.Repeat(h * 57.3f, 1f); var side = Vector3.Cross(up, Mathf.Abs(up.y) > 0.8f ? Vector3.right : Vector3.up).normalized; var fw = Vector3.Cross(side, up);
+                        var an = i * 2.4f + h; var lean = i == 0 ? 0.08f : 0.35f + 0.45f * h2; var dir = (up + (side * Mathf.Cos(an) + fw * Mathf.Sin(an)) * lean).normalized; var len = size * (i == 0 ? 1f : 0.42f + 0.38f * h); var r = len * (0.13f + 0.05f * h2);
+                        var col = Color.Lerp(UI.Theme.Hex(a), UI.Theme.Hex(b), h); c.With(col, Craft.Shine, 1f, 0.42f).Push(at + (side * Mathf.Cos(an) + fw * Mathf.Sin(an)) * (i == 0 ? 0f : size * 0.13f), Quaternion.FromToRotation(Vector3.up, dir) * Quaternion.Euler(0f, h * 60f, 0f));
+                        Prism(c, col, len, r);
+                        c.Pop();
+                    }
+                }
+                Bunch(new Vector3(-1.35f, 0f, -0.55f), new Vector3(0.25f, 1f, 0.2f).normalized, 1.05f, 6, "#38D6D0", "#8FF5E4", 1); Bunch(new Vector3(1.30f, 0f, -1.0f), new Vector3(-0.3f, 1f, 0.1f).normalized, 1.25f, 7, "#A77BEB", "#E7B6FF", 2);
+                Bunch(new Vector3(-0.85f, 0f, -2.4f), Vector3.up, 0.95f, 5, "#A77BEB", "#7FE9F0", 3); Bunch(new Vector3(0.55f, 0f, -2.6f), Vector3.up, 0.8f, 5, "#38D6D0", "#B8FFF2", 4);
+                Bunch(new Vector3(-1.25f, 1.62f, -0.9f), new Vector3(0.6f, -0.9f, 0.1f).normalized, 0.55f, 4, "#5FB8F2", "#B8FFF2", 5); Bunch(new Vector3(0.75f, 1.98f, -1.4f), new Vector3(-0.3f, -1f, 0.2f).normalized, 0.62f, 4, "#F2A6E0", "#C79BFF", 6);
+                Bunch(new Vector3(-2.55f, 0.35f, 1.55f), new Vector3(-0.25f, 1f, 0.45f).normalized, 0.72f, 5, "#38D6D0", "#A8F7EC", 7); Bunch(Lip(22f, 9) + Vector3.down * 0.06f, new Vector3(0.55f, 0.75f, 0.7f).normalized, 0.85f, 5, "#A77BEB", "#F0C6FF", 8); Bunch(Lip(122f, 11) + Vector3.down * 0.06f, new Vector3(-0.35f, 1f, 0.45f).normalized, 0.6f, 4, "#5FB8F2", "#C9FFF4", 9);
+            }, null, false);
+            // sarmaşık: dudaktan sarkan dallar, iki yana dizili yapraklar
+            for (var v = 0; v < 6; v++)
+            {
+                var a = (38f + v * 21f + 5f * Mathf.Sin(v * 3f)) * Mathf.Deg2Rad; var top = Lip(a * Mathf.Rad2Deg, NatureShape.CaveLip + 1) + new Vector3(0f, 0.04f, 0.02f); var len = 0.65f + 0.5f * Mathf.Abs(Mathf.Sin(v * 2.3f)); var vv = v;
+                var vine = Craft.Put(t, "cave_vine" + v, c =>
+                {
+                    Vector3 P(float k) => new Vector3(0.10f * Mathf.Sin(k * 4f + vv), -k * len, 0.06f + 0.05f * Mathf.Sin(k * 6f + vv)); var path = new List<Vector3>(); for (var i = 0; i <= 8; i++) path.Add(P(i / 8f)); c.With("#5E6B34", Craft.Wood).Tube(path, k => Mathf.Lerp(0.022f, 0.008f, k), 6);
+                    var n = Mathf.RoundToInt(len * 13f); for (var i = 0; i < n; i++) { var k = (i + 0.5f) / n; var sd = i % 2 == 0 ? 1f : -1f; c.With(i % 5 == 0 ? "#A9CC5A" : i % 3 == 0 ? "#5F9A3C" : "#78B24A", Craft.Paint).Leaf(P(k), new Vector3(sd, -0.55f, 0.35f), Vector3.forward, 0.17f - 0.05f * k, 0.13f - 0.04f * k, 0.25f, 3); if (i % 6 == 3) c.With("#F7C6E4", Craft.Paint).Push(P(k) + new Vector3(-sd * 0.05f, 0f, 0.06f)).Ball(Vector3.one * 0.035f, 8, 6).Pop(); }
+                }, Craft.Sail); vine.localPosition = top; Turn.Add(vine, Vector3.forward, 0f, 3.5f, 0.12f + 0.02f * v);
+            }
+            // girişteki iki fener direği ve levha
+            foreach (var s in new[] { -1f, 1f })
+            {
+                var post = Craft.Put(t, "cave_post", c =>
+                {
+                    c.With("#7E5631", Craft.Wood).Tube(new[] { new Vector3(0f, -0.3f, 0f), new Vector3(0.03f, 0.9f, 0.01f), new Vector3(-0.02f, 1.75f, 0f) }, k => Mathf.Lerp(0.10f, 0.075f, k), 10).Tube(new Vector3(0f, 1.60f, 0f), new Vector3(0.46f, 1.74f, 0f), 0.045f, 0.035f, 8);
+                    for (var q = 0; q < 3; q++) c.With("#D9B27A", Craft.Weave).Push(new Vector3(0f, 1.50f + q * 0.055f, 0f), Quaternion.Euler(90f, 0f, 0f)).Ring(0.085f, 0.026f, 16, 6).Pop();
+                    c.With("#CDBE9E", Craft.Stone); for (var q = 0; q < 5; q++) c.Push(new Vector3(Mathf.Cos(q * 1.26f) * 0.22f, 0.02f, Mathf.Sin(q * 1.26f) * 0.22f), Quaternion.Euler(0f, q * 50f, 0f), new Vector3(0.15f, 0.11f, 0.12f)).Ball(Vector3.one, 10, 7).Pop();
+                }); post.localPosition = new Vector3(s * 2.15f, 0f, 2.35f); post.localRotation = Quaternion.Euler(0f, s > 0f ? 180f : 0f, 0f);
+                var lamp = Craft.Put(post, "cave_lamp", c =>
+                {
+                    c.With("#C9A25A", Craft.Weave).Tube(Vector3.zero, Vector3.down * 0.16f, 0.012f, 0.012f, 5); c.With("#8A6A3C", Craft.Shine).Push(Vector3.down * 0.19f, Quaternion.identity, new Vector3(0.13f, 0.05f, 0.13f)).Ball(Vector3.one, 14, 7).Pop().Push(Vector3.down * 0.50f, Quaternion.identity, new Vector3(0.12f, 0.035f, 0.12f)).Ball(Vector3.one, 14, 7).Pop();
+                    c.With("#FFE3A0", Craft.Shine, 1f, 0.75f).Push(Vector3.down * 0.345f, Quaternion.identity, new Vector3(0.095f, 0.135f, 0.095f)).Ball(Vector3.one, 14, 10).Pop(); for (var q = 0; q < 4; q++) { var a = q * Mathf.PI / 2f + 0.4f; c.With("#8A6A3C", Craft.Shine).Tube(new Vector3(Mathf.Cos(a) * 0.11f, -0.20f, Mathf.Sin(a) * 0.11f), new Vector3(Mathf.Cos(a) * 0.11f, -0.49f, Mathf.Sin(a) * 0.11f), 0.010f, 0.010f, 5); }
+                }); lamp.localPosition = new Vector3(0.44f, 1.70f, 0f); Turn.Add(lamp, Vector3.forward, 0f, 5f, 0.22f + 0.03f * s);
+            }
+            Craft.Put(t, "cave_sign", c =>
+            {
+                c.With("#80572F", Craft.Wood).Tube(new Vector3(0f, -0.3f, 0f), new Vector3(0.02f, 0.95f, 0f), 0.065f, 0.055f, 8); c.With("#C2935D", Craft.Wood).Push(new Vector3(0f, 0.92f, 0.06f), Quaternion.Euler(-6f, 0f, 2f)).Box(new Vector3(0.92f, 0.56f, 0.07f), 0.03f).Pop();
+                foreach (var (x, h, hex) in new[] { (-0.17f, 0.22f, "#38C9C4"), (0f, 0.34f, "#9B6FE0"), (0.17f, 0.25f, "#4FA9EA") }) { c.Push(new Vector3(x * 0.75f, 0.74f, 0.10f), Quaternion.Euler(-6f, 0f, -x * 95f), new Vector3(1f, 1f, 0.5f)); Prism(c, UI.Theme.Hex(hex), h * 1.15f, 0.062f); c.Pop(); }
+            }).localPosition = new Vector3(-1.35f, 0f, 2.75f);
+            // tavanda uyuyan yarasa
+            var bat = Craft.Put(t, "cave_bat", c =>
+            {
+                c.With("#6B5A86", Craft.Cloth).Push(new Vector3(0f, -0.20f, 0f), Quaternion.identity, new Vector3(0.095f, 0.14f, 0.085f)).Ball(Vector3.one, 16, 10).Pop().Push(new Vector3(0f, -0.36f, 0.02f)).Ball(Vector3.one * 0.088f, 16, 10).Pop();
+                foreach (var s in new[] { -1f, 1f }) { c.With("#54466E", Craft.Cloth).Push(new Vector3(s * 0.055f, -0.20f, 0.05f), Quaternion.Euler(0f, s * 34f, s * 5f), new Vector3(0.075f, 0.155f, 0.02f)).Ball(Vector3.one, 12, 8).Pop(); c.With("#8A76A8", Craft.Cloth).Leaf(new Vector3(s * 0.05f, -0.42f, 0.02f), new Vector3(s * 0.4f, -1f, 0f), Vector3.forward, 0.09f, 0.06f, 0f, 3); c.With("#3A3048", Craft.Paint).Tube(new[] { new Vector3(s * 0.052f, -0.365f, 0.098f), new Vector3(s * 0.034f, -0.355f, 0.105f), new Vector3(s * 0.016f, -0.365f, 0.105f) }, _ => 0.006f, 5); c.With("#F2A6B8", Craft.Paint).Push(new Vector3(s * 0.055f, -0.395f, 0.085f), Quaternion.identity, new Vector3(0.016f, 0.010f, 0.006f)).Ball(Vector3.one, 8, 5).Pop(); }
+                c.With("#4A3D60", Craft.Wood).Tube(new Vector3(-0.03f, 0.05f, 0f), new Vector3(-0.03f, -0.09f, 0f), 0.010f, 0.010f, 5).Tube(new Vector3(0.03f, 0.05f, 0f), new Vector3(0.03f, -0.09f, 0f), 0.010f, 0.010f, 5);
+            }); bat.localPosition = new Vector3(0.35f, 2.05f, 0.35f); bat.localScale = Vector3.one * 1.35f; Turn.Add(bat, Vector3.forward, 0f, 4f, 0.16f);
+            // otlar, eğreltiler, mantarlar ve basamak taşları
+            foreach (var (key, x, y, z, w, kinds) in new[] { ("cv1", -3.4f, 1.05f, -0.2f, 1.0f, new[] { PlantKind.Fern, PlantKind.Clover }), ("cv2", 3.5f, 1.30f, -0.5f, 1.1f, new[] { PlantKind.TallGrass, PlantKind.Fern }), ("cv3", Lip(85f, 9).x, Lip(85f, 9).y - 0.06f, Lip(85f, 9).z, 1.5f, new[] { PlantKind.Fern, PlantKind.TallGrass, PlantKind.Clover }), ("cv4", -3.3f, 0f, 1.9f, 1.0f, new[] { PlantKind.Fern, PlantKind.Broadleaf }), ("cv5", 3.35f, 0f, 1.8f, 0.9f, new[] { PlantKind.Broadleaf, PlantKind.Lupin }) }) HideoutProp.Clump(t, key, kinds, 0.3f, 6, 0.42f, w, w * 0.6f).localPosition = new Vector3(x, y, z);
+            for (var i = 0; i < 2; i++) { var mu = NatureMeshes.Put(t, "cave_mush", NatureMeshes.Get("mush" + i, () => NatureShape.Mushrooms(i))).transform; mu.localPosition = new Vector3(i == 0 ? -1.95f : 1.85f, 0f, 1.45f); mu.localScale = Vector3.one * 0.9f; }
+            for (var i = 0; i < 4; i++) { var a = Craft.Put(t, "path_stone", c => c.With("#C9BC9D", Craft.Stone).Push(Vector3.zero, Quaternion.identity, new Vector3(0.44f, 0.07f, 0.34f)).Ball(Vector3.one, 16, 8, d => 1f + 0.08f * Mathf.Sin(d.x * 5f + d.z * 4f)).Pop(), null, false); a.localPosition = new Vector3(0.25f * Mathf.Sin(i * 2.4f), 0.03f, 3.5f - i * 0.75f); a.localRotation = Quaternion.Euler(0f, i * 47f, 0f); }
+        }
+
+        /// <summary>Altı yüzlü kristal: her yüz ayrı (keskin kenar), ucu eğik kesim; +y yönünde.</summary>
+        private static void Prism(Craft c, Color col, float len, float r)
+        {
+            Vector3 E(float x, float rr, float y) => new Vector3(Mathf.Cos(x) * rr, y, Mathf.Sin(x) * rr); var tip = new Vector3(r * 0.18f, len, 0f);
+            for (var q = 0; q < 6; q++)
+            {
+                float a0 = q * Mathf.PI / 3f, a1 = (q + 1) * Mathf.PI / 3f, y1 = len * (0.72f + 0.06f * (q % 2)), y2 = len * (0.72f + 0.06f * ((q + 1) % 2));
+                c.Tint = Color.Lerp(col, Color.white, q % 3 == 0 ? 0.34f : q % 3 == 1 ? 0.12f : 0f); c.Sheet(1, 2, (u, w) => Vector3.Lerp(E(a0, r * 0.9f, -0.08f), E(a1, r * 0.9f, -0.08f), u) * (1f - w) + Vector3.Lerp(E(a0, r, y1), E(a1, r, y2), u) * w, new Vector2(r, len), true);
+                c.Tint = Color.Lerp(col, Color.white, 0.25f + 0.25f * (q % 2)); c.Sheet(1, 1, (u, w) => w > 0.5f ? tip : Vector3.Lerp(E(a0, r, y1), E(a1, r, y2), u), new Vector2(r, r), true);
+            }
+        }
+
         /// <summary>Kardan adam: üç kar topu, atkı, dal kollar, havuç burun, çaydanlık şapka.</summary>
         public static Transform Snowman(Transform parent, Vector3 at, float yaw)
         {

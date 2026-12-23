@@ -44,14 +44,16 @@ namespace Pofi.Logic.Island
                 _ledge = kind == RockKind.Pebble ? 0f : kind == RockKind.Slab ? 0.10f : 0.065f; _ph = R(r, 0f, 6f); _tilt = R(r, -0.30f, 0.30f); Sink = 0.34f * _sy;
             }
             /// <summary>d yönünde (birim) yüzey noktası; taban yere gömülü (y = 0 zemin).</summary>
-            internal P3 At(P3 d)
+            internal P3 At(P3 d) { var rad = Rad(d); return new P3(d.X * rad * _sx, d.Y * rad * _sy + _sy * 0.62f, d.Z * rad * _sz); }
+            /// <summary>d yönünde merkezden uzaklık (birim kaya, ölçeksiz).</summary>
+            internal float Rad(P3 d)
             {
                 // yumuşak en küçük: düzlem kesimleri keskin değil, aşınmış kenar
                 float s = 0f; for (var i = 0; i < _n.Length; i++) { var c = P3.Dot(d, _n[i]); if (c > 0.05f) { var q = c / _d[i]; s += (float)Math.Pow(q, 9.0); } }
                 var rad = s > 1e-6f ? (float)Math.Pow(s, -1.0 / 9.0) : 1f; rad = Math.Min(rad, 1.12f);
                 var y = d.Y * rad; var lay = (y + d.X * rad * _tilt) * 4.2f + _ph; var fr = lay - (float)Math.Floor(lay);
                 rad *= 1f + _ledge * (Smooth(fr / 0.7f) - (fr > 0.7f ? Smooth((fr - 0.7f) / 0.3f) : 0f) - 0.45f) * (1f - 0.7f * Math.Abs(d.Y)) + 0.022f * (float)Math.Sin(d.X * 11f + _ph) * (float)Math.Sin(d.Z * 9f + d.Y * 7f);
-                return new P3(d.X * rad * _sx, d.Y * rad * _sy + _sy * 0.62f, d.Z * rad * _sz);
+                return rad;
             }
             /// <summary>En yüksek nokta (ağaç kayanın tepesinde büyüyebilir).</summary>
             public float Top => At(new P3(0, 1, 0)).Y;
@@ -77,6 +79,32 @@ namespace Pofi.Logic.Island
             for (var i = 0; i < p.Length; i++) m.Add(p[i], n[i], 0f, 0f, Lerp(0.35f, 1f, Smooth(p[i].Y / 0.42f)), tone, moss, Rock);
             for (var i = 0; i < tris.Count; i += 3)
                 if (p[tris[i]].Y > -0.12f || p[tris[i + 1]].Y > -0.12f || p[tris[i + 2]].Y > -0.12f) m.Tri(o + tris[i], o + tris[i + 1], o + tris[i + 2]);      // toprağın altı örülmez
+        }
+
+        /// <summary>Mağara ağzı (23 Aralık 2026): kaya kütlesi, kalın dudak ve içeri doğru daralıp kararan tünel tek ağda. Ağız +z'ye bakar, zemin y = 0.</summary>
+        public const int CaveRing = 72, CaveLip = 5 * CaveSub; private const int CaveSub = 4;
+        public static TreeMesh CaveMouth(int variant)
+        {
+            // iri bloklar: kemer boyunca ve derinlemesine çatlaklarla ayrılmış, kimi öne kimi arkaya kaçık
+            float Block(float u, float v) { float Cell(float x, float y) { var q = (float)Math.Sin(x * 127.1f + y * 311.7f + variant) * 43758.55f; return q - (float)Math.Floor(q); } v += 0.5f * Cell((float)Math.Floor(u), 7f); float fu = u - (float)Math.Floor(u), fv = v - (float)Math.Floor(v); var edge = Math.Min(Math.Min(fu, 1f - fu), Math.Min(fv, 1f - fv)); return (Cell((float)Math.Floor(u), (float)Math.Floor(v)) - 0.5f) * Smooth(edge / 0.16f) - 0.38f * (1f - Smooth(edge / 0.10f)); }
+            var m = new TreeMesh(); var b = Shape(RockKind.Boulder, variant); const int n = CaveRing;
+            var prof = new[] { (3.75f, -3.6f, 1f, 0.75f), (3.70f, -2.4f, 1f, 0.8f), (3.45f, -1.0f, 1f, 0.75f), (3.12f, 0.15f, 1f, 0.65f), (2.72f, 0.78f, 1f, 0.45f), (2.30f, 0.92f, 0.92f, 0.28f), (2.00f, 0.62f, 0.74f, 0.20f), (1.84f, 0.0f, 0.52f, 0.22f), (1.74f, -0.9f, 0.34f, 0.24f), (1.62f, -2.0f, 0.20f, 0.24f), (1.42f, -3.0f, 0.12f, 0.2f), (1.10f, -3.7f, 0.08f, 0.1f) };
+            const int sub = CaveSub; var rows = (prof.Length - 1) * sub + 1; var p = new P3[rows * (n + 1)]; var ao = new float[rows];
+            for (var j = 0; j < rows; j++)
+            {
+                var q = Math.Min(prof.Length - 2, j / sub); var t = (j - q * sub) / (float)sub; var (r0, z0, a0, k0) = prof[q]; var (r1, z1, a1, k1) = prof[q + 1]; float r = Lerp(r0, r1, t), z = Lerp(z0, z1, t), k = Lerp(k0, k1, t); ao[j] = Lerp(a0, a1, t);
+                for (var i = 0; i <= n; i++)
+                {
+                    var a = (-10f + 200f * i / n) * (float)Math.PI / 180f; var d = new P3((float)Math.Cos(a), (float)Math.Sin(a), 0.32f * z + 0.4f).Norm();
+                    var crag = 1f + k * 0.8f * (b.Rad(d) - 0.86f) + k * 0.10f * (float)Math.Sin(a * 7f + z * 2.3f) * (float)Math.Sin(z * 3.1f + a * 2f) + k * (0.20f * Block(a * 2.3f + 0.12f * (float)Math.Sin(z * 2f), z * 0.72f + 0.2f * (float)Math.Sin(a * 3f)) + 0.055f * Block(a * 6.1f + z * 0.3f, z * 1.9f + a)); var tall = 1.10f + 0.10f * (float)Math.Sin(a * 2f + 0.6f) * k;
+                    p[j * (n + 1) + i] = new P3((float)Math.Cos(a) * r * crag * 1.04f, (float)Math.Sin(a) * r * crag * tall, z + 0.16f * k * (float)Math.Sin(a * 5f + 1f) + 0.10f * k * (float)Math.Sin(a * 11f));
+                }
+            }
+            var nr = new P3[p.Length]; var o = m.Count; var w = n + 1;
+            for (var j = 0; j < rows - 1; j++) for (var i = 0; i < n; i++) { int x = j * w + i, y = x + 1, u = x + w, v = u + 1; foreach (var (f, g, h) in new[] { (x, u, y), (y, u, v) }) { var c = P3.Cross(p[g] - p[f], p[h] - p[f]); nr[f] += c; nr[g] += c; nr[h] += c; } }
+            for (var j = 0; j < rows; j++) for (var i = 0; i < w; i++) { var x = j * w + i; m.Add(p[x], nr[x], 0f, 0f, ao[j] * Lerp(0.45f, 1f, Smooth(p[x].Y / 0.5f)), 0.42f, j < 4 * sub ? 0.8f : 0.1f, Rock); }
+            for (var j = 0; j < rows - 1; j++) for (var i = 0; i < n; i++) { int x = o + j * w + i, u = x + w; m.Tri(x, u, x + 1); m.Tri(x + 1, u, u + 1); }
+            return m;
         }
 
         private static void Ico(int detail, out List<P3> v, out List<int> t)

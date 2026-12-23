@@ -559,6 +559,7 @@ namespace Pofi.World
                 Gate = StarGate.Build(this, root, r.Yaw, v.Unlocked || DebugShowAll);
             else if (r.Id == "region_festival" && Terrain.Baked != null) FestivalProps.Square(root, r.Yaw);
             else if (r.Id == "region_mountain" && Terrain.Baked != null) Landmarks.CloudSteps(this, root, r.Yaw);
+            else if (r.Id == "region_cave" && Terrain.Baked != null) Landmarks.CrystalCave(this, root, r.Yaw);
             else if (r.Id == "region_ski_hill" && Terrain.Baked != null) Landmarks.WindHill(this, root, r.Yaw);
             else if (Terrain.Baked != null && V6Regions.TryGetValue(r.Id, out var v6) && RealAssets.EnvScaled(v6, root, 1f, r.Yaw) != null)
             {
