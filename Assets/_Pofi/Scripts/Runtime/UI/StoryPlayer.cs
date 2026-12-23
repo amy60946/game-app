@@ -131,7 +131,7 @@ namespace Pofi.UI
         private bool _plate;   // oyma ahşap ad etiketi (renk değişmez)
         private const float PortraitSize = 560f;
         /// <summary>Kutunun alt kenarı: sinemada alt bandın biraz üstü, adada ekranın dibi.</summary>
-        private float BoxBottom => _mode == Mode.Film ? 12f : _mode == Mode.Cinema ? 36f : 26f;
+        private float BoxBottom => _mode == Mode.Film ? 2f : _mode == Mode.Cinema ? 36f : 26f;
 
         /// <summary>Kutuyu tam metne göre boyutlar: tek satır sığarsa genişlik yazı kadar, sığmazsa en geniş ve satır sayısı kadar yükseklik.</summary>
         private void Fit(RectTransform box, float maxW, float minW, float padX, float padY, float minH)
@@ -209,6 +209,7 @@ namespace Pofi.UI
             // yanına kayar (üst üste binmez). Genişlik ekrana göre: karakterin yeri kadar boşluk bırakılır.
             var rootW = Mathf.Max(1200f, _root.rect.width);
             var side = any ? PortraitSize * 0.7f : 0f;
+            if (film) _text.fontSize = _th.Font(54);
             var maxW = Mathf.Min(1500f, rootW - side - 120f);
             Fit(_box, maxW, 420f, 56f, 34f, 130f);
             var x = !any ? 0f : (okti ? -1f : 1f) * Mathf.Min(side * 0.5f + 30f, (rootW - _box.sizeDelta.x) * 0.5f - 40f);
@@ -225,7 +226,7 @@ namespace Pofi.UI
         {
             var dt = Time.unscaledDeltaTime;
             _bars = Mathf.MoveTowards(_bars, 1f, dt / 0.35f);
-            if (_barTop != null) { var h = Mathf.SmoothStep(0f, 120f, _bars); _barTop.sizeDelta = new Vector2(0f, h * (_mode == Mode.Film ? 0.8f : 1f)); _barBottom.sizeDelta = new Vector2(0f, h * (_mode == Mode.Film ? 1.45f : 1f)); }
+            if (_barTop != null) { var h = Mathf.SmoothStep(0f, 120f, _bars); _barTop.sizeDelta = new Vector2(0f, h * (_mode == Mode.Film ? 0.6f : 1f)); _barBottom.sizeDelta = new Vector2(0f, h * (_mode == Mode.Film ? 1.2f : 1f)); }
             _rise = Mathf.MoveTowards(_rise, 1f, dt / 0.35f);
             var k = 1f - Mathf.Pow(1f - _rise, 3f);
             var okti = _lastWho == "okti";

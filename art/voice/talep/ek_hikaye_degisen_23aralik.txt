@@ -1,0 +1,290 @@
+Kesin liste ile 565c2f6 (630 satır) arasındaki fark. Tam liste: ek_hikaye_23aralik.json
+
+YENİ (151)
+415bf6bd86f1f3ca | narrator | story:intro:0:text | Mavi denizin ortasında küçücük bir ada vardı. Adı Pofi'ydi.
+20d7de123f4b5370 | narrator | story:intro:0:a | Denizde küçücük bir ada vardı: Pofi!
+b2b62c43c2ab1808 | narrator | story:intro:1:text | Orada bir yengeç çorba pişirir, iki palmiye şarkı söylerdi.
+b24805b4cab4e70c | narrator | story:intro:1:a | Yengeç çorba pişirir, palmiyeler şarkı söylerdi.
+cd5af9d990a527ca | narrator | story:intro:2:text | Bir gece gök gürledi. Adanın feneri söndü.
+69ff114def12c748 | narrator | story:intro:2:a | Bir gece gök gürledi. Fener söndü.
+5e59f1e3e699ad63 | narrator | story:intro:3:text | Sabah her yer sisti. Çorba yarım, şarkı yarım, köprü yarım...
+4a312eed54b95409 | narrator | story:intro:3:a | Sabah sis geldi. Her iş yarım kaldı.
+88ba03876046867f | narrator | story:intro:4:text | O sabah kumsala küçük ahtapot Okti geldi. Sekiz koluyla sekiz işe başladı!
+0886c1c210f9111a | narrator | story:intro:4:a | Ahtapot Okti geldi. Sekiz işe birden başladı!
+74b048584d77f7b1 | narrator | story:intro:5:text | Tam o sırada sis derin bir nefes aldı...
+e8afa79f55d7d1fb | narrator | story:intro:5:a | O anda sis derin bir nefes aldı...
+42d1f30e6b589a06 | narrator | story:ch1_open:0:text | Aa... Aaa... Hapşu! Kumlar uçuştu, palmiyeler sallandı.
+8baf641a38b7e453 | narrator | story:ch1_open:0:a | Aa... Aaa... Hapşu!
+8a445fc5bf31c557 | kiskac | story:ch1_thanks:1:text | İkisi de burada! Çorba tamam!
+6429961a1b93516b | kiskac | story:ch1_thanks:1:a | İkisi de geldi! Çorba tamam!
+d2170bc16ae268c8 | okti | story:ch1_thanks:2:text | Bir dakika... Ben bir işi bitirdim!
+c762513d4a7ea23e | okti | story:ch1_thanks:2:a | Ben bir işi bitirdim!
+ecb9188bbdeb3cec | narrator | story:ch1_thanks:3:text | Sis tencereye eğildi. Burnunu çekti.
+5ad4c36ff74dbdfd | narrator | story:ch1_thanks:3:a | Sis tencereye eğildi, kokladı.
+c32cb0a2b5919813 | okti | story:ch1_thanks:4:text | Kıskaç... Senin buharın çorbayı mı kokluyor?
+7e71dcb4ac6d81c6 | okti | story:ch1_thanks:4:a | Buhar çorbayı mı kokluyor?
+a7d019d5ecfd39ca | kiskac | story:ch1_thanks:5:text | Olur mu canım! Sen adayı biraz dolaş, ben buharla konuşurum.
+7372bf283f30318d | kiskac | story:ch1_thanks:5:a | Olmaz öyle şey! Sen adayı biraz dolaş!
+f631bdba596f0e41 | kiskac | story:ch1_thanks:5:c | Buhar koklamaz. Sen adayı biraz dolaş, ben onunla konuşurum.
+e743bdb38010d773 | mavi | story:ch2_open:0:a | Dikkat! Sola... Yok, sağa!
+e2452ccb45514d8e | mavi | story:ch2_open:1:text | Ben postacı Mavi. Bu kocaman beyaz paketi kim istedi?
+85cca634aeffcffd | mavi | story:ch2_open:1:a | Ben postacı Mavi! Bu beyaz paket kimin?
+708dcddc46e59517 | mavi | story:ch2_open:3:a | Sis kulübemi örttü! Kulübem de yarım.
+4f4a2d0b77413f23 | okti | story:ch2_board:1:text | Diyelim ki evde oyuncakları topladım. Ada bunu nereden bilecek?
+c6a24e434cfcbbb8 | okti | story:ch2_board:1:a | Oyuncakları toplasam ada nasıl bilir?
+a730b7f505c21130 | kiskac | story:ch2_board:2:text | Sen bitirince burada bir taş ısınır. Kıskacımda sıcacık olur!
+7fd5b6e1d99364a8 | kiskac | story:ch2_board:2:a | Sen bitirince burada bir taş ısınır!
+18733ec8f20d0605 | okti | story:ch2_board:3:text | Peki ailem onaylayınca?
+b9cbc26ce9319935 | okti | story:ch2_board:3:a | Ailem onaylayınca ne olur?
+f129c981a784ff36 | kiskac | story:ch2_board:4:text | Pırıl pırıl parlar! Biz ona Güneş Taşı deriz.
+fb8b2206fcaac614 | kiskac | story:ch2_board:4:a | Pırıl pırıl parlar! Adı Güneş Taşı!
+24aafa4bf7b51b73 | kiskac | story:ch2_board:5:text | İlk taş Mavi'nin hediyesi. Bu kez Yaptım'a basınca hemen parlayacak!
+bf79401ac3f5372c | kiskac | story:ch2_board:5:a | İlk taş hediye! Yaptım'a basınca hemen parlayacak!
+a9802d24e3c81cd1 | okti | story:ch2_close:1:text | Bir liste yaptım: sekiz iş. İkisinin yanında artık yıldız var!
+30b25b1b98ee7f8e | okti | story:ch2_close:1:a | Listemde sekiz iş var. İki yıldızım oldu!
+136db2c4dbfc96d2 | narrator | story:ch2_close:4:text | Tam o sırada koydaki sisten bir ses geldi. Hapşu!
+5923ca19ca4933d2 | narrator | story:ch2_close:4:a | Koydaki sisten ses geldi. Hapşu!
+09222d3b209c496a | okti | story:ch2_close:5:text | Çorba bitti, kulübe bitti. Peki bu hapşıran kim?
+845a8521057f49cc | okti | story:ch2_close:5:a | Çok yaşa! Peki sen kimsin?
+d72e9a1bfeaf2765 | okti | story:ch3_close:0:text | Koy açıldı! Listemde üçüncü yıldız da hazır.
+287f92f08c741546 | okti | story:ch3_close:0:a | Koy açıldı! Üçüncü yıldızım hazır!
+13293b69646af7a0 | kiskac | story:ch3_close:1:a | Bizim koyun büyümüş mü?
+3e977710ba3d1f31 | pitir | story:ch3_close:2:text | Saklambaç oynuyor! Bakın, şimdi Hışır'ın tepesinde!
+a596560f6b24872f | pitir | story:ch3_close:2:a | Bakın! Koyun Hışır'ın tepesinde!
+8343a3186df23108 | hisir | story:ch3_close:3:text | ...ama dallarım hiç eğilmiyor.
+10e764d27a30df55 | narrator | story:ch4_close:0:text | Son tahta yerine oturacaktı ki rüzgâr onu havalandırdı!
+bbee34b278a0e874 | narrator | story:ch4_close:0:a | Rüzgâr son tahtayı uçurdu!
+b8978026fcbafecf | pus | story:ch4_close:1:text | Mee! Ben tutarım!
+38d70beee00f9773 | pus | story:ch4_close:1:c | Bir koyunun yapamayacağı şey yoktur!
+895c81ecb96f5ca2 | narrator | story:ch4_close:2:text | Tahta Pus'un üstünde bir zıpladı, iki zıpladı... Tak! Tam yerine oturdu!
+707334a3c35b198a | narrator | story:ch4_close:2:a | Tahta Pus'tan sekti. Tak! Yerine oturdu!
+edc6cfc84b18266b | tosbi | story:ch4_close:3:text | Köprümüz bitti evlat! Bekçi Nur da bana bu sayfayı bırakmıştı.
+db2500a8854fa114 | tosbi | story:ch4_close:3:a | Köprü bitti! Bakın, Bekçi Nur'un sayfası.
+6a26beaf23617def | okti | story:ch4_close:5:text | Feneri ne yapmış? Öteki sayfaları bulmalıyız!
+30a1238e04dd6d25 | okti | story:ch4_close:5:a | Feneri ne yapmış? Öteki sayfaları bulalım!
+f91bfb6f6c957e3c | narrator | story:ch5_open:1:a | Mağara yankılandı: Var mı? Yok!
+ac8b4fb8fcac6ee0 | okti | story:ch5_open:2:text | Bir dakika! Ben "yok" demedim ki!
+db9707f2718677b0 | okti | story:ch5_open:2:a | Ama ben "yok" demedim!
+71d861c1731fbcdb | kiskac | story:ch5_open:3:text | Şu tavana bak! Yıldızlar mağaraya taşınmış!
+2d9c091884076f2f | kiskac | story:ch5_open:3:a | Tavana bak! Mağarada yıldızlar var!
+1e8e57bacdfbbc99 | narrator | story:ch5_open:4:text | Tavandaki kristallerin arkasından minicik bir ses geldi. Mee!
+d45e4085dee38309 | narrator | story:ch5_open:4:a | Kristallerin arkasından ses geldi. Mee!
+355c3d9f743ff7e8 | okti | story:ch5_open:5:text | Altı Güneş Taşı, altı ışık demek. Bakalım kim saklanmış!
+2576b9b8be969c59 | okti | story:ch5_open:5:a | Altı taş, altı ışık! Bakalım kim saklanmış!
+5070ce4ece8d977f | narrator | story:ch5_close:4:text | Okti ışığın önüne bir kristal tuttu. Işık yumuşadı, Pus küçüldü.
+b37b364b780af13c | narrator | story:ch5_close:4:a | Okti kristali tuttu. Işık yumuşadı, Pus küçüldü.
+7424039b6df5a855 | pus | story:ch6_open:1:text | Acaba ışığı küçücük yapabilir miyiz?
+0b666329b90c04d1 | pus | story:ch6_open:1:a | Işık küçücük olabilir mi?
+387eb462da3c59d0 | pus | story:ch6_open:1:c | Parlaklığın bir sınırı var mı acaba?
+b880c8566aebdf31 | okti | story:ch6_open:2:text | Mağaradaki kristal küçücüktü. Fener için daha büyük bir şey lazım!
+4ab709fa7137d271 | okti | story:ch6_open:2:a | Kristal küçücüktü. Daha büyük bir şey lazım!
+35303c4046a3073b | kiskac | story:ch6_open:3:text | Bende kocaman bir çorba kapağı var!
+93c1e0ffb8dbae62 | kiskac | story:ch6_open:3:a | Bende çorba kapağı var!
+2ae4b90299a5e583 | kiskac | story:ch6_open:3:c | Bende bir çorba kapağı var. Sonunda işe yarayacak!
+32330d3b5b2af56c | okti | story:ch6_open:4:text | Dünyanın en komik feneri olacak!
+c4bf8fe16f061f69 | okti | story:ch6_open:4:a | Çok komik bir fener olacak!
+309f7cdeb975477f | pus | story:ch6_open:5:text | O zaman... ben de görmek isterim.
+bf0b52a0104cd0c8 | pus | story:ch6_open:5:a | Ben de görmek isterim!
+537274b0dee10906 | narrator | story:ch6_close:0:text | Fener yandı! Işık kapağın dört yanından fışkırdı.
+52567ed20fb73588 | narrator | story:ch6_close:0:a | Fener yandı! Işık kapağın kenarından fışkırdı.
+541ff1048a241137 | kiskac | story:ch6_close:1:text | Eyvah! Kapak küçük geldi!
+d9a01dcda0aa77a4 | kiskac | story:ch6_close:1:c | Eyvah! Bana daha büyük bir tencere lazım!
+3bd7eb4330a74940 | narrator | story:ch6_close:3:text | Pus kabardı, kabardı ve pof diye palmiyelerin ardına uçtu.
+4a3ef42d97aaecac | narrator | story:ch6_close:3:a | Pus kabardı ve pof diye uçtu.
+b12218f2f3e2bb82 | pus | story:ch6_close:4:text | Ben iyiyim! Biraz saklanacağım!
+84377ef371b74c5e | pus | story:ch6_close:4:a | İyiyim! Biraz saklanacağım!
+14eb127763ac67de | nur | story:ch6_nur:0:a | Ben fener bekçisi Nur! Işığı görünce geldim.
+9a9247d75646509f | okti | story:ch6_nur:1:text | Defterindeki cümle yarım kalmış! Feneri kim söndürdü?
+712cba0bf6b479b2 | nur | story:ch6_nur:2:text | Ben söndürdüm. Işık küçücük bir bulutu korkutuyordu.
+5563830070cb4a52 | nur | story:ch6_nur:2:a | Ben söndürdüm. Işık bir bulutu korkutuyordu.
+99a1349545e0ab38 | nur | story:ch6_nur:4:text | Evet! Yumuşak bir ışık aramaya gittim. Tek başıma bulamadım.
+846d61a9e3ee46c4 | nur | story:ch6_nur:4:a | Evet! Yumuşak bir ışık aradım. Bulamadım.
+363b516871794b70 | okti | story:ch6_nur:5:text | O zaman birlikte ararız. Önce Pus'u bulalım!
+6ad96d46f31d125f | okti | story:ch6_nur:5:a | Birlikte buluruz! Ama önce Pus'u bulalım.
+a912bcc2d604dd3c | pus | story:ch7_truth:2:text | Evet, bulutum. Gök gürleyince korktum, kabardım. Adayı kaplayan sis bendim.
+eb42b696b8f639bf | pus | story:ch7_truth:2:a | Evet! Gök gürleyince korktum, kabardım, sis oldum!
+90c3fdd31e7b6d59 | okti | story:ch7_truth:3:text | Demek o koca hapşırık da sendin!
+b1ed803f5cd8d995 | okti | story:ch7_truth:3:a | Demek sen hapşırdın!
+64236662f55eb809 | pus | story:ch7_truth:4:text | Bendim. Bulut olsam da benimle oynar mısın?
+d6bb14182e2da1bc | pus | story:ch7_truth:4:a | Bulut olsam da benimle oynar mısın?
+3eb60e9341eec7f0 | okti | story:ch7_truth:5:text | Oynarım! Koyunken de arkadaşımdın. Haydi, şimdi ben saklanıyorum!
+69f235c389a55ffe | okti | story:ch7_truth:5:a | Oynarım! Haydi, şimdi ben saklanıyorum!
+104e21378c9b9b45 | nur | story:ch7_invite:3:text | Şenlikte küçük ışıklar yakalım. Pus için hepsi fısıldasın.
+f288533410fd0cec | nur | story:ch7_invite:3:a | Küçük ışıklar yakalım. Pus rahat etsin.
+0f6cabf0a49bc68b | tosbi | story:ch7_close:3:text | Sis yorgan gibiydi evlat. Ne güzel uyudum, sağ ol!
+7fa775c2dba528bc | pus | story:ch7_close:5:text | Bir gün sana adayı benim gördüğüm yerden göstereyim mi?
+0765df2055f3bbfa | pus | story:ch7_close:5:a | Bir gün adaya yukarıdan bakalım mı?
+0625828bccf1d9f8 | pus | story:ch8_peak:0:text | O gece korkunca buradan ta kumsala kadar kabardım.
+d863ea1d3f33d07e | pus | story:ch8_peak:0:a | Korkunca buradan kumsala kadar kabardım.
+1a013d2cdaa01182 | pus | story:ch8_peak:2:text | Şimdi kolların ne yapıyor?
+77948ade31176062 | pus | story:ch8_peak:2:c | Şu anda sekizi de meşgul mü?
+45221d0c7c8bee96 | okti | story:ch8_peak:3:text | Biri seni tutuyor. Öteki yedisi manzaraya bakıyor.
+8e74c18840b09cea | okti | story:ch8_peak:3:a | Biri seni tutuyor. Yedisi dinleniyor.
+031d416d5fd22186 | okti | story:ch8_peak:3:c | Biri seni tutuyor. Öteki yedisi izinde.
+4ed874a624304161 | narrator | story:ch8_peak:4:text | Aşağıda fener yandı. Pus biraz kabardı ama kolu bırakmadı.
+fccf35106c288155 | narrator | story:ch8_peak:4:a | Fener yandı. Pus kolu bırakmadı.
+7e9addd661fa2345 | pus | story:ch8_peak:5:text | Buldum! Küçük kristali ışığın çıktığı yere koysak?
+30de46df5489cd5b | pus | story:ch8_peak:5:a | Buldum! Kristali ışığın çıktığı yere koysak?
+feed5b68a5a60913 | nur | story:ch8_light:0:text | Kristali Pus'un dediği yere koyduk. Işığı da sen çevirdin!
+feb798c4fa9a7eca | nur | story:ch8_light:0:a | Pus'un kristali yerinde! Işığı da sen çevirdin!
+8f3cb86599c078dc | mavi | story:ch8_light:2:text | Bakın, denizde altından bir yol var! Tekneler oradan geliyor!
+9e9c23b67b64fc6b | mavi | story:ch8_light:2:a | Denizde altın bir yol var! Tekneler geliyor!
+3e03a4c235877f9e | pus | story:ch8_close:0:text | Hani ilk gün hapşırmıştım ya... Bu kez bir şey deneyeceğim.
+5294cf8f7ccc8816 | pus | story:ch8_close:0:a | İlk gün hapşırmıştım. Şimdi bakın!
+c71240d7c8babcd4 | pus | story:ch8_close:2:text | Bakın! Tam çiçeklerin üstüne yağdım!
+0164ede39a628042 | pus | story:ch8_close:2:a | Bakın! Çiçeklerin üstüne yağdım!
+8e6f4d4c74f09c53 | nur | story:ch8_close:3:text | Nöbet defterinde bir yer daha var. İstersen senin!
+d03a2c1f9046b687 | nur | story:ch8_close:3:a | İstersen nöbet defterinde sana da yer var!
+a3df8fd1fe3ca889 | okti | story:ch8_close:4:text | Listemdeki sekiz iş de bitti! Dokuzuncu iş ise...
+cd55b8b6893a0ef1 | okti | story:ch8_close:4:a | Sekiz iş de bitti! Dokuzuncu iş...
+6dbeb122ee6551b8 | okti | story:ch8_close:5:text | Ona yarın bakarız. Şimdi yağmurda oynayalım!
+54cc6d991799a70c | okti | story:ch8_close:5:a | Yarın bakarız. Şimdi yağmurda oynayalım!
+1d6861c6a0415c44 | narrator | story:ex_crystal:1:a | Pus köşeden baktı. Gözlerini hiç kısmadı.
+d7ba20a78f970b31 | okti | story:job_knowledge_4:2:text | "Sevgili arkadaşım, çok mektup taşıdım. İlk kez birini açarken yanında olmak istedim."
+b9950bcc8ea0719a | okti | story:job_knowledge_4:2:a | "Sevgili arkadaşım, mektubumu açarken yanında olmak istedim."
+fd55566d299c0dab | mavi | story:job_knowledge_4:3:text | Eee... Beğendin mi? Bir tane daha yazayım mı?
+53164ff61649c340 | mavi | story:job_knowledge_4:3:a | Beğendin mi? Bir daha yazayım mı?
+75759770c9036b69 | hisir | story:job_focus_4:0:text | Hışş, hışş, fış! Rüzgâr geldi, ben de varım!
+0735bda684e7e13d | hisir | story:job_focus_4:0:a | Hışş, hışş, fış! Ben de varım!
+88d0e6765a204971 | pitir | story:job_focus_4:1:text | ...ben de varım!
+e9866171967452e8 | okti | story:job_focus_4:2:text | Bir dakika! Bu kez Pıtır yankı oldu!
+7b4e42aa8807adb7 | okti | story:job_focus_4:2:a | Bu kez Pıtır yankı oldu!
+693318ef380a2f15 | hisir | story:job_focus_4:3:text | Şarkım bitti! Haydi, hep birlikte: Hışş, hışş...
+e401795802f780e1 | hisir | story:job_focus_4:3:a | Hep birlikte! Hışş, hışş...
+063ba322abdaeb7d | pitir | story:job_focus_4:4:text | Fış!
+
+ARTIK OKUNMAYACAK (134)
+a7f7d0c48ad95d4f | narrator | Mavi denizin ortasında Pofi Adası vardı. Orada herkesin bir işi vardı.
+3bad93feb992fb0d | narrator | Mavi denizde Pofi Adası vardı.
+21b51ab9204d8bea | narrator | Kimi çorba pişirir, kimi mektup taşır, kimi masal anlatırdı.
+8482fddabaa6c37e | narrator | Orada herkesin bir işi vardı.
+3c3aeabf6685d41d | narrator | Bir gece gök gürledi ve fener söndü. Neden? Kimse bilmiyordu.
+a98b9c470cdab7a8 | narrator | Bir gece fener söndü. Neden acaba?
+763ab77f3e7b6575 | narrator | Sabah sis, adadaki bütün yarım işlerin üstünü örtmüştü. Sonra da... hapşırdı!
+0d0d1d7d08863d49 | narrator | Sabah sis yarım işleri örttü. Sonra hapşırdı!
+c698391397c52221 | narrator | O sabah kumsala Okti geldi. Sekiz işe birden başladı bile!
+c510c47d17c3a4d5 | narrator | Kumsala Okti geldi. Sekiz işe birden başladı!
+f6295dd342a449cd | narrator | Evde bir iş bitir. Ailen onaylayınca adada bir Güneş Taşı ışıldar!
+cba9cc52b2aaf6e1 | narrator | Evde iş bitir. Ailen onaylayınca taşın ışıldar!
+04bdd14f9b6909a8 | narrator | Sis burnunu çekti. Sonra... Hapşu!
+2e04a3eff7c8cec6 | narrator | Sis hapşırdı. Hapşu!
+bcbe2933da180555 | kiskac | Bak, bir iş bitti! Nasıl bir duygu?
+c29c431b01a60d69 | kiskac | Bir iş bitti! Nasıl bir duygu?
+59ca9a371e267359 | okti | Sanki içimde küçük bir ışık yandı!
+cd6b4389a4bf8e04 | okti | İçimde bir ışık yandı!
+662d82fc94d25ff0 | kiskac | Çorba da bitti ama buhar hâlâ burada. Tuhaf...
+4ba741bc0740578b | kiskac | Çorba bitti, buhar gitmedi. Tuhaf!
+cf55e11186f72fae | kiskac | Ocağı kapattım. Buhar hâlâ burada. Galiba dükkâna ortak oldu.
+0ffe226f407f9cc7 | narrator | Sis, sesini çıkarmadan burnunu çekti.
+e504c2e1d5334ec6 | narrator | Sis burnunu çekti.
+2082a3a7b9479062 | kiskac | Sen adayı biraz dolaş. Bakalım kimlerle karşılaşacaksın!
+5d97a5f2c854b836 | mavi | Dikkat, iniyorum!
+ce8a633b5e923524 | mavi | Ben postacı Mavi. Bu kocaman bulut paketi kimin?
+4d59edeca5aed2c1 | mavi | Ben postacı Mavi!
+7cb77048f5863be2 | mavi | Yarım kulübem altında kaldı.
+d25f19326e5b874c | kiskac | Sen evde o işi bitirince, burada bir taş ısınır.
+d44bfb674c1a136a | kiskac | Sen bitirince bir taş ısınır.
+5f2ea2039a53e881 | okti | Peki taş ne zaman ışıldar?
+cae74610648ecad8 | okti | Taş ne zaman ışıldar?
+949f628e31a82ff8 | kiskac | Ailen onaylayınca. İşte o zaman bir Güneş Taşı olur!
+19a00090704fb283 | kiskac | Ailen onaylayınca. Olur sana Güneş Taşı!
+50a1de475a866f5f | kiskac | İlk taş Mavi'nin hediyesi. Bu kez yalnız Yaptım'a basman yeter.
+f990f34753312623 | kiskac | İlk taş hediye! Bu kez Yaptım'a bas.
+e4ac72c7e175c0df | okti | İkinci işim de bitti! Üstelik bu seferki kulübe kadar büyük!
+bfc023907d59f7ee | okti | İkinci işim bitti! Kocaman bir iş!
+1ac6a9a3cd8736b6 | okti | Bir liste yaptım: sekiz iş. Bitenlerin yanına yıldız koyuyorum!
+3577ca0c664e4e37 | okti | Listemde sekiz iş var. Bitene yıldız koyuyorum!
+2d3a63e53e64640a | okti | Koy açıldı! Listemde üçüncü işin de yanına yıldız koydum.
+361f7e394098ac49 | okti | Koy açıldı! Üçüncü iş de tamam!
+1739110e965709ac | kiskac | Bu koyun büyümüş mü?
+f833ff5e40ef706f | pitir | Bence bir bulut saklambaç oynuyor!
+b88f11b4eadc7d9a | pitir | Bir bulut saklambaç oynuyor!
+98b01fa6b161a41d | hisir | ...bulutlar saklambaç bilir mi?
+51612e0c993897d8 | narrator | Son tahta da yerine oturdu: Tak!
+48653d7f412ed672 | narrator | Son tahta da oturdu. Tak!
+db498b2ac3330044 | tosbi | Acele etmedin ama bak, bitti.
+e4bc453162b605b2 | tosbi | Bak evlat, bitti!
+ca5c0ae100dc7ff1 | tosbi | Fener bekçisi Nur giderken bana bu sayfayı bıraktı.
+f7dbe0b4fc7c3966 | tosbi | Bekçi Nur bana bu sayfayı bıraktı.
+0872f66a2bbcbe0b | okti | Cümle yarım! Feneri ne yapmış?
+41c4905fa0225750 | okti | Cümle yarım kalmış!
+aeb9e1af147a9b29 | tosbi | Öteki sayfalar adaya dağıldı. Belki orada yazmıştır.
+9fbd6be4a293d28e | tosbi | Öteki sayfalar adaya dağıldı.
+e19982a4e088daee | narrator | Mağara yankılandı: Yok!
+aff34c0422de829b | okti | Yankı hiç "yok" der mi?
+a3c94c378bb13e24 | okti | Yankı "yok" der mi?
+9e8b750e465376cc | kiskac | Bizim koyun nerede? Sabahtan beri görmedim.
+906790a02bd5766a | kiskac | Bizim koyun nerede?
+a416f1b107382a4d | okti | Altı Güneş Taşı, yolda altı ışık demek. Teker teker!
+83de3694a941418c | okti | Altı taş, altı ışık demek. Teker teker!
+d4abc82ce30d0926 | narrator | Okti ışığı eliyle yarıya kadar örttü. Pus yavaşça küçüldü.
+d59a9ae6e27c28ac | narrator | Okti ışığı örttü. Pus küçüldü.
+c91a83581355f5ce | kiskac | Kutlama çorbasını ocağa koydum bile!
+3f5e8c3235958006 | kiskac | Kutlama çorbasını ocağa koydum!
+787a28c9155a5ed2 | pus | Çok mu parlak olacak? Azıcık parlak olsa?
+d65c56fbbc778452 | pus | Çok mu parlak olacak?
+aa1d34ef5704a1b6 | mavi | Kocaman olacak! Denizin öbür ucundan görünecek!
+c95d614a9e3076c3 | mavi | Kocaman bir ışık olacak!
+3a8a40163179f12c | narrator | Pus biraz geri çekildi. Bunu yalnız sen gördün.
+2bfa6e0b770f81a2 | narrator | Pus geri çekildi. Yalnız sen gördün.
+fd18361ab1084a02 | narrator | Fener yandı! Işığı bütün adayı bir anda süpürdü.
+41917233ffb70937 | kiskac | Yaşasın! Çorbalar benden!
+3194d82cf9afce61 | kiskac | Yaşasın!
+0945b7abc7666423 | narrator | Pus kabardı, titredi ve göz açıp kapayana kadar kayboldu.
+0b52acaf17c1ad7a | narrator | Pus ürktü ve kaçtı.
+17dd5a3068128486 | okti | Pus! Bekle!
+40852b7101701e8f | nur | Ben Nur, fenerin bekçisiyim!
+363e9cf089dd3501 | okti | Sayfan yarım kalmış! Feneri kim söndürdü?
+07e9cc6866c5665a | nur | Ben. Küçük bir bulut, ışıktan titriyordu.
+11875c64c778d812 | nur | Ben. Küçük bir bulut korkuyordu.
+9dd9916b4d096229 | nur | Söylemeye utandım, gittim. Şimdi döndüm. Birlikte daha iyi bir ışık bulacağız.
+dc9e8af8df4786bf | nur | Utandım, gittim. Döndüm. Şimdi yardım edeceğim.
+2f9881565dc44775 | okti | Yarım cümle küsmez, bekler. Önce Pus'u bulalım!
+39d761b733180457 | okti | İyi ki döndün. Önce Pus'u bulalım!
+e141d6c239fa13d1 | pus | Evet, bulutum. O sabah adayı kaplayan sis de bendim. Bana kızdın mı?
+c76de02dbc2395a4 | pus | Bulutum. Sis de bendim. Kızdın mı?
+a01eb8a23a8a73a5 | okti | Hayır. İyi ki söyledin. Koyunken de arkadaşımdın.
+ec3f12e276095bec | okti | Hayır! İyi ki söyledin. Arkadaşımsın.
+79cb5c18ae8923e4 | pus | Herkes sise söyleniyordu. Ben de susup koyun oldum.
+b9838cf89c7d1d67 | pus | Söylemeye çekindim. Ben de koyun oldum.
+01f9c188efbc86be | okti | Çok iyi bir koyundun. Kıskaç sana ot bile verdi!
+199c19e24645b89d | okti | Çok iyi bir koyundun!
+f5c408bc24211d8b | nur | Fenerleri bezle örtelim. Işıklar fısıldasın.
+006170914d4cf382 | nur | Işıklar fısıldasın!
+d399c4dab1c02f26 | pus | Çok korkmuştum. Söylemek istedim ama nasıl başlayacağımı bilemedim.
+74f0172ab7cf8ce6 | pus | Korkmuştum. Size söylemek çok zordu.
+80c5cdf9242671af | tosbi | Ben o sırada uyuyordum evlat. Sis yorgan gibiydi, sağ ol!
+86e3f1ef6563a30f | pus | Korkunca kabarırım. O gece bütün adayı kapladım.
+82bdcdbca0071684 | pus | Korkunca kabarırım. Sis olurum.
+ac303525fe36379e | pus | Korku hiç geçer mi?
+09bbb677bc0eb30b | pus | Korku geçer mi?
+42e939e369e38223 | okti | Benimki bazen küçülür. Küçülmezse de yanımda biri olsun isterim.
+0a01debb053d450c | okti | Bazen küçülür. İstersen yanında kalırım.
+16f1e00ccb327286 | narrator | Aşağıda fener yandı. Pus ürktü ve Okti'ye biraz daha yaklaştı.
+c6f4d393e3a4036d | narrator | Fener yandı. Pus Okti'ye yaklaştı.
+f5c34fb68c6aa3b2 | pus | Şu ışık biraz yavaş konuşabilir mi?
+b7252391e7b487b5 | pus | Işık fısıldayabilir mi?
+3d22590b0c8eb39a | nur | Camın önüne mağaradan bir kristal koydum. Şimdi yavaşça çevir.
+9eb48a78ebe4843b | nur | Önüne kristal koydum. Yavaşça çevir.
+c8ab2f5155dfe332 | narrator | Fener fısıldadı.
+b14d5b3bf1f28eaf | mavi | Tekneler yolu görüyor! Ben de iki gözüm açık uçabiliyorum!
+85179e474e3ee760 | mavi | Tekneler yolu görüyor! Gözlerimi kısmıyorum!
+9b58a7a944da48b0 | pus | Bir şey deneyeceğim. Kabarmadan. Azıcık.
+1ee542cdc33f60e2 | pus | Bir şey deneyeceğim!
+1fdcd71094bc1f43 | okti | Listemdeki sekiz iş de bitti!
+7ddb4cfa20b21c44 | okti | Sekiz iş de bitti!
+d580c6afaa2f5dcd | nur | Nöbet listesi: Kıskaç, Mavi, Tosbi, Pus. İstersen sana da yer var!
+2dd210e26c919d89 | nur | İstersen nöbet listesinde sana da yer var!
+81cbfa974f661275 | tosbi | Peki dokuzuncu iş ne evlat?
+1518a352633c3504 | tosbi | Peki şimdi ne yapacağız?
+684c4f967f16e8e8 | okti | Ona yarın bakarız. Bugün bitti!
+cdfcff93a3ab2105 | okti | Yarın bakarız!
+0de422c10627c73d | narrator | Köşeden biri sessizce baktı.
+ca5f2e2e6628355b | okti | "Sevgili arkadaşım, her gün yeni bir şey öğreniyorsun. Ben de seninle."
+ce3876c8f214bba5 | okti | "Sevgili arkadaşım, seninle çok şey öğrendim."
+940f04b108c7913c | hisir | Hışş, hışş, fış... Rüzgâr geldi, ben de varım, hışır hışır!
+8dd6105d249c40e1 | hisir | Rüzgâr geldi, ben de varım!
+88d0df765a203d8c | pitir | ...ben de varım.
+52bc7bd937ca3bec | okti | Pıtır yankı oldu!
+429fcefb2c310a87 | hisir | Şarkım bitti. İlk sözü ben söyledim.
+cfcf191ba71aa8af | hisir | Şarkım bitti!
