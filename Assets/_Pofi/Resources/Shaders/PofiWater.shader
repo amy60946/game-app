@@ -1,13 +1,16 @@
 // Pofi Adası denizi (URP): dalga (köşe noktasında), küçük dalgacık parıltısı, sığ turkuaz / derin lacivert,
 // kıyı köpüğü. Kıyı bilgisi _ShoreMap'ten (r: sığlık, g: köpük şeridi) gelir; MapWorld arazi yüksekliğinden üretir.
-// Renkler (22 Ekim 2026): onaylı v6 taslağındaki açık gök mavisi deniz (eski derin lacivertti).
+// 23 Aralık 2026 (kullanıcı: "denizi daha gerçekçi yap, farklı tonlamalar"): açıkta koyu petrol mavisi, orta derinlikte turkuaz, kıyıda dibin kumu;
+// dipte yosun/mercan lekeleri, rüzgârın koyulttuğu yüzey şeritleri, güneşe bakan dalga tepesinde yeşil ışık, seyrek beyaz tepecikler, dantel köpük.
+// Bütün dalgacık ayrıntısı ortak gürültü dokusundan (_PofiNoise) okunur: önceki piksel başına hesaplardan ucuz.
 // Işık ölçülü tutulur (kullanıcı uyarısı: ekran parlamasın).
 Shader "Pofi/Water"
 {
     Properties
     {
-        _Deep ("Derin", Color) = (0.16, 0.52, 0.76, 1)
-        _Shallow ("Sığ", Color) = (0.24, 0.78, 0.82, 1)
+        _Deep ("Derin", Color) = (0.07, 0.41, 0.60, 1)
+        _Shallow ("Sığ", Color) = (0.27, 0.77, 0.78, 1)
+        _Bed ("Kıyıda dibin rengi", Color) = (0.80, 0.93, 0.84, 1)
         _Sky ("Gökyüzü yansıması", Color) = (0.55, 0.75, 0.95, 1)
         _Foam ("Köpük", Color) = (0.97, 0.99, 1, 1)
         _ShoreMap ("Kıyı haritası", 2D) = "black" {}
@@ -37,12 +40,14 @@ Shader "Pofi/Water"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
 
             CBUFFER_START(UnityPerMaterial)
-                float4 _Deep, _Shallow, _Sky, _Foam, _ShoreRect, _EnvAt;
+                float4 _Deep, _Shallow, _Bed, _Sky, _Foam, _ShoreRect, _EnvAt;
                 float _WaveAmp, _Gloss, _SpecStrength, _Clear, _Calm, _Reflect;
             CBUFFER_END
             float4 _PofiSwim;      // yüzen Okti: xyz yer, w güç
             TEXTURE2D(_ShoreMap); SAMPLER(sampler_ShoreMap);
             TEXTURECUBE(_EnvCube); SAMPLER(sampler_EnvCube);
+            TEXTURE2D(_PofiNoise); SAMPLER(sampler_PofiNoise);
+            #include "PofiHaze.hlsl"
 
             struct Attributes { float4 positionOS : POSITION; };
             struct Varyings { float4 positionCS : SV_POSITION; float3 positionWS : TEXCOORD0; float3 normalWS : TEXCOORD1; float4 shore : TEXCOORD2; };
@@ -53,15 +58,13 @@ Shader "Pofi/Water"
                 return SAMPLE_TEXTURE2D_LOD(_ShoreMap, sampler_ShoreMap, uv, 0);
             }
 
-            // 3 yönlü sinüs dalgası; yükseklik ve eğim
-            float Waves(float2 p, float t, out float2 grad)
+            // iki kısa dalga + açıktan gelen uzun ölü dalga (28 m); yükseklik ve eğim. Ağ adımı 2,56 m: daha kısa dalga köşede değil pikselde
+            float Waves(float2 p, float t, float open, out float2 grad)
             {
-                const float2 d1 = float2(0.8, 0.6), d2 = float2(-0.5, 0.86), d3 = float2(0.2, -0.98);
-                const float k1 = 0.55, k2 = 0.9, k3 = 1.6;
-                // üçüncü (3,9 m) dalga kaldırıldı: büyük adada ağ adımı 2,56 m, bu dalga köşelerde örneklenince kuşbakışında
-                // zikzak kırık + güneş lekesi yapıyordu (ince ayrıntı piksel başına dalgacıkta)
-                float a1 = 1.0, a2 = 0.55, a3 = 0.0;
-                float p1 = dot(d1, p) * k1 + t * 0.9, p2 = dot(d2, p) * k2 + t * 1.3, p3 = dot(d3, p) * k3 + t * 1.9;
+                const float2 d1 = float2(0.8, 0.6), d2 = float2(-0.5, 0.86), d3 = float2(0.31, 0.95);
+                const float k1 = 0.55, k2 = 0.9, k3 = 0.22;
+                float a1 = 0.85, a2 = 0.45, a3 = 0.75 * open;
+                float p1 = dot(d1, p) * k1 + t * 0.9, p2 = dot(d2, p) * k2 + t * 1.3, p3 = dot(d3, p) * k3 + t * 0.62;
                 float h = a1 * sin(p1) + a2 * sin(p2) + a3 * sin(p3);
                 grad = a1 * k1 * cos(p1) * d1 + a2 * k2 * cos(p2) * d2 + a3 * k3 * cos(p3) * d3;
                 return h;
@@ -74,8 +77,8 @@ Shader "Pofi/Water"
                 float4 sh = Shore(w.xz);
                 float calm = 1.0 - sh.r * 0.6;                       // sığda daha sakin
                 float2 g;
-                float h = Waves(w.xz, _Time.y, g) * _WaveAmp * calm;
-                w.y += h;
+                float wave = Waves(w.xz, _Time.y, (1.0 - _Calm) * saturate(1.0 - sh.r * 1.4), g);
+                w.y += wave * _WaveAmp * calm; sh.a = wave;
                 o.positionWS = w;
                 o.normalWS = normalize(float3(-g.x * _WaveAmp * calm, 1.0, -g.y * _WaveAmp * calm));
                 o.positionCS = TransformWorldToHClip(w);
@@ -83,31 +86,7 @@ Shader "Pofi/Water"
                 return o;
             }
 
-            float hash21(float2 p) { p = frac(p * float2(123.34, 456.21)); p += dot(p, p + 45.32); return frac(p.x * p.y); }
-
-            // ucuz hücre deseni (kostik / parıltı için): en yakın nokta uzaklığı, 3x3 komşu
-            float Cells(float2 p, float t)
-            {
-                float2 c = floor(p), f = frac(p); float d = 1.0;
-                [unroll] for (int y = -1; y <= 1; y++)
-                [unroll] for (int x = -1; x <= 1; x++)
-                {
-                    float2 g = float2(x, y); float h = hash21(c + g);
-                    float2 o = 0.5 + 0.4 * sin(t * (0.6 + h) + h * 6.28 + float2(0, 1.7));
-                    d = min(d, length(g + o - f));
-                }
-                return d;
-            }
-
-            // değer gürültüsü ve eğimi (yz): dalgacık normali; sinüs ızgarası gibi düzenli desen vermez
-            float3 NoiseD(float2 p)
-            {
-                float2 i = floor(p), f = frac(p);
-                float2 u = f * f * (3.0 - 2.0 * f), du = 6.0 * f * (1.0 - f);
-                float a = hash21(i), b = hash21(i + float2(1, 0)), c = hash21(i + float2(0, 1)), d = hash21(i + float2(1, 1));
-                float k = a - b - c + d;
-                return float3(a + (b - a) * u.x + (c - a) * u.y + k * u.x * u.y, du * float2(b - a + k * u.y, c - a + k * u.x));
-            }
+            float4 Tex(float2 uv) { return SAMPLE_TEXTURE2D(_PofiNoise, sampler_PofiNoise, uv); }
 
             half4 frag(Varyings i) : SV_Target
             {
@@ -120,32 +99,50 @@ Shader "Pofi/Water"
                 // uzakta ince ayrıntı söner (kuşbakışında zikzak hare yapıyordu)
                 float nearF = saturate(1.0 - (camDist - 16.0) / 30.0);
 
-                // iki yöne akan yumuşak dalgacık
-                float3 n1 = NoiseD(p * 0.85 + float2(t * 0.34, t * 0.21));
-                float3 n2 = NoiseD(p * 1.9 + float2(-t * 0.42, t * 0.33) + n1.x * 0.8);
-                float2 rip = (n1.yz * 0.16 + n2.yz * 0.10) * nearF * lerp(1.0, 0.65, _Calm);
+                // iki yöne akan dalgacık: her okuma dört boyda (2 m, 1 m, 57 cm, 20 cm) yükseklik verir, komşu okumalarla eğim
+                const float e = 0.0052;
+                float2 ua = p / 16.0 + t * float2(0.0205, 0.0128), ub = float2(p.x * 0.83 - p.y * 0.56, p.x * 0.56 + p.y * 0.83) / 22.0 + t * float2(-0.0168, 0.0152);
+                float4 a0 = Tex(ua), b0 = Tex(ub);
+                float4 ax = Tex(ua + float2(e, 0)) - a0, ay = Tex(ua + float2(0, e)) - a0, bx = Tex(ub + float2(e, 0)) - b0, by = Tex(ub + float2(0, e)) - b0;
+                const float4 size = float4(0.75, 0.42, 0.10, 0.62);
+                float2 rip = (float2(dot(ax, size), dot(ay, size)) + float2(dot(bx, size), dot(by, size)) * 0.8) * lerp(0.35, 1.0, nearF) * lerp(1.0, 0.6, _Calm);
+                // rüzgâr şeritleri: yüzeyin bir yeri pürüzlü (koyu), bir yeri ayna gibi (açık)
+                float4 wide = Tex(p / 170.0 + t * float2(0.0011, 0.0007));
+                float gust = smoothstep(0.30, 0.72, wide.a * 0.65 + wide.r * 0.35) * (1.0 - _Calm);
+                rip *= lerp(0.72, 1.25, gust);
                 // Okti'nin başının çevresinde açılan halkalar ve ardında kalan iz: su ona eşlik eder
                 float2 sd = i.positionWS.xz - _PofiSwim.xz; float sr = length(sd), swim = _PofiSwim.w * smoothstep(2.6, 0.2, sr);
                 float swimRing = sin(sr * 13.0 - _Time.y * 7.0) * swim; rip += sd / max(sr, 0.05) * swimRing * 0.30;
                 float3 n = normalize(i.normalWS + float3(-rip.x, 0, -rip.y));
-                float swell = n1.x * 0.6 + n2.x * 0.4;
+                float swell = a0.r * 0.5 + b0.a * 0.5;
 
-                // derinlik: lacivert-mavi → turkuaz → kıyıda açık camgöbeği; geniş renk lekeleri düz yüzey hissini kırar
-                float shallow = i.shore.r, band = i.shore.g;
-                float s = saturate(shallow + (swell - 0.5) * 0.12 * step(0.02, shallow));
-                float3 col = lerp(_Deep.rgb, _Shallow.rgb, smoothstep(0.0, 0.75, s));
-                col = lerp(col, float3(0.56, 0.91, 0.87), smoothstep(0.72, 1.0, s) * 0.6);
-                col *= 0.93 + 0.14 * lerp(0.5, swell, nearF);
+                // derinlik: petrol mavisi → turkuaz → kıyıda dibin kumu
+                float shallow = i.shore.r, band = i.shore.g, wave = i.shore.a;
+                float s = saturate(shallow + (swell - 0.5) * 0.14 * step(0.02, shallow));
+                float3 col = lerp(_Deep.rgb, lerp(_Deep.rgb, _Shallow.rgb, 0.55), smoothstep(0.0, 0.42, s));
+                col = lerp(col, _Shallow.rgb, smoothstep(0.34, 0.78, s));
+                col = lerp(col, _Bed.rgb, smoothstep(0.70, 1.0, s) * 0.62);
+                // dipteki yosun ve mercan lekeleri: orta derinlikte görünür, açıkta kaybolur
+                float reef = smoothstep(0.50, 0.68, Tex(p / 58.0 + rip * 0.02).r * 0.7 + b0.r * 0.3) * smoothstep(0.10, 0.34, s) * smoothstep(0.95, 0.68, s) * (1.0 - _Calm);
+                col *= lerp(float3(1, 1, 1), float3(0.50, 0.74, 0.78), reef * 0.62);
+                // açıkta geniş ton farkları
+                col *= lerp(float3(1, 1, 1), lerp(float3(1.10, 1.08, 1.03), float3(0.80, 0.88, 0.94), gust), 1.0 - smoothstep(0.3, 0.8, s));
+                col *= 0.92 + 0.16 * lerp(0.5, swell, nearF);
 
-                // yumuşak kenarlı kostik ağ: yalnız sığda, kameraya yakın
-                float cst = 0.0;
-                [branch] if (nearF > 0.01 && shallow > 0.25) cst = Cells(p * 0.95 + rip * 1.2, t * 0.7);      // açıkta ve uzakta hesaplanmaz
-                float net = smoothstep(0.5, 0.95, cst) * smoothstep(0.3, 0.8, shallow) * (1.0 - band) * nearF;
-                col += net * 0.16;
+                // kostik ağ: iki gürültünün eşitlendiği ince çizgiler; yalnız sığda, kameraya yakın
+                float lineA = 1.0 - saturate(abs(a0.a - b0.a) * 5.5), lineB = 1.0 - saturate(abs(a0.g - b0.g) * 4.5);
+                float net = lineA * lineA * lineA * smoothstep(0.45, 0.85, shallow) * (1.0 - band) * nearF;
+                col += net * 0.34 * float3(0.95, 1.0, 0.90);
+
+                // dalganın tepesinden geçen güneş: ince suda yeşil turkuaz ışıma
+                float back = saturate(dot(viewDir, -normalize(light.direction * float3(1.0, 0.25, 1.0))) * 0.6 + 0.4);
+                float crest = saturate(wave * 0.24 + 0.30 + (a0.r - 0.5) * 0.9 + (b0.r - 0.5) * 0.8);
+                col += _Shallow.rgb * float3(0.75, 1.05, 0.90) * crest * crest * (0.07 + 0.24 * back) * lerp(0.45, 1.0, nearF) * (1.0 - _Calm * 0.6);
 
                 // gökyüzü yansıması: bakış alçaldıkça artar, dalgacıkla kırılır
-                float fres = pow(1.0 - saturate(dot(n, viewDir)), 3.5);
-                col = lerp(col, _Sky.rgb, saturate(fres) * 0.55);
+                float fres = pow(1.0 - saturate(dot(n, viewDir)), 4.0);
+                float up = saturate(reflect(-viewDir, n).y);          // ufka yakın yansıma açık, tepeden gelen koyu mavi
+                col = lerp(col, lerp(_Sky.rgb, _Sky.rgb * float3(0.52, 0.76, 0.96), saturate(up * 1.7)), saturate(fres) * lerp(0.62, 0.44, gust));
                 // göl: kıyıdaki ağaç, kaya ve bulutlar suda (22 Aralık 2026). Bir kez çekilen küp resim, kıyı küresine göre kaydırılır; dalgacıkla titrer
                 float mir = 0.0;
                 [branch] if (_Reflect > 0.01)
@@ -161,27 +158,26 @@ Shader "Pofi/Water"
                 float lam = saturate(dot(n, light.direction));
                 col *= 0.88 + 0.12 * lam;
 
-                // kıyı köpüğü: karaya koşan, gürültüyle kırılan iki şerit + kıyı çizgisinde nefes alan dantel
-                // ince gürültü: köpük kenarı dantel gibi, güneş parıltısı iri leke değil küçük pul
-                float fine = 0.5, grain = 0.25;
-                [branch] if (nearF > 0.01) fine = lerp(0.5, NoiseD(p * 5.2 + float2(t * 0.5, -t * 0.38) + n2.xx * 1.5).x, nearF);
-                [branch] if (nearF > 0.01) grain = fine * NoiseD(p * 15.0 + float2(-t * 0.7, t * 0.55)).x;      // iğne ucu pırıltı
-                float wob = (swell - 0.5) * 0.5 + (fine - 0.5) * 0.4;
-                float reach = 0.52 + 0.14 * sin(t * 0.9 + n1.x * 3.0);
-                float edge = smoothstep(reach, reach + 0.10, band + wob * 0.6);
-                float hole = smoothstep(0.55, 0.8, cst);
-                float foam = edge * (1.0 - hole * 0.55 * (1.0 - smoothstep(0.8, 1.0, band)));
+                // kıyı köpüğü: kıyı çizgisinde nefes alan dantel + karaya koşan ince çizgiler
+                float lace = saturate(lineB * 0.75 + (b0.b - 0.5) * 0.8);
+                float wob = (swell - 0.5) * 0.5 + (a0.g - 0.5) * 0.35;
+                float reach = 0.50 + 0.15 * sin(t * 0.9 + a0.r * 4.0);
+                float edge = smoothstep(reach, reach + 0.12, band + wob * 0.55);
+                float foam = edge * lerp(0.42 + 0.58 * lace, 1.0, smoothstep(0.80, 1.0, band));
                 float run = frac(shallow * 2.2 - t * 0.13 + wob * 0.35);
-                // açıktan gelen ince dalga çizgisi: gürültüyle kopuk kopuk, yama gibi kalın değil
-                float wl = smoothstep(0.0, 0.03, run) * smoothstep(0.075, 0.03, run) * smoothstep(0.72, 0.95, shallow) * smoothstep(0.45, 0.8, n2.x) * nearF;
-                foam = saturate(lerp(foam, foam * 0.35, _Calm) + wl * lerp(0.5, 0.0, _Calm));
-                foam = saturate(foam + smoothstep(0.55, 0.95, swimRing * (0.75 + n2.x * 0.5)) * 0.55 + smoothstep(0.62, 0.34, sr + n2.x * 0.10) * _PofiSwim.w * 0.35);
+                float wl = smoothstep(0.0, 0.03, run) * smoothstep(0.16, 0.03, run) * smoothstep(0.70, 0.95, shallow) * smoothstep(0.42, 0.75, b0.g) * (0.35 + 0.65 * lace) * nearF;
+                foam = saturate(lerp(foam, foam * 0.35, _Calm) + wl * lerp(0.6, 0.0, _Calm));
+                // açıkta seyrek beyaz tepecikler: yalnız rüzgârlı şeritte, dalganın tepesinde
+                float capF = saturate(1.0 - (camDist - 30.0) / 60.0);
+                foam = saturate(foam + smoothstep(0.66, 0.88, crest * 0.85 + a0.g * 0.35 - 0.04) * smoothstep(0.5, 0.9, gust) * smoothstep(0.25, 0.75, lace) * (1.0 - smoothstep(0.25, 0.5, shallow)) * capF * 0.75);
+                foam = saturate(foam + smoothstep(0.55, 0.95, swimRing * (0.75 + b0.g * 0.5)) * 0.55 + smoothstep(0.62, 0.34, sr + b0.g * 0.10) * _PofiSwim.w * 0.35);
                 col = lerp(col, _Foam.rgb * (0.9 + 0.1 * lam), foam * 0.92);
 
-                // güneş yolu: dalgacıkta kırılan pırıltı; geniş parlama yok
+                // güneş yolu: dalgacıkta kırılan pullar; geniş parlama yok
                 float3 hv = normalize(light.direction + viewDir);
                 float nh = saturate(dot(n, hv));
-                float spec = smoothstep(0.35, 0.7, pow(nh, _Gloss)) * _SpecStrength * lerp(0.12, 0.8 * smoothstep(0.40, 0.62, grain), nearF);
+                float grain = smoothstep(0.52, 0.80, a0.b * 0.55 + b0.b * 0.45);
+                float spec = smoothstep(0.30, 0.75, pow(nh, _Gloss)) * _SpecStrength * lerp(0.14, 1.15 * grain, nearF);
                 col += spec * light.color * (1.0 - foam);
 
                 // sığda dip ve suyun altındakiler görünür; açık deniz ve harita dışı kapalı
@@ -189,7 +185,8 @@ Shader "Pofi/Water"
                 a = lerp(a, 1.0, saturate(max(fres * 0.6, mir)));
                 a = max(a, foam * 0.95);
                 a *= lerp(1.0, smoothstep(1.0, 0.9, band), _Calm * 0.8);   // göl kenarı karaya yumuşak karışır
-                return half4(min(col, 1.0), saturate(a));
+                col = PofiHaze(min(col, 1.0), i.positionWS);
+                return half4(col, saturate(a));
             }
             ENDHLSL
         }
