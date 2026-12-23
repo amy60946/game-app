@@ -288,3 +288,6 @@ ce3876c8f214bba5 | okti | "Sevgili arkadaşım, seninle çok şey öğrendim."
 52bc7bd937ca3bec | okti | Pıtır yankı oldu!
 429fcefb2c310a87 | hisir | Şarkım bitti. İlk sözü ben söyledim.
 cfcf191ba71aa8af | hisir | Şarkım bitti!
+
+d4aa9e0 SONRASI DEĞİŞEN
+YENİ 9d085739c8f5cc13 | narrator | Yer oyunları. Kayalık, tepe, yelkenli, iskele, koy, mağara ve fener: her birinin kendi oyunu var. Yanına git, Oyna'ya bas.

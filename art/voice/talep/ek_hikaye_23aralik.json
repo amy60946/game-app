@@ -7520,5 +7520,15 @@
   "text": "Eşyayı aşağıdan tut, odaya sürükle. Dokununca döner.",
   "tts": "Eşyayı aşağıdan tut, odaya sürükle. Dokununca döner.",
   "kaydi_var": false
+ },
+ {
+  "key": "9d085739c8f5cc13",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "ipucu",
+  "src": "tr:howto.places",
+  "text": "Yer oyunları. Kayalık, tepe, yelkenli, iskele, koy, mağara ve fener: her birinin kendi oyunu var. Yanına git, Oyna'ya bas.",
+  "tts": "Yer oyunları. Kayalık, tepe, yelkenli, iskele, koy, mağara ve fener: her birinin kendi oyunu var. Yanına git, Oyna'ya bas.",
+  "kaydi_var": false
  }
 ]
