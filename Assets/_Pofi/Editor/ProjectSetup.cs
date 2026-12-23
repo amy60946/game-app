@@ -88,7 +88,7 @@ namespace Pofi.EditorTools
         }
 
         /// <summary>Mağaza sürümü (CFBundleShortVersionString); derleme numarası CI çalışma numarasıdır.</summary>
-        public const string AppVersion = "1.0.0";
+        public static string AppVersion => Pofi.Logic.Core.GameVersion.Short;
 
         private static void ConfigureUrp()
         {
