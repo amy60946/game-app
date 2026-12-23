@@ -35,6 +35,7 @@ namespace Pofi.World
         private Vector3 _target;
         private float _landFor;
 
+        public bool Guiding => _fly == Fly.Guide;
         public bool Busy => _fly != Fly.Home || _follow != null;
 
         // kanatlar (res_mavi: wing_l / wing_r alt nesneleri; yoksa yalnız gövde yalpası)
@@ -113,6 +114,10 @@ namespace Pofi.World
             if (_fly == Fly.Home || _fly == Fly.Back || (_fly == Fly.Hover && _rig != null && !_stay)) { _fly = Fly.Guide; _guideStill = 0f; }
         }
 
+        /// <summary>Yol arkadaşıyken yol gösterme: Okti'nin yanından ayrılmadan hedefin yanından, biraz önden gider (null: bitti).</summary>
+        public void LeadTo(Vector2? target) => _leadTo = target;
+        private Vector2? _leadTo; private Vector2 _lead;
+
         private Vector3 _guideAt;
         private float? _homeYawOverride;
 
@@ -124,10 +129,10 @@ namespace Pofi.World
             else _fly = Fly.Back;
         }
 
-        /// <summary>Kondurduysa biraz daha kalsın (hikâye konuşması bitene kadar).</summary>
-        public void Linger(float seconds)
+        /// <summary>Yanında kalsın (konuşma bitene kadar); <paramref name="landed"/>: haber için konduysa orada da beklesin.</summary>
+        public void Linger(float seconds, bool landed)
         {
-            if (_fly == Fly.Land) _landFor = Mathf.Max(_landFor, seconds);
+            if (landed && _fly == Fly.Land) _landFor = Mathf.Max(_landFor, seconds);
             if (_fly == Fly.Hover) _hoverFor = Mathf.Max(_hoverFor, seconds);
         }
 
@@ -269,6 +274,7 @@ namespace Pofi.World
         private void UpdateAlong(float dt)
         {
             var pp = transform.parent.InverseTransformPoint(_pet.position); var cur = transform.localPosition;
+            _lead = _leadTo.HasValue && (_leadTo.Value - new Vector2(pp.x, pp.z)).magnitude > 2.5f ? (_leadTo.Value - new Vector2(pp.x, pp.z)).normalized : Vector2.zero;
             if (!_alongOn)
             {
                 _alongOn = true; _groundOf ??= Ground;
@@ -277,7 +283,7 @@ namespace Pofi.World
             var f = transform.parent.InverseTransformDirection(_pet.forward);
             // Okti çok uzağa ışınlandıysa (tekne, harita) arkasından, gökten gelir
             if (new Vector2(pp.x - cur.x, pp.z - cur.z).magnitude > 40f) { var b = pp - new Vector3(f.x, 0f, f.z).normalized * 9f; _along.Place(b.x, pp.y + 4f, b.z, _yaw, true); }
-            _along.Tick(dt, new Logic.Island.Companion.Leader { X = pp.x, Y = Mathf.Max(0f, pp.y), Z = pp.z, Yaw = Mathf.Atan2(f.x, f.z) * Mathf.Rad2Deg, Speed = _petSpeed, OffGround = PetOffGround != null && PetOffGround() }, _groundOf, Walkable);
+            _along.Tick(dt, new Logic.Island.Companion.Leader { X = pp.x, Y = Mathf.Max(0f, pp.y), Z = pp.z, Yaw = Mathf.Atan2(f.x, f.z) * Mathf.Rad2Deg, Speed = _petSpeed, LeadX = _lead.x, LeadZ = _lead.y, OffGround = PetOffGround != null && PetOffGround() }, _groundOf, Walkable);
             transform.localPosition = new Vector3(_along.X, _along.Y, _along.Z);
         }
 

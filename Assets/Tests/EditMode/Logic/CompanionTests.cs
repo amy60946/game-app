@@ -55,6 +55,24 @@ namespace Pofi.Tests.Logic
         }
 
         [Test]
+        public void Yol_gosterirken_yanindan_ayrilmaz_hedef_yanindan_gider()
+        {
+            // hedef solda (−x): sağdaki Mavi sola geçer, yakında kalır
+            var c = Beside(); var l = new Companion.Leader { LeadX = -1f }; Go(c, ref l, 4f, 0f);
+            Assert.That(c.X, Is.LessThan(-0.8f)); Assert.That(Dist(c, l), Is.LessThan(2.6f));
+            // hedef ileride: Okti yürürken onun biraz önünde, yanında
+            l.LeadX = 0f; l.LeadZ = 1f; Go(c, ref l, 5f, 2.0f);
+            Assert.That(c.Z - l.Z, Is.InRange(-0.6f, 1.2f)); Assert.That(Dist(c, l), Is.LessThan(2.2f));
+        }
+
+        [Test]
+        public void Hedef_yani_kapaliysa_Oktinin_icine_girmez()
+        {
+            var c = Beside(); var l = new Companion.Leader { LeadX = -1f };
+            for (var i = 0; i < 300; i++) { c.Tick(0.02f, l, (x, z) => 0f, (x, z) => x > -0.4f); Assert.That(Dist(c, l), Is.GreaterThan(0.8f)); }
+        }
+
+        [Test]
         public void Dusuk_kare_hizinda_da_yetisir()
         {
             var c = Beside(); var l = new Companion.Leader { Speed = 5.2f };

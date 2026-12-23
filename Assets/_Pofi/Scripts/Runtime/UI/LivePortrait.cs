@@ -18,7 +18,6 @@ namespace Pofi.UI
     {
         private const int Layer = 29;
         private const int Pixels = 640;
-        private static int _booth;
         private static Material _mat;
 
         // Okti'nin çerçevesi elle (iskeletli ağın sınırı kaba): boya göre bakılan yükseklik, görünen pay, dönüş. Taşan kol WidenForBones ile açılır.
@@ -78,7 +77,7 @@ namespace Pofi.UI
             Clear();
             _who = who; _okti = who == "okti";
             _set = new GameObject("PortraitBooth").transform;
-            _set.position = new Vector3(40f * (_booth++ % 8), -420f, 900f);
+            _slot = Booth(); _set.position = new Vector3(40f * _slot, -420f, 900f);
             _turn = new GameObject("Turn").transform; _turn.SetParent(_set, false);
             float h;
             if (_okti)
@@ -97,6 +96,12 @@ namespace Pofi.UI
                 _model.localRotation = Quaternion.Euler(0f, 180f, 0f) * _model.localRotation;     // adalılar +Z'ye bakar, kamera −Z'de
             }
             _base = _model.localScale;
+            if (!_okti)
+            {
+                // portrede ton eşlemesi yok: beyaz tüy ve bulut patlamasın, kıvrımı görünsün
+                var tint = new MaterialPropertyBlock(); tint.SetColor("_BaseColor", new Color(0.905f, 0.905f, 0.905f, 1f));
+                foreach (var r in _model.GetComponentsInChildren<Renderer>(true)) r.SetPropertyBlock(tint);
+            }
             foreach (var r in _set.GetComponentsInChildren<Renderer>(true)) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             foreach (var t in _set.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = Layer;
 
@@ -112,8 +117,8 @@ namespace Pofi.UI
                 // iskeletli adalının ölçüsü bütün hareketleriyle ölçülmüştür; eski modelde salınım payı eklenir
                 var shape = _model.GetComponent<ResidentRig>() != null ? Shape(who) : null;
                 var fit = shape != null
-                    ? PortraitFit.Solve(ResidentShape.Facing(shape, h), new PortraitFit.Motion { Yaw = _yaw, YawSwing = 3, Pitch = 5 }, Fov, Poses[who].From)
-                    : PortraitFit.Solve(Boxes(), new PortraitFit.Motion { Yaw = _yaw, YawSwing = 4, Roll = 5, Hop = Hop + 0.05, Dip = who == "pus" ? 0.05 : 0, Pitch = 11.5, Stretch = 0.04 }, Fov, Poses[who].From);
+                    ? PortraitFit.Solve(ResidentShape.Facing(shape, h), new PortraitFit.Motion { Yaw = _yaw, YawSwing = 3, Pitch = 5 }, Fov, Poses[who].From, who == "pus" ? 0.85 : 0.5)
+                    : PortraitFit.Solve(Boxes(), new PortraitFit.Motion { Yaw = _yaw, YawSwing = 4, Roll = 5, Hop = Hop + 0.05, Dip = who == "pus" ? 0.05 : 0, Pitch = 11.5, Stretch = 0.04 }, Fov, Poses[who].From, who == "pus" ? 0.85 : 0.5);
                 _cropped = fit.Cropped;
                 Aim((float)fit.X, (float)fit.Y, (float)fit.Distance);
             }
@@ -254,6 +259,15 @@ namespace Pofi.UI
 
         private void LateUpdate() => WidenForBones();
 
+        // aynı anda birkaç portre açık olabilir (konuşma + kart): her biri kendi kabininde, yoksa birinin karakteri ötekinin içinde çıkar
+        private static readonly HashSet<int> Used = new HashSet<int>();
+        private int _slot;
+        private static int Booth()
+        {
+            var k = 0; while (!Used.Add(k)) k++;
+            return k;
+        }
+
         private void Clear()
         {
             _who = null;
@@ -262,7 +276,7 @@ namespace Pofi.UI
             if (_model != null)
                 foreach (var r in _model.GetComponentsInChildren<Renderer>(true))
                     foreach (var m in r.sharedMaterials) if (m != null && !RealAssets.IsShared(m)) Destroy(m);
-            if (_set != null) Destroy(_set.gameObject);
+            if (_set != null) { Destroy(_set.gameObject); Used.Remove(_slot); }
             if (_rt != null) { _rt.Release(); Destroy(_rt); }
             _set = _turn = _model = null; _cam = null; _rt = null; _bones = null; _rig = null;
         }
