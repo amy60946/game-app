@@ -113,7 +113,7 @@ namespace Pofi.UI
                 var shape = _model.GetComponent<ResidentRig>() != null ? Shape(who) : null;
                 var fit = shape != null
                     ? PortraitFit.Solve(ResidentShape.Facing(shape, h), new PortraitFit.Motion { Yaw = _yaw, YawSwing = 3, Pitch = 5 }, Fov, Poses[who].From)
-                    : PortraitFit.Solve(Boxes(), new PortraitFit.Motion { Yaw = _yaw, YawSwing = 4, Roll = 5, Hop = Hop + 0.05, Pitch = 9, Stretch = 0.04 }, Fov, Poses[who].From);
+                    : PortraitFit.Solve(Boxes(), new PortraitFit.Motion { Yaw = _yaw, YawSwing = 4, Roll = 5, Hop = Hop + 0.05, Dip = who == "pus" ? 0.05 : 0, Pitch = 11.5, Stretch = 0.04 }, Fov, Poses[who].From);
                 _cropped = fit.Cropped;
                 Aim((float)fit.X, (float)fit.Y, (float)fit.Distance);
             }

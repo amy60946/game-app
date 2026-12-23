@@ -131,8 +131,8 @@ namespace Pofi.World
             root.SetParent(parent, false);
             if (name.StartsWith("res_"))
             {
-                // iskeletli adalı: aynı duruş ve eski dosyanın boyu; iskelet kendi yönlü köküne bağlanır (kapalı/açık kanat ayrımı onun işi)
-                var turn = new GameObject("yon").transform; turn.SetParent(root, false); turn.localRotation = Quaternion.Euler(0f, 180f + yaw, 0f);
+                // iskeletli adalı: eski dosyanın boyu; iskelet kendi yönlü köküne bağlanır (kapalı/açık kanat ayrımı onun işi)
+                var turn = new GameObject("yon").transform; turn.SetParent(root, false); turn.localRotation = Quaternion.Euler(0f, yaw, 0f);      // adalıların önü +Z
                 var rigged = Object.Instantiate(prefab, turn, false);
                 ApplyMaterial(rigged, $"Env/{name}/{name}", 0.15f);
                 var who = name.Substring(4);

@@ -19,7 +19,7 @@ namespace Pofi.Logic.App
         }
 
         /// <summary>Hareket payı: dönüş (orta ± sapma), yan yatma, zıplama, öne eğilme, esneme (oran).</summary>
-        public struct Motion { public double Yaw, YawSwing, Roll, Hop, Pitch, Stretch; }
+        public struct Motion { public double Yaw, YawSwing, Roll, Hop, Dip, Pitch, Stretch; }
 
         public struct Frame
         {
@@ -73,7 +73,7 @@ namespace Pofi.Logic.App
                                 double px = bx * cr - by * sr, q = bx * sr + by * cr, py = q * ct - bz * st, pz = q * st + bz * ct;
                                 double x = px * ca + pz * sa, z = -px * sa + pz * ca, k = f.Distance / Math.Max(0.3, f.Distance + z);      // yakın olan büyür
                                 x0 = Math.Min(x0, f.X + (x - f.X) * k); x1 = Math.Max(x1, f.X + (x - f.X) * k);
-                                y0 = Math.Min(y0, f.Y + (py - f.Y) * k); y1 = Math.Max(y1, f.Y + (py + m.Hop - f.Y) * k);
+                                y0 = Math.Min(y0, f.Y + (py - m.Dip - f.Y) * k); y1 = Math.Max(y1, f.Y + (py + m.Hop - f.Y) * k);
                             }
                     }
         }

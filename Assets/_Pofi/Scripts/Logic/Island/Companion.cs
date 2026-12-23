@@ -56,6 +56,7 @@ namespace Pofi.Logic.Island
             _sideT -= dt;
             var ok = Spot(l, fx, fz, rx, rz, _side, walkable, out var gx, out var gz);
             if (!ok && _sideT <= 0f && Spot(l, fx, fz, rx, rz, -_side, walkable, out var ox, out var oz)) { _side = -_side; _sideT = 1.5f; gx = ox; gz = oz; ok = true; }
+            if (!ok) ok = Behind(l, fx, fz, rx, rz, walkable, ref gx, ref gz);      // iki yanı da kapalı (dar geçit): arkasından gider
 
             float dx = gx - X, dz = gz - Z, dist = Len(dx, dz), far = Len(l.X - X, l.Z - Z);
             _fast = l.Speed > TakeOffSpeed ? _fast + dt : 0f;
@@ -112,6 +113,17 @@ namespace Pofi.Logic.Island
         {
             x = l.X + rx * SideGap * side - fx * BackGap; z = l.Z + rz * SideGap * side - fz * BackGap;
             return walkable == null || walkable(x, z);
+        }
+
+        private static bool Behind(Leader l, float fx, float fz, float rx, float rz, Func<float, float, bool> walkable, ref float gx, ref float gz)
+        {
+            for (var i = 0; i < 6; i++)
+            {
+                float back = i == 0 ? 1.2f : i < 3 ? 0.95f : i == 3 ? 1.8f : 0.8f, side = i == 1 ? 0.7f : i == 2 ? -0.7f : i == 4 ? 0.6f : i == 5 ? -0.6f : 0f; if (i > 3) back = -back;
+                float x = l.X + rx * side - fx * back, z = l.Z + rz * side - fz * back;
+                if (walkable == null || walkable(x, z)) { gx = x; gz = z; return true; }
+            }
+            return false;
         }
 
         private const float Deg = (float)(Math.PI / 180.0);

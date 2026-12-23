@@ -104,7 +104,9 @@ namespace Pofi.Logic.App
 
         public void Tick(float dt, Input n)
         {
-            if (dt < 0f) dt = 0f; if (dt > .25f) dt = .25f;
+            // çok uzun karede de gerçek zamanla ilerlesin (yarım saniyeye kadar, Companion ile aynı)
+            if (dt > .25f) { Tick(Math.Min(dt, .5f) - .25f, n); dt = .25f; }
+            if (dt < 0f) dt = 0f;
             _t += dt; Reset();
             _f = Face.Lerp(_f, Of_(n.Mood), 1f - Exp(-7f * dt));
             _pace += dt * Math.Max(.3f, _f.Pace); _breath += dt * (1.5f + _f.Shiver * 2f);

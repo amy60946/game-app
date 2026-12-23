@@ -16,7 +16,7 @@ namespace Pofi.World
         private ResidentRig _rig;
         private readonly Logic.Island.Companion _along = new Logic.Island.Companion { Side = -1f };
         private bool _alongOn, _stay;
-        private Vector3 _petLast; private bool _petKnown; private Func<float, float, float> _groundOf; private float _petSpeed, _guideStill, _speakFor;
+        private Vector3 _petLast; private bool _petKnown, _inStory; private string _line; private Func<float, float, float> _groundOf; private float _petSpeed, _guideStill, _speakFor;
         /// <summary>Yol arkadaşının basabileceği yer ve Okti'nin yerden kesik olduğu an (MapScreen verir).</summary>
         public Func<float, float, bool> Walkable;
         public Func<bool> PetOffGround;
@@ -91,9 +91,10 @@ namespace Pofi.World
         }
 
         /// <summary>Sahnede söz ona geçti: ağzı sesle oynar (eski modelde zıplar).</summary>
-        public void Speak()
+        /// <param name="line">Tek cümlelik selamda söylenen metin: ağız yalnız o cümle okunurken oynar. Hikâyede verilmez.</param>
+        public void Speak(string line = null)
         {
-            Speaking = Who; _speakFor = 2.2f;
+            Speaking = Who; _speakFor = 2.2f; _line = line; _inStory = line == null && UI.StoryPlayer.Playing;
             if (_rig == null) React();
         }
 
@@ -251,8 +252,9 @@ namespace Pofi.World
         private void Animate(float dt)
         {
             _speakFor -= dt;
-            if (Speaking == Who && _speakFor <= 0f && !Audio.Voice.Speaking && !UI.StoryPlayer.Playing) Speaking = null;      // söz bitti: sonraki sesler başkasının
-            _rig.Talking = Speaking == Who && (Audio.Voice.Speaking || _speakFor > 0f);
+            var voice = _line != null ? Audio.Voice.IsSpeaking(_line) : Audio.Voice.Speaking;
+            if (Speaking == Who && (_inStory ? !UI.StoryPlayer.Playing : _speakFor <= 0f && !voice)) Speaking = null;      // sahne ya da söz bitti: sonraki sesler başkasının
+            _rig.Talking = Speaking == Who && (voice || _speakFor > 0f);
             _rig.Drive = _alongOn ? _along : null;
             var p = transform.localPosition;
             _rig.Fly = _flyer && _fly != Fly.Home && p.y > Ground(p.x, p.z) + 0.12f ? 1f : 0f;

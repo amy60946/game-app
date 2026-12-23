@@ -46,6 +46,15 @@ namespace Pofi.Tests.Logic
         }
 
         [Test]
+        public void Dar_gecitte_arkasina_konar()
+        {
+            bool Lane(float x, float z) => Math.Abs(x) < 0.5f;      // iki yanı kapalı
+            var c = new Companion(); c.Place(0f, 0f, -3.5f, 0f, false); var l = new Companion.Leader();
+            for (var i = 0; i < 900; i++) c.Tick(Dt, l, Flat, Lane);
+            Assert.That(c.Flying, Is.False); Assert.That(c.Y, Is.EqualTo(0f)); Assert.That(Lane(c.X, c.Z), Is.True); Assert.That(Dist(c, l), Is.InRange(0.6f, 2f));
+        }
+
+        [Test]
         public void Dusuk_kare_hizinda_da_yetisir()
         {
             var c = Beside(); var l = new Companion.Leader { Speed = 5.2f };
