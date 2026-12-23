@@ -322,5 +322,6 @@
   **Kodla 3B işçilik** `World/Craft` (Paint/Wood/Weave/Cloth/Stone/Shine + `Pofi/Craft`): HomeCraft, FoodCraft, GroveCraft, ShopSet, GardenSet, CoveSet, SeaFinds, Mailbox, Delights. Mesh anahtarla bir kez örülür; satır ortasına `//` yazılmaz (tek satırlık uzun bloklarda gerisini yutar).
   **Sahne temizliği `OnDisable`'da yapılır, `OnDestroy`'da asla**: `Route()` eski ekranı kapatıp yenisini aynı karede kurar, `OnDestroy` kare sonunda çalışır ve yeni ekranın sahnesini siler (dükkân ve bahçe böyle boş kalmıştı).
   Ada dışındaki her ekran `SeasonLook.Clear()` ile başlar (kış karı ve sonbahar boyası bitkileri soldurur). `StoryPlayer.Playing` iken Toast, istiridye ve seviye kutlaması bekler.
+  Yeni yer oyununun giriş kartı boş kalmaz: `IntroArt` → `UI/GestureDemo.Show` (el, oyunun hareketini gösterir). Bulutlar `Logic/Island/CloudShape`. Örgüde içe bakan yüz delik görünür: ayrıntı `docs/YER_OYUNLARI.md` sonu.
   Giyilenler: `art/code3d/okti_sets.py`, `okti_takilar.py`, `okti_desen.py`, simge `wear_icon.py`; vücut taşması `World/BodyTuck` ile gizlenir. Kullanılmayan eski modeller `art/code3d/eski/` (pakette değil). Ayıklama: `PofiDebug coins N`, `garden …`, `flow …`.
   Giriş filmi kareleri `art/loading/f1…f4`, logo `art/ui_ada/logo.py` → `Resources/Art/logo.png` (giriş, yükleme, web önizleme). Ses talebi `art/voice/talep/ek_gorsel_23aralik.json`.

@@ -193,3 +193,9 @@ Hiçbirinde puan, süre ya da başarı yüzdesi yoktur; sayaçlar yalnız `<id>_
 **Dükkân eşyası:** yeni eşya items.json'da `fresh` ile gelir ve sunucunun kataloğu onu tanıyana kadar dükkânda görünmez (`Logic/Shop/Shelf`). Önce ortak `game_items` önerisi.
 
 **Oynanışa dokunmayan küçük sürprizler** (`World/Delights`, `Whirl`, `LeafDance`, `Butterflies`): görev değildir, bir şey istemez, ödül vermez.
+
+**Giriş kartında canlı gösterim** (`UI/GestureDemo`): okumayan çocuk da ne yapacağını görsün diye el, kartın ortasında o oyunun hareketini yapar (gezdir, dokun, basılı tut, vur, yakala). Yeni yer oyunu `IntroArt` içinde bunu çağırır.
+
+**Bulutlar** (`Logic/Island/CloudShape`, `World/Clouds`): altı biçim bir kez örülür, bütün gökyüzü paylaşır. Loblar tek gövdedir; ayrı küre dizilmez (uzaktan boncuk dizisi gibi görünüyordu).
+
+**Yüzey yönü:** kodla örülen parçada dışa bakması gereken yüz içe bakarsa oyunda delik görünür. `Craft.Lathe` yönünü kendi bulur; `Sheet` için normal = ∂w × ∂u; ince eşya `Craft.Thin` ile iki yüzlü olur.
