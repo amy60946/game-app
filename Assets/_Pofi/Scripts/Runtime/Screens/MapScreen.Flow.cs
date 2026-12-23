@@ -36,6 +36,7 @@ namespace Pofi.Screens
         {
             if (_world.Walker == null) return;
             UpdateVoyage();
+            if (_maviWith && _mavi != null) _mavi.Linger(1f, _overview || _cine || StoryPlayer.Playing);      // konuşma ya da harita sürerken Mavi yerinde bekler, evine dönmez
             if (_overview || _cine || StoryPlayer.Playing) return;
             UpdateMaviArrival(dt);
             if ((_flowT -= dt) > 0f) return;
@@ -80,12 +81,24 @@ namespace Pofi.Screens
         /// Yol arkadaşları (akış haritası yorumları, 25 Ekim 2026): Mavi kendi bölümünde (hediye, sis, malzeme, kulübe) Okti'nin başının
         /// yanında kanat çırparak süzülür; panoya giderken Kıskaç Okti'nin yanında yürür (uzaktaysa yanına gelir).
         /// </summary>
+        /// <summary>Mavi Okti'yle gezmeye katıldı (bu ada ziyareti boyunca).</summary>
+        private bool _maviWith;
+
         private void UpdateCompanions(GuideStep g)
         {
             var id = g?.Id;
             if (_mavi != null && _maviArriveT < 0f && _maviLandT < 0f && _maviNewsT <= 0f
                 && (id == "gift" || id == "clear" || id == "gather" || id == "hut" || (id == "mavi" && App.State.Counters.Total("mavi_arrived") > 0)))
-                _mavi.Hover(1.2f, PetTop, App.Stage.Camera);
+            {
+                _maviWith = true; _mavi.Hover(1.2f, PetTop, App.Stage.Camera);
+            }
+            else if (_mavi != null && _mavi.Rig != null && _maviArriveT < 0f && _maviLandT < 0f && _maviNewsT <= 0f && !_overview)
+            {
+                // tünekteyken Okti yakından geçince katılır; sonra yanından ayrılmaz (oklar açıkken de yanında kalır, hedefe doğru biraz önden gider)
+                var mp = _mavi.transform.localPosition;
+                if (!_maviWith && (!_mavi.Busy || _mavi.Guiding) && Vector2.Distance(_world.Walker.Position, new Vector2(mp.x, mp.z)) < 7f) _maviWith = true;
+                if (_maviWith) _mavi.Hover(1.2f, PetTop, App.Stage.Camera, stay: false);      // haber ya da yol gösterme için geldiyse işi bitince evine döner
+            }
             var walk = id == "gift" && _kiskac != null && !_cine && App.State.Story.Seen.Contains("ch2_open");   // panoya birlikte (hoş geldin görevi)
             if (walk && !_kiskacWalks)
             {

@@ -13,7 +13,7 @@ namespace Pofi.EditorTools
     public sealed class PofiArtImporter : AssetPostprocessor
     {
         // Ayar değişince artırılır: CI'daki önbellekli Library varlıkları yeni ayarlarla yeniden içe aktarır.
-        public override uint GetVersion() => 17;   // 17: WebGL ASTC   // 16: normal haritaları en çok 512   // 15: uzay kıyafetleri 1024   // 14: koşu oyunu Env/rs_* dokuları 1024, Ay arazisi/krater 2048   // 13: eşyalar okunabilir (gövde giysisi vücuda deri olarak bağlanır)   // 12: evre petleri okunabilir (eşya yerleşimi gerçek ağı ölçer)   // 11: evre klasörleri (Okti) kırpılmaz   // 9: idle 2–98, 10: Resources/UI (v3 arayüz parçaları)
+        public override uint GetVersion() => 18;   // 17: WebGL ASTC   // 16: normal haritaları en çok 512   // 15: uzay kıyafetleri 1024   // 14: koşu oyunu Env/rs_* dokuları 1024, Ay arazisi/krater 2048   // 13: eşyalar okunabilir (gövde giysisi vücuda deri olarak bağlanır)   // 12: evre petleri okunabilir (eşya yerleşimi gerçek ağı ölçer)   // 11: evre klasörleri (Okti) kırpılmaz   // 9: idle 2–98, 10: Resources/UI (v3 arayüz parçaları)
 
         private static readonly string[] Loops = { "idle", "walk", "run", "sleep", "swim" };
 
@@ -61,6 +61,15 @@ namespace Pofi.EditorTools
             {
                 m.animationType = ModelImporterAnimationType.Legacy;
                 m.importAnimation = false;
+                m.preserveHierarchy = true;
+                return;
+            }
+            // adalılar (art/code3d/adali): kemikler ve ağız biçimleri oyunda kodla oynatılır (World/ResidentRig)
+            if (Path.GetFileName(assetPath).StartsWith("res_") && assetPath.Replace('\\', '/').Contains("/Resources/Env/"))
+            {
+                m.animationType = ModelImporterAnimationType.Legacy;
+                m.importAnimation = false;
+                m.importBlendShapes = true;
                 m.preserveHierarchy = true;
                 return;
             }
