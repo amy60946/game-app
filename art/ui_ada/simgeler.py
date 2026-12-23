@@ -441,6 +441,55 @@ def care_tidy():
     kure((-0.26, 0.12, 0.16), 0.27, duz('#e2483a', 0.4, 0.4)); boru([(-0.26 + 0.272 * math.cos(a) * 0.95, 0.12 + 0.272 * math.sin(a), 0.16 + 0.272 * math.cos(a) * 0.32) for a in np.linspace(0, 2 * math.pi, 30, endpoint=False)], 0.022, duz('#fff3d6'), n=60, kapali=True)
     kutu(0.34, 0.34, 0.34, ahsap('turkuaz', olcek=1.2), 0.05, (0.20, 0.14, 0.24), (12, 30, 14)); levha(yildiz_yolu(0.24, 0.125, 0.05), 0.12, ahsap('altin', olcek=1.3), 0.035, yer=(0.46, 0.18, 0.02), don=(0, 0, -14)); bak(18, -10)
 
+# ================================================================== yerler (kutlamada açılan yer; 23 Aralık 2026)
+
+@simge
+def yer_magara():
+    # taş kemer, içinde ışıyan kristaller
+    r = np.random.RandomState(4); tm = tas(('#4c5560', '#7d8893', '#a9b3ba', '#d3d9dc'))
+    for i in range(9): a = math.radians(-8 + i * 24.5); b = r.uniform(0.24, 0.30); kure((0.80 * math.cos(a), -0.30 + 0.92 * math.sin(a), r.uniform(-.05, .05)), b, tm, (1, 1.1, 0.9), (0, 0, i * 31), girinti=0.12, tohum=i)
+    yukselti(lambda x, y: np.maximum(np.hypot(x, np.maximum(y + 0.30, 0)) - 0.72, -y - 0.72), lambda x, y, d: 0 * x - 0.10, (-0.8, -0.8, 0.8, 0.6), 0.03, duz('#16263f', 0.9))
+    for x, h, w, a, t in ((-0.30, 0.72, 0.13, 10, 'mor'), (0.02, 1.02, 0.16, -3, 'mavi'), (0.33, 0.66, 0.12, -16, 'yesil')): o = donel([(0.001, h), (w, h * 0.66), (w * 0.86, 0.0), (0.001, -0.04)], cam(t, isik=0.75, duz=True), 6); o.location = (x, -0.72, 0.16); o.rotation_euler = (0, 0, math.radians(a))
+    for i in range(5): kure((-0.62 + i * 0.31, -0.78, 0.22), r.uniform(0.13, 0.18), tm, (1.2, 0.8, 1), girinti=0.12, tohum=20 + i)
+
+@simge
+def yer_dag():
+    # karlı tepe, zirvede bayrak
+    tm = tas(('#5b5148', '#8c7f70', '#b5a896', '#ddd3c2')); kr = duz('#f4faff', 0.6, 0.1, 0.4)
+    for x, y, w, h, z in ((-0.46, -0.8, 0.62, 1.05, -0.2), (0.52, -0.8, 0.55, 0.85, -0.15), (0.04, -0.8, 0.82, 1.62, 0.0)):
+        for m, a, b, k in ((tm, 0.0, 1.0, 1.0), (kr, 0.60, 1.03, 1.10)): o = donel([(0.001, h * b)] + [(w * (1 - t) * k * (1 + 0.07 * math.sin(t * 17 + x * 9)), h * t) for t in np.linspace(b - 0.06, a, 12)] + [(0.001, h * a)], m, 9); o.location = (x, y, z); yumusak_aci(o, 50)
+    boru([(0.04, 0.78, 0.05), (0.04, 1.42, 0.05)], 0.030, ahsap('koyu', 'y'), n=12); levha([(0, 0), (0.50, 0.15), (0, 0.32)], 0.04, kumas(('#a8261f', '#e2483a', '#ff8a70')), 0.012, yer=(0.06, 1.08, 0.05)); ym = yosun_m()
+    for x in (-0.78, -0.3, 0.3, 0.78): kure((x, -0.80, 0.42), 0.20, ym, (1.3, 0.7, 1), girinti=0.2, tohum=x)
+    bak(6, 0)
+
+@simge
+def yer_kapi():
+    # taş halka kapı, içinde yıldızlı gök ve halkalı gezegen
+    n = 11; tm = tas(('#6b5f7d', '#978bab', '#beb3cc', '#e6def0'))
+    for i in range(n): a = math.radians(i * 360 / n + 8); kutu(0.42, 0.27, 0.34, tm, 0.06, (0.80 * math.cos(a), 0.80 * math.sin(a), 0), (0, 0, math.degrees(a) + 90), bol=5, oyn=0.03, tohum=i)
+    yukselti(lambda x, y: sd_cember(x, y, 0.70), lambda x, y, d: 0 * x - 0.08, (-0.72, -0.72, 0.72, 0.72), 0.02, duz('#1c1f56', 0.7, 0, 0, 0.35)); r = np.random.RandomState(3)
+    for i in range(16): a, q = r.uniform(0, 6.28), 0.62 * math.sqrt(r.uniform(0, 1)); kure((q * math.cos(a), q * math.sin(a), -0.05), r.uniform(0.012, 0.028), duz('#fff6c8', 0.5, 0, 0, 1.2), seg=10)
+    kure((0.02, 0.0, 0.50), 0.32, cam('turuncu', isik=0.5)); o = boru([(0.52 * math.cos(a), 0.52 * math.sin(a), 0) for a in np.linspace(0, 2 * math.pi, 40, endpoint=False)], 0.045, duz('#ffe0a0', 0.5, 0.2, 0, 0.3), n=90, kapali=True); o.location = (0.02, 0, 0.50); o.rotation_euler = (math.radians(-68), math.radians(16), 0)
+
+@simge
+def yer_davul():
+    # ada davulu: ahşap gövde, deri yüz, halat gergi
+    donel(prof_yumusat([(0.001, 0.52), (0.72, 0.52), (0.78, 0.44), (0.70, 0.0), (0.56, -0.56), (0.60, -0.70), (0.001, -0.70)], 0.05), ahsap('kiremit', 'y', olcek=0.9), 90); donel(prof_yumusat([(0.001, 0.60), (0.66, 0.60), (0.74, 0.55), (0.76, 0.44)], 0.03), deri(('#b98a56', '#e3c08c', '#f8e3bd')), 90); hm = halat_m()
+    halat([(0.785 * math.cos(a), 0.43, 0.785 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 60, endpoint=False)], 0.050, hm, kapali=True); halat([(0.605 * math.cos(a), -0.58, 0.605 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 60, endpoint=False)], 0.045, hm, kapali=True)
+    for i in range(14): a, b = 2 * math.pi * i / 14, 2 * math.pi * (i + 0.5) / 14; halat([(0.78 * math.cos(a), 0.42, 0.78 * math.sin(a)), (0.61 * math.cos(b), -0.56, 0.61 * math.sin(b))], 0.022, hm, egri=False); halat([(0.61 * math.cos(b), -0.56, 0.61 * math.sin(b)), (0.78 * math.cos(2 * b - a), 0.42, 0.78 * math.sin(2 * b - a))], 0.022, hm, egri=False)
+    for s in (-1, 1): boru([(s * 0.92, 1.20, 0.2), (s * 0.18, 0.70, 0.25)], 0.055, ahsap('acik', olcek=1.2), n=20); kure((s * 0.18, 0.70, 0.25), 0.13, kumas(('#a8261f', '#e2483a', '#ff8a70')))
+    bak(28, 0)
+
+@simge
+def yer_fener():
+    # deniz feneri: kırmızı beyaz kuşaklar, cam lamba, kaya dip
+    for i in range(5): y0, y1 = -0.75 + i * 0.30, -0.45 + i * 0.30; r0, r1 = 0.40 - i * 0.034, 0.40 - (i + 1) * 0.034; donel([(0.001, y0), (r0, y0), (r1, y1), (0.001, y1)], duz('#d9463a' if i % 2 == 0 else '#fdf3e2', 0.6, 0.15), 60)
+    donel(prof_yumusat([(0.001, 0.76), (0.34, 0.76), (0.36, 0.84), (0.001, 0.86)], 0.02), ahsap('koyu'), 60); donel([(0.001, 0.86), (0.17, 0.86), (0.17, 1.14), (0.001, 1.14)], cam('turuncu', isik=1.1), 40); donel(prof_yumusat([(0.001, 1.46), (0.05, 1.36), (0.28, 1.16), (0.27, 1.12), (0.001, 1.12)], 0.02), duz('#b8322a', 0.5, 0.2), 60); kure((0, 1.48, 0), 0.055, pirinc())
+    for i in range(12): a = 2 * math.pi * i / 12; boru([(0.33 * math.cos(a), 0.84, 0.33 * math.sin(a)), (0.33 * math.cos(a), 1.00, 0.33 * math.sin(a))], 0.012, pirinc(), n=6, na=8)
+    boru([(0.33 * math.cos(a), 1.00, 0.33 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 40, endpoint=False)], 0.016, pirinc(), n=80, kapali=True); kutu(0.18, 0.30, 0.05, ahsap('koyu', 'y'), 0.04, (0, -0.60, 0.385)); tm = tas(('#4c5560', '#7d8893', '#a9b3ba', '#d3d9dc'))
+    for i in range(8): a = i * 0.8; kure((0.52 * math.cos(a), -0.80, 0.40 * math.sin(a)), 0.24, tm, (1.1, 0.75, 1), (0, i * 40, 0), girinti=0.14, tohum=i)
+    bak(10, 0)
+
 if __name__ == '__main__':
     ar = sys.argv[1:]; kur = '--kur' in ar; ad = [a for a in ar if not a.startswith('--')] or list(S)
     for a in ad:

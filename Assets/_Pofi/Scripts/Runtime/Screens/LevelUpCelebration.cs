@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Pofi.Core;
 using Pofi.Logic.App;
+using Pofi.Logic.Core;
 using Pofi.Logic.Data;
 using Pofi.Logic.Progression;
 using Pofi.UI;
@@ -11,21 +12,29 @@ using UnityEngine.UI;
 namespace Pofi.Screens
 {
     /// <summary>
-    /// L1 penceresiz seviye atlama (23 Ekim 2026, kullanıcı onayı): ekran hafifçe kısılır (0,12 sn), yıldız ortada aşırı sıçrar
-    /// (0,25 sn), 0,9 sn sonra "Seviye N!" kurdelesi ve tek ödül (seviye hediyesi eşya, <see cref="LevelGifts"/>), 1 sn sonra
-    /// "Harika!". Basınca eşya Evim düğmesine uçar (1,1 sn) ve "… Evim'e gitti" notu çıkar. Ödül coin ya da Güneş Taşı olmaz;
-    /// açılan yer ödül değil, adada okla gösterilir. Işınlar yarı saydam, beyaz yalnız yazıda (ekran parlamaz).
+    /// Seviye atlama (23 Aralık 2026, kullanıcının örnek videosundaki kurgu; nesneler ve hareket adanın): kapalı lomboz büyüyerek gelir, bir an durur,
+    /// altı ahşap kapağı açılır, Okti içinden fırlar, deniz yıldızı kasnağa konar, kurdele açılır ve eski seviye yenisine döner, kazanılanlar rafta sırayla
+    /// belirir, en son "Harika!" gelir ve kasnaktan tek bir ışık geçer. Okti çocuğun giydirdiği hâliyle canlıdır. Beklemek istemeyen çocuk dokunur:
+    /// sahne hızlanır, hiçbir şey atlanmaz. Basınca seviye hediyesi (<see cref="LevelGifts"/>, eşya) Evim düğmesine uçar. İnci ya da Güneş Taşı verilmez;
+    /// açılan yer ödül değil haberdir, adada okla gösterilir. Kayıt sahneden önce yapılmıştır.
     /// </summary>
-    public sealed class LevelUpCelebration : MonoBehaviour, UnityEngine.EventSystems.IDragHandler
+    public sealed class LevelUpCelebration : MonoBehaviour, UnityEngine.EventSystems.IPointerDownHandler
     {
         private GameBootstrap _app;
         private LevelUp _up;
         private List<ItemDef> _gifts;
-        private RectTransform _root, _content, _star, _rays, _ribbon, _reward, _go;
+        private RectTransform _root, _content, _rays, _star, _reward, _go;
+        private RawImage _ray;
         private Image _veil;
-        private float _t;
-        private bool _shownText, _shownGo, _closing;
+        private Porthole _port;
+        private Party.Unroll _title;
+        private readonly List<(RectTransform Cell, Color Ring, int Count, Text Num)> _shelf = new List<(RectTransform, Color, int, Text)>();
+        private CanvasGroup _panel;
+        private float _t, _was, _speed, _rush = 1f, _life;
+        private int _warm;
+        private bool _shownGo, _closing;
         private static readonly List<LevelUpCelebration> Open = new List<LevelUpCelebration>();
+        private const float Size = 560f, TShelf = 2.35f;
 
         /// <summary>Kutlama ekranda mı? (rehber ipuçları ve "sıradaki" haberleri beklesin: üst üste binmesin)</summary>
         public static bool Showing => Open.Count > 0;
@@ -40,7 +49,6 @@ namespace Pofi.Screens
         public static void Show(GameBootstrap app, LevelUp up)
         {
             World.HitStop.Do();   // A4: büyük an
-            Audio.Sfx.Play(Audio.SfxKind.Success);
             var gifts = LevelGifts.Claim(app.State, app.Data, up);   // bir kez; kutlama yarıda kalsa da eşya kayıtlı
             app.Save();
             var root = Ui.Fill(app.Overlay.transform, "LevelUp");
@@ -52,79 +60,87 @@ namespace Pofi.Screens
 
         private void Build()
         {
-            _veil = _root.gameObject.AddComponent<Image>(); _veil.color = new Color(0.02f, 0.06f, 0.12f, 0f);   // dokunmayı tutar
+            _speed = Party.Speed("level"); var loc = _app.Loc;
+            _veil = _root.gameObject.AddComponent<Image>(); _veil.color = new Color(0.02f, 0.10f, 0.20f, 0f);   // dokunmayı tutar
             _content = Ui.FitLayer(_root, "Celebration", 1500f);
-            _rays = Ui.Rect(_content, "Rays", new Vector2(0.5f, 0.56f), new Vector2(980f, 980f));
-            var ri = _rays.gameObject.AddComponent<RawImage>(); ri.texture = RaysTex(); ri.color = new Color(1f, 0.82f, 0.35f, 0f); ri.raycastTarget = false;
-            _star = Ui.Rect(_content, "Star", new Vector2(0.5f, 0.56f), new Vector2(320f, 320f));
-            var big = Skin.Plain("star_big") ?? Ui.Icon("ui_star");
-            var si = _star.gameObject.AddComponent<Image>(); si.sprite = big; si.preserveAspect = true; si.raycastTarget = false;
-            Candy.Caption(_star, _up.To.ToString(), 128, new Vector2(0.5f, 0.45f), new Vector2(320f, 200f), Vector2.zero, new Color(0.47f, 0.25f, 0f, 1f));
-            _star.localScale = Vector3.zero;
-            _spinV = Theme.ReduceMotion ? 0f : 1500f;
+            _rays = Ui.Rect(_content, "Rays", new Vector2(0.5f, 0.66f), new Vector2(1500f, 1500f));
+            _ray = _rays.gameObject.AddComponent<RawImage>(); _ray.texture = RaysTex(); _ray.color = Color.clear; _ray.raycastTarget = false;
+            // büyüme seviyelerinde gün batımı camı, onun katlarında gece camı: her seviye aynı görünmez
+            _port = new Porthole(_content, _app, _up.NewStage != null ? "cam_gun" : _up.To % 5 == 0 ? "cam_gece" : "cam_deniz", new Vector2(0.5f, 0.66f), Vector2.zero, Size);
+            _star = Party.Put(_port.Root, "yildiz", new Vector2(0.5f, 0.5f), new Vector2(190f, 190f)).rectTransform; _star.gameObject.SetActive(false);
+            _title = new Party.Unroll(Candy.Ribbon(_content, loc.Get("levelup.title", Mathf.Max(1, _up.To - 1)), new Vector2(0.5f, 0.66f), new Vector2(0f, -Size * 0.45f), 142f, 62));
+            BuildShelf(loc);
             _root.gameObject.AddComponent<ConfettiHand>();   // boş yere dokun / savur: konfeti
+            _port.Root.localScale = Vector3.zero;
         }
 
-        private float _spin, _spinV;
-
-        public void OnDrag(UnityEngine.EventSystems.PointerEventData e)
+        /// <summary>Kazanılanlar rafı: seviye hediyesi, açılan yerler ve özellikler (en çok dört göz).</summary>
+        private void BuildShelf(Localization loc)
         {
-            var c = RectTransformUtility.WorldToScreenPoint(null, _star.position);
-            if ((e.position - c).magnitude < Screen.height * 0.22f) _spinV = Mathf.Clamp(_spinV + e.delta.x * 6f, -1800f, 1800f);
+            var items = new List<(Sprite Pic, string Text, Color Ring, int Count)>(); var gift = _gifts.FirstOrDefault();
+            if (gift != null) items.Add((Ui.Icon(gift.Id) ?? Ui.Icon("ui_gift"), gift.Name, new Color(1f, 0.78f, 0.3f), Mathf.Max(1, _gifts.Count)));
+            var place = _up.Unlocked.Any(id => id.StartsWith("region_"));      // yer açıldıysa içindeki oyunu ayrıca yazmaz
+            foreach (var id in _up.Unlocked.Where(id => !id.StartsWith("growth_") && !(place && id.StartsWith("minigame_")) && loc.Has("unlock." + id)).OrderBy(id => PlaceMoment.IconFor(id) == null).Take(4 - items.Count)) items.Add((PlaceMoment.IconFor(id) ?? Ui.Icon("ui_star"), loc.Get("unlock." + id), new Color(0.35f, 0.85f, 0.8f), 0));
+            if (items.Count == 0) return;
+            const float cw = 250f; var w = items.Count * cw + 70f; var rt = Ui.Rect(_content, "Shelf", new Vector2(0.5f, 0f), new Vector2(w, 236f), new Vector2(0f, 292f));
+            var bg = rt.gameObject.AddComponent<Image>(); bg.raycastTarget = false; if (Skin.Card != null) { Skin.Apply(bg, Skin.Card, 170f); bg.color = Color.white; } else { bg.sprite = Ui.Rounded; bg.type = Image.Type.Sliced; bg.color = new Color(1f, 0.96f, 0.86f); }
+            _panel = rt.gameObject.AddComponent<CanvasGroup>(); _panel.alpha = 0f; _panel.blocksRaycasts = false;
+            for (var i = 0; i < items.Count; i++)
+            {
+                var it = items[i]; var cell = Ui.Rect(rt, "Cell", new Vector2(0.5f, 0.5f), new Vector2(cw, 210f), new Vector2((i - (items.Count - 1) * 0.5f) * cw, 0f));
+                var pic = Ui.Rect(cell, "Pic", new Vector2(0.5f, 0.62f), new Vector2(124f, 124f)); var im = pic.gameObject.AddComponent<Image>(); im.sprite = it.Pic; im.preserveAspect = true; im.raycastTarget = false;
+                var tx = Ui.Label(cell, it.Text, 27, Page.InkSoft, new Vector2(0.5f, 0.17f), new Vector2(cw - 18f, 58f), FontStyle.Bold); tx.raycastTarget = false; tx.resizeTextForBestFit = true; tx.resizeTextMinSize = 18; tx.resizeTextMaxSize = 27;
+                Text num = null; if (it.Count > 0) { num = Candy.Caption(cell, "+" + it.Count, 40, new Vector2(0.78f, 0.42f), new Vector2(110f, 56f)); if (_reward == null) _reward = pic; }
+                cell.localScale = Vector3.zero; _shelf.Add((cell, it.Ring, it.Count, num));
+            }
         }
+
+        public void OnPointerDown(UnityEngine.EventSystems.PointerEventData e) { if (!_shownGo && _life > 0.25f) _rush = 3.2f; }
+
+        private bool At(float s) => _was < s && _t >= s;
 
         private void Update()
         {
-            var dt = Time.unscaledDeltaTime;
-            _t += dt;
-            if (!_closing) _veil.color = new Color(0.02f, 0.06f, 0.12f, Mathf.Min(0.42f, _t / 0.12f * 0.42f));
-            var ri = _rays.GetComponent<RawImage>();
-            _rays.localRotation = Quaternion.Euler(0f, 0f, -_t * 14f);
-            if (!_closing) ri.color = new Color(1f, 0.82f, 0.35f, Mathf.Clamp01((_t - 0.1f) / 0.4f) * 0.32f);
-            // yıldız: 0 → 1,25 (0,25 sn) → 1 (0,15 sn)
-            var st = _t - 0.12f;
-            var s = st <= 0f ? 0f : st < 0.25f ? Mathf.SmoothStep(0f, 1.25f, st / 0.25f) : st < 0.4f ? Mathf.Lerp(1.25f, 1f, (st - 0.25f) / 0.15f) : 1f + Mathf.Sin((st - 0.4f) * 3f) * 0.025f;
-            // madalya kendi çevresinde hızla dönüp durulur; parmakla savrulunca yeniden döner (sayı hiç ters görünmez)
-            _spin += _spinV * dt; _spinV *= Mathf.Exp(-1.7f * dt);
-            if (Mathf.Abs(_spinV) < 60f) { _spinV = 0f; _spin = Mathf.LerpAngle(_spin, Mathf.Round(_spin / 180f) * 180f, 1f - Mathf.Exp(-7f * dt)); }
-            _star.localScale = new Vector3(s * Mathf.Max(0.06f, Mathf.Abs(Mathf.Cos(_spin * Mathf.Deg2Rad))), s, 1f);
-            if (!_shownText && _t > 1.15f) ShowText();
-            if (!_shownGo && _t > 2.15f) ShowGo();
+            var dt = Mathf.Min(0.05f, Time.unscaledDeltaTime); _life += dt; if (Audio.Sfx.WarmParty(_warm)) _warm++;
+            _was = _t; _t += dt * (_shownGo ? 1f : _speed * _rush); var t = _t; if (_closing) return;
+            _veil.color = new Color(0.02f, 0.10f, 0.20f, Mathf.Clamp01(t / 0.25f) * 0.56f);
+            _rays.localRotation = Quaternion.Euler(0f, 0f, Theme.ReduceMotion ? 0f : -_life * 7f); var lit = Party.K(t, 0.5f, 0.6f);
+            _ray.color = new Color(1f, 0.93f, 0.72f, 0.30f * lit); _rays.localScale = Vector3.one * Mathf.Lerp(0.5f, 1f, Party.Out(lit)); _port.Glow.color = new Color(1f, 0.9f, 0.62f, 0.55f * Party.K(t, 0.1f, 0.4f) * (1f - 0.35f * Party.K(t, 1.2f, 0.6f)));
+
+            // 1 · kapalı lomboz büyüyerek gelir, açılmadan önce bir nefes büzülür
+            var breath = 1f - 0.035f * Mathf.Sin(Party.K(t, 0.42f, 0.16f) * Mathf.PI); var land = t - 1.72f; var float1 = Theme.ReduceMotion ? 0f : Mathf.Sin(_life * 1.7f) * 5f * Party.K(t, 3f, 0.6f);
+            _port.Root.localScale = Vector3.one * (Party.Spring(Party.K(t, 0f, 0.46f), 0.07f) * breath * (1f + 0.045f * Mathf.Sin(Party.K(t, 0.58f, 0.34f) * Mathf.PI)) * Party.Punch(land, 0.06f)); _port.Root.localRotation = Quaternion.Euler(0f, 0f, -9f * (1f - Party.Out(Party.K(t, 0f, 0.46f)))); _port.Root.anchoredPosition = new Vector2(0f, float1);
+            // 2 · kapaklar, sonra Okti
+            _port.Open(Party.K(t, 0.58f, 0.42f)); _port.Rise(Party.K(t, 0.88f, 0.62f));
+            // 3 · deniz yıldızı sağ üstten gelip kasnağa konar
+            var s = Party.K(t, 1.46f, 0.26f); _star.gameObject.SetActive(s > 0f); var seat = new Vector2(Size * 0.345f, Size * 0.27f); _star.anchoredPosition = seat + new Vector2(330f, 300f) * (1f - s * (2f - s)); _star.localScale = Vector3.one * (Mathf.Lerp(1.9f, 1f, s * s) * Party.Punch(land, -0.14f)); _star.localRotation = Quaternion.Euler(0f, 0f, 14f + 170f * (1f - s));
+            // 4 · kurdele, eski seviye → yeni seviye
+            _title.Set(Party.K(t, 1.78f, 0.36f));
+
+            if (At(0.02f)) Audio.Sfx.Knock(2); if (At(0.52f)) Audio.Sfx.Swell(); if (At(0.60f)) Audio.Sfx.Knock(0); if (At(0.76f)) Audio.Sfx.Knock(0);
+            if (At(0.96f)) { Audio.Sfx.Harp(0); Audio.Haptics.Light(); } if (At(1.04f)) Audio.Sfx.Harp(2); if (At(1.12f)) Audio.Sfx.Harp(3); if (At(1.20f)) { Audio.Sfx.Harp(5); _port.Pet.Cheer(); }
+            if (At(1.24f)) { var at = Screen(_port.Root); PartyBits.Burst(_root, at, PartyBits.Joy, 20, new Vector2(-900f, 620f), 520f, 4.2f); PartyBits.Burst(_root, at, PartyBits.Joy, 20, new Vector2(900f, 620f), 520f, 4.2f); }
+            if (At(1.72f)) { Audio.Sfx.Stamp(); Party.Ring(_star, new Color(1f, 0.85f, 0.5f), 230f); }
+            if (At(2.10f)) { Party.Roll(_title.Label, _app.Loc.Get("levelup.title", _up.To)); Audio.Sfx.Harp(7); } if (At(2.24f)) Audio.Sfx.Chord();
+
+            // 5 · raf ve kazanılanlar
+            if (_panel != null) { var k = Party.K(t, TShelf, 0.22f); _panel.alpha = k; _panel.transform.localScale = Vector3.one * Mathf.Lerp(0.92f, 1f, Party.Out(k)); }
+            for (var i = 0; i < _shelf.Count; i++)
+            {
+                var c = _shelf[i]; var from = TShelf + 0.12f + i * 0.17f; c.Cell.localScale = Vector3.one * Party.Spring(Party.K(t, from, 0.36f), 0.14f);
+                if (!At(from + 0.12f)) continue; Party.Ring(c.Cell.GetChild(0), c.Ring, 170f); Audio.Sfx.Harp(i + 3); if (c.Num != null && c.Count > 1) { var n = c.Num; Party.CountUp(c.Cell, c.Count, 0.4f, v => { if (n != null) n.text = "+" + v; }); }
+            }
+            // 6 · düğme, ışık geçişi
+            var end = TShelf + 0.3f + _shelf.Count * 0.17f; if (!_shownGo && t > end) ShowGo(); if (At(end + 0.7f)) _port.Sweep();
+            if (_shownGo && !Theme.ReduceMotion && Mathf.FloorToInt((_life - dt) / 1.9f) != Mathf.FloorToInt(_life / 1.9f)) { var at = Screen(_port.Root) + UnityEngine.Random.insideUnitCircle.normalized * (UnityEngine.Screen.height * 0.25f); PartyBits.Burst(_root, at, PartyBits.Joy, 2, new Vector2(0f, 160f), 160f, 3.2f); }
         }
 
-        private void ShowText()
-        {
-            _shownText = true;
-            var at = RectTransformUtility.WorldToScreenPoint(null, _star.position);
-            ConfettiHand.Fire(_root, at, new Vector2(-500f, 900f), 16); ConfettiHand.Fire(_root, at, new Vector2(500f, 900f), 16);
-            var loc = _app.Loc;
-            _ribbon = (RectTransform)Candy.Ribbon(_content, loc.Get("levelup.title", _up.To), new Vector2(0.5f, 0.56f), new Vector2(0f, -205f), 130f, 56).transform.parent;
-            _ribbon.gameObject.AddComponent<PopIn>();
-            var gift = _gifts.FirstOrDefault();
-            if (gift != null)
-            {
-                // tek ödül: krem yuvarlak kart içinde eşya + "+1"
-                _reward = Ui.Rect(_content, "Reward", new Vector2(0.5f, 0.56f), new Vector2(170f, 170f), new Vector2(330f, 0f));
-                var bg = _reward.gameObject.AddComponent<Image>();
-                if (Skin.Card != null) { Skin.Apply(bg, Skin.Card, 170f); bg.color = Color.white; }
-                else { bg.sprite = Ui.Rounded; bg.type = Image.Type.Sliced; bg.color = new Color(1f, 0.96f, 0.86f); }
-                bg.raycastTarget = false;
-                Ui.IconImage(_reward, gift.Id, new Vector2(0.5f, 0.56f), 120f);
-                Candy.Caption(_reward, "+1", 44, new Vector2(0.82f, 0.18f), new Vector2(100f, 60f));
-                _reward.gameObject.AddComponent<PopIn>();
-            }
-            // açılan yerler ve büyüme tek satır (yer ödül değil: adada oklar oraya akar)
-            var news = _up.Unlocked.Where(id => !id.StartsWith("growth_") && loc.Has("unlock." + id)).Select(id => loc.Get("unlock." + id)).Take(3).ToList();
-            var line = _up.NewStage != null ? loc.Get("levelup.grew", _app.State.PetName) : news.Count > 0 ? loc.Get("levelup.new", string.Join(" · ", news)) : null;
-            if (line != null) Candy.Caption(_content, line, 40, new Vector2(0.5f, 0.56f), new Vector2(1400f, 64f), new Vector2(0f, -300f));
-            var sp = RectTransformUtility.WorldToScreenPoint(null, _star.position);
-            StarSparkles.Around(_root, new Vector2(sp.x / Mathf.Max(1f, Screen.width), sp.y / Mathf.Max(1f, Screen.height)), new Vector2(0.16f, 0.22f), 10, _up.To, 0f);   // kutlamayla birlikte kalkar
-        }
+        private static Vector2 Screen(Transform t) => RectTransformUtility.WorldToScreenPoint(null, t.position);
 
         private void ShowGo()
         {
             _shownGo = true;
-            var b = Candy.Pill(_content, Candy.Green, _app.Loc.Get("levelup.ok"), new Vector2(0.5f, 0f), new Vector2(420f, 130f), new Vector2(0f, 120f), Close, null, 54);
+            var b = Candy.Pill(_content, Candy.Green, _app.Loc.Get("levelup.ok"), new Vector2(0.5f, 0f), new Vector2(420f, 124f), new Vector2(0f, 92f), Close, null, 54);
             _go = (RectTransform)b.transform;
             _go.gameObject.AddComponent<PopIn>();
             // ilk seviyelerde el "Harika!"ya dokunur (akış haritası yorumu, 25 Ekim 2026: "basması gerektiğini anlasın")
@@ -150,8 +166,7 @@ namespace Pofi.Screens
                 // eşya Evim düğmesine uçar (adada); başka ekranda düğme yoksa yerinde parlayıp söner
                 var map = FindAnyObjectByType<MapScreen>();
                 if (map != null) RewardFlight.Register("home_gift", map.HomeTarget());
-                var from = RectTransformUtility.WorldToScreenPoint(null, _reward.position);
-                RewardFlight.Fly(_app.Overlay.transform, "home_gift", gift.Id, 1, from);
+                RewardFlight.Fly(_app.Overlay.transform, "home_gift", gift.Id, 1, Screen(_reward));
                 Toast.Post(_app.Overlay.transform, _app.Theme, _app.Loc.Get(_gifts.Count > 1 ? "levelup.home_n" : "levelup.home", gift.Name, _gifts.Count));
             }
             Destroy(gameObject);

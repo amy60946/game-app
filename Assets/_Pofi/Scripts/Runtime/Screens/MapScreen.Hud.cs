@@ -1162,6 +1162,7 @@ namespace Pofi.Screens
                 var view = _views.FirstOrDefault(x => x.Spot != null && x.Spot.Id == spot.Id);
                 StartCoroutine(FogLift(view, () =>
                 {
+                    if (view != null) PlaceMoment.Show(App.Overlay.transform, view.Region.Id, view.Region.Name);      // pusula yeni yeri gösterir
                     Toast.Post(App.Overlay.transform, Th, string.IsNullOrEmpty(spot.Say) ? T("stones.all_done") : spot.Say);
                     App.Route();
                 }));

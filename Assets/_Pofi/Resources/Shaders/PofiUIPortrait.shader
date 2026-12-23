@@ -28,15 +28,20 @@ Shader "Pofi/UIPortrait"
             CGPROGRAM
             #pragma vertex vert
             #pragma fragment frag
+            #pragma multi_compile_local _ UNITY_UI_CLIP_RECT
             #include "UnityCG.cginc"
+            #include "UnityUI.cginc"
             struct A { float4 v : POSITION; float4 c : COLOR; float2 uv : TEXCOORD0; };
-            struct V { float4 p : SV_POSITION; fixed4 c : COLOR; float2 uv : TEXCOORD0; };
-            sampler2D _MainTex; fixed4 _Color; float _Fade;
-            V vert(A i) { V o; o.p = UnityObjectToClipPos(i.v); o.c = i.c * _Color; o.uv = i.uv; return o; }
+            struct V { float4 p : SV_POSITION; fixed4 c : COLOR; float2 uv : TEXCOORD0; float2 at : TEXCOORD1; };
+            sampler2D _MainTex; fixed4 _Color; float _Fade; float4 _ClipRect;
+            V vert(A i) { V o; o.p = UnityObjectToClipPos(i.v); o.c = i.c * _Color; o.uv = i.uv; o.at = i.v.xy; return o; }
             fixed4 frag(V i) : SV_Target
             {
                 fixed4 t = tex2D(_MainTex, i.uv);
                 float a = i.c.a * smoothstep(0.0, max(0.001, _Fade), i.uv.y);
+                #ifdef UNITY_UI_CLIP_RECT
+                a *= UnityGet2DClipping(i.at, _ClipRect);
+                #endif
                 t.rgb *= i.c.rgb;
                 return t * a;
             }

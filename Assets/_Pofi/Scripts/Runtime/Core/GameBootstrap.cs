@@ -816,7 +816,7 @@ namespace Pofi.Core
             Logic.Meta.DayPath.CloseDay(State, Data, LocalNow);      // günün yolu bittiyse gün hemen sayılır (uygulama kapansa da kaybolmaz)
             if (State.PathLastDay != day) Save();
             Logic.Story.Diary.Record(State.Story, State.Counters, LocalNow);   // H5: günün 2–3 anısı (puan yok)
-            foreach (var b in r.NewBadges) Toast.Cheer(Overlay.transform, Theme, Loc.Get("badge.earned", b.Name));
+            foreach (var b in r.NewBadges) { Toast.Cheer(Overlay.transform, Theme, Loc.Get("badge.earned", b.Name)); BadgeMoment.Show(Overlay.transform, b.Name); }
             if (r.NewBadges.Count > 0) BadgeEarned?.Invoke(r.NewBadges.Count);
             // K1 A: biten görev ödülünü kendiliğinden vermez; haber + Görev düğmesi zıplar, çocuk Görevler'de "Al"a dokunur
             foreach (var q in r.QuestsReady) Toast.Cheer(Overlay.transform, Theme, Loc.Get("quest.ready", q.Text));
