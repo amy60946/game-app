@@ -5,7 +5,7 @@ namespace Pofi.Core
 {
     /// <summary>
     /// Cihazda kalıcı küçük depo (PlayerPrefs; WebGL'de tarayıcının IndexedDB'si).
-    /// Önizleme ve Mock içindir. Gerçek oturum belirteci iOS'ta Keychain'e taşınacak (FR-AUTH-2, M4).
+    /// Oturum belirteci burada durmaz: iOS'ta Keychain (<see cref="SecureStore"/>), Android'de Keystore (<see cref="AndroidSecureStore"/>).
     /// </summary>
     public sealed class PrefsStore : ISecureStore
     {
