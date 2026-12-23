@@ -206,7 +206,7 @@ namespace Pofi.World
         public void Path(Vector3 from, Vector3 to, float seconds) => StartCoroutine(Road(from, to, seconds));
         private IEnumerator Road(Vector3 from, Vector3 to, float seconds)
         {
-            const int n = 34; var b = new Transform[n]; var side = Vector3.Cross(Vector3.up, (to - from).normalized); var wide = Mathf.Max(1f, (to - from).magnitude / 14f);
+            const int n = 34; var b = new Transform[n]; var side = Vector3.Cross(Vector3.up, (to - from).normalized); var wide = Mathf.Max(1f, (to - from).magnitude / 26f);
             for (var i = 0; i < n; i++) { var k = i / (n - 1f); var p = Vector3.Lerp(from, to, k) + side * Mathf.Sin(k * 7f) * 0.35f; p.y = (Ground != null ? Ground(p.x, p.z) : p.y) + 0.12f; b[i] = GainFx.Glow(transform, new Color(1f, 0.8f, 0.36f), 0.95f, false); b[i].localPosition = p; b[i].localScale = Vector3.zero; }
             for (var t = 0f; ; t += Time.deltaTime)
             {

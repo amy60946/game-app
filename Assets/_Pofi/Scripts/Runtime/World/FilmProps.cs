@@ -21,7 +21,7 @@ namespace Pofi.World
             return m != null || who != "nur" ? m : Seal(parent);
         }
 
-        public static float Height(string kind) => kind == "boat" ? 1.1f : kind == "pot" ? 0.7f : kind == "sign" ? 1.5f : kind == "lantern" ? 0.55f : kind == "crystal" ? 0.9f : kind == "rock" ? 0.9f : kind == "plank" ? 0.12f : kind == "butterfly" ? 0.2f : 0.4f;
+        public static float Height(string kind) => kind == "boat" ? 1.1f : kind == "ceiling" ? 3f : kind == "bridge" || kind == "bridge1" ? 0.5f : kind == "pot" ? 0.7f : kind == "sign" ? 1.5f : kind == "lantern" ? 0.55f : kind == "crystal" ? 0.9f : kind == "rock" ? 0.9f : kind == "plank" ? 0.12f : kind == "butterfly" ? 0.2f : 0.4f;
 
         public static Transform Build(string kind, Transform parent)
         {
@@ -91,7 +91,7 @@ namespace Pofi.World
                         c.With("#C9523B", Craft.Cloth).Push(V(0f, 0.17f, 0f)).Box(V(0.07f, 0.335f, 0.355f), 0.01f).Pop(); c.Push(V(0f, 0.17f, 0f)).Box(V(0.455f, 0.335f, 0.07f), 0.01f).Pop();
                         foreach (var s in new[] { -1f, 1f }) c.Push(V(s * 0.06f, 0.37f, 0f), E(0f, 0f, s * 50f)).Ball(V(0.085f, 0.03f, 0.05f), 14, 8).Pop();
                     });
-                case "letter": case "page": case "list":
+                case "letter": case "page": case "list": case "list8":
                     return Craft.Put(parent, "film_" + kind, c =>
                     {
                         var wide = kind == "letter" ? 0.44f : 0.36f; var tall = kind == "letter" ? 0.3f : 0.5f;
@@ -103,12 +103,14 @@ namespace Pofi.World
                         }
                         else
                         {
-                            var n = kind == "list" ? 8 : 5;
+                            var list = kind == "list" || kind == "list8"; var stars = kind == "list8" ? 8 : 2; var n = list ? 8 : 5;
                             for (var i = 0; i < n; i++)
                             {
-                                var y = tall - 0.06f - i * (tall - 0.1f) / n; var done = kind == "list" && i < 2; var len = kind == "page" && i == n - 1 ? 0.06f : 0.1f + 0.04f * ((i * 7) % 3);
+                                var y = tall - 0.06f - i * (tall - 0.1f) / n; var done = list && i < stars; var len = kind == "page" && i == n - 1 ? 0.06f : 0.1f + 0.04f * ((i * 7) % 3);
                                 c.With("#8C7456", Craft.Paint).Tube(V(-0.09f, y, 0.014f), V(-0.09f + len + 0.06f, y, 0.014f), 0.006f, 0.006f, 6);
-                                if (kind == "list") c.With(done ? "#FFB52E" : "#D9C7A4", Craft.Shine, 1f, done ? 0.4f : 0f).Push(V(-0.135f, y, 0.014f)).Ball(V(0.018f, 0.018f, 0.008f), 10, 6).Pop();
+                                if (!list) continue;
+                                if (!done) { c.With("#D9C7A4", Craft.Shine).Push(V(-0.135f, y, 0.014f)).Ball(V(0.014f, 0.014f, 0.008f), 10, 6).Pop(); continue; }
+                                c.With("#FFA91A", Craft.Shine, 1f, 0.45f); for (var k = 0; k < 5; k++) { var a = k * 72f; var r = E(0f, 0f, a); c.Push(V(-0.135f, y, 0.018f) + r * V(0f, 0.013f, 0f), r).Ball(V(0.0105f, 0.02f, 0.009f), 10, 6).Pop(); }
                             }
                         }
                     });
@@ -123,9 +125,37 @@ namespace Pofi.World
                     t.localScale = Vector3.one * 1.5f; return t;
                 }
                 case "sign": return Craft.Put(parent, "film_sign", Duk);
+                case "bridge": case "bridge1": return Craft.Put(parent, "film_" + kind, c => Bridge(c, kind == "bridge" ? 4 : 1));
+                case "ceiling": return Craft.Put(parent, "film_ceiling", Ceiling);
                 case "leaf": return Craft.Put(parent, "film_leaf", c => c.With("#6FB04A", Craft.Paint).Leaf(V(0f, 0.05f, -0.16f), Vector3.forward, Vector3.up, 0.34f, 0.15f, 0.4f, 6));
             }
             return null;
+        }
+
+        /// <summary>Tosbi'nin köprüsü (kameradan uzağa gider): iki kiriş, ip korkuluk; ortadaki tahtaların <paramref name="gaps"/> tanesi eksik.</summary>
+        private static void Bridge(Craft c, int gaps)
+        {
+            c.With("#7A5636", Craft.Wood); foreach (var x in new[] { -0.68f, 0.68f })
+            {
+                c.Push(V(x, 0.36f, 0f)).Box(V(0.13f, 0.16f, 2.9f), 0.03f).Pop();
+                foreach (var z in new[] { -1.36f, 0f, 1.36f }) c.Tube(V(x * 1.12f, -0.4f, z), V(x * 1.12f, 1.05f, z), 0.06f, 0.05f, 12);
+            }
+            c.With("#D9B98A", Craft.Weave); foreach (var x in new[] { -0.76f, 0.76f }) foreach (var z in new[] { -1.36f, 0f }) c.Tube(new[] { V(x, 0.98f, z), V(x, 0.86f, z + 0.45f), V(x, 0.86f, z + 0.9f), V(x, 0.98f, z + 1.36f) }, _ => 0.028f, 8);
+            c.With("#B98552", Craft.Wood); for (var i = 0; i < 6; i++) { if (gaps == 1 ? i == 3 : i > 0 && i < 5) continue; c.Push(V(0f, 0.49f, (i - 2.5f) * 0.46f), E(0f, (i * 37 % 5 - 2) * 0.8f, 0f)).Box(V(1.7f, 0.1f, 0.42f), 0.025f).Pop(); }
+        }
+
+        /// <summary>Mağaranın tavanı: kaya kubbe ve aşağı sarkan ışıklı kristaller (yakın planda bütün kadrajı doldurur).</summary>
+        private static void Ceiling(Craft c)
+        {
+            float Rough(Vector3 d) => 0.07f * Mathf.Sin(d.x * 9f + d.y * 4f) * Mathf.Cos(d.y * 7f - d.z * 5f) + 0.035f * Mathf.Sin(d.x * 21f - d.y * 17f);
+            c.With("#5B5670", Craft.Stone); c.Push(V(0f, 1.3f, -0.9f)).Ball(V(4.6f, 2.6f, 0.7f), 56, 34, Rough).Pop();
+            c.With("#6B6480", Craft.Stone); for (var i = 0; i < 9; i++) { var x = (i - 4f) * 0.92f; c.Push(V(x, 2.95f + 0.16f * Mathf.Cos(i * 2.1f), -0.35f), E(0f, i * 40f, 0f)).Ball(V(0.78f, 0.5f + 0.12f * Mathf.Sin(i * 1.7f), 0.6f), 22, 14, Rough).Pop(); }
+            var tint = new[] { "#8FE6FF", "#C9A8FF", "#9CF0DC", "#FFC6E8" };
+            for (var i = 0; i < 17; i++)
+            {
+                var x = (i - 8f) * 0.46f; var len = 0.34f + 0.34f * Mathf.Abs(Mathf.Sin(i * 2.3f)); var r = 0.075f + 0.035f * Mathf.Abs(Mathf.Cos(i * 1.3f));
+                c.With(tint[i % 4], Craft.Shine, 1f, 0.55f).Push(V(x, 2.62f, -0.12f + 0.16f * Mathf.Sin(i * 3.7f)), E(180f + 9f * Mathf.Sin(i * 1.9f), 0f, 12f * Mathf.Sin(i * 2.7f))).Lathe(new[] { Q(r * 0.8f, 0f), Q(r, len * 0.35f), Q(r * 0.8f, len * 0.7f), Q(0.001f, len) }, 6).Pop();
+            }
         }
 
         /// <summary>Kıskaç'ın yarım tabelası: DÜK.</summary>

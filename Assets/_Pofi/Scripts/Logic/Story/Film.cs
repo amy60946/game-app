@@ -42,7 +42,7 @@ namespace Pofi.Logic.Story
         public static readonly string[] Moods = { "normal", "sevinc", "saskin", "uzgun", "korku", "kararli", "uykulu" };
         public static readonly string[] Props =
         {
-            "pot", "sign", "coconut", "parcel", "stone", "plank", "crystal", "lid", "list", "log", "lantern", "boat", "page", "letter", "mushroom", "rock", "bell", "leaf", "flower", "bucket", "smallcrystal", "butterfly", "mark", "tower",
+            "pot", "sign", "coconut", "parcel", "stone", "plank", "crystal", "lid", "list", "log", "lantern", "boat", "page", "letter", "mushroom", "rock", "bell", "leaf", "flower", "bucket", "smallcrystal", "butterfly", "mark", "tower", "bridge", "bridge1", "ceiling", "list8",
         };
         public static readonly string[] Places = { "here", "shop", "board", "hut", "home", "cove", "pier", "cave", "lighthouse", "mountain", "grove", "camp", "garden", "festival" };
         private static readonly Dictionary<string, int> Global = new Dictionary<string, int>
@@ -54,7 +54,7 @@ namespace Pofi.Logic.Story
             { "hop", 0 }, { "puff", 1 }, { "lean", 1 }, { "look", 1 }, { "go", 2 }, { "arc", 5 }, { "float", 1 }, { "shiver", 1 }, { "mood", 1 }, { "show", 0 }, { "hide", 0 },
             { "spin", 1 }, { "nod", 0 }, { "no", 0 }, { "clip", 1 }, { "react", 1 }, { "ride", 2 }, { "sail", 1 }, { "drop", 0 }, { "at", 2 }, { "snap", 1 },
         };
-        public static readonly string[] Shots = { "wide", "two", "close", "over", "low", "high", "land", "at", "up", "sea" };
+        public static readonly string[] Shots = { "wide", "two", "close", "over", "low", "high", "land", "at", "up", "sea", "top", "show", "vista" };
         public static readonly string[] Effects = { "puffs", "glow", "ring", "confetti", "rain", "dust", "leaves", "beams", "path", "stars", "petals" };
         public static readonly string[] Reacts = { "wave", "clap", "dance", "tickle", "ink_heart", "jump" };
 
@@ -143,7 +143,7 @@ namespace Pofi.Logic.Story
             var ok = true;
             switch (x.Verb)
             {
-                case "cam": ok = Shots.Contains(a) && (a == "two" || a == "over" ? ids.Contains(x.A(1)) && ids.Contains(x.A(2)) : a != "close" && a != "low" && a != "up" || ids.Contains(x.A(1))); break;
+                case "cam": ok = Shots.Contains(a) && (a == "two" || a == "over" ? ids.Contains(x.A(1)) && ids.Contains(x.A(2)) : a == "show" ? Places.Contains(x.A(1)) : a != "close" && a != "low" && a != "up" && a != "top" || ids.Contains(x.A(1))); break;
                 case "fx": ok = Effects.Contains(a) && (ids.Contains(x.A(1, "okti")) || a == "path" && x.A(1) == "sea"); break;
                 case "mood": ok = Moods.Contains(a); break;
                 case "react": ok = x.Who == "okti" && Reacts.Contains(a); break;

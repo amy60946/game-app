@@ -202,6 +202,7 @@ namespace Pofi.Core
                                     st.SeenTips.Add(Logic.App.Guide.Prefix + g.Id); st.SeenTips.Add(Logic.App.Guide.DidPrefix + g.Counter);
                                     if (g.Id == "gift") Logic.Island.SunStoneBook.GiveGift(st.SunStones);   // GB19: hediye taş
                                     if (g.Id == "clear") app.Data.SunBook.PlaceOne(st.SunStones, Logic.Island.SunStoneBook.HutSpot);   // kulübe sisi kalktı
+                                    if (g.Id == "hut" && st.Gather != null) st.Gather.HutBuilt = true;   // ada yeniden açılınca kulübe yerinde
                                 }
                             app.Save();
                             Debug.Log("[PofiDebug] guide: " + (Logic.App.Guide.Current(st, app.Level)?.Id ?? "-") + " " + Logic.App.Guide.DoneCount(st) + "/" + Logic.App.Guide.Steps.Count

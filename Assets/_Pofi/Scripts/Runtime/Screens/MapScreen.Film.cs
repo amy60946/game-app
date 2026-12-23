@@ -122,10 +122,12 @@ namespace Pofi.Screens
 
         // ------------------------------------------------------------------ yer
 
+        private static string RegionOf(string id) => id == "board" ? "region_task_board" : id == "cove" ? "region_swim_cove" : id == "grove" ? "region_coconut_grove" : "region_" + id;
+
         private Vector2 PlaceOf(string id, Vector2 here, out float reach)
         {
             reach = 0f;
-            var r = _terrain.Regions.FirstOrDefault(x => x.Id == (id == "board" ? "region_task_board" : id == "cove" ? "region_swim_cove" : id == "grove" ? "region_coconut_grove" : "region_" + id));
+            var r = _terrain.Regions.FirstOrDefault(x => x.Id == RegionOf(id));
             if (r != null) { reach = r.Size * 0.5f; return new Vector2(r.X, r.Z); }
             if (id == "hut") { reach = 3f; return new Vector2(_sitePos.x, _sitePos.z); }
             if (id == "camp" && _terrain.Baked != null && _terrain.Baked.Layout.Spots.TryGetValue("camp", out var c) && c.Length >= 2) { reach = 2f; return new Vector2(c[0], c[1]); }
@@ -139,6 +141,7 @@ namespace Pofi.Screens
             var here = new Vector2(w.Position.x, w.Position.y); var anchor = PlaceOf(f.Place, here, out var reach);
             var back = f.Back == "sea" || f.Back == "" ? anchor : PlaceOf(f.Back, here, out _);
             var toward = f.Back != "sea" && (f.Back != "" || f.Place != "here");
+            var door = Vector2.zero; if (f.Place == "board" || f.Place == "cave" || f.Place == "shop" || f.Place == "lighthouse" || f.Place == "festival") { var d0 = DoorOf(RegionOf(f.Place)); if (d0.HasValue && (d0.Value - anchor).sqrMagnitude > 0.2f) door = (d0.Value - anchor).normalized; }   // yapının yüzü görünsün
             var spots = new List<Vector2>(); if (f.Place == "here") spots.Add(here);
             for (var r = f.Place == "here" ? 2f : reach + 2.5f; r <= reach + 14f; r += 2.3f) for (var a = 0; a < 16; a++) { var q = a * Mathf.PI / 8f; var p = anchor + new Vector2(Mathf.Cos(q), Mathf.Sin(q)) * r; if (w.CanStand(p.x, p.y)) spots.Add(p); }
             (Vector2 O, Vector2 D, Vector2 S)? best = null; var bestScore = -40f; var posts = Posts(anchor, reach + 20f);
@@ -150,7 +153,7 @@ namespace Pofi.Screens
                     var a = k * Mathf.PI / 12f; var d = new Vector2(Mathf.Cos(a), Mathf.Sin(a));
                     for (var sg = -1f; sg < 2f; sg += 2f)
                     {
-                        var s = new Vector2(-d.y, d.x) * sg; var score = -0.35f * (Vector2.Distance(o, anchor) - reach);
+                        var s = new Vector2(-d.y, d.x) * sg; var score = -0.35f * (Vector2.Distance(o, anchor) - reach); if (door != Vector2.zero) score += 7f * Vector2.Dot((o - anchor).normalized, door);
                         if (toward) { var see = back - o; if (see.sqrMagnitude > 4f) score += 9f * Vector2.Dot(-s, see.normalized); }
                         if (score < bestScore - 9f) continue;
                         var h0 = _terrain.Height(o.x, o.y); var lo = 0f; var hi = 0f;
@@ -265,8 +268,11 @@ namespace Pofi.Screens
         {
             var s = _set;
             if (s != null && i < s.Script.Lines.Count)
-                foreach (var x in s.Script.Lines[i])
+                for (var n = 0; n < s.Script.Lines[i].Count; n++)
                 {
+                    var x = s.Script.Lines[i][n];
+                    // plan kesilirken oyuncular yeni yönüne dönmüş olur: kadraj yüze göre hesaplanır
+                    if (x.Verb == "cam") for (var j = n + 1; j < s.Script.Lines[i].Count && s.Script.Lines[i][j].Verb is var v && v != "wait" && v != "until" && v != "said" && v != "cam"; j++) if (v == "look") Act(s, s.Script.Lines[i][j]);
                     if (x.Verb == "wait") yield return new WaitForSeconds(x.F(0));
                     else if (x.Verb == "said") yield return Said();
                     else if (x.Verb == "until") { yield return null; var k = x.F(0, 1f); while (StoryPlayer.Playing && StoryPlayer.Progress < k) yield return null; }
@@ -391,7 +397,7 @@ namespace Pofi.Screens
                 case "close": case "low":
                 {
                     fov = kind == "low" ? 42f : 32f; var a = A(1); named.Add(a); s.Tight = true;
-                    if (a.Prop) { var hp = a.Height * 0.9f + 0.14f; look = a.At + up * (a.Float + a.Height * 0.55f - hp * 0.07f); pos = look + v * Far(hp, fov) + up * hp * 0.25f; break; }
+                    if (a.Prop) { var hp = (a.Height * a.Puff * 0.9f + 0.14f) * x.F(2, 1f); look = a.At + up * (a.Float + a.Height * a.Puff * 0.55f - hp * 0.07f); pos = look + v * Far(hp, fov) + up * hp * 0.25f; break; }
                     var f = Quaternion.Euler(0f, a.Yaw, 0f) * Vector3.forward; var d = (f * 0.55f + v * 0.85f).normalized; if (Vector3.Dot(d, v) < 0.3f) d = (d + v).normalized;
                     d = Quaternion.AngleAxis(x.F(2, 0f), up) * d; var h = a.Height * a.Puff; var round = a.Id == "pus" || kind == "low"; var half = h * (round ? 0.66f : 0.5f) + 0.06f;   // Pus geniş ve yüzü altta: bütünü görünür
                     var mid = a.At + up * (a.Float + h * (round ? 0.53f : 0.64f)); look = mid - up * half * 0.16f; pos = mid + d * Far(half, fov) + up * (kind == "low" ? -h * 0.32f : h * 0.12f); break;
@@ -408,10 +414,27 @@ namespace Pofi.Screens
                     var a0 = Mathf.Atan2(-0.3f, 5.4f) * Mathf.Rad2Deg; var a1 = Mathf.Atan2(t.At.y + 1.4f - pos.y, away + 5.4f) * Mathf.Rad2Deg; fov = Mathf.Clamp((a1 - a0) / 0.74f, 42f, 80f); var el = Mathf.Max(a0 - fov * 0.18f, a1 + fov * 0.08f - fov) + fov * 0.5f;
                     look = pos - d * 6f + up * Mathf.Tan(el * Mathf.Deg2Rad) * 6f; break;
                 }
+                case "top":   // yüksekteki şeye kendi hizasından yakın plan (fenerin ışık odası)
+                {
+                    var t = A(1); fov = 40f; pos = t.At + v * x.F(2, 8f) + up * 0.9f; look = t.At - up * 0.35f; named.Add(t); break;
+                }
+                case "show":   // adadaki gerçek yapı, kapısının olduğu yandan
+                {
+                    var p0 = PlaceOf(x.A(1), s.O, out _); var b = new Bounds(new Vector3(p0.x, Floor(p0.x, p0.y) + 1.6f, p0.y), new Vector3(4.4f, 3.2f, 4.4f)); var d0 = DoorOf(RegionOf(x.A(1)));
+                    if (_world.Regions.TryGetValue(RegionOf(x.A(1)), out var t) && t != null) { var any = false; foreach (var r in t.GetComponentsInChildren<MeshRenderer>()) { if (!r.enabled) continue; var q = new Bounds(_world.transform.InverseTransformPoint(r.bounds.center), r.bounds.size); if (!any) { b = q; any = true; } else b.Encapsulate(q); } }
+                    var c = new Vector2(b.center.x, b.center.z); var d2 = d0.HasValue && (d0.Value - c).sqrMagnitude > 0.2f ? (d0.Value - c).normalized : (s.O - c).sqrMagnitude > 0.2f ? (s.O - c).normalized : s.Side; d2 = (Vector2)(Quaternion.Euler(0f, 0f, x.F(3, 14f)) * d2);
+                    fov = 40f; var half = Mathf.Max(b.size.y * 0.5f / 0.78f, Mathf.Max(b.size.x, b.size.z) * 0.5f / Mathf.Max(0.8f, cam.aspect)) * x.F(2, 1.08f);
+                    look = b.center - up * half * 0.1f; pos = look + new Vector3(d2.x, 0f, d2.y) * (Far(half, fov) + Mathf.Min(b.size.x, b.size.z) * 0.4f) + up * half * 0.35f; break;
+                }
+                case "vista":   // oyuncuların omzunun üstünden uzağa bakış
+                {
+                    named.AddRange(s.Cast.Values.Where(a => !a.Off && !a.Prop)); var c = Vector3.zero; foreach (var a in named) c += a.At; c /= Mathf.Max(1, named.Count); var k = x.F(1, 1f);
+                    fov = 44f; pos = c + v * 4.4f * k + up * 2.5f * k; look = c - v * 9f + up * x.F(2, 0.2f); break;
+                }
                 case "high": fov = 42f; named.AddRange(s.Cast.Values.Where(a => !a.Off)); Group(named, 1.4f, x.F(1, 0f), 0f, out pos, out look); pos = look + (pos - look).magnitude * (Quaternion.AngleAxis(x.F(1, 0f), up) * v * 0.72f + up * 0.7f); break;
                 case "land": fov = 46f; { var m = Spot(0.5f, 0f); var k = x.F(1, 1f); pos = m + v * 8.5f * k + u * x.F(2, -1.5f) + up * 2.6f * k; look = m - v * 6f + up * 1.5f; } break;
                 case "at": fov = x.F(7, 40f); pos = Spot(x.F(1), x.F(2)); pos.y = Spot(0f, 0f).y + x.F(3, 1.2f); look = Spot(x.F(4), x.F(5)); look.y = Spot(0f, 0f).y + x.F(6, 0.8f); break;
-                default: fov = 40f; named.AddRange(s.Cast.Values.Where(a => !a.Off && (!a.Prop || a.Height > 0.6f && a.Height < 1.05f))); if (named.Count == 0) named.Add(s.Okti); Group(named, 0.75f * x.F(1, 1f), x.F(2, 0f), 0.55f, out pos, out look); break;
+                default: fov = 40f; named.AddRange(s.Cast.Values.Where(a => !a.Off && (!a.Prop || a.Height > 0.6f && a.Height < 1.05f || a.Id == "tabela"))); if (named.Count == 0) named.Add(s.Okti); Group(named, 0.75f * x.F(1, 1f), x.F(2, 0f), 0.55f, out pos, out look); break;
             }
             pos.y = Mathf.Max(pos.y, Floor(pos.x, pos.z) + 0.3f);
             s.Moves.Clear();
@@ -421,10 +444,11 @@ namespace Pofi.Screens
             var fwd = (look - pos).normalized; var right = Vector3.Cross(up, fwd).normalized; var tan = Mathf.Tan(fov * 0.5f * Mathf.Deg2Rad) * cam.aspect; var subject = (named.Count > 0 ? named[0].At - pos : look - pos).magnitude;
             foreach (var a in s.Cast.Values)
             {
-                if (a == null) continue; if (kind == "wide" || kind == "land" || kind == "high" || kind == "sea" || kind == "up" && (a.Prop || a.Float < 0.3f) || named.Contains(a)) { a.Solo(false); continue; }
+                if (a == null) continue; if (kind == "wide" || kind == "land" || kind == "high" || kind == "sea" || kind == "top" || kind == "show" || kind == "vista" || kind == "up" && (a.Prop || a.Float < 0.3f) || named.Contains(a)) { a.Solo(false); continue; }
                 var r = a.At + up * (a.Float + a.Height * 0.5f) - pos; var z = Vector3.Dot(r, fwd); if (z < 0.3f) { a.Solo(false); continue; }
                 var c = Vector3.Dot(r, right) / (z * tan); var half = a.Height * 0.5f / (z * tan);
-                a.Solo(Mathf.Abs(c) - half < 1f && Mathf.Abs(c) + half > 1f || !a.Prop && kind != "at" && z < subject * 0.8f && Mathf.Abs(c) < 1f);
+                var cy = Vector3.Dot(r, Vector3.Cross(fwd, right)) / (z * tan) * cam.aspect; var hy = half * cam.aspect;
+                a.Solo(Mathf.Abs(c) - half < 1f && Mathf.Abs(c) + half > 1f || !a.Prop && Mathf.Abs(c) < 1f && a.Float > 0.3f && cy - hy < 1f && cy + hy > 1f || !a.Prop && kind != "at" && z < subject * 0.8f && Mathf.Abs(c) < 1f);
             }
         }
 
