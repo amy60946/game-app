@@ -70,7 +70,7 @@ namespace Pofi.Screens
             // Gerçek ödüller birkaç seviye sonra açılır (kullanıcı GB17-13): kilitliyken sekme soluk, dokununca hangi seviyede açılacağı
             if (!RewardsOpen) foreach (var img in _tabButtons[Tabs.Length - 1].GetComponentsInChildren<Image>()) img.color *= new Color(1f, 1f, 1f, 0.45f);
             _shelf = Ui.Fill(Root, "Shelf");
-            _bubble = Bubble(new Vector2(0.5f, 0.9f));
+            _bubble = Bubble();
             NavBar(AppPage.Shop);
             App.Synced += OnSynced;
             Fill();

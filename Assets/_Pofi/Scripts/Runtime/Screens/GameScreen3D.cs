@@ -208,7 +208,7 @@ namespace Pofi.Screens
             return Shape("Stars", parent, m, mat, Vector3.zero);
         }
 
-        /// <summary>Okti'nin adadaki evresiyle; model +Z'ye bakacak biçimde döndürülmüş tutucu döner.</summary>
+        /// <summary>Okti'nin adadaki evresiyle; tutucunun önü +Z'dir (model kameraya, −Z'ye bakar biçimde gelir; içerideki dayanak onu çevirir).</summary>
         protected Transform Okti(Transform parent, out Transform pet, params string[] wear)
         {
             var holder = new GameObject("Okti").transform; holder.SetParent(parent, false);
@@ -216,7 +216,8 @@ namespace Pofi.Screens
             var def = App.Data.Pet(App.State.PetId);
             if (def == null) return holder;
             var stage = App.Growth;
-            pet = PetModels.Build(def, holder, stage);
+            var front = new GameObject("Front").transform; front.SetParent(holder, false); front.localRotation = Quaternion.Euler(0f, 180f, 0f);
+            pet = PetModels.Build(def, front, stage);
             var items = App.State.Inventory.Equipped.Values.Select(App.Data.Item).Where(i => i != null && !wear.Contains(i.Id)).ToList();
             foreach (var w in wear) { var it = App.Data.Item(w); if (it != null) { items.RemoveAll(x => x.Slot == it.Slot); items.Add(it); } }
             CosmeticModels.Apply(pet, def, items, stage);
@@ -318,7 +319,7 @@ namespace Pofi.Screens
             Hud = Ui.Fill(Root, "Hud");
             CloseButton(Hud, Leave);
             MusicButton.Place(MusicButton.NextToClose);
-            Say = Bubble(new Vector2(0.5f, 0.74f));
+            Say = Bubble();
             BuildHud();
             Playing = true;
         }

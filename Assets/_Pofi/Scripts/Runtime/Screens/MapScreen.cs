@@ -126,7 +126,7 @@ namespace Pofi.Screens
             BuildCampfire(); // kamp ateşinin coşkusu kayıttan (GB18)
 
             BuildHud();
-            _toast = Bubble(new Vector2(0.5f, 0.66f));   // petin başının üstünde
+            _toast = Bubble();
 
             SnapCamera();
             _toast.Say(T("map.hint_walk"));
@@ -540,7 +540,7 @@ namespace Pofi.Screens
             UpdateMapPin(cam, scale);
             UpdateStoneBeacon(cam, scale, Time.deltaTime);
             UpdateBoardBalloon(cam, scale, petPos);
-            UpdateMaviNews(Time.deltaTime);
+            UpdateMaviNews();
             UpdatePushOffer(Time.deltaTime);   // çocuğa bildirim daveti (K7 B)
             if (_world.Gate != null && _world.Gate.Approached == null) _world.Gate.Approached = OnGateNear;
             if (!_spotHooked) { _spotHooked = true; var me = this; Spotlight.Suppress = () => me != null && me._world != null && me._world.Walker != null && (me._world.Walker.Moving || me._world.Walker.Steering || me._cine || StoryPlayer.Playing || ChestMoment.AnyMoment); }
@@ -864,7 +864,8 @@ namespace Pofi.Screens
                 Audio.Sfx.Play(Audio.SfxKind.Success);
                 _world.Walker?.Cheer();
                 var reward = string.IsNullOrEmpty(done.RewardItem) ? null : App.Data.Item(done.RewardItem);
-                Toast.Post(App.Overlay.transform, Th, reward != null ? T("resident.thanks_item", who, reward.Name) : T("resident.thanks", who));
+                _toast.Say(reward != null ? T("resident.thanks_item", who, reward.Name) : T("resident.thanks", who), 4.5f, d.Who);
+                if (_world.Walker != null) Whirl.Play(_world.Walker.transform, 1.6f);
                 App.RecordActivity("resident_helped");
                 App.Save();
                 if (done.Xp > 0) App.GrantXp(done.Xp, Logic.Economy.XpSource.Achievement);
@@ -1646,6 +1647,7 @@ namespace Pofi.Screens
         private void OnDisable()
         {
             _haze = 0f; Shader.SetGlobalVector(HazeId, Vector4.zero);
+            Toast.Cheered -= OnCheered;
             StoryPlayer.Speaker -= OnSpeaker;
             StoryPlayer.Stop();   // sahne yalnız adada oynar
             if (_play != null) _play.Finish(false);

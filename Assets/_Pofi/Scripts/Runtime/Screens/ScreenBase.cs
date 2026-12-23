@@ -332,7 +332,7 @@ namespace Pofi.Screens
         }
 
         /// <summary>Konuşma balonu (petin üstünde); kısa süre sonra kaybolur.</summary>
-        protected SpeechBubble Bubble(Vector2 anchor) => SpeechBubble.Create(Root, Th, anchor);
+        protected SpeechBubble Bubble() => SpeechBubble.Create(Root, Th);
 
         // ------------------------------------------------------------------ Güneş Taşı kazanma (hoş geldin görevi, 26 Ekim 2026)
 
@@ -462,7 +462,6 @@ namespace Pofi.Screens
         }
     }
 
-    /// <summary>Pet konuşma baloncuğu: turuncu şeker panel, alt kuyruk, oyun yazı tarzı; genişlik yazıya göre.</summary>
     /// <summary>Coin rozeti metnini güncel tutar (alışveriş, onay, senkron sonrası).</summary>
     public sealed class CoinLive : MonoBehaviour
     {
@@ -478,44 +477,26 @@ namespace Pofi.Screens
         }
     }
 
+    /// <summary>
+    /// Okti'nin ve oyunun söyledikleri. 23 Aralık 2026'dan beri balon ekranın ortasında değil, alt kenardaki bilgi şeridinde
+    /// (<see cref="InfoBar"/>; kullanıcı: "alt kenarda görünmeli ki ekranı kapatmasın"). Adalı konuşuyorsa yanında canlı portresi.
+    /// </summary>
     public sealed class SpeechBubble : MonoBehaviour
     {
-        private CandyBanner _banner;
-        private CanvasGroup _group;
-        private VoiceButton _voice;
-        private float _left, _scale = 1f;   // ölçek burada tutulur: Hover'ın nefesi geri okunursa her karede birikir (yüksek kare hızında balon küçülür/büyür)
+        private InfoBar _bar;
 
-        public static SpeechBubble Create(Transform parent, Theme th, Vector2 anchor)
+        public static SpeechBubble Create(Transform parent, Theme th)
         {
-            var banner = Candy.Banner(parent, Candy.Orange, null, anchor, Vector2.zero, 980f, 40, true);
-            var b = banner.gameObject.AddComponent<SpeechBubble>();
-            b._banner = banner;
-            b._group = banner.gameObject.AddComponent<CanvasGroup>();
-            b._group.alpha = 0f;
-            b._group.blocksRaycasts = false;
-            Hover.On(banner, 4f, 0.015f);   // bilgilendirici baloncuk canlı (S5)
-            b._voice = VoiceButton.Attach(banner.Rect);   // adalı selamı ve ipuçları sesli okunur
+            var bar = InfoBar.Create(parent, th);
+            var b = bar.gameObject.AddComponent<SpeechBubble>();
+            b._bar = bar;
             return b;
         }
 
-        public void Say(string text, float seconds = 3.5f)
-        {
-            if (string.IsNullOrEmpty(text)) return;
-            _banner.SetText(text);
-            _voice.SetText(text);
-            if (Audio.Voice.Say(text)) seconds = Mathf.Max(seconds, 4.5f);   // okunurken balon erken solmasın
-            _left = seconds;
-            _scale = 0.85f; transform.localScale = Vector3.one * _scale;
-        }
-
-        private void Update()
-        {
-            _left -= Time.deltaTime;
-            var target = _left > 0f ? 1f : 0f;
-            _group.alpha = Mathf.MoveTowards(_group.alpha, target, Time.deltaTime * 5f);
-            _scale = Mathf.Lerp(_scale, 1f, 1f - Mathf.Exp(-12f * Time.deltaTime));
-            transform.localScale = new Vector3(_scale, _scale, 1f);
-        }
+        /// <param name="who">Konuşan adalı (kiskac, mavi…): portresi çıkar. null: Okti zaten ekranda, yalnız yazı.</param>
+        public void Say(string text, float seconds = 3.5f, string who = null) => _bar.Show(text, seconds, who);
+        public bool Showing => _bar.Showing;
+        public void Hide() => _bar.Hide();
     }
 
     /// <summary>Dokunuşu yutar: üstteki kapatma düğmesine (Modal dışı) taşmasın.</summary>

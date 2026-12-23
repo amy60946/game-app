@@ -15,6 +15,7 @@ namespace Pofi.Screens
 
         private void BuildWonders()
         {
+            Toast.Cheered -= OnCheered; Toast.Cheered += OnCheered;
             var ok = _world.Walker != null ? _world.Walker.transform : null; var w = _terrain.NearestWalkable(-8f, -46f, 10f);
             if (_terrain.Baked != null)
             {
@@ -23,6 +24,14 @@ namespace Pofi.Screens
             }
             if (ok == null) return; _leaves = LeafDance.Create(_world, ok, App.State.Counters.Total("leaves_danced") + Day, () => _overview || _cine || StoryPlayer.Playing, OnLeafShape); if (_leaves != null) _leaves.First = () => { if (App.State.Counters.Total("leaves_danced") == 0) _toast.Say(T("leaves.pile")); };
             if (RainToday && _pus != null) { var at = PusRain.Today(_terrain, Day); _rain = PusRain.Create(_world, _pus.transform, ok, at, OnPusRained); }
+        }
+
+        /// <summary>Sevinçli haber gelince Okti adada da sevinir, çevresinde yapraklar döner (yürürken yalnız yapraklar).</summary>
+        private void OnCheered(bool big)
+        {
+            if (this == null || _world == null || _world.Walker == null || _overview || _cine || StoryPlayer.Playing || !gameObject.activeInHierarchy) return;
+            Whirl.Play(_world.Walker.transform, 1.6f, big ? Whirl.Petals : Whirl.Leaves, big ? 80 : 48);
+            if (!_world.Walker.Moving) _world.Walker.Cheer();
         }
 
         /// <summary>Fener yanınca Pus sis olmaktan çıkar: her gün adanın başka bir köşesini sular.</summary>

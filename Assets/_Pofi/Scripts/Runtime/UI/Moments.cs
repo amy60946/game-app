@@ -124,15 +124,15 @@ namespace Pofi.UI
     }
 
     /// <summary>
-    /// Ebeveyn onayı inci getirince: istiridye yükselir, dokununca (ya da az sonra kendiliğinden) açılır, inciler sayaca uçar.
+    /// Ebeveyn onayı inci getirince: istiridye alt kenardan yükselir, dokununca (ya da az sonra kendiliğinden) açılır, inciler sayaca uçar.
     /// Dokunmayı yalnız istiridyenin kendisi alır; ada yürümeye devam eder.
     /// </summary>
     public sealed class OysterMoment : MonoBehaviour, IPointerDownHandler
     {
         private RectTransform _shell;
         private Image _img;
-        private Text _label;
         private CanvasGroup _group;
+        private string _text;
         private Transform _overlay;
         private int _coins;
         private float _t, _open = -1f;
@@ -148,13 +148,12 @@ namespace Pofi.UI
             if (closed == null || coins <= 0) return false;
             var root = Ui.Fill(overlay, "OysterMoment");
             var layer = Ui.FitLayer(root, "Layer", 1300f);
-            var rt = Ui.Rect(layer, "Oyster", new Vector2(0.5f, 0.5f), new Vector2(380f, 380f));
+            var rt = Ui.Rect(layer, "Oyster", new Vector2(0.5f, 0f), new Vector2(300f, 300f));
             var m = rt.gameObject.AddComponent<OysterMoment>();
             m._shell = rt; m._overlay = overlay; m._coins = coins; m._root = root.gameObject;
             m._group = root.gameObject.AddComponent<CanvasGroup>();
             m._img = rt.gameObject.AddComponent<Image>(); m._img.sprite = closed; m._img.preserveAspect = true;
-            m._label = Candy.Caption(layer, text, 84, new Vector2(0.5f, 0.5f), new Vector2(1200f, 140f), new Vector2(0f, 250f));
-            m._label.gameObject.SetActive(false);
+            m._text = text;
             RewardFlight.Reserve("coin", coins); m._reserved = true; m._done = done; Showing = true;      // sayaç inciler uçana dek eski sayıyı gösterir
             Audio.Sfx.Play(Audio.SfxKind.Whoosh);
             return true;
@@ -170,7 +169,7 @@ namespace Pofi.UI
             if (_open < 0f)
             {
                 var k = Mathf.Clamp01(_t / 0.45f); var e = 1f - Mathf.Pow(1f - k, 3f);
-                _shell.anchoredPosition = new Vector2(0f, Mathf.Lerp(-700f, 0f, e));
+                _shell.anchoredPosition = new Vector2(0f, Mathf.Lerp(-200f, 270f, e));
                 var beat = Mathf.Repeat(_t, 0.7f);
                 _shell.localRotation = Quaternion.Euler(0f, 0f, !Theme.ReduceMotion && _t > 0.5f && beat < 0.35f ? Mathf.Sin(beat * 50f) * 7f * (1f - beat / 0.35f) : 0f);
                 if (_t > 2.1f) Open();
@@ -188,11 +187,11 @@ namespace Pofi.UI
             _shell.localRotation = Quaternion.identity;
             var o = Ui.Icon("mo_oyster_open"); if (o != null) _img.sprite = o;
             _img.raycastTarget = false;
-            _label.gameObject.SetActive(true); Bump.Play(_label.transform, 0.4f);
+            if (Core.GameBootstrap.Instance != null) Toast.Cheer(_overlay, Core.GameBootstrap.Instance.Theme, _text, true);   // yazı alt şeritte, yanında kutlayan Okti
             Audio.Haptics.Medium();
             Release();
             RewardFlight.Fly(_overlay, "coin", "ui_coin", _coins, RectTransformUtility.WorldToScreenPoint(null, _shell.position));
-            StarSparkles.Around(_root.transform, new Vector2(0.5f, 0.5f), new Vector2(0.15f, 0.2f), 10, _coins, 1.4f);
+            StarSparkles.Around(_root.transform, new Vector2(0.5f, 0.25f), new Vector2(0.09f, 0.14f), 7, _coins, 1.2f);
         }
 
         private void Release() { if (_reserved) { _reserved = false; RewardFlight.Reserve("coin", -_coins); } }

@@ -18,7 +18,7 @@ namespace Pofi.Screens
         protected override void Build()
         {
             App.Stage.SetPetVisible(false);
-            _bubble = Bubble(new Vector2(0.5f, 0.8f));
+            _bubble = Bubble();
             if (App.Page == AppPage.Festival) Festival(); else Lighthouse();
             NavBar(AppPage.Map);
         }

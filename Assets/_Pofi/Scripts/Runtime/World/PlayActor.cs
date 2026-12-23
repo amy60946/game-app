@@ -17,22 +17,9 @@ namespace Pofi.World
         /// <summary>Okti'yi yerleştirir. <paramref name="face"/>: baktığı dünya yönü; <paramref name="clip"/> null ise sürer.</summary>
         void Place(float side, float depth, Vector3 face, string clip, float up, float squash);
         bool Trick(string clip, float seconds);
-        /// <summary>Saklanma nesnesi (adada çalı, evde kasa).</summary>
-        /// <summary>Saklambaç yeri: her sırada başka nesne (çalı, kaya, sandık, mantar), verilen boy ve genişliğe sığdırılır.</summary>
-        Transform Hideout(int i, float height, float width);
+        /// <summary>Oyun nesnelerinin takılacağı sahne.</summary>
+        Transform Root { get; }
         void End();
-    }
-
-    internal static class HideoutProp
-    {
-        public static Transform Make(Transform parent, string model, float height, float width)
-        {
-            var t = RealAssets.EnvFootprint(model, parent, width) ?? RealAssets.EnvFootprint("t_bush", parent, width);
-            if (t == null) return null;
-            var top = 0f; foreach (var r in t.GetComponentsInChildren<Renderer>()) top = Mathf.Max(top, r.bounds.max.y - t.position.y);
-            if (top > 0.05f) { var s = t.localScale; s.y *= Mathf.Clamp(height / top, 0.6f, 2f); t.localScale = s; }   // Okti arkasında görünmesin
-            return t;
-        }
     }
 
     /// <summary>Adadaki Okti.</summary>
@@ -113,8 +100,7 @@ namespace Pofi.World
         }
 
         public bool Trick(string clip, float seconds) => _w.Trick(clip, seconds);
-        public Transform Hideout(int i, float height, float width) => HideoutProp.Make(_world.transform, Props[i % Props.Length], height, width);
-        private static readonly string[] Props = { "t_bush", "r_boulder", "p_crates", "kr_shroom", "r_boulder_b" };
+        public Transform Root => _world.transform;
         public void End() { if (_w != null) { _w.PerformSquash(0f); _w.EndPerform(); } }
     }
 
@@ -147,8 +133,7 @@ namespace Pofi.World
             _trick = Time.time + seconds; _clip = null; return true;
         }
 
-        public Transform Hideout(int i, float height, float width) => HideoutProp.Make(_s.transform, Props[i % Props.Length], height, width);
-        private static readonly string[] Props = { "p_crates", "t_bush", "kr_shroom", "p_crates", "t_bush" };
+        public Transform Root => _s.transform;
         public void End() { if (_s != null) { _s.EndPerform(); RealAssets.Play(_s.Pet, "idle", false); } }
     }
 }

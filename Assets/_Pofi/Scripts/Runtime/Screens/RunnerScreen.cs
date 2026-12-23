@@ -575,7 +575,7 @@ namespace Pofi.Screens
             MusicButton.Place(MusicButton.NextToClose);
             _bigText = Ui.Label(_hud, "", Th.Font(200), Color.white, new Vector2(0.5f, 0.58f), new Vector2(900f, 260f), FontStyle.Bold);
             var o = _bigText.gameObject.AddComponent<Outline>(); o.effectColor = GoldKit.RibbonBlueInk; o.effectDistance = new Vector2(5f, -5f);
-            _bubble = Bubble(new Vector2(0.5f, 0.7f));
+            _bubble = Bubble();
             UpdateHud();
         }
 

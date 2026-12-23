@@ -37,7 +37,7 @@ namespace Pofi.Screens
             App.Stage.ShowPet(_pet, App.Growth, App.State.Inventory.Equipped.Values);
 
             Candy.Caption(Root, T("wardrobe.title"), 64, new Vector2(0f, 1f), new Vector2(500f, 90f), new Vector2(290f, -66f));
-            _bubble = Bubble(new Vector2(0.4f, 0.92f));
+            _bubble = Bubble();
 
             // petin üzerindeki yuva noktaları (kemiklerin ekran konumunu izler)
             for (var i = 0; i < Slot.All.Length; i++)

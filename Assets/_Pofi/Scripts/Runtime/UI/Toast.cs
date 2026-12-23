@@ -1,49 +1,61 @@
 using System.Collections.Generic;
 using UnityEngine;
-using UnityEngine.UI;
 
 namespace Pofi.UI
 {
-    /// <summary>Üstten kayan kısa bildirim ("Yeni rozet: …", "+15 XP"). Sırayla gösterilir, dokunmayı engellemez.</summary>
+    /// <summary>
+    /// Kısa haberler. 23 Aralık 2026'dan beri ekranın üstünden kayan koyu kutu yok: hepsi alt kenardaki bilgi şeridinde
+    /// (<see cref="InfoBar"/>), sırayla. Sevinçli haberde (<see cref="Cheer"/>) şeridin yanında Okti'nin canlı portresi sevinir ve
+    /// çevresinde yapraklar döner: iş bitince ekranın ortasını kaplayan dev yazıların yerine. Dokunmayı engellemez.
+    /// </summary>
     public sealed class Toast : MonoBehaviour
     {
+        private struct Item { public string Text; public int Joy; }
         private static Toast _instance;
-        private readonly Queue<string> _queue = new Queue<string>();
-        private RectTransform _box;
-        private Text _text;
-        private float _t = -1f;
-        private const float Show = 2.4f;
+        private readonly Queue<Item> _queue = new Queue<Item>();
+        private InfoBar _bar;
+        private RectTransform _root;
+        private float _gap;
 
-        public static void Post(Transform overlay, Theme th, string text)
+        public static void Post(Transform overlay, Theme th, string text) => Push(overlay, th, text, 0);
+
+        /// <summary>Sevinçli haber: Okti kutlar, yapraklar döner. <paramref name="big"/>: dans + daha çok yaprak (ailenin onayı).</summary>
+        public static void Cheer(Transform overlay, Theme th, string text, bool big = false) => Push(overlay, th, text, big ? 2 : 1);
+
+        /// <summary>Kutlama anı (adada Okti'nin kendisi de sevinir: MapScreen dinler).</summary>
+        public static event System.Action<bool> Cheered;
+
+        private static void Push(Transform overlay, Theme th, string text, int joy)
         {
+            if (string.IsNullOrEmpty(text) || overlay == null) return;
             if (_instance == null)
             {
                 var root = Ui.Fill(overlay, "Toast");
-                var g = root.gameObject.AddComponent<CanvasGroup>();
-                g.blocksRaycasts = false;
                 _instance = root.gameObject.AddComponent<Toast>();
-                _instance._box = Ui.Rect(root, "Box", new Vector2(0.5f, 1f), new Vector2(940f, 120f));
-                _instance._box.pivot = new Vector2(0.5f, 1f);
-                Ui.Panel(_instance._box, new Color(0.13f, 0.16f, 0.3f, 0.92f), 60f).raycastTarget = false;
-                _instance._text = Ui.Label(_instance._box, "", th.Font(40), Color.white, new Vector2(0.5f, 0.5f), new Vector2(900f, 110f), FontStyle.Bold);
-                _instance._box.anchoredPosition = new Vector2(0f, 200f);
+                _instance._root = root;
+                _instance._bar = InfoBar.Create(root, th, 2);
             }
-            _instance._queue.Enqueue(text);
+            // aynı haber üst üste gelirse bir kez
+            foreach (var q in _instance._queue) if (q.Text == text) return;
+            _instance._queue.Enqueue(new Item { Text = text, Joy = joy });
+            _instance._root.SetAsLastSibling();
         }
 
         private void Update()
         {
-            if (_t < 0f)
-            {
-                if (_queue.Count == 0) return;
-                _text.text = _queue.Dequeue();
-                _t = 0f;
-                Pofi.Audio.Voice.Say(_text.text);   // kaydı olan bildirim sesli (GB20: haberler de okunur; değişen ad genel eşiyle)
-            }
-            _t += Time.unscaledDeltaTime;
-            var inOut = Mathf.Min(Mathf.Clamp01(_t / 0.25f), Mathf.Clamp01((Show - _t) / 0.25f));
-            _box.anchoredPosition = new Vector2(0f, Mathf.Lerp(200f, -40f, Mathf.SmoothStep(0f, 1f, inOut)));
-            if (_t > Show) _t = -1f;
+            if (_bar.Showing) { _gap = 0.22f; return; }
+            if (_gap > 0f) { _gap -= Time.unscaledDeltaTime; return; }
+            if (_queue.Count == 0) return;
+            var it = _queue.Dequeue();
+            var words = it.Text.Split(' ').Length;
+            var secs = Mathf.Clamp(1.4f + words * 0.32f, 2.4f, 5f);           // okuyacak kadar; kuyruk uzunsa biraz kısalır
+            if (_queue.Count > 2) secs = Mathf.Min(secs, 2.4f);
+            _bar.Show(it.Text, secs + (it.Joy > 0 ? 0.6f : 0f), it.Joy > 0 ? "okti" : null);
+            if (it.Joy == 0) return;
+            _bar.Cheer(it.Joy > 1);
+            LeafParty.Around(_root, _bar.FaceRect, 210f, it.Joy > 1 ? 34 : 20);
+            Audio.Haptics.Light();
+            Cheered?.Invoke(it.Joy > 1);
         }
     }
 }

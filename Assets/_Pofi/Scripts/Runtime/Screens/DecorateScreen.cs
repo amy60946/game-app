@@ -25,7 +25,7 @@ namespace Pofi.Screens
         {
             App.Stage.SetPetVisible(false);
             Header(T("decor.title"));
-            _bubble = Bubble(new Vector2(0.36f, 0.93f));
+            _bubble = Bubble();
             // Yatay: solda üstten ızgara, sağda eşya tepsisi ve araçlar
             _board = Ui.Rect(Root, "Board", new Vector2(0.36f, 0.5f), new Vector2(1000f, 760f), new Vector2(0f, 10f));
             Ui.Panel(_board, Theme.Hex("#F5DEB3"), Th.Radius);

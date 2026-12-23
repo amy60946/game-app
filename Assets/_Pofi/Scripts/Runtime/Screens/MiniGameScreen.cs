@@ -77,7 +77,7 @@ namespace Pofi.Screens
             Ui.Label(_hud, Title, Th.Font(48), Th.Text, new Vector2(0.22f, 0.5f), new Vector2(420f, 100f), FontStyle.Bold);
             _score = Ui.Label(_hud, T("mg.score", 0), Th.Font(48), Th.Text, new Vector2(0.62f, 0.5f), new Vector2(360f, 100f), FontStyle.Bold);
             _timer = Ui.Label(_hud, "", Th.Font(44), Th.SubtleText, new Vector2(0.88f, 0.5f), new Vector2(220f, 100f), FontStyle.Bold);
-            _bubble = Bubble(new Vector2(0.5f, 0.72f));
+            _bubble = Bubble();
             var seed = Environment.TickCount;
             switch (_id)
             {

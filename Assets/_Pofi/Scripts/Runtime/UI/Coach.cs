@@ -165,6 +165,7 @@ namespace Pofi.UI
                 var fo = c._finger.gameObject.AddComponent<Outline>(); fo.effectColor = new Color(1f, 0.55f, 0.1f); fo.effectDistance = new Vector2(4f, -4f);
                 c._finger.gameObject.AddComponent<Shadow>().effectDistance = new Vector2(4f, -8f);
             }
+            BottomStack.Add(c, 0, () => c == null || c._silent || c._handOnly || c._cg.alpha < 0.1f ? 0f : c._collapsed ? 92f : 86f);
             if (quiet) c.Silence();
             else
             {
@@ -458,7 +459,7 @@ namespace Pofi.UI
             Audio.Sfx.Play(Audio.SfxKind.Tap);
         }
 
-        private void OnDestroy() => Audio.Voice.StopIf(_said);
+        private void OnDestroy() { Audio.Voice.StopIf(_said); BottomStack.Remove(this); }
     }
 
     /// <summary>Açılışta hafif zıplayarak büyüme (0,8 → 1).</summary>

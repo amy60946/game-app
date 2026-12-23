@@ -84,7 +84,7 @@ namespace Pofi.Screens
             _beam.SetColor("_Color", new Color(1f, 0.88f, 0.60f)); _beam.SetFloat("_Soft", 1.6f); _beam.SetFloat("_Fade", 0.72f);
             _cone = Shape("Beam", Root3, Cone(0.05f, 1f, 28), _beam, new Vector3(0f, CamY + 4.2f, CamZ - 1.5f));
             _okti = Okti(Root3, out _pet);
-            _okti.localRotation = Quaternion.Euler(0f, 148f, 0f);        // denize bakar, yüzünün yarısı görünür
+            _okti.localRotation = Quaternion.Euler(0f, -32f, 0f);        // denize bakar, yüzünün yarısı görünür
             foreach (var r in _okti.GetComponentsInChildren<Renderer>()) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             _lamp = GainFx.Glow(_okti, Theme.Hex("#FFD58A"), 0.35f, false); _lamp.localPosition = new Vector3(0f, 1f, -0.4f); _lamp.localScale = Vector3.one * 3.2f;
         }

@@ -68,7 +68,7 @@ namespace Pofi.Screens
                 if (r.key == "decor.button") _decorBtn = (RectTransform)rb.transform;
             }
 
-            _bubble = Bubble(new Vector2(0.5f, 0.86f));
+            _bubble = Bubble();
 
             // Sağ alt: bakım (Besle, Yıka, Oyna, Topla) — panel yok, yüzen şeker düğmeler
             var icons = new[] { "food_apple", "clean_soap", "ui_heart", "home_bookshelf" };

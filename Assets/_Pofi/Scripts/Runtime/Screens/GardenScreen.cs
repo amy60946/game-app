@@ -28,7 +28,7 @@ namespace Pofi.Screens
             App.Stage.SetPetVisible(false);
             App.Stage.SetBackdrop("b_garden", 6f, 3.4f);   // bahçe yapısı arka planda (dükkân gibi)
             Header(T("garden.title"));
-            _bubble = Bubble(new Vector2(0.5f, 0.9f));
+            _bubble = Bubble();
             _grid = ContentArea("Plots");
             // D2 (23 Ekim 2026): alt rafta tohum torbaları ve toplama eli; tarlaların üstünden sürükleyince eker / toplar.
             // Tarlaya dokunmak da çalışır (sula, tek tek ek).

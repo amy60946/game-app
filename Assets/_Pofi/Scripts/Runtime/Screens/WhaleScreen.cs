@@ -45,7 +45,7 @@ namespace Pofi.Screens
             Clouds.Spawn(Set, new Vector3(0f, 25f, 40f), 118f, 12, -9f, 15f, 12f, 47, 15f, 165f); for (var i = 0; i < 5; i++) Rock(RockKind.Boulder, i, new Vector3(i % 2 == 0 ? -9f - i : 8.5f + i, -0.9f, 1f + i * 2.2f), R(0.8f, 1.5f), i * 60f);
 
             _whale = Model("sf_whale", Set, Vector3.zero, 4.6f, 0f, true, Theme.Hex("#4F7FC4"), 2f); for (var i = 0; i < 3; i++) { var calf = i == 1; _friends.Add(Model(calf ? "sf_whale" : "sf_dolphin", Set, new Vector3(0f, -9f, 0f), calf ? 1.7f : 1.4f, 0f, false, Theme.Hex("#6FA0DC"), 1f)); _friendK.Add(0f); }
-            _okti = Okti(Set, out _pet); _okti.localPosition = new Vector3(-1.4f, 1.03f, 1.0f); if (_pet != null) RealAssets.Play(_pet, "idle", false);
+            _okti = Okti(Set, out _pet); _okti.localPosition = new Vector3(-1.4f, 1.03f, 1.0f); _okti.localRotation = Quaternion.Euler(0f, -52f, 0f); if (_pet != null) RealAssets.Play(_pet, "idle", false);
             for (var i = 0; i < _song.Pads; i++)
             {
                 var k = _song.Pads == 1 ? 0.5f : i / (float)(_song.Pads - 1); var at = new Vector3(Mathf.Lerp(-3.7f, 4.6f, k), 2.35f + 1.35f * Mathf.Sin(k * Mathf.PI), 4.6f); var m = InkHeart.SpriteMat(Bubble(i)); Own(m); var t = Shape("Pad" + i, Set, Unit, m, at); _pads.Add(new Pad { T = t, M = m, At = at });
@@ -130,6 +130,8 @@ namespace Pofi.Screens
 
         private void End(float dt)
         {
+            // hatıra fotoğrafında yüzü bize döner
+            _okti.localRotation = Quaternion.Slerp(_okti.localRotation, Quaternion.Euler(0f, -152f, 0f), 1f - Mathf.Exp(-4f * dt));
             var was = _end; _end += dt; if (was < 2.15f && _end >= 2.15f) { Audio.Sfx.Play(Audio.SfxKind.Splash); Audio.Haptics.Medium(); Big(new Vector3(-5.6f, 0.1f, 15f)); RealAssets.Play(_pet, "happy", false); Rainbow_(); }
             if (!_photo && _end > 3.25f) { _photo = true; Photo(); }
             if (was < 4.25f && _end >= 4.25f) { Big(new Vector3(7.8f, 0.1f, 15f)); Audio.Sfx.Play(Audio.SfxKind.Success); Confetti.Burst(App.Overlay.transform, 60, 2.6f); }

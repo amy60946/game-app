@@ -203,7 +203,7 @@ namespace Pofi.Screens
             var k = Mathf.Clamp01(speed / _dive.Config.Speed); if (_ending) k = 0f;
             _okti.localPosition = new Vector3(_dive.X, 0.55f + Mathf.Sin(t * 1.6f) * 0.10f + k * 0.35f + 4.6f * _plunge * _plunge, _dive.Z);
             _okti.localRotation = Quaternion.Euler(Mathf.Lerp(k * 62f, 74f, Mathf.Clamp01(_plunge * 1.4f)), _heading, 0f);
-            _tilt.localRotation = Quaternion.Euler(0f, 180f + Mathf.Sin(t * 7f) * 9f * k, Mathf.Sin(t * 3.5f) * 6f * k);
+            _tilt.localRotation = Quaternion.Euler(0f, Mathf.Sin(t * 7f) * 9f * k, Mathf.Sin(t * 3.5f) * 6f * k);
             var swim = k > 0.12f;
             if (!_ending && _pet != null && _swimAnim != swim) { _swimAnim = swim; RealAssets.Play(_pet, swim ? "walk" : "idle"); }
             Air(dt, k);

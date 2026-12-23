@@ -360,8 +360,7 @@ namespace Pofi.Screens
                 var level = App.Levels.Level(App.State.Xp);
                 var xp = WeeklyGoal.XpFor(App.Levels.TotalXpFor(level + 1) - App.Levels.TotalXpFor(level));
                 Audio.Sfx.Play(Audio.SfxKind.Success);
-                StarSparkles.Around(App.Overlay.transform, new Vector2(0.5f, 0.6f), new Vector2(0.22f, 0.22f), 14, 61);
-                Toast.Post(App.Overlay.transform, Th, T("goal.done_toast", r.Stones));
+                Toast.Cheer(App.Overlay.transform, Th, T("goal.done_toast", r.Stones), true);
                 App.GrantXp(xp, Logic.Economy.XpSource.Achievement);
                 App.RecordActivity("weekly_goal");
             }
@@ -457,9 +456,8 @@ namespace Pofi.Screens
             if (finishes)
             {
                 Audio.Sfx.Play(Audio.SfxKind.Success);
-                Confetti.Burst(App.Overlay.transform, 50, 2f);
                 var title = string.IsNullOrWhiteSpace(task.RoutineTitle) ? T("routine.default") : task.RoutineTitle.Trim();
-                Toast.Post(App.Overlay.transform, Th, T("routine.done_toast", title));
+                Toast.Cheer(App.Overlay.transform, Th, T("routine.done_toast", title), true);
             }
             if (to == ChildTaskStatus.ChildDone) AdvanceIfOn(Onboarding.TasksDone, Onboarding.Mark);
             _ = App.SyncNow();

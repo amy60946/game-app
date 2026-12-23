@@ -21,11 +21,11 @@ namespace Pofi.UI
     }
 
     /// <summary>
-    /// "Oyna" (22 Aralık 2026, kullanıcı: "sadece bir tuşa basılıyor, bir aksiyonla harmanlansın"): Okti ile gerçekten oynanan üç oyun.
-    /// Top: parmakla at, Okti koşup kafa/ayak/zıplayışla karşılar, geri atar. Baloncuk: basılı tut, büyüsün; dokunarak ya da Okti'nin
-    /// sıçrayışıyla patlasın. Saklambaç: gözler kapanır, Okti saklanır, kıkırdayan çalıyı bul. Kaybetme, süre ve puan yok; çarpı her an
-    /// kapatır. Adada ve evde aynı oyun (<see cref="IPlayActor"/>). Bitince <c>done(true)</c>: mevcut ritim ve ödül işler.
-    /// Kurallar <see cref="Logic.Pet.BallPass"/> ve arkadaşlarında, testli.
+    /// "Oyna": Okti ile oynanan üç oyun (22 Aralık 2026; 23 Aralık'ta yeniden kuruldu, kullanıcı: "çocuktan bir şey yapması beklensin, bir
+    /// becerisini çalıştırdığından emin ol, aynı zamanda da eğlensin"). Top: hasır çemberden geçir (nişan ve zamanlama). Baloncuk: Okti
+    /// üfler, çocuk içinde aradığı şey olanı kurtarır (dikkat, örüntü). Saklambaç: kıpırtıyı fark et, ayak izini izle, karışan sepeti
+    /// gözünle takip et. Kaybetme, süre ve puan yok; çarpı her an kapatır. Adada ve evde aynı oyun (<see cref="IPlayActor"/>). Bitince
+    /// <c>done(true)</c>: mevcut ritim ve ödül işler. Kurallar <see cref="HoopGame"/>, <see cref="BubbleHunt"/>, <see cref="HideRound"/>, testli.
     /// </summary>
     public sealed class PlaySession : MonoBehaviour
     {
@@ -75,7 +75,7 @@ namespace Pofi.UI
         {
             var layer = Ui.Fill(_root, "Pick");
             var order = PlayToys.Order((int)(_app.LocalNow.Date - new DateTime(2026, 1, 1)).TotalDays);
-            Candy.Caption(layer, T("play.pick"), 64, new Vector2(0.5f, 1f), new Vector2(1200f, 100f), new Vector2(0f, -110f));
+            Candy.Ribbon(layer, T("play.pick"), new Vector2(0.5f, 0f), new Vector2(0f, 452f), 92f, 38);
             for (var i = 0; i < order.Length; i++)
             {
                 var toy = order[i];
@@ -125,20 +125,30 @@ namespace Pofi.UI
             return false;
         }
 
-        private void Dots(int n)
+        /// <summary>Üstteki küçük tepsi: tamamlanan her adımda bir yuva dolar. <paramref name="icon"/> verilirse yuvalarda aranan şeyler durur.</summary>
+        private RectTransform Tray(int n, Func<int, string> icon = null)
         {
-            var row = Ui.Rect(_root, "Dots", new Vector2(0.5f, 1f), new Vector2(n * 62f, 60f), new Vector2(0f, -64f));
+            _dots.Clear();
+            var old = _root.Find("Tray"); if (old != null) { old.name = "Old"; Destroy(old.gameObject); }
+            const float cell = 84f;
+            var row = Ui.Rect(_root, "Tray", new Vector2(0.5f, 1f), new Vector2(n * cell + 56f, 104f), new Vector2(0f, -72f));
+            var bg = row.gameObject.AddComponent<Image>(); InfoBar.Paper(bg); bg.raycastTarget = false;
             for (var i = 0; i < n; i++)
             {
-                var r = Ui.Rect(row, "D" + i, new Vector2(0f, 0.5f), new Vector2(50f, 50f), new Vector2(31f + i * 62f, 0f));
-                var im = r.gameObject.AddComponent<Image>(); im.sprite = GoldKit.Star; im.raycastTarget = false; im.color = new Color(1f, 1f, 1f, 0.35f);
+                var r = Ui.Rect(row, "D" + i, new Vector2(0f, 0.5f), new Vector2(66f, 66f), new Vector2(28f + cell * (i + 0.5f), 2f));
+                var im = r.gameObject.AddComponent<Image>(); im.raycastTarget = false; im.preserveAspect = true;
+                im.sprite = icon != null ? Ui.Icon(icon(i)) : GoldKit.Star; im.color = Off;
                 _dots.Add(im);
             }
+            Bump.Play(row, 0.18f);
+            return row;
         }
+
+        private static readonly Color Off = new Color(0.45f, 0.33f, 0.2f, 0.34f);
 
         private void Tick(int i)
         {
-            _count = Mathf.Max(_count, i + 1);
+            _count++;
             if (i < 0 || i >= _dots.Count) return;
             _dots[i].color = Color.white; Bump.Play(_dots[i].transform, 0.45f);
         }
@@ -187,71 +197,116 @@ namespace Pofi.UI
         {
             NoHint();
             Audio.Sfx.Play(Audio.SfxKind.Success); Audio.Haptics.Medium();
-            Confetti.Burst(_root, 60, 1.8f);
+            Whirl.Play(_a.Body, _a.Height, _toy == PlayToy.Bubble ? Whirl.Spray : Whirl.Petals, 80);
             if (!_a.Trick("dance", 1.9f) && !_a.Trick("spin", 1.6f)) _a.Trick("happy", 1.4f);
             InkHeart.Spawn(_a.Body, _a.Height);
             for (var t = 0f; t < 1.9f; t += Time.deltaTime) { Stand(_side, _depth); yield return null; }
             Finish(true);
         }
 
-        // ------------------------------------------------------------------ TOP
+        // ------------------------------------------------------------------ TOP: çemberden geçir
 
-        private bool _held, _tapped;
+        private bool _held;
         private Vector2 _from, _now;
-        private float _downAt;
-        private BallThrow? _throw;
         private int _finger = int.MinValue;
+        private float _wide, _tall;               // çember düzleminin eni (yanda 1 birim) ve boyu (yükseklikte 1 birim), metre
+
+        /// <summary>Oyun düzlemi ekrana sığsın: iPad'de dar, telefonda alçak kadrajda çember dışarı taşmaz.</summary>
+        private void Measure()
+        {
+            var g = _a.Ground(0f, 0f); var h = _a.Height; _tall = h; _wide = _a.Side * 1.1f;
+            for (var k = 0; k < 14 && _cam.WorldToViewportPoint(g + Vector3.up * _tall * 2.3f).y > 0.88f; k++) _tall *= 0.93f;
+            for (var k = 0; k < 14 && _cam.WorldToViewportPoint(g + _a.Right * _wide * 1.15f).x > 0.9f; k++) _wide *= 0.93f;
+            _wide = Mathf.Max(0.5f, _wide);
+        }
+
+        private Vector3 Plane(float side, float height) => _a.Ground(0f, 0f) + _a.Right * side * _wide + Vector3.up * height * _tall;
 
         private IEnumerator Ball()
         {
-            var pass = new BallPass();
-            Dots(BallPass.Goal);
-            var r = 0.17f * Mathf.Max(0.75f, _a.Height / 1.7f);
+            Measure();
+            var game = new HoopGame(Environment.TickCount);
+            Tray(HoopGame.Goal);
+            var h = _a.Height;
+            var r = 0.17f * Mathf.Max(0.75f, h / 1.7f);
             var ball = Keep(BeachBall.Prop(r)).transform;
-            _pad.Down = (id, p) => { if (_finger != int.MinValue) return; _finger = id; _held = true; _from = _now = p; _downAt = Time.unscaledTime; _tapped = true; };
+            ball.position = Hand(Vector2.zero);
+            var released = false; var swipe = Vector2.zero;
+            _pad.Down = (id, p) => { if (_finger != int.MinValue) return; _finger = id; _held = true; _from = _now = p; };
             _pad.Move = (id, p) => { if (id == _finger) _now = p; };
             _pad.Up = (id, p) =>
             {
                 if (id != _finger) return;
                 _finger = int.MinValue; _held = false; _now = p;
-                var h = Mathf.Max(1f, Screen.height);
-                _throw = BallThrow.From((p.x - _from.x) / h, (p.y - _from.y) / h, Time.unscaledTime - _downAt);
+                swipe = (p - _from) / Mathf.Max(1f, Screen.height);
+                released = swipe.magnitude > 0.035f;                                  // yalnız dokunuş atış değildir
             };
+            var trail = Dotted(12);
             Func<Vector2> screenBall = () => _cam.WorldToScreenPoint(ball.position);
-            Func<Vector2> screenPet = () => _cam.WorldToScreenPoint(Body(0.8f));
-            if (FirstTime("ball")) Hint("ball", "play.ball_tip", TipGesture.Slide, screenBall, screenPet);
-            var volley = false;
-            while (true)
+            var clock = 0f; var hoop = NewHoop();
+            Func<Vector2> screenHoop = () => hoop != null ? (Vector2)_cam.WorldToScreenPoint(hoop.position) : screenBall();
+            if (FirstTime("hoop")) Hint("hoop", "play.ball_tip", TipGesture.Slide, screenBall, screenHoop);
+
+            while (!game.Done)
             {
-                // elde: top ekranın altında, parmağı izler
-                _throw = null; var hold = 0f;
-                while (_throw == null && !volley)
+                // ---- nişan: parmağı sürükle, noktalı yol topun gideceği yeri gösterir
+                released = false;
+                while (!released)
                 {
-                    hold += Time.deltaTime; _idle += Time.deltaTime;
-                    if (_held) NoHint();
-                    else if (_idle > 5f) Hint("ball", "play.ball_tip", TipGesture.Slide, screenBall, screenPet);
+                    clock += Time.deltaTime; _idle += Time.deltaTime;
+                    if (_held) NoHint(); else if (_idle > 6f) Hint("hoop", "play.ball_tip", TipGesture.Slide, screenBall, screenHoop);
                     var drag = _held ? (_now - _from) / Mathf.Max(1f, Screen.height) : Vector2.zero;
-                    ball.position = Vector3.Lerp(ball.position, Hand(drag), 1f - Mathf.Exp(-18f * Time.deltaTime));
+                    ball.position = Vector3.Lerp(ball.position, Hand(-drag * 0.35f), 1f - Mathf.Exp(-16f * Time.deltaTime));     // yay gerilir gibi biraz geri
                     ball.Rotate(_cam.transform.right, 40f * Time.deltaTime, UnityEngine.Space.World);
-                    // Okti sabırsızlanır: sağa sola sallanır, arada zıplar
-                    var beat = Mathf.Repeat(hold, 2.4f);
-                    var up = beat > 1.9f && !Theme.ReduceMotion ? Mathf.Sin((beat - 1.9f) / 0.5f * Mathf.PI) * 0.22f * _a.Height : 0f;
-                    Stand(_side, _depth, "idle", up, up > 0f ? 0.06f : 0f);
+                    Wait(game, clock, hoop);
+                    HoopGame.Aim(drag.x, drag.y, out var s0, out var h0);
+                    Path(trail, ball.position, Plane(s0, h0), _held && drag.magnitude > 0.035f);
                     yield return null;
                 }
-                var th = _throw ?? new BallThrow(ThrowKind.Arc, UnityEngine.Random.Range(-0.8f, 0.8f), 0.1f, 1.1f, 0.85f);
-                NoHint(); _throw = null;
+                NoHint(); Path(trail, default, default, false);
+                HoopGame.Aim(swipe.x, swipe.y, out var side, out var height);
+
+                // ---- uçuş: çemberin hizasına kadar yay, sonra Okti'ye
                 Audio.Sfx.Play(Audio.SfxKind.Whoosh); Audio.Haptics.Light();
-                yield return Fly(ball, r, th);
-                var fresh = pass.Pass(th.Kind);
-                Tick(pass.Passes - 1);
-                if (fresh && pass.Passes > 1) StarSparkles.Around(_root, new Vector2(0.5f, 0.6f), new Vector2(0.18f, 0.2f), 7, pass.Passes, 1f);
-                if (pass.Done)
+                var a = ball.position; var b = Plane(side, height);
+                for (var t = 0f; t < 1f; t += Time.deltaTime / Flight)
                 {
-                    // final: Okti topu havaya diker, iner inmez kutlar
+                    clock += Time.deltaTime;
+                    ball.position = Arc(a, b, t); ball.Rotate(_cam.transform.right, 620f * Time.deltaTime, UnityEngine.Space.World);
+                    Wait(game, clock, hoop, side, t);
+                    yield return null;
+                }
+                var round = game.Round; var heldHoop = game.Now.Held;
+                var hit = game.Throw(side, height, clock, _wide / _tall);
+                if (hit)
+                {
+                    Tick(round); Audio.Sfx.Note(round, false); Audio.Haptics.Medium();
+                    Puff.Pop(hoop.position, 0.9f, new Color(1f, 0.86f, 0.4f));
+                    Whirl.Play(hoop, 0.9f, Whirl.Petals, 34, 0.8f);
+                    StartCoroutine(SpinAway(hoop, heldHoop)); hoop = null;
+                }
+                else { Audio.Sfx.Play(Audio.SfxKind.Rustle); StartCoroutine(Shake(hoop)); }
+
+                // ---- Okti karşılar: alçaksa ayağıyla, yüksekse sıçrayıp başıyla
+                var os = Mathf.Clamp(side * _wide, -_a.Side, _a.Side); var od = heldHoop ? 0f : BackRow;
+                var from = ball.position; var to = _a.Ground(os, od) + Vector3.up * (height > 1.2f ? h * 1.25f : height < 0.5f ? r * 1.2f : h * 1.02f + r);
+                for (var t = 0f; t < 1f; t += Time.deltaTime / 0.32f)
+                {
+                    ball.position = Vector3.Lerp(from, to, t); ball.Rotate(_cam.transform.right, 620f * Time.deltaTime, UnityEngine.Space.World);
+                    var there = Run(os, od, 7f);
+                    if (there && height > 1.2f) Stand(os, od, "idle", Mathf.Sin(t * Mathf.PI * 0.5f) * h * 0.3f, 0.08f);
+                    yield return null;
+                }
+                Audio.Sfx.Play(Audio.SfxKind.Pop);
+                Puff.Pop(to, 0.45f, new Color(1f, 0.95f, 0.7f));
+                if (!_a.Trick(hit ? (game.Done ? "happy" : height < 0.5f ? "spin" : "happy") : "wave", 0.7f)) _a.Trick("happy", 0.6f);
+                var up0 = height > 1.2f ? h * 0.3f : 0f;
+
+                if (game.Done)
+                {
                     for (var t = 0f; t < 1f; t += Time.deltaTime / 1.1f)
                     {
-                        ball.position = Body(1.1f) + Vector3.up * (r + Mathf.Sin(t * Mathf.PI) * _a.Height * 1.1f);
+                        ball.position = Body(1.1f) + Vector3.up * (r + Mathf.Sin(t * Mathf.PI) * h * 1.1f);
                         ball.Rotate(_a.Right, 500f * Time.deltaTime, UnityEngine.Space.World);
                         Stand(_side, _depth);
                         yield return null;
@@ -261,22 +316,76 @@ namespace Pofi.UI
                     yield return Finale();
                     yield break;
                 }
-                // geri atış: ele yakınken dokunulursa beklemeden paslaşma sürer (altın iz)
-                volley = false; _tapped = false;
-                var a = ball.position; var secs = 0.95f;
-                for (var t = 0f; t < 1f; t += Time.deltaTime / secs)
+
+                // ---- geri pas + yeni çember
+                if (hit) { hoop = NewHoop(); if (game.Now.Held) Say("play.ball_hold"); }
+                a = ball.position;
+                for (var t = 0f; t < 1f; t += Time.deltaTime / 0.8f)
                 {
-                    ball.position = Vector3.Lerp(a, Hand(Vector2.zero), t) + Vector3.up * Mathf.Sin(t * Mathf.PI) * _a.Height * 0.55f;
+                    clock += Time.deltaTime;
+                    ball.position = Vector3.Lerp(a, Hand(Vector2.zero), t) + Vector3.up * Mathf.Sin(t * Mathf.PI) * h * 0.55f;
                     ball.Rotate(_cam.transform.right, -420f * Time.deltaTime, UnityEngine.Space.World);
-                    Run(0f, 0f, 2.6f);
-                    if (_tapped && t < 0.55f) _tapped = false;     // erken dokunuş sayılmaz, ceza da yok
-                    if (_tapped) { volley = true; _finger = int.MinValue; _held = false; break; }
+                    if (t < 0.25f) Stand(_side, _depth, "idle", up0 * (1f - t * 4f)); else Wait(game, clock, hoop);
                     yield return null;
                 }
-                _throw = null;
-                if (volley) { Puff.Pop(ball.position, 0.6f, new Color(1f, 0.82f, 0.25f)); Audio.Sfx.Play(Audio.SfxKind.Sparkle); }
-                else Audio.Sfx.Play(Audio.SfxKind.Tap);
+                _held = false; _finger = int.MinValue;
             }
+        }
+
+        private const float Flight = 0.72f;
+        private float BackRow => Mathf.Min(_a.Depth, 0.9f);
+
+        /// <summary>Top uçarken izlenen yay (nişan çizgisi de aynısı).</summary>
+        private Vector3 Arc(Vector3 a, Vector3 b, float t) => Vector3.Lerp(a, b, t) + Vector3.up * Mathf.Sin(t * Mathf.PI) * _tall * 0.32f;
+
+        private Transform NewHoop()
+        {
+            var t = Keep(HoopProp.Make()).transform;
+            t.localScale = Vector3.zero;
+            Audio.Sfx.Play(Audio.SfxKind.Pop);
+            return t;
+        }
+
+        /// <summary>Çember yerinde süzülür (sonuncusu Okti'nin elinde); Okti arkada heyecanla bekler, top gelirken altına koşar.</summary>
+        private void Wait(HoopGame game, float clock, Transform hoop, float ballSide = 0f, float fly = 0f)
+        {
+            var n = game.Now; var s = n.SideAt(clock); var y = n.HeightAt(clock);
+            if (hoop != null)
+            {
+                var want = Plane(s, y) + Vector3.up * (n.Held || Theme.ReduceMotion ? 0f : Mathf.Sin(clock * 2.1f) * 0.03f * _tall);
+                hoop.position = hoop.localScale.x < 0.01f ? want : Vector3.Lerp(hoop.position, want, 1f - Mathf.Exp(-14f * Time.deltaTime));
+                hoop.localScale = Vector3.one * Mathf.Lerp(hoop.localScale.x, game.Radius * _tall, 1f - Mathf.Exp(-9f * Time.deltaTime));
+                hoop.rotation = Quaternion.LookRotation(_a.Away) * Quaternion.Euler(0f, Mathf.Sin(clock * 1.7f) * 9f, Mathf.Sin(clock * 1.1f) * 5f);
+            }
+            if (n.Held)
+            {
+                var sx = Mathf.Clamp(s * _wide, -_a.Side, _a.Side); var dir = sx - _side;
+                _side = sx; _depth = 0f;
+                _a.Place(sx, 0f, Mathf.Abs(dir) > 0.003f ? (_a.Right * Mathf.Sign(dir) + ToCam(_a.Ground(sx, 0f)) * 0.8f).normalized : ToCam(_a.Ground(sx, 0f)), Mathf.Abs(dir) > 0.003f ? "walk" : "idle", 0f, 0f);
+                return;
+            }
+            if (fly > 0.2f) { Run(Mathf.Clamp(ballSide * _wide, -_a.Side, _a.Side), BackRow, 4.5f); return; }
+            var beat = Mathf.Repeat(clock, 2.4f);
+            if (Mathf.Abs(_side) > 0.05f || Mathf.Abs(_depth - BackRow) > 0.05f) { Run(0f, BackRow, 2.8f); return; }
+            Stand(0f, BackRow, "idle", beat > 1.9f && !Theme.ReduceMotion ? Mathf.Sin((beat - 1.9f) / 0.5f * Mathf.PI) * 0.2f * _a.Height : 0f);
+        }
+
+        private IEnumerator SpinAway(Transform hoop, bool held)
+        {
+            var at = hoop.position; var s = hoop.localScale.x; var face = hoop.rotation;
+            for (var t = 0f; t < 1f && hoop != null; t += Time.deltaTime / 0.95f)
+            {
+                hoop.position = at + Vector3.up * t * t * _tall * 0.9f;
+                hoop.rotation = face * Quaternion.Euler(0f, t * 900f, 0f);
+                hoop.localScale = Vector3.one * s * (t < 0.2f ? 1f + t : 1.2f * (1f - (t - 0.2f) / 0.8f));
+                yield return null;
+            }
+            if (hoop != null) Destroy(hoop.gameObject);
+        }
+
+        private IEnumerator Shake(Transform hoop)
+        {
+            for (var t = 0f; t < 1f && hoop != null; t += Time.deltaTime / 0.5f) { hoop.position += _a.Right * Mathf.Sin(t * 30f) * 0.02f * (1f - t); yield return null; }
         }
 
         /// <summary>Topun "elde" yeri: kameranın önünde, ekranın alt ortasında; parmakla biraz kayar.</summary>
@@ -288,54 +397,38 @@ namespace Pofi.UI
             return p + (_cam.transform.right * Mathf.Clamp(drag.x, -0.5f, 0.5f) + _cam.transform.up * Mathf.Clamp(drag.y, -0.15f, 0.5f)) * d * 0.45f;
         }
 
-        /// <summary>Top uçar, Okti yetişir ve atışın türüne göre karşılar.</summary>
-        private IEnumerator Fly(Transform ball, float r, BallThrow th)
+        // ---- noktalı nişan yolu (ekranda; uca doğru küçülür, ilk dörtte üçü görünür: gerisini çocuk kestirir)
+        private RectTransform[] Dotted(int n)
         {
-            float s = th.Side * _a.Side, dp = th.Depth * (th.Depth > 0f ? _a.Depth : 0.8f);
-            var h = _a.Height;
-            var a = ball.position; var g = _a.Ground(s, dp);
-            var touch = th.Kind == ThrowKind.Roll ? r : th.Kind == ThrowKind.High ? h * 1.45f : th.Kind == ThrowKind.Far ? h * 0.75f : h * 1.02f + r;
-            var b = g + Vector3.up * touch;
-            var dist = new Vector2(s - _side, dp - _depth).magnitude;
-            var speed = Mathf.Max(1.6f, dist / (th.Seconds * 0.78f));
-            for (var t = 0f; t < 1f; t += Time.deltaTime / th.Seconds)
+            var list = new RectTransform[n];
+            for (var i = 0; i < n; i++)
             {
-                var p = Vector3.Lerp(a, b, t);
-                if (th.Kind == ThrowKind.Roll)
-                {
-                    // yere iner, küçük sekmelerle yuvarlanır
-                    var fall = Mathf.Clamp01(t / 0.3f);
-                    p.y = Mathf.Lerp(a.y, g.y + r, fall * fall) + (t > 0.3f ? Mathf.Abs(Mathf.Sin((t - 0.3f) * 13f)) * 0.18f * (1f - t) : 0f);
-                }
-                else p.y += Mathf.Sin(t * Mathf.PI) * th.Apex * h;
-                ball.position = p;
-                ball.Rotate(_cam.transform.right, 520f * Time.deltaTime, UnityEngine.Space.World);
-                var there = Run(s, dp, speed);
-                if (there && th.Kind == ThrowKind.High && t > 0.72f)
-                    Stand(s, dp, "idle", Mathf.Sin((t - 0.72f) / 0.28f * Mathf.PI * 0.5f) * h * 0.5f, 0.1f);   // tepeye sıçrar
-                yield return null;
+                var k = 1f - i / (float)n;
+                var d = Ui.Rect(_root, "Aim" + i, Vector2.zero, Vector2.one * Mathf.Lerp(12f, 30f, k));
+                var im = d.gameObject.AddComponent<Image>(); im.sprite = GoldKit.Disc(Color.white, Theme.Hex("#FFE9B0")); im.raycastTarget = false; im.color = new Color(1f, 1f, 1f, 0.45f + 0.5f * k);
+                var sh = d.gameObject.AddComponent<Shadow>(); sh.effectColor = new Color(0.25f, 0.14f, 0f, 0.35f); sh.effectDistance = new Vector2(0f, -3f);
+                d.gameObject.SetActive(false); list[i] = d;
             }
-            Audio.Sfx.Play(Audio.SfxKind.Pop); Audio.Haptics.Light();
-            Puff.Pop(b, 0.45f, new Color(1f, 0.95f, 0.7f));
-            // karşılama: kafa (zıplama), ayak (dönüş), tepede yakalama, uzakta kapıp sevinme
-            var clip = th.Kind == ThrowKind.Roll ? "spin" : th.Kind == ThrowKind.Far ? "wave" : "happy";
-            if (!_a.Trick(clip, 0.6f)) _a.Trick("happy", 0.6f);
-            var top = th.Kind == ThrowKind.High ? h * 0.5f : 0f;
-            for (var t = 0f; t < 1f; t += Time.deltaTime / 0.34f)
-            {
-                var up = top * (1f - t * t) + (th.Kind == ThrowKind.Arc ? Mathf.Sin(t * Mathf.PI) * 0.2f * h : 0f);
-                Stand(s, dp, "idle", up, -0.14f * Mathf.Sin(t * Mathf.PI));
-                ball.position = b + Vector3.up * Mathf.Sin(t * Mathf.PI * 0.5f) * 0.35f * h;
-                ball.Rotate(_a.Right, 700f * Time.deltaTime, UnityEngine.Space.World);
-                yield return null;
-            }
-            if (top > 0f) Puff.Dust(_a.Ground(s, dp), 0.6f, false);
+            return list;
         }
 
-        // ------------------------------------------------------------------ BALONCUK
+        private void Path(RectTransform[] dots, Vector3 a, Vector3 b, bool on)
+        {
+            for (var i = 0; i < dots.Length; i++)
+            {
+                if (dots[i].gameObject.activeSelf != on) dots[i].gameObject.SetActive(on);
+                if (!on) continue;
+                var t = (i + 1f + Mathf.Repeat(Time.unscaledTime * 2f, 1f)) / dots.Length * 0.78f;
+                var sp = _cam.WorldToScreenPoint(Arc(a, b, t));
+                dots[i].anchoredPosition = SafeArea.FromBottomLeft(_root, sp);
+            }
+        }
 
-        private sealed class Bub { public Transform T; public Vector3 V; public float Size, Age, Phase; public Color Tint; }
+        // ------------------------------------------------------------------ BALONCUK: aradığını kurtar
+
+        private sealed class Bub { public Transform T; public Vector3 V; public float Size, Full, Age, Phase, Boing; public int Kind; public Color Tint; }
         private readonly List<Bub> _bubs = new List<Bub>();
+        private static readonly string[] BubIcons = { "shell_starfish", "shell_pearl", "shell_spiral", "shell_scallop" };
         private static readonly Color[] BubTints =
         {
             new Color(0.62f, 0.9f, 1f, 0.95f), new Color(1f, 0.75f, 0.9f, 0.95f), new Color(0.8f, 1f, 0.75f, 0.95f), new Color(1f, 0.92f, 0.65f, 0.95f),
@@ -343,123 +436,169 @@ namespace Pofi.UI
 
         private IEnumerator Bubbles()
         {
-            var game = new BubbleBlow();
-            Dots(BubbleBlow.Goal);
-            Bub blow = null; var held = 0f; var made = 0; var next = 2.4f; Bub chase = null;
-            var h = _a.Height;
-            _pad.Down = (id, p) =>
-            {
-                var hit = At(p);
-                if (hit != null) { PopIt(hit); return; }
-                if (_finger != int.MinValue || _bubs.Count >= BubbleBlow.MaxAlive) return;
-                _finger = id; _now = p; held = 0f; NoHint();
-                blow = new Bub { Tint = BubTints[made++ % BubTints.Length], Phase = UnityEngine.Random.value * 6f };
-                blow.T = Keep(BubbleQuad(blow.Tint)).transform;
-                Audio.Sfx.Play(Audio.SfxKind.Rustle);
-            };
+            var game = new BubbleHunt(Environment.TickCount);
+            var h = _a.Height; var shown = -1; var spawn = 0.6f; var puff = 0f; var wandT = 0f;
+            var wand = Keep(HoopProp.Make(0.16f)).transform; wand.localScale = Vector3.one * h * 0.17f;
+            Tray(game.Wish.Count, i => BubIcons[game.Wish[i]]);
+            shown = 0;
+            var touching = false; var last = Vector2.zero;
+            _pad.Down = (id, p) => { touching = true; last = p; Try(p); };
             _pad.Move = (id, p) =>
             {
-                if (id == _finger) _now = p;
-                else { var hit = At(p); if (hit != null) PopIt(hit); }
+                // parmakla savrulan hava: yakındaki baloncuklar esintiyle itilir
+                var d = p - last; last = p; if (d.sqrMagnitude < 4f) return;
+                foreach (var b in _bubs)
+                {
+                    var c = (Vector2)_cam.WorldToScreenPoint(b.T.position);
+                    if ((c - p).magnitude > Screen.height * 0.16f) continue;
+                    b.V += (_cam.transform.right * d.x + _cam.transform.up * d.y) / Mathf.Max(1f, Screen.height) * 5f * h;
+                    b.V = Vector3.ClampMagnitude(b.V, 2.6f * h);
+                }
             };
-            _pad.Up = (id, p) => { if (id == _finger) Release(); };
-            Func<Vector2> centre = () => new Vector2(Screen.width * 0.5f, Screen.height * 0.3f);
-            if (FirstTime("bubble")) Hint("bubble", "play.bubble_tip", TipGesture.Tap, centre, null);
+            _pad.Up = (id, p) => touching = false;
+            Func<Vector2> wanted = () => { var w = Wanted(); return w != null ? (Vector2)_cam.WorldToScreenPoint(w.T.position) : new Vector2(Screen.width * 0.5f, Screen.height * 0.6f); };
+            var first = FirstTime("hunt");
 
             while (!game.Done)
             {
-                var dt = Time.deltaTime;
-                _idle += dt;
-                if (_idle > 6f && _bubs.Count == 0 && blow == null) Hint("bubble", "play.bubble_tip", TipGesture.Tap, centre, null);
-                if (blow != null)
+                var dt = Time.deltaTime; _idle += dt; wandT += dt; puff = Mathf.MoveTowards(puff, 0f, dt / 0.8f);
+                if (shown != game.Round && !game.Done)
                 {
-                    held += dt; _idle = 0f;
-                    blow.Size = BubbleBlow.Size(held) * h * 0.42f;
-                    blow.T.position = _cam.ScreenToWorldPoint(new Vector3(_now.x, _now.y, Dist() * 0.6f));
-                    Shape(blow, held);
-                    if (held > BubbleBlow.FullSeconds + 0.5f) Release();   // tam büyüdü: kendiliğinden kopar
+                    shown = game.Round;
+                    yield return Hold(0.55f);                               // dolan tepsi bir an görünsün
+                    Tray(game.Wish.Count, i => BubIcons[game.Wish[i]]);
+                    if (game.Ordered) Say("play.bubble_order");
                 }
-                for (var i = _bubs.Count - 1; i >= 0; i--)
+                var wantedOne = Wanted();
+                if (wantedOne != null && wantedOne.Age > 1.2f && (first || _idle > 6f)) { first = false; Hint("hunt", "play.bubble_tip", TipGesture.Tap, wanted, null); }
+                // Okti üfler: derin nefes, yanaklar şişer, baloncuk halkadan doğar
+                spawn -= dt;
+                var side = Mathf.Sin(wandT * 0.45f) * _a.Side * 0.45f;
+                Stand(side, 0f, "idle", 0f, spawn < 0.35f ? -0.07f * (0.35f - spawn) / 0.35f : 0.09f * puff);
+                wand.position = Body(0.62f) + ToCam(Body(0f)) * h * 0.42f;
+                wand.rotation = Quaternion.LookRotation(ToCam(wand.position)) * Quaternion.Euler(0f, 0f, wandT * 30f);
+                if (spawn <= 0f)
                 {
-                    var b = _bubs[i];
-                    b.Age += dt;
-                    var home = _a.Ground(0f, 0f) + Vector3.up * h * 0.95f;
-                    // Okti'nin yanına süzülür, sonra çevresinde yavaşça alçalıp yükselir
-                    b.V = Vector3.Lerp(b.V, (home + _a.Right * Mathf.Sin(b.Phase + b.Age * 0.5f) * _a.Side + Vector3.up * Mathf.Sin(b.Phase * 2f + b.Age * 0.9f) * h * 0.45f - b.T.position) * 0.6f, 1f - Mathf.Exp(-1.2f * dt));
-                    b.T.position += b.V * dt;
-                    Shape(b, b.Age);
-                    if (b.Age > 9f) PopIt(b);
+                    spawn = _bubs.Count >= BubbleHunt.MaxAlive ? 0.5f : game.Round == 0 ? 1.25f : 1.05f;
+                    if (_bubs.Count < BubbleHunt.MaxAlive) { Blow(game, wand.position); puff = 1f; }
                 }
-                // Okti en yakın baloncuğun altına koşar, sıçrayıp burnuyla patlatır
-                next -= dt;
-                if (chase != null && !_bubs.Contains(chase)) chase = null;
-                if (next <= 0f && _bubs.Count > 0)
-                {
-                    if (chase == null) foreach (var b in _bubs) if (b.Age > 1.6f && (chase == null || b.T.position.y < chase.T.position.y)) chase = b;
-                    if (chase != null)
-                    {
-                        var rel = chase.T.position - _a.Ground(0f, 0f);
-                        if (Run(Mathf.Clamp(Vector3.Dot(rel, _a.Right), -_a.Side, _a.Side), Mathf.Clamp(Vector3.Dot(rel, _a.Away), -0.4f, _a.Depth), 3f))
-                        {
-                            _a.Trick("happy", 0.6f);
-                            var popped = false;
-                            for (var t = 0f; t < 1f; t += Time.deltaTime / 0.55f)
-                            {
-                                Stand(_side, _depth, "idle", Mathf.Sin(t * Mathf.PI) * h * 0.55f, 0.08f * Mathf.Cos(t * Mathf.PI));
-                                if (!popped && t > 0.4f) { popped = true; if (_bubs.Contains(chase)) PopIt(chase); }
-                                yield return null;
-                            }
-                            Puff.Dust(_a.Ground(_side, _depth), 0.4f, false);
-                            chase = null; next = 2.6f;
-                        }
-                    }
-                    else Stand(_side, _depth);
-                }
-                else Stand(_side, _depth);
+                Drift(dt, game.Slips >= 2 || _idle > 6f);
                 yield return null;
             }
-            // son baloncuk patladı: dokunma kapanır, şişirilen yarım baloncuk bırakılır (silinmiş nesne listeye girmesin)
             _pad.Down = null; _pad.Move = null; _pad.Up = null; _finger = int.MinValue;
-            if (blow != null && blow.T != null) Destroy(blow.T.gameObject);
-            blow = null;
-            while (_bubs.Count > 0) { PopIt(_bubs[0]); yield return new WaitForSeconds(0.08f); }
+            yield return Hold(0.4f);
+            while (_bubs.Count > 0) { var b = _bubs[0]; Burst(b); yield return new WaitForSeconds(0.07f); }
+            Destroy(wand.gameObject);
             yield return Finale();
 
-            float Dist() => Mathf.Clamp(Vector3.Distance(_cam.transform.position, _a.Ground(0f, 0f)), 2f, 8f);
-            void Release()
+            Bub Wanted() { foreach (var b in _bubs) if (game.Wants(b.Kind) && b.Age > 0.5f) return b; return null; }
+
+            IEnumerator Hold(float s) { for (var t = 0f; t < s; t += Time.deltaTime) { Drift(Time.deltaTime, false); Stand(_side, _depth); yield return null; } }
+
+            void Try(Vector2 p)
             {
-                _finger = int.MinValue;
-                if (blow == null) return;
-                blow.V = _cam.transform.forward * 1.2f + Vector3.up * 0.5f;
-                _bubs.Add(blow); blow = null;
-                Audio.Sfx.Play(Audio.SfxKind.Whoosh);
+                var b = At(p); if (b == null || game.Done) return;
+                NoHint();
+                var slot = game.Tap(b.Kind);
+                if (slot >= 0)
+                {
+                    var sp = (Vector2)_cam.WorldToScreenPoint(b.T.position);
+                    Burst(b); _count++;
+                    StartCoroutine(Free(b.Kind, sp, slot < _dots.Count ? _dots[slot] : null));
+                    Audio.Sfx.Note(game.Freed - 1, false); Audio.Haptics.Light();
+                }
+                else
+                {
+                    // aranan bu değil: patlamaz, zıplayıp kenara kaçar
+                    b.Boing = 1f; b.V += _a.Right * (b.T.position.x > _a.Ground(0f, 0f).x ? 1f : -1f) * h * 0.9f + Vector3.up * h * 0.7f;
+                    Audio.Sfx.Play(Audio.SfxKind.Pop);
+                }
             }
-            void PopIt(Bub b)
+
+            void Drift(float dt, bool help)
             {
-                if (!_bubs.Remove(b)) return;
-                Puff.Pop(b.T.position, b.Size, b.Tint);
-                Destroy(b.T.gameObject);
-                Audio.Sfx.Play(game.Popped % 3 == 2 ? Audio.SfxKind.Chime : Audio.SfxKind.Pop); Audio.Haptics.Light();
-                game.Pop(); Tick(game.Popped - 1);
+                for (var i = _bubs.Count - 1; i >= 0; i--)
+                {
+                    var b = _bubs[i]; b.Age += dt; b.Boing = Mathf.MoveTowards(b.Boing, 0f, dt / 0.7f);
+                    b.Size = b.Full * Mathf.SmoothStep(0.15f, 1f, b.Age / 0.7f);
+                    var g = _a.Ground(0f, 0f); var rel = b.T.position - g;
+                    // yukarı ve yana süzülür; ekranın kenarından içeri yumuşakça döner
+                    var v = _cam.WorldToViewportPoint(b.T.position);
+                    var pull = _a.Right * ((v.x < 0.14f ? 1f : v.x > 0.86f ? -1f : 0f) * h * 1.2f) + Vector3.up * ((v.y > 0.8f ? -1f : v.y < 0.24f ? 1f : 0f) * h * 1.0f);
+                    var wish = _a.Right * Mathf.Sin(b.Phase + b.Age * 0.5f) * h * 0.38f + Vector3.up * (Mathf.Sin(b.Phase * 2f + b.Age * 0.8f) * h * 0.22f + (b.Age < 2f ? h * 0.42f : 0f)) + pull;
+                    b.V = Vector3.Lerp(b.V, wish, 1f - Mathf.Exp(-1.6f * dt));
+                    b.T.position += b.V * dt;
+                    if (Vector3.Dot(rel, _a.Away) > 0.6f * h) b.T.position -= _a.Away * dt * 0.3f;
+                    var pulse = help && game.Wants(b.Kind) ? 0.12f * Mathf.Abs(Mathf.Sin(Time.time * 5f)) : 0f;
+                    var w = Theme.ReduceMotion ? 0f : (0.04f + 0.14f * b.Boing) * Mathf.Sin(b.Age * (5f + 12f * b.Boing) + b.Phase);
+                    b.T.localScale = new Vector3(b.Size * (1f + w + pulse), b.Size * (1f - w + pulse), 1f);
+                    if (b.Age > 12f && !game.Wants(b.Kind)) Burst(b);       // eskiyen boş baloncuk kendiliğinden söner (sayılmaz)
+                }
             }
+        }
+
+        private void Blow(BubbleHunt game, Vector3 at)
+        {
+            var alive = new List<int>(); foreach (var b in _bubs) alive.Add(b.Kind);
+            var kind = game.Next(alive);
+            var n = new Bub { Kind = kind, Tint = BubTints[UnityEngine.Random.Range(0, BubTints.Length)], Phase = UnityEngine.Random.value * 6f, Full = _a.Height * UnityEngine.Random.Range(0.44f, 0.54f) };
+            n.T = Keep(BubbleQuad(n.Tint)).transform; n.T.position = at;
+            // içindeki deniz hazinesi: baloncukla birlikte kameraya bakar
+            var icon = Ui.Icon(BubIcons[kind]);
+            if (icon != null)
+            {
+                var q = GameObject.CreatePrimitive(PrimitiveType.Quad); q.name = "in"; Destroy(q.GetComponent<Collider>());
+                q.transform.SetParent(n.T, false); q.transform.localPosition = new Vector3(0f, 0f, 0.01f); q.transform.localScale = Vector3.one * 0.58f;
+                var mr = q.GetComponent<MeshRenderer>(); mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; mr.receiveShadows = false;
+                if (!InMats.TryGetValue(kind, out var m) || m == null) { InMats[kind] = m = InkHeart.SpriteMat(icon.texture); m.renderQueue = 3012; }
+                mr.sharedMaterial = m;
+            }
+            n.V = ToCam(at) * _a.Height * 0.5f + _a.Right * UnityEngine.Random.Range(-0.6f, 0.6f) * _a.Height + Vector3.up * _a.Height * 0.4f;
+            _bubs.Add(n);
+            Audio.Sfx.Play(Audio.SfxKind.Whoosh);
+        }
+
+        private static readonly Dictionary<int, Material> InMats = new Dictionary<int, Material>();
+
+        private void Burst(Bub b)
+        {
+            if (!_bubs.Remove(b)) return;
+            Puff.Pop(b.T.position, b.Size, b.Tint);
+            Destroy(b.T.gameObject);
+            Audio.Sfx.Play(Audio.SfxKind.Pop);
+        }
+
+        /// <summary>Kurtulan hazine kavisle tepsideki yerine uçar, yuva renklenir.</summary>
+        private IEnumerator Free(int kind, Vector2 from, Image slot)
+        {
+            var fly = Ui.Rect(_root, "Free", Vector2.zero, new Vector2(120f, 120f));
+            var im = fly.gameObject.AddComponent<Image>(); im.sprite = Ui.Icon(BubIcons[kind]); im.preserveAspect = true; im.raycastTarget = false;
+            var a = SafeArea.FromBottomLeft(_root, from);
+            for (var t = 0f; t < 1f; t += Time.deltaTime / 0.6f)
+            {
+                var b = slot != null ? SafeArea.FromBottomLeft(_root, RectTransformUtility.WorldToScreenPoint(null, slot.transform.position)) : a;
+                var k = t * t * (3f - 2f * t);
+                fly.anchoredPosition = Vector2.Lerp(a, b, k) + new Vector2(Mathf.Sin(k * Mathf.PI) * 90f, 0f);
+                fly.localScale = Vector3.one * Mathf.Lerp(1f, 0.55f, k); fly.localRotation = Quaternion.Euler(0f, 0f, k * 360f);
+                yield return null;
+            }
+            Destroy(fly.gameObject);
+            if (slot != null) { slot.color = Color.white; Bump.Play(slot.transform, 0.45f); }
+            Audio.Sfx.Play(Audio.SfxKind.Chime);
         }
 
         private Bub At(Vector2 p)
         {
+            Bub best = null; var bd = 1f;
             foreach (var b in _bubs)
             {
                 var c = _cam.WorldToScreenPoint(b.T.position);
                 var edge = _cam.WorldToScreenPoint(b.T.position + _cam.transform.right * b.Size * 0.5f);
-                var rad = Mathf.Max(Screen.height * 0.05f, Vector2.Distance(c, edge) * 1.25f);   // küçük parmağa pay
-                if (c.z > 0f && Vector2.Distance(p, c) < rad) return b;
+                var rad = Mathf.Max(Screen.height * 0.05f, Vector2.Distance(c, edge) * 1.2f);   // küçük parmağa pay
+                var d = Vector2.Distance(p, c) / rad;
+                if (c.z > 0f && d < bd) { bd = d; best = b; }                                      // üst üste binende en yakın olan
             }
-            return null;
-        }
-
-        private static void Shape(Bub b, float t)
-        {
-            var w = Theme.ReduceMotion ? 0f : 0.05f * Mathf.Sin(t * 5f + b.Phase);
-            b.T.localScale = new Vector3(b.Size * (1f + w), b.Size * (1f - w), 1f);
+            return best;
         }
 
         private static Texture2D _bubTex;
@@ -505,95 +644,180 @@ namespace Pofi.UI
             return go;
         }
 
-        // ------------------------------------------------------------------ SAKLAMBAÇ
+        // ------------------------------------------------------------------ SAKLAMBAÇ: fark et, izle, takip et
+
+        private sealed class Spot { public Transform T; public float S, D; public Vector3 Size; }
 
         private IEnumerator Hide()
         {
             var game = new HideRound(Environment.TickCount);
-            Dots(HideRound.Rounds);
-            var h = _a.Height;
-            var spots = new List<(Transform T, float S, float D, Vector3 Size)>();
-            var tapped = -1;
+            Tray(HideRound.Rounds);
+            var h = _a.Height; var wide = Mathf.Max(1.2f, _a.Side); var spots = new List<Spot>(); var prints = new List<Transform>();
+            var tapped = -1; var open = false;
             _pad.Down = (id, p) =>
             {
-                var best = Screen.height * 0.16f;
+                if (!open) return;
+                var best = Screen.height * 0.17f;
                 for (var i = 0; i < spots.Count; i++)
                 {
-                    var c = (Vector2)_cam.WorldToScreenPoint(spots[i].T.position + Vector3.up * h * 0.5f);
-                    var d = Vector2.Distance(p, c);
+                    var d = Vector2.Distance(p, _cam.WorldToScreenPoint(spots[i].T.position + Vector3.up * h * 0.45f));
                     if (d < best) { best = d; tapped = i; }
                 }
                 // iki saklanma yeri ekranda üst üste geldiyse dokunuş doğru olana sayılır: tur tıkanmaz
-                if (tapped >= 0 && game.Spot < spots.Count && (spots[tapped].T.position - spots[game.Spot].T.position).magnitude < h * 0.6f) tapped = game.Spot;
+                if (tapped >= 0 && game.Spot < spots.Count && (spots[tapped].T.position - spots[game.Spot].T.position).magnitude < h * 0.5f) tapped = game.Spot;
             };
-            var first = FirstTime("hide");
+            var first = FirstTime("hide2");
+            Func<Vector2> right = () => game.Spot < spots.Count ? (Vector2)_cam.WorldToScreenPoint(spots[game.Spot].T.position + Vector3.up * h * 0.5f) : Vector2.zero;
             while (!game.Done)
             {
-                // çocuk gözlerini kapatır, Okti saklanır
+                var kind = game.Kind; var round = game.Round; open = false;
+                Say(kind == HideRound.Clue.Rustle ? "play.hide_tip" : kind == HideRound.Clue.Prints ? "play.hide_prints" : "play.hide_basket");
                 Stand(0f, 0f); _a.Trick("wave", 1.1f);
-                yield return Lids(true);
-                foreach (var s in spots) if (s.T != null) Destroy(s.T.gameObject);
-                spots.Clear();
-                var n = game.Spots;
-                for (var i = 0; i < n; i++)
+                if (kind == HideRound.Clue.Shuffle) { Clear(); Lay(); yield return UnderBasket(); }
+                else
                 {
-                    var x = Mathf.Lerp(-1f, 1f, i / (n - 1f));
-                    float side = x * Mathf.Max(1.2f, _a.Side) * 1.05f, depth = Mathf.Min(_a.Depth, 0.5f) + (i % 2 == 0 ? 0f : 0.35f);
-                    var t = _a.Hideout((i + game.Round * 2) % 5, h * 1.05f, Mathf.Clamp(Mathf.Max(1.2f, _a.Side) * 2.1f / (n - 1f) * 0.92f, h * 0.6f, h * 1.25f));
-                    if (t == null) { t = GameObject.CreatePrimitive(PrimitiveType.Sphere).transform; t.localScale = Vector3.one * h; }
-                    t.position = _a.Ground(side, depth);
-                    Keep(t.gameObject);
-                    spots.Add((t, side, depth, t.localScale));
+                    // çocuk gözlerini kapatır, Okti saklanır
+                    yield return Lids(true);
+                    Clear(); Lay();
+                    Stand(spots[game.Spot].S, spots[game.Spot].D, "idle", -h * 3f);          // yerin altında: hiç görünmez
+                    if (kind == HideRound.Clue.Prints) { Prints(game.Spot, false); if (game.Decoy >= 0) Prints(game.Decoy, true); }
+                    yield return Lids(false);
                 }
-                var round = game.Round; tapped = -1;
-                var (_, hs, hd, _) = spots[game.Spot];
-                Stand(hs, hd, "idle", -h * 3f);          // yerin altında: hiç görünmez
-                yield return Lids(false);
-                var clock = 0f; _idle = 0f;
-                if (first) { first = false; Hint("hide", "play.hide_tip", TipGesture.Tap, () => _cam.WorldToScreenPoint(spots[game.Spot].T.position + Vector3.up * h * 0.5f), null); }
+                open = true; tapped = -1; var clock = 0f; _idle = 0f;
+                if (first) { first = false; Hint("hide", "play.hide_tip", TipGesture.Tap, right, null); }
                 while (game.Round == round)
                 {
                     clock += Time.deltaTime; _idle += Time.deltaTime;
-                    var spot = game.Spot;
-                    // saklandığı yer arada bir titrer ve kıkırdar; iki yanlıştan ya da uzun beklemeden sonra başı görünür
-                    var show = game.Hint || _idle > 9f;
-                    var every = show ? 1.5f : 2.6f;
-                    var beat = Mathf.Repeat(clock, every);
-                    if (beat < Time.deltaTime && clock > 0.5f) Audio.Sfx.Play(Audio.SfxKind.Rustle);
+                    var spot = game.Spot; var here = spots[spot];
+                    // ilk turda kıpırdar ve hışırdar; öbürlerinde yalnız iki yanlıştan ya da uzun beklemeden sonra belli eder
+                    var show = game.Hint || _idle > 10f; var alive = kind == HideRound.Clue.Rustle || show;
+                    var beat = Mathf.Repeat(clock, show ? 1.5f : 2.6f);
+                    if (alive && beat < Time.deltaTime && clock > 0.5f) Audio.Sfx.Play(Audio.SfxKind.Rustle);
                     for (var i = 0; i < spots.Count; i++)
                     {
-                        var s = spots[i];
-                        var w = i == spot && beat < 0.6f ? Mathf.Sin(beat * 26f) * 0.05f * (1f - beat / 0.6f) * (show ? 1.8f : 1f) : 0f;
+                        var s = spots[i]; var w = alive && i == spot && beat < 0.6f ? Mathf.Sin(beat * 26f) * 0.05f * (1f - beat / 0.6f) * (show ? 1.8f : 1f) : 0f;
                         s.T.localScale = new Vector3(s.Size.x * (1f + w), s.Size.y * (1f - w), s.Size.z * (1f + w));
+                        // sepetler boş duruşta hafifçe nefes alır
+                        if (kind == HideRound.Clue.Shuffle) s.T.position = _a.Ground(s.S, s.D);
                     }
-                    Stand(hs, hd, "idle", show ? -h * 0.35f + Mathf.Sin(clock * 3f) * h * 0.08f : -h * 3f);
+                    if (kind == HideRound.Clue.Shuffle) Stand(here.S, here.D, "idle", -h * 3f); else Stand(here.S, here.D, "idle", show ? -h * 0.32f + Mathf.Sin(clock * 3f) * h * 0.08f : -h * 3f);
                     if (tapped >= 0)
                     {
-                        var i = tapped; tapped = -1; NoHint();
-                        var at = spots[i].T.position + Vector3.up * h * 0.7f;
-                        Puff.Pop(at, 0.7f, new Color(0.55f, 0.82f, 0.4f));
-                        Audio.Haptics.Light();
-                        if (game.Look(i))
+                        var i = tapped; tapped = -1; NoHint(); Audio.Haptics.Light();
+                        var decoy = i == game.Decoy; var yes = game.Look(i);
+                        if (kind == HideRound.Clue.Shuffle) { open = false; yield return Lift(spots[i], yes); open = !yes; }
+                        else Puff.Pop(spots[i].T.position + Vector3.up * h * 0.6f, 0.7f, new Color(0.55f, 0.82f, 0.4f));
+                        if (yes)
                         {
-                            Tick(game.Round - 1);
-                            Audio.Sfx.Play(Audio.SfxKind.Success);
-                            // Okti fırlar: yay çizerek öne atlar, döner
-                            _a.Trick("happy", 0.8f);
-                            for (var t = 0f; t < 1f; t += Time.deltaTime / 0.75f)
-                            {
-                                Stand(Mathf.Lerp(hs, hs * 0.4f, t), Mathf.Lerp(hd, -0.2f, t), "idle", Mathf.Sin(t * Mathf.PI) * h * 0.9f, 0.1f * Mathf.Cos(t * Mathf.PI));
-                                yield return null;
-                            }
-                            Puff.Dust(_a.Ground(_side, _depth), 0.9f, false);
-                            StarSparkles.Around(_root, new Vector2(0.5f, 0.5f), new Vector2(0.2f, 0.22f), 9, game.Round, 1.1f);
-                            for (var t = 0f; t < 0.7f; t += Time.deltaTime) { Stand(_side, _depth); yield return null; }
+                            _count++; if (round < _dots.Count) { _dots[round].color = Color.white; Bump.Play(_dots[round].transform, 0.45f); }
+                            Audio.Sfx.Play(Audio.SfxKind.Success); Audio.Haptics.Medium();
+                            yield return Out(here.S, here.D);
                         }
-                        else Audio.Sfx.Play(Audio.SfxKind.Rustle);
+                        else { Audio.Sfx.Play(Audio.SfxKind.Rustle); if (decoy) StartCoroutine(Crab(spots[i])); }
                     }
                     yield return null;
                 }
             }
+            open = false;
             yield return Finale();
+
+            void Clear() { foreach (var s in spots) if (s.T != null) Destroy(s.T.gameObject); spots.Clear(); foreach (var t in prints) if (t != null) Destroy(t.gameObject); prints.Clear(); }
+
+            void Lay()
+            {
+                var n = game.Spots; var gap = wide * 2.1f / Mathf.Max(1, n - 1);
+                for (var i = 0; i < n; i++)
+                {
+                    float x = Mathf.Lerp(-1f, 1f, i / (n - 1f)), side = x * wide * (game.Kind == HideRound.Clue.Shuffle ? 0.85f : 1.05f), depth = game.Kind == HideRound.Clue.Shuffle ? 0f : Mathf.Min(_a.Depth, 0.55f) + (i % 2 == 0 ? 0f : 0.35f);
+                    var w = Mathf.Clamp(gap * 0.95f, h * 0.6f, h * 1.2f);
+                    var t = game.Kind == HideRound.Clue.Shuffle ? HideoutProp.Basket(_a.Root, h * 1.12f, h * 0.98f, i) : HideoutProp.Make(_a.Root, i + game.Round * 2, h * 1.08f, w);
+                    t.position = _a.Ground(side, depth); Keep(t.gameObject);
+                    if (game.Kind != HideRound.Clue.Shuffle) t.rotation = Quaternion.LookRotation(_a.Away);
+                    spots.Add(new Spot { T = t, S = side, D = depth, Size = t.localScale });
+                }
+            }
+
+            // Okti sepetin altına girer, sepetler yer değiştirir: gözünle takip et
+            IEnumerator UnderBasket()
+            {
+                var goal = spots[game.Spot]; var lift = h * 1.35f;
+                foreach (var s in spots) s.T.position += Vector3.up * lift;
+                for (var ok = false; !ok;) { ok = Run(goal.S, goal.D, 2.4f); yield return null; }
+                _a.Trick("happy", 0.6f);
+                for (var t = 0f; t < 0.55f; t += Time.deltaTime) { Stand(goal.S, goal.D); yield return null; }
+                for (var t = 0f; t < 1f; t += Time.deltaTime / 0.45f)
+                {
+                    foreach (var s in spots) s.T.position = _a.Ground(s.S, s.D) + Vector3.up * lift * (1f - t * t);
+                    Stand(goal.S, goal.D, "idle", 0f, -0.12f * t); yield return null;
+                }
+                foreach (var s in spots) { s.T.position = _a.Ground(s.S, s.D); Puff.Dust(s.T.position, 0.4f, false); }
+                Audio.Sfx.Play(Audio.SfxKind.Pop); Audio.Haptics.Light();
+                Stand(goal.S, goal.D, "idle", -h * 3f);
+                yield return new WaitForSeconds(0.45f);
+                var secs = 0.86f;
+                foreach (var (a, b) in game.Swaps)
+                {
+                    Spot p = spots[a], q = spots[b]; float ps = p.S, pd = p.D, qs = q.S, qd = q.D; Audio.Sfx.Play(Audio.SfxKind.Whoosh);
+                    for (var t = 0f; t < 1f; t += Time.deltaTime / secs)
+                    {
+                        var k = t * t * (3f - 2f * t); var arc = Mathf.Sin(k * Mathf.PI) * h * 0.55f;                    // biri önden, öbürü arkadan dolaşır
+                        p.S = Mathf.Lerp(ps, qs, k); p.D = Mathf.Lerp(pd, qd, k) - arc * 0.7f; q.S = Mathf.Lerp(qs, ps, k); q.D = Mathf.Lerp(qd, pd, k) + arc;
+                        p.T.position = _a.Ground(0f, 0f) + _a.Right * p.S + _a.Away * p.D; q.T.position = _a.Ground(0f, 0f) + _a.Right * q.S + _a.Away * q.D;
+                        p.T.rotation = Quaternion.Euler(0f, 0f, Mathf.Sin(k * Mathf.PI) * 5f * Mathf.Sign(ps - qs)); q.T.rotation = Quaternion.Euler(0f, 0f, -Mathf.Sin(k * Mathf.PI) * 5f * Mathf.Sign(ps - qs));
+                        yield return null;
+                    }
+                    p.S = qs; p.D = qd; q.S = ps; q.D = pd; p.T.rotation = q.T.rotation = Quaternion.identity; p.T.position = _a.Ground(p.S, p.D); q.T.position = _a.Ground(q.S, q.D);
+                    secs = Mathf.Max(0.62f, secs - 0.06f); yield return new WaitForSeconds(0.1f);
+                }
+            }
+
+            IEnumerator Lift(Spot s, bool yes)
+            {
+                if (yes) Stand(s.S, s.D, "idle", 0f, -0.1f);
+                var g = _a.Ground(s.S, s.D); Audio.Sfx.Play(Audio.SfxKind.Whoosh);
+                for (var t = 0f; t < 1f; t += Time.deltaTime / 0.4f) { var k = Mathf.Sin(t * Mathf.PI * 0.5f); s.T.position = g + Vector3.up * h * 1.3f * k; s.T.rotation = Quaternion.Euler(-18f * k, 0f, 0f); if (yes) Stand(s.S, s.D); yield return null; }
+                if (yes) yield break;
+                Puff.Pop(g + Vector3.up * h * 0.3f, 0.5f, new Color(1f, 0.9f, 0.7f));
+                for (var t = 0f; t < 1f; t += Time.deltaTime / 0.4f) { s.T.position = g + Vector3.up * h * 1.3f * (1f - t * t); s.T.rotation = Quaternion.Euler(-18f * (1f - t), 0f, 0f); yield return null; }
+                s.T.position = g; s.T.rotation = Quaternion.identity;
+            }
+
+            // Okti fırlar: yay çizerek öne atlar, çevresinde yapraklar döner
+            IEnumerator Out(float hs, float hd)
+            {
+                _a.Trick("happy", 0.8f);
+                for (var t = 0f; t < 1f; t += Time.deltaTime / 0.75f)
+                {
+                    Stand(Mathf.Lerp(hs, hs * 0.4f, t), Mathf.Lerp(hd, -0.2f, t), "idle", Mathf.Sin(t * Mathf.PI) * h * 0.9f, 0.1f * Mathf.Cos(t * Mathf.PI));
+                    yield return null;
+                }
+                Puff.Dust(_a.Ground(_side, _depth), 0.9f, false);
+                Whirl.Play(_a.Body, h, Whirl.Leaves, 40, 0.7f);
+                for (var t = 0f; t < 0.9f; t += Time.deltaTime) { Stand(_side, _depth); yield return null; }
+            }
+
+            // iz turu: Okti'nin iri üç loblu izleri ile yengecin küçük izleri ayrı yerlere gider
+            void Prints(int to, bool crab)
+            {
+                var from = new Vector2(crab ? wide * 0.35f * (to > game.Spot ? 1f : -1f) : 0f, -0.35f); var goal = new Vector2(spots[to].S, spots[to].D - h * 0.35f); var len = (goal - from).magnitude; var step = crab ? h * 0.20f : h * 0.30f; var n = Mathf.Max(4, Mathf.RoundToInt(len / step)); var dir = (goal - from).normalized; var perp = new Vector2(-dir.y, dir.x);
+                for (var i = 0; i < n; i++)
+                {
+                    var p = Vector2.Lerp(from, goal, (i + 0.5f) / n) + perp * ((i % 2 == 0 ? 1f : -1f) * h * (crab ? 0.05f : 0.10f) + Mathf.Sin(i * 0.9f) * h * 0.05f);
+                    var t = HideoutProp.Print(_a.Root, h * (crab ? 0.17f : 0.24f), crab); t.position = _a.Ground(0f, 0f) + _a.Right * p.x + _a.Away * p.y; var g = _a.Ground(p.x, p.y); t.position = new Vector3(t.position.x, g.y + 0.015f, t.position.z);
+                    t.rotation = Quaternion.LookRotation(_a.Right * dir.x + _a.Away * dir.y); Keep(t.gameObject); prints.Add(t);
+                }
+            }
+
+            // yanlış izin sonunda yengeç: yan yan kaçar
+            IEnumerator Crab(Spot s)
+            {
+                var c = RealAssets.EnvFootprint("p_crab", _a.Root, h * 0.42f); if (c == null) yield break; Keep(c.gameObject); var dir = s.S >= 0f ? 1f : -1f;
+                for (var t = 0f; t < 1f && c != null; t += Time.deltaTime / 1.8f)
+                {
+                    c.position = _a.Ground(s.S, s.D - h * 0.5f) + _a.Right * dir * t * wide * 1.6f + Vector3.up * Mathf.Abs(Mathf.Sin(t * 24f)) * h * 0.05f; c.rotation = Quaternion.LookRotation(ToCam(c.position)) * Quaternion.Euler(0f, 0f, Mathf.Sin(t * 24f) * 6f); yield return null;
+                }
+                if (c != null) Destroy(c.gameObject);
+            }
         }
 
         /// <summary>Göz kapakları: iki yumuşak perde kapanır, "1, 2, 3" sayılır, açılır.</summary>
@@ -629,20 +853,16 @@ namespace Pofi.UI
 
         // ------------------------------------------------------------------ ayıklama
 
-        /// <summary>"toy ball|bubble|hide|act|state|close": bulutta ekran görüntüsü için.</summary>
+        /// <summary>"toy ball|bubble|hide|act|state|close": bulutta ekran görüntüsü için. act: Top'ta çembere nişan alıp atar.</summary>
         public string Debug(string arg)
         {
-            var c = new Vector2(Screen.width * 0.5f, Screen.height * 0.25f);
             switch (arg)
             {
-                case "act":
-                    if (_toy == PlayToy.Ball) { _pad.Down?.Invoke(77, c); _pad.Up?.Invoke(77, c + new Vector2(UnityEngine.Random.Range(-0.3f, 0.3f), UnityEngine.Random.Range(0.1f, 0.5f)) * Screen.height); }
-                    else if (_toy == PlayToy.Bubble) StartCoroutine(Blow(c));
-                    else StartCoroutine(Search());
-                    break;
+                case "act": StartCoroutine(_toy == PlayToy.Ball ? AutoThrow() : _toy == PlayToy.Bubble ? AutoPop() : Search()); break;
+                case "aim": StartCoroutine(AutoThrow(true)); break;
                 case "close": Close(); break;
             }
-            return $"{_toy} sayı={_count} yer={_side:0.0},{_depth:0.0} alan={_a.Side:0.0}×{_a.Depth:0.0} baloncuk={_bubs.Count}";
+            return $"{_toy} sayı={_count} yer={_side:0.0},{_depth:0.0} alan={_a.Side:0.0}×{_a.Depth:0.0} düzlem={_wide:0.00}×{_tall:0.00} baloncuk={_bubs.Count}";
         }
 
         private IEnumerator Search()
@@ -651,9 +871,15 @@ namespace Pofi.UI
             { _pad.Down?.Invoke(77, new Vector2(Screen.width * (0.1f + i * 0.1f), Screen.height * 0.45f)); yield return new WaitForSeconds(0.25f); }
         }
 
-        private IEnumerator Blow(Vector2 c)
+        private IEnumerator AutoPop() { for (var i = 0; i < 6; i++) { foreach (var b in _bubs.ToArray()) if (b.T != null) { _pad.Down?.Invoke(77, _cam.WorldToScreenPoint(b.T.position)); _pad.Up?.Invoke(77, Vector2.zero); } yield return new WaitForSeconds(0.4f); } }
+
+        private IEnumerator AutoThrow(bool hold = false)
         {
-            _pad.Down?.Invoke(77, c); yield return new WaitForSeconds(0.9f); _pad.Up?.Invoke(77, c);
+            var hoop = GameObject.Find("hoop"); if (hoop == null) yield break; var rel = hoop.transform.position - _a.Ground(0f, 0f);
+            var to = new Vector2(Vector3.Dot(rel, _a.Right) / _wide * 0.40f, (rel.y / _tall - 0.12f) / 2.1f * 0.42f) * Screen.height; var c = new Vector2(Screen.width * 0.5f, Screen.height * 0.25f);
+            _pad.Down?.Invoke(77, c); for (var i = 1; i <= 12; i++) { _pad.Move?.Invoke(77, c + to * i / 12f); yield return new WaitForSeconds(0.04f); }
+            if (hold) yield return new WaitForSeconds(4f);
+            _pad.Up?.Invoke(77, c + to);
         }
     }
 }
