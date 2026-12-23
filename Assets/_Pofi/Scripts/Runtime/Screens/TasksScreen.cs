@@ -460,12 +460,25 @@ namespace Pofi.Screens
                 var title = string.IsNullOrWhiteSpace(task.RoutineTitle) ? T("routine.default") : task.RoutineTitle.Trim();
                 Toast.Cheer(App.Overlay.transform, Th, T("routine.done_toast", title), true);
             }
+            else if (to == ChildTaskStatus.ChildDone) Spark(task);
             if (to == ChildTaskStatus.ChildDone) AdvanceIfOn(Onboarding.TasksDone, Onboarding.Mark);
             _ = App.SyncNow();
             if (to != ChildTaskStatus.DeclinedByChild) return;
             // "Yapamam": zor görevde önce 2× teklifi (kabul ederse görev yeniden açılır, neden sorulmaz); yoksa / "Şimdi değil"de kısa neden sorusu
             if (TaskBoosts.ShouldOffer(App.State.Boosts, App.State.Tasks.Find(task.Key), App.LocalNow)) BoostOffer(task);
             else AskDeclineReason(task);
+        }
+
+        /// <summary>
+        /// "Yaptım" anında küçük kıvılcım (yeni hikâye): işin becerisine bağlı adalı sevinir, taş ısınır; ışıldaması ailenin onayıyla.
+        /// Ödül sözü değil, haber: taş, inci ve yıldız yalnız onayda gelir. Adalıyla henüz tanışılmadıysa genel cümle.
+        /// </summary>
+        private void Spark(ChildTask task)
+        {
+            var skill = SkillCatalog.Map(task.Skill);
+            var job = App.Data.Story?.Scenes.FirstOrDefault(s => s.Job == skill && skill != null);
+            var met = job != null && (string.IsNullOrEmpty(job.After) || App.State.Story.Seen.Contains(job.After));
+            Toast.Cheer(App.Overlay.transform, Th, T(met ? "spark." + skill : "spark.any"));
         }
 
         // ---- "Yapamam" nedeni (ortak rapor.md Karar 12; kullanıcı 2 Aralık 2026: "şimdi başla") ----

@@ -37,7 +37,7 @@ namespace Pofi.Logic.App
         public const string DecorDone = "decor_tour_done";
 
         /// <summary>Köprü: Tosbi'nin bölüm açılışı (story.json), onarım noktası (sun_spots.json) ve kapısına yürünen bölge.</summary>
-        public const string BridgeStory = "ch4_open", BridgeSpot = "spot_pier_bridge", BridgeRegion = "region_pier";
+        public const string BridgeStory = Story.StoryScenes.Tosbi, BridgeSpot = "spot_pier_bridge", BridgeRegion = "region_pier";
         /// <summary>Okti köprüye (Tosbi'nin yanına) vardı.</summary>
         public const string BridgeDone = "bridge_tour_done";
 

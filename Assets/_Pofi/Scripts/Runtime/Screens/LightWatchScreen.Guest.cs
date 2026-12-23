@@ -1,3 +1,4 @@
+using Pofi.Logic.Story;
 using System.Collections.Generic;
 using Pofi.UI;
 using Pofi.World;
@@ -15,7 +16,7 @@ namespace Pofi.Screens
 
         private void BuildGuest(int kind = -1)
         {
-            _gBody.Clear(); _gLook.Clear(); _gTrail.Clear(); _gHeld = 0f; _gT = -1f; _gStep = 0; _gShot = false; _gArc = null; _gKind = ((Night - 1) % GuestKinds + GuestKinds) % GuestKinds; if (kind >= 0) _gKind = kind % GuestKinds; var side = (Night / GuestKinds + Night) % 2 == 0 ? -1f : 1f; _gAt = new Vector3(side * 13.5f, 0f, 26.5f); _gRoot = new GameObject("Guest").transform; _gRoot.SetParent(_set, false); _gRoot.localPosition = _gAt;
+            _gBody.Clear(); _gLook.Clear(); _gTrail.Clear(); _gHeld = 0f; _gT = -1f; _gStep = 0; _gShot = false; _gArc = null; _gKind = ((Night - 1) % GuestKinds + GuestKinds) % GuestKinds; if (_gKind == 4 && StoryDirector.Pus(App.State.Story) < PusMood.Friend) _gKind = 3;   /* Pus şenlikten önce ışığa gelmez */ if (kind >= 0) _gKind = kind % GuestKinds; var side = (Night / GuestKinds + Night) % 2 == 0 ? -1f : 1f; _gAt = new Vector3(side * 13.5f, 0f, 26.5f); _gRoot = new GameObject("Guest").transform; _gRoot.SetParent(_set, false); _gRoot.localPosition = _gAt;
             _gGlint = GainFx.Glow(_gRoot, Theme.Hex(_gKind == 1 || _gKind == 2 ? "#FFD88A" : "#9FF0FF"), 0.9f, false); _gGlint.localPosition = Vector3.up * 0.7f;
             switch (_gKind)
             {

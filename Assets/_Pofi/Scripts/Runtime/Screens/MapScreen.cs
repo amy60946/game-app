@@ -330,7 +330,7 @@ namespace Pofi.Screens
         {
             if (_cine)
             {
-                pos = _cinePos; look = _cineLook; fov = 48f;
+                pos = _cinePos; look = _cineLook; fov = _cineFov;
                 return;
             }
             if (_overview || _world.Walker == null)
@@ -512,6 +512,7 @@ namespace Pofi.Screens
             UpdateFinds(Time.deltaTime);
             UpdatePickGlow(Time.deltaTime);
             TargetCamera(out var pos, out var look, out var fov);
+            FilmCamera(ref pos, fov);
             var lag = _overview ? 0.25f : 0.18f;
             _camPos = Vector3.SmoothDamp(_camPos, pos, ref _camVel, lag);
             _camLook = Vector3.SmoothDamp(_camLook, look, ref _lookVel, lag * 0.7f);
@@ -882,10 +883,11 @@ namespace Pofi.Screens
         /// Sırası gelen sahneyi oynatır (seviye, onarım noktası, olay). Bölüm açılışı sinema (S1), diğerleri ada üstü (S2) sunuşla;
         /// hikâye kapalıysa yalnız tek satırlık özet. Başka bir kutlama ekrandayken bekler. Ardışık en çok iki sahne.
         /// </summary>
+        private bool _storyAgain;
         private System.Collections.IEnumerator StoryCheck()
         {
             _storyBusy = true;
-            yield return StoryCheckRun();
+            do { _storyAgain = false; yield return StoryCheckRun(); } while (_storyAgain);
             _storyBusy = false;
         }
 
@@ -895,28 +897,39 @@ namespace Pofi.Screens
             var book = App.Data.Story; var st = App.State.Story;
             if (book == null || st == null || book.Scenes.Count == 0) yield break;
             var spots = new HashSet<string>(App.Data.SunBook.Spots.Where(s => App.Data.SunBook.IsRepaired(App.State.SunStones, s.Id)).Select(s => s.Id));
-            System.Func<string, bool> ev = e => e == "friends_all" ? SeaFriends.MetCount(App) >= SeaFriends.Ids.Length : App.State.Counters.Total(e) > 0;
             var existing = App.Level > 1 || App.State.Xp.TotalXp > 0;
-            Logic.Story.StoryDirector.Init(st, book, existing, App.Level, spots, ev);
+            if (Logic.Story.StoryDirector.Init(st, book, existing, App.Level, spots, StoryCount, Day)) { App.Save(); _toast.Say(T("story.renewed"), 5f); SpawnStoryResidents(); yield return new WaitForSeconds(4f); }
+            var quiet = 0;
             for (var n = 0; n < 2; n++)
             {
-                while (_cine || (_world.Walker != null && _world.Walker.Hop.Air) || StoryPlayer.Playing || App.Overlay.transform.Find("LevelUp") != null) yield return new WaitForSeconds(0.5f);
-                var scene = Logic.Story.StoryDirector.Next(book, st, App.Level, spots, ev);
+                while (_cine || (_world.Walker != null && _world.Walker.Hop.Air) || StoryPlayer.Playing || OysterMoment.Showing || App.Overlay.transform.Find("LevelUp") != null) yield return new WaitForSeconds(0.5f);
+                var scene = Logic.Story.StoryDirector.Next(book, st, App.Level, spots, StoryCount, Day);
                 if (scene == null) yield break;
-                Logic.Story.StoryDirector.MarkSeen(st, scene);
+                var finished = !scene.Side && !book.ChapterDone(st, scene.Chapter);
+                Logic.Story.StoryDirector.MarkSeen(st, book, scene, StoryCount, Day);
+                finished &= book.ChapterDone(st, scene.Chapter);
                 App.Save();
-                if (!App.State.Settings.StoryOn) { _toast.Say(scene.Summary); SpawnStoryResidents(); yield break; }
+                if (!App.State.Settings.StoryOn)
+                {
+                    // hikâye kapalı: sırası gelmiş bütün sahneler tek satırlık özetle geçer (yoksa ada bir sonraki tetiğe kadar geride kalır)
+                    _toast.Say(scene.Summary); SpawnStoryResidents(); StartRain(); if (++quiet >= 12) yield break;
+                    n = -1; yield return new WaitForSeconds(4.5f); continue;
+                }
                 var done = false;
                 if (_world.Walker != null) _world.Walker.Steer(Vector2.zero);
                 // bölüm açılışı (seviye, giriş ya da olayla gelen "_open") sinema; diğerleri adada konuşma
-                var cinema = scene.Trigger == Logic.Story.StoryDirector.Level || scene.Trigger == Logic.Story.StoryDirector.Intro || scene.Id.EndsWith("_open");
+                var cinema = scene.Trigger == Logic.Story.StoryDirector.Level || scene.Trigger == Logic.Story.StoryDirector.Intro || scene.Id.EndsWith("_open") || scene.Id == Logic.Story.StoryScenes.Rain;
                 var mode = cinema ? StoryPlayer.Mode.Cinema : StoryPlayer.Mode.Island;
                 StoryPlayer.Play(App.Overlay.transform, Th, book, scene, mode, Th.Band, App.State.PetName, App.State.PetId, T("story.go"), T("story.skip"), () => done = true);
                 while (!done) yield return null;
-                SpawnStoryResidents();   // Moyo Oyun 1 (1 Aralık): Tosbi sahneden hemen sonra köprünün yanında
+                SpawnStoryResidents(); StartRain();   // Moyo Oyun 1 (1 Aralık): Tosbi sahneden hemen sonra köprünün yanında
+                if (finished) yield return OktiList.ShowAndWait(App.Overlay.transform, Th, book, st, scene.Chapter, T("story.list"), T("story.listed.say"));   // Okti'nin listesinde bir iş daha bitti
                 yield return new WaitForSeconds(0.6f);
             }
         }
+
+        /// <summary>Hikâyenin olay sayaçları: oyun kaydı + beceri yıldızları + koydaki dostların tamamı.</summary>
+        private int StoryCount(string name) => name == "friends_all" ? (SeaFriends.MetCount(App) >= SeaFriends.Ids.Length ? 1 : 0) : Logic.Story.StoryDirector.Count(App.State, name);
 
         // ------------------------------------------------------------------ H1 sis kalkış sahnesi (23 Ekim 2026)
         private bool _cine;
@@ -1436,7 +1449,7 @@ namespace Pofi.Screens
         private void EnterRegion(RegionView v)
         {
             // H3: bölgede bekçinin günlük sayfası (bölümü açıldıysa) — Defter'de birleşir
-            var page = Logic.Story.LorePages.OnRegion(App.Data.Story, App.State.Story, App.Data.Story.ChapterFor(App.Level), v.Region.Id);
+            var page = Logic.Story.LorePages.OnRegion(App.Data.Story, App.State.Story, App.Data.Story.ChapterFor(App.State.Story), v.Region.Id);
             if (page != null) Toast.Post(App.Overlay.transform, Th, T("lore.found", page.Number));
             App.State.VisitedRegions.Add(v.Region.Id);
             App.State.LastRegion = v.Region.Id;
@@ -1494,7 +1507,7 @@ namespace Pofi.Screens
             var entry = App.Data.Collection.FirstOrDefault(e => e.Id == sp.EntryId);
             if (entry == null) return;
             var isNew = Logic.Meta.CollectionBook.Discover(App.State.Collection, entry, App.State.Counters);
-            var page = Logic.Story.LorePages.OnSparkle(App.Data.Story, App.State.Story, App.Data.Story.ChapterFor(App.Level), Day);
+            var page = Logic.Story.LorePages.OnSparkle(App.Data.Story, App.State.Story, App.Data.Story.ChapterFor(App.State.Story), Day);
             if (page != null) Toast.Post(App.Overlay.transform, Th, T("lore.found", page.Number));
             _toast.Say(isNew ? T("map.sparkle_new", entry.Name) : T("map.sparkle_again", entry.Name));
             App.Save();
@@ -1672,9 +1685,11 @@ namespace Pofi.Screens
             Toast.Cheered -= OnCheered;
             StoryPlayer.Speaker -= OnSpeaker;
             StoryPlayer.Stop();   // sahne yalnız adada oynar
+            StoryPlayer.LineStarted = null; StoryPlayer.Hold = null;
             if (_play != null) _play.Finish(false);
             if (App == null || _world == null || _world.Walker == null) return;
             var p = _world.Walker.Hop.Air ? _world.Walker.SafeSpot : _world.Walker.Position;      // havada kapanırsa son sağlam yer
+            if (_set != null) p = _set.Okti;   // film sırasında kapanırsa başladığı yer
             App.MapSpot = new Core.MapSpot(p.x, p.y, _world.Walker.Heading, _camYaw);
         }
 

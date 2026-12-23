@@ -71,12 +71,12 @@ namespace Pofi.Screens
         private void UpdateGift()
         {
             if (_storyBusy || StoryPlayer.Playing || _cine) return;
-            if (!App.State.Story.Seen.Contains("ch2_open")) return;   // önce Mavi kendini tanıtır ("panoya sana bir görev bıraktım")
+            if (!App.State.Story.Seen.Contains(Logic.Story.StoryScenes.MaviCame)) return;   // önce Mavi kendini tanıtır ("panoya sana bir görev bıraktım")
             var door = DoorOf("region_task_board");
             if (!door.HasValue || App.State.Counters.Total(Guide.BoardCounter) > 0) return;
             if (Vector2.Distance(_world.Walker.Position, door.Value) > 5f) return;
             _world.Walker.Steer(Vector2.zero);
-            App.RecordActivity(Guide.BoardCounter);   // Kıskaç'ın pano sahnesi (story.json ch1_board)
+            App.RecordActivity(Guide.BoardCounter);   // Kıskaç'ın pano sahnesi (story.json ch2_board)
             TriggerStory();
         }
 

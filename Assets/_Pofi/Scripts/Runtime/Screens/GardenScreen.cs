@@ -222,10 +222,10 @@ namespace Pofi.Screens
 
         // ------------------------------------------------------------------ yağmur, rehber
 
-        /// <summary>Fener yandıktan sonra Pus sözünü tutar (bölüm 9): günde bir kez bahçenin üstünden geçip susuz ekinleri sular.</summary>
+        /// <summary>Hikâyenin sonunda Pus yağmur bulutu olur (bölüm 8): günde bir kez bahçenin üstünden geçip susuz ekinleri sular.</summary>
         private void PusRain()
         {
-            var day = Logic.Economy.XpSystem.DayNumber(App.LocalNow); if (!App.State.Story.Seen.Contains("ch9_close") || !App.State.Story.CanRain(day)) return;   // + 1: tarih bir gün geri alınınca yeniden yağmaz
+            var day = Logic.Economy.XpSystem.DayNumber(App.LocalNow); if (Logic.Story.StoryDirector.Pus(App.State.Story) != Logic.Story.PusMood.Rain || !App.State.Story.CanRain(day)) return;   // + 1: tarih bir gün geri alınınca yeniden yağmaz
             if (G.Rain(App.UtcNow) == 0) return; App.State.Story.Rained(day); App.Save(); _rain = 5f; _pus = RealAssets.EnvFootprint("res_pus", _set, 1.25f, 180f); Audio.Sfx.Play(Audio.SfxKind.Rustle); _bubble.Say(T("garden.rain"), 4f);
         }
 

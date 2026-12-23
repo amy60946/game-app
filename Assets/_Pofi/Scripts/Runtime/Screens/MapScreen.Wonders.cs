@@ -1,3 +1,4 @@
+using System.Linq;
 using Pofi.Logic.App;
 using Pofi.UI;
 using Pofi.World;
@@ -7,7 +8,7 @@ namespace Pofi.Screens
 {
     /// <summary>
     /// Adanın kendi harikaları (23 Aralık 2026, kullanıcı: "sahil, tapınak… vay dedirtecek ayrıntılar; düzen sekteye uğramasın"): kumsaldaki kova (Kumsal Ustası oyunu),
-    /// tapınak avlusunda yaprak dansı, 9. bölümden sonra Pus'un gezici yağmuru. Hiçbiri görev değildir; rehber ve hikâye sürerken araya girmez.
+    /// tapınak avlusunda yaprak dansı, hikâyenin sonunda Pus'un gezici yağmuru. Hiçbiri görev değildir; rehber ve hikâye sürerken araya girmez.
     /// </summary>
     public sealed partial class MapScreen
     {
@@ -25,7 +26,7 @@ namespace Pofi.Screens
             if (_terrain.Temple.HasValue) { var tm = _terrain.Temple.Value; _temple = TempleGarden.Build(_world.transform, new Vector3(tm.X, tm.Y, tm.Z)); }
             Delights.Create(_world, () => _overview || _cine || StoryPlayer.Playing);
             if (ok == null) return; _leaves = LeafDance.Create(_world, ok, App.State.Counters.Total("leaves_danced") + Day, () => _overview || _cine || StoryPlayer.Playing, OnLeafShape); if (_leaves != null) _leaves.First = () => { if (App.State.Counters.Total("leaves_danced") == 0) _toast.Say(T("leaves.pile")); };
-            if (RainToday && _pus != null) { var at = PusRain.Today(_terrain, Day); _rain = PusRain.Create(_world, _pus.transform, ok, at, OnPusRained); }
+            StartRain();
         }
 
         /// <summary>Sevinçli haber gelince Okti adada da sevinir, çevresinde yapraklar döner (yürürken yalnız yapraklar).</summary>
@@ -36,8 +37,63 @@ namespace Pofi.Screens
             if (!_world.Walker.Moving) _world.Walker.Cheer();
         }
 
-        /// <summary>Fener yanınca Pus sis olmaktan çıkar: her gün adanın başka bir köşesini sular.</summary>
-        private bool RainToday => _terrain.Baked != null && App.State.Story.Seen.Contains("ch9_close");
+        // ---- Pus hikâyeye göre (yeni hikâye, 23 Aralık 2026): koydan "koyun" olarak çıkar, fener yanınca kaçar, her gün başka yerde saklanır,
+        // şenlikten sonra meydandadır, sonunda her gün adanın başka bir köşesini sular
+        private Logic.Story.PusMood _pusMood; private Transform _pusProp; private int _pusDayBuilt; private float _pusTold = -1f;
+        private static readonly string[] PusProps = { "p_rock", "p_stump_v6", "p_bush", "p_starfish" };
+        private int PusDisguise { get { var n = App.State.Counters.Total("pus_found") - (PusFoundToday ? 1 : 0); return ((n % PusProps.Length) + PusProps.Length) % PusProps.Length; } }
+
+        /// <summary>Pus'un yeri her gün değişen hâller: saklambaç ve yağmur.</summary>
+        private static bool PusMoves(Logic.Story.PusMood m) => m == Logic.Story.PusMood.Hiding || m == Logic.Story.PusMood.Rain;
+        private bool PusFoundToday => !Logic.Story.StoryDirector.NewDay(Day, App.State.Story.PusDay);
+
+        private void UpdatePus()
+        {
+            if (_terrain == null || _world == null) return;
+            var mood = Logic.Story.StoryDirector.Pus(App.State.Story); if (mood == _pusMood && (!PusMoves(mood) || _pusDayBuilt == Day)) return;
+            if (_rain != null) { Destroy(_rain.gameObject); _rain = null; }   // yeni günün köşesi: yağmur da oraya taşınır
+            _pusMood = mood; _pusDayBuilt = Day; if (_pus != null) { Destroy(_pus.gameObject); _pus = null; } if (_pusProp != null) { Destroy(_pusProp.gameObject); _pusProp = null; }
+            if (mood == Logic.Story.PusMood.Absent) return;
+            var hiding = mood == Logic.Story.PusMood.Hiding; var rain = mood == Logic.Story.PusMood.Rain && _terrain.Baked != null;
+            var at = hiding || rain ? PusRain.Today(_terrain, Day) : new Vector2(_terrain.PlazaX + 7f, _terrain.PlazaZ + 5f);
+            var y = _terrain.Height(at.x, at.y); var pet = _world.Walker != null ? _world.Walker.transform : null;
+            _pus = Resident3D.Create(_world.transform, "pus", "res_pus", new Vector3(at.x, y + (rain ? 3.1f : hiding ? 0.25f : 1.6f), at.y), 1.6f, 200f, (x, z) => _terrain.Height(x, z), pet);
+            if (!hiding) return;
+            _pusTold = 25f; _pusProp = new GameObject("pus_kilik").transform; _pusProp.SetParent(_world.transform, false);
+            _pusProp.localPosition = new Vector3(at.x + 1.5f, _terrain.Height(at.x + 1.5f, at.y - 0.6f), at.y - 0.6f); RealAssets.EnvScaled(PusProps[PusDisguise], _pusProp, 1f); _world.Plants?.KeepClear(at.x, at.y, 2.4f);
+        }
+
+        /// <summary>Saklambaç: Okti Pus'un yanına gelince (ya da ona dokununca) bulunur. Günde bir; süre, kaçırma ve geri sayım yok.</summary>
+        private bool SeekPus(bool tapped)
+        {
+            if (_pusMood != Logic.Story.PusMood.Hiding || _pus == null || _world.Walker == null) return false;
+            var at = new Vector2(_pus.transform.localPosition.x, _pus.transform.localPosition.z);
+            if (PusFoundToday) { if (tapped) _toast.Say(T("pus.hide." + PusDisguise), 4f, "pus"); return tapped; }
+            if (Vector2.Distance(_world.Walker.Position, at) > 3.2f) { if (tapped) GoTo(at.x, at.y, null); return tapped; }
+            App.SaveTogether(() => { App.State.Story.PusDay = Day; App.RecordActivity("pus_found"); });
+            _pus.React(); if (!_world.Walker.Moving) _world.Walker.Cheer();
+            var total = App.State.Counters.Total("pus_found"); if (total != 1 && total != 3) _toast.Say(T("pus.hide." + PusDisguise), 4.5f, "pus");   // 1. ve 3. buluşun kendi sahnesi var
+            TriggerStory(); return true;
+        }
+
+        /// <summary>Bugün henüz bulunmadıysa Mavi nereye bakılacağını söyler (adaya her gelişte bir kez, sakin anda).</summary>
+        private void UpdatePusSeek(float dt)
+        {
+            if (_pusDayBuilt != Day && PusMoves(_pusMood)) { if (!_storyBusy) { UpdatePus(); StartRain(); } return; }   // gece yarısı: yeni yer, yeni kılık
+            if (_pusMood != Logic.Story.PusMood.Hiding || _pus == null) return;
+            SeekPus(false); if (_pusTold < 0f || PusFoundToday || _storyBusy || (_pusTold -= dt) > 0f) return;
+            var p = _pus.transform.localPosition; var near = _views.OrderBy(v => (v.Region.X - p.x) * (v.Region.X - p.x) + (v.Region.Z - p.z) * (v.Region.Z - p.z)).FirstOrDefault();
+            if (near != null) MaviNews(T("pus.seek", near.Region.Name), () => { });
+        }
+
+        private void StartRain()
+        {
+            if (_rain != null || !RainToday || _pus == null || _world.Walker == null) return;
+            _rain = PusRain.Create(_world, _pus.transform, _world.Walker.transform, PusRain.Today(_terrain, Day), OnPusRained);
+        }
+
+        /// <summary>Hikâyenin sonunda Pus adanın yağmur bulutudur: her gün başka bir köşeyi sular.</summary>
+        private bool RainToday => _terrain.Baked != null && Logic.Story.StoryDirector.Pus(App.State.Story) == Logic.Story.PusMood.Rain;
 
         private void OnLeafShape(int shape)
         {

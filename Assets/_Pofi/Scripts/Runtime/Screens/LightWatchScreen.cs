@@ -327,8 +327,9 @@ namespace Pofi.Screens
                 CoinBurst.Play(app.Overlay.transform, Th, T("event.lighthouse.final", app.State.PetName));
                 app.GrantXp(IslandEvents.FinalXp, XpSource.Achievement);
                 app.RecordActivity("lighthouse_lit");
-                if (LorePages.OnPlace(app.Data.Story, app.State.Story, app.Data.Story.ChapterFor(app.Level), LorePages.Lighthouse) != null)
-                    Toast.Post(app.Overlay.transform, Th, T("lore.found"));
+                var page = LorePages.OnPlace(app.Data.Story, app.State.Story, app.Data.Story.ChapterFor(app.State.Story), LorePages.Lighthouse);
+                if (page != null)
+                    Toast.Post(app.Overlay.transform, Th, T("lore.found", page.Number));
             }
             app.State.Counters.SetMax("beam_night", Night);
             Earn(res.Stars, res.SuggestedXp);

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using Pofi.Logic.App;
 using Pofi.Logic.Core;
@@ -178,18 +179,41 @@ namespace Pofi.Screens
         {
             var book = App.Data.Story;
             var st = App.State.Story;
-            var chapter = book.ChapterFor(App.Level);
+            var chapter = book.ChapterFor(st);
             foreach (var c in book.Chapters)
             {
                 var open = c.Number <= chapter;
-                Page.Head(_list, "Ch" + c.Number, open ? T("story.chapter", c.Number, c.Title) : T("story.chapter_locked", c.Number, c.Level), Th, open);
+                Page.Head(_list, "Ch" + c.Number, open ? T(book.ChapterDone(st, c.Number) ? "story.chapter_done" : "story.chapter", c.Number, c.Title) : T("story.chapter_locked", c.Number, c.Hint), Th, open);
                 if (!open) continue;
-                foreach (var sc in book.Scenes)
+                if (!string.IsNullOrEmpty(c.Job)) Note(T(book.ChapterDone(st, c.Number) ? "story.job_done" : "story.job", c.Job));
+                SceneRows(book.Scenes.Where(s => s.Chapter == c.Number && !s.Side));
+            }
+            // Yarım İşler: her adalının bitiremediği iş, evde yapılan maceraların becerisiyle ilerler (yalnız tanışılan adalılar)
+            var jobs = book.Jobs.Where(j => { var first = book.Scenes.FirstOrDefault(s => s.Job == j.Skill); return first != null && (string.IsNullOrEmpty(first.After) || st.Seen.Contains(first.After)); }).ToList();
+            if (jobs.Count > 0)
+            {
+                Page.Head(_list, "JobsHead", T("jobs.title"), Th); Note(T("jobs.hint"));
+                foreach (var j in jobs)
                 {
-                    if (sc.Chapter != c.Number || !st.Seen.Contains(sc.Id)) continue;
+                    var step = Mathf.Min(book.JobStep(st, j.Skill), j.Steps.Count - 1);
+                    var r = Ui.Row(_list, "Job_" + j.Skill, 130f); Page.Note(r, Page.Plain);
+                    var pic = StoryPlayer.ResidentPortrait(j.Who); if (pic != null) { var im = Ui.Rect(r, "Pic", new Vector2(0.06f, 0.5f), new Vector2(112f, 112f)).gameObject.AddComponent<Image>(); im.sprite = pic; im.preserveAspect = true; im.raycastTarget = false; }
+                    Span(Ui.Label(r, j.Title, Th.Font(36), Th.Text, new Vector2(0.44f, 0.72f), new Vector2(840f, 50f), FontStyle.Bold, TextAnchor.MiddleLeft), 156f, 290f);
+                    Span(Ui.Label(r, j.Steps[step], Th.Font(32), Page.InkSoft, new Vector2(0.44f, 0.33f), new Vector2(840f, 72f), FontStyle.Normal, TextAnchor.MiddleLeft), 156f, 290f);
+                    Ui.Label(r, T("jobs.step", Logic.Tasks.SkillCatalog.Label(j.Skill), step, j.Steps.Count - 1), Th.Font(28), Page.InkSoft, new Vector2(1f, 0.5f), new Vector2(250f, 100f), FontStyle.Bold).rectTransform.anchoredPosition = new Vector2(-150f, 0f);
+                }
+                SceneRows(book.Scenes.Where(s => !string.IsNullOrEmpty(s.Job)));
+            }
+            var side = book.Scenes.Where(s => s.Side && string.IsNullOrEmpty(s.Job) && st.Seen.Contains(s.Id)).ToList();
+            if (side.Count > 0) { Page.Head(_list, "SideHead", T("story.side"), Th); SceneRows(side); }
+            void SceneRows(IEnumerable<Logic.Story.StoryScene> scenes)
+            {
+                foreach (var sc in scenes)
+                {
+                    if (!st.Seen.Contains(sc.Id)) continue;
                     var r = Ui.Row(_list, sc.Id, 110f);
                     Page.Note(r, Page.Plain);
-                    Ui.Label(r, sc.Summary, Th.Font(36), Th.Text, new Vector2(0.45f, 0.5f), new Vector2(1000f, 100f), FontStyle.Normal, TextAnchor.MiddleLeft);
+                    Span(Ui.Label(r, sc.Summary, Th.Font(36), Th.Text, new Vector2(0.45f, 0.5f), new Vector2(1000f, 100f), FontStyle.Normal, TextAnchor.MiddleLeft), 44f, 250f);
                     var scene = sc;
                     Ui.Button(r, Th, T("story.replay"), new Vector2(0.9f, 0.5f), new Vector2(200f, 80f), () => Replay(scene), true, default, 32, false);
                 }
@@ -198,7 +222,7 @@ namespace Pofi.Screens
             {
                 var r = Ui.Row(_list, "intro", 110f);
                 Page.Note(r, Page.Plain);
-                Ui.Label(r, T("story.intro"), Th.Font(36), Th.Text, new Vector2(0.45f, 0.5f), new Vector2(1000f, 100f), FontStyle.Normal, TextAnchor.MiddleLeft);
+                Span(Ui.Label(r, T("story.intro"), Th.Font(36), Th.Text, new Vector2(0.45f, 0.5f), new Vector2(1000f, 100f), FontStyle.Normal, TextAnchor.MiddleLeft), 44f, 250f);
                 var intro = book.Scenes[0];
                 Ui.Button(r, Th, T("story.replay"), new Vector2(0.9f, 0.5f), new Vector2(200f, 80f), () => UI.FilmPlayer.Play(App.Overlay.transform, Th, intro, Th.Band, App.State.PetName, T("story.skip"), T("story.go"), null), true, default, 32, false);   // giriş filmi (F)
             }
@@ -209,8 +233,17 @@ namespace Pofi.Screens
             {
                 var r = Ui.Row(_list, p.Id, 150f);
                 Page.Note(r, Page.Plain);
-                Ui.Label(r, p.Number + ".  " + p.Text, Th.Font(34), Theme.Hex("#4A2C0A"), new Vector2(0.5f, 0.5f), new Vector2(1220f, 140f), FontStyle.Italic, TextAnchor.MiddleLeft);
+                Span(Ui.Label(r, p.Number + ".  " + p.Text, Th.Font(34), Theme.Hex("#4A2C0A"), new Vector2(0.5f, 0.5f), new Vector2(1220f, 140f), FontStyle.Italic, TextAnchor.MiddleLeft), 44f, 44f);
             }
+        }
+
+        /// <summary>Yazıyı satırın soluna ve sağdaki düğmenin önüne yaslar: dar ekranda (iPad) taşmaz, sığmazsa küçülür.</summary>
+        private static void Span(Text label, float left, float right)
+        {
+            var rt = label.rectTransform; var y = rt.anchorMin.y; var h = rt.sizeDelta.y;
+            rt.anchorMin = new Vector2(0f, y); rt.anchorMax = new Vector2(1f, y);
+            rt.offsetMin = new Vector2(left, -h * 0.5f); rt.offsetMax = new Vector2(-right, h * 0.5f);
+            label.resizeTextMaxSize = label.fontSize; label.resizeTextMinSize = 22; label.resizeTextForBestFit = true;
         }
 
         /// <summary>İzlenmiş sahneyi yeniden oku (yaş grubuna göre metin). Sahne sunumu (S1/S2) onaylanınca oyun içi sunumla değişir.</summary>

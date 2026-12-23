@@ -348,6 +348,7 @@ namespace Pofi.Screens
         private void OnSyncedFx(Logic.State.SyncReport r)
         {
             if (this == null || r == null) return;
+            if (r.RealTaskRewards.Count > 0) TriggerStory();   // Yarım İşler: onaylanan macera bir adalının işini ilerletir
             if (r.SunStonesEarned > 0) GainFx3D(GainFx.Kind.Stone, r.SunStonesEarned, null);
         }
 

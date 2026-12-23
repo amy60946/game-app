@@ -24,7 +24,8 @@ namespace Pofi.Screens
         /// <summary>Oturum ortasında olay sayacı değişince sırası gelen hikâye sahnesini oynat.</summary>
         private void TriggerStory()
         {
-            if (_storyBusy || !isActiveAndEnabled) return;
+            if (this == null || !isActiveAndEnabled) return;
+            if (_storyBusy) { _storyAgain = true; return; }   // sahne oynarken gelen olay kaybolmaz, bitince yeniden bakılır
             StartCoroutine(StoryCheck());
         }
 
@@ -39,6 +40,7 @@ namespace Pofi.Screens
             UpdateMaviArrival(dt);
             if ((_flowT -= dt) > 0f) return;
             _flowT = 0.25f;
+            UpdatePusSeek(0.25f);
             var g = Guide.Current(App.State, App.Level);
             UpdateCompanions(g);
             if (g == null) return;

@@ -13,7 +13,14 @@ namespace Pofi.UI
     /// </summary>
     public sealed class StoryPlayer : MonoBehaviour
     {
-        public enum Mode { Cinema, Island }
+        /// <summary>Film (örnek): konuşanlar sahnede oynar, kutu ve portre yoktur; yazı alt banttadır, son cümlede düğme beklenmez.</summary>
+        public enum Mode { Cinema, Island, Film }
+        /// <summary>Film: yeni cümle başladı (sıra numarası); sahnenin oyunu buna göre akar.</summary>
+        public static System.Action<int> LineStarted;
+        /// <summary>Film: sahnedeki hareket sürerken true döner, sıradaki cümle bekler.</summary>
+        public static System.Func<bool> Hold;
+        /// <summary>Cümle yazıldı ve okuması bitti.</summary>
+        public static bool LineSaid => _current == null || (!_current._typing && !Audio.Voice.IsSpeaking(_current._full));
         public static bool Playing { get; private set; }
         /// <summary>Konuşan değişince (K: adadaki 3B adalı kendisi tepki verir).</summary>
         public static event System.Action<string> Speaker;
@@ -83,12 +90,13 @@ namespace Pofi.UI
             tap.onClick.AddListener(Tap);
             // konuşma kutusu ekranın ALT kenarında (kullanıcı, 24 Ekim 2026: "baloncuklar ekranın ortasında çıkıyor, alt kenara al");
             // konuşan karakter kutunun yanında, alt köşede ayakta: adalılar solda, Okti sağda. Ada ortası açık kalır.
-            if (_mode == Mode.Cinema) { _barTop = Bar(true); _barBottom = Bar(false); }
+            if (_mode == Mode.Cinema || _mode == Mode.Film) { _barTop = Bar(true); _barBottom = Bar(false); }
             _box = Ui.Rect(_root, "Box", new Vector2(0.5f, 0f), new Vector2(1300f, 200f), new Vector2(0f, BoxBottom + 100f));
-            var paper = _box.gameObject.AddComponent<Image>(); InfoBar.Paper(paper); paper.raycastTarget = false;
+            var paper = _box.gameObject.AddComponent<Image>(); InfoBar.Paper(paper); paper.raycastTarget = false; paper.enabled = _mode != Mode.Film;
             var psh = _box.gameObject.AddComponent<Shadow>(); psh.effectColor = new Color(0.1f, 0.07f, 0.02f, 0.3f); psh.effectDistance = new Vector2(0f, -8f);
             _text = Ui.Label(_box, "", _th.Font(_mode == Mode.Cinema ? 46 : 44), InfoBar.Ink, new Vector2(0.5f, 0.45f), new Vector2(1200f, 160f), FontStyle.Bold, TextAnchor.MiddleLeft);
             _bubble = _box;
+            if (_mode == Mode.Film) { _text.color = Color.white; hit.color = new Color(0f, 0f, 0f, 0f); }
             if (_mode == Mode.Island)
             {
                 _go = Ui.Button(_root, _th, _goText, new Vector2(0.5f, 0f), new Vector2(340f, 112f), Finish, true, new Vector2(0f, 300f), 52, false);
@@ -102,10 +110,10 @@ namespace Pofi.UI
             _portraitImg = pic.gameObject.AddComponent<Image>(); _portraitImg.preserveAspect = true; _portraitImg.raycastTarget = false;
             _portrait.SetAsLastSibling();   // karakter kutunun kenarının önünde durur
             var liveRt = Ui.Rect(_portrait, "Live", new Vector2(0.5f, 0f), new Vector2(PortraitSize, PortraitSize)); liveRt.pivot = new Vector2(0.5f, 0f);
-            if (Core.GameBootstrap.Instance != null) _live = LivePortrait.Create(liveRt, Core.GameBootstrap.Instance);
+            if (Core.GameBootstrap.Instance != null && _mode != Mode.Film) _live = LivePortrait.Create(liveRt, Core.GameBootstrap.Instance);
             // köşeden çıkan gür yapraklar: gövdenin altı yaprakların arkasında kalır (konuşan adanın içinden çıkmış gibi)
             var leaf = Skin.Plain("leaf_corner");
-            if (leaf != null)
+            if (leaf != null && _mode != Mode.Film)
             {
                 _leaves = Ui.Rect(_root, "Leaves", new Vector2(0f, 0f), new Vector2(400f, 400f)); _leaves.pivot = new Vector2(0f, 0f);
                 var li = _leaves.gameObject.AddComponent<Image>(); li.sprite = leaf; li.preserveAspect = true; li.raycastTarget = false;
@@ -123,7 +131,7 @@ namespace Pofi.UI
         private bool _plate;   // oyma ahşap ad etiketi (renk değişmez)
         private const float PortraitSize = 560f;
         /// <summary>Kutunun alt kenarı: sinemada alt bandın biraz üstü, adada ekranın dibi.</summary>
-        private float BoxBottom => _mode == Mode.Cinema ? 36f : 26f;
+        private float BoxBottom => _mode == Mode.Film ? 2f : _mode == Mode.Cinema ? 36f : 26f;
 
         /// <summary>Kutuyu tam metne göre boyutlar: tek satır sığarsa genişlik yazı kadar, sığmazsa en geniş ve satır sayısı kadar yükseklik.</summary>
         private void Fit(RectTransform box, float maxW, float minW, float padX, float padY, float minH)
@@ -154,6 +162,7 @@ namespace Pofi.UI
 
         private void Tap()
         {
+            if (_mode == Mode.Film && Hold != null && Hold()) { _queued = true; return; }   // sahnedeki hareket yarıda kesilmez
             if (_typing) { _typing = false; _shown = _full.Length; _text.text = _full; _wait = 0f; return; }
             if (_go != null && _go.gameObject.activeSelf) return;   // son satır: tek düğme
             if (_lineT < (_spoke ? StoryDirector.VoicedMinLine : StoryDirector.MinLineGap)) { _queued = true; return; }   // sessiz cümlede en az 3 sn
@@ -176,8 +185,10 @@ namespace Pofi.UI
             if (!_plate) _name.GetComponent<Image>().color = okti ? Theme.Hex("#2E6FE0") : Theme.Hex("#E14652");
             _text.fontStyle = narrator ? FontStyle.Italic : FontStyle.Bold;
             _text.alignment = narrator ? TextAnchor.MiddleCenter : TextAnchor.MiddleLeft;
-            var pic = okti ? Ui.Portrait(_petId) : ResidentPortrait(l.Who);
-            _portrait.gameObject.SetActive(pic != null || LivePortrait.Has(l.Who));
+            var film = _mode == Mode.Film;
+            if (film) _text.alignment = TextAnchor.MiddleCenter;
+            var pic = film ? null : okti ? Ui.Portrait(_petId) : ResidentPortrait(l.Who);
+            _portrait.gameObject.SetActive(!film && (pic != null || LivePortrait.Has(l.Who)));
             var live = _live != null && !narrator && _live.Show(l.Who);
             if (_live != null && narrator) _live.Talking = false;
             _portraitImg.enabled = !live && pic != null; _portraitImg.sprite = pic;
@@ -192,29 +203,30 @@ namespace Pofi.UI
             }
             // konuşan alt köşede: adalı solda, Okti sağda; yeni konuşan alttan yükselir
             _portrait.anchorMin = _portrait.anchorMax = new Vector2(okti ? 1f : 0f, 0f);
-            if (_lastWho != l.Who) { _rise = 0f; Speaker?.Invoke(l.Who); }
+            if (_lastWho != l.Who) { _rise = 0f; if (!film) Speaker?.Invoke(l.Who); }
             _lastWho = l.Who;
             // kutu yazının ihtiyacı kadar (kullanıcı, 23 Ekim 2026: "gereksiz yer kaplamasın"), alt kenarda; karakter varsa onun
             // yanına kayar (üst üste binmez). Genişlik ekrana göre: karakterin yeri kadar boşluk bırakılır.
             var rootW = Mathf.Max(1200f, _root.rect.width);
-            var side = any ? PortraitSize * 0.7f : 0f;
+            var side = any && !film ? PortraitSize * 0.7f : 0f;
+            if (film) _text.fontSize = _th.Font(54);
             var maxW = Mathf.Min(1500f, rootW - side - 120f);
             Fit(_box, maxW, 420f, 56f, 34f, 130f);
-            var x = !any ? 0f : (okti ? -1f : 1f) * Mathf.Min(side * 0.5f + 30f, (rootW - _box.sizeDelta.x) * 0.5f - 40f);
+            var x = film || !any ? 0f : (okti ? -1f : 1f) * Mathf.Min(side * 0.5f + 30f, (rootW - _box.sizeDelta.x) * 0.5f - 40f);
             _box.anchoredPosition = new Vector2(x, BoxBottom + _box.sizeDelta.y * 0.5f);
             if (_go != null)
             {
                 _go.gameObject.SetActive(false);
                 ((RectTransform)_go.transform).anchoredPosition = new Vector2(x + _box.sizeDelta.x * 0.5f - 190f, BoxBottom + _box.sizeDelta.y + (_box.sizeDelta.x < 740f ? 112f : 70f));   // kısa cümlede kutu dar: düğme ad etiketine binmesin
             }
-            Audio.Sfx.Play(Audio.SfxKind.Tap);
+            if (film) LineStarted?.Invoke(_i); else Audio.Sfx.Play(Audio.SfxKind.Tap);
         }
 
         private void Update()
         {
             var dt = Time.unscaledDeltaTime;
             _bars = Mathf.MoveTowards(_bars, 1f, dt / 0.35f);
-            if (_barTop != null) { var h = Mathf.SmoothStep(0f, 120f, _bars); _barTop.sizeDelta = new Vector2(0f, h); _barBottom.sizeDelta = new Vector2(0f, h); }
+            if (_barTop != null) { var h = Mathf.SmoothStep(0f, 120f, _bars); _barTop.sizeDelta = new Vector2(0f, h * (_mode == Mode.Film ? 0.6f : 1f)); _barBottom.sizeDelta = new Vector2(0f, h * (_mode == Mode.Film ? 1.2f : 1f)); }
             _rise = Mathf.MoveTowards(_rise, 1f, dt / 0.35f);
             var k = 1f - Mathf.Pow(1f - _rise, 3f);
             var okti = _lastWho == "okti";
@@ -235,13 +247,14 @@ namespace Pofi.UI
             {
                 _wait += dt;
                 if (_go != null && _i == _scene.Lines.Count - 1 && !_go.gameObject.activeSelf && _wait > 0.3f) { _go.gameObject.SetActive(true); Bump.Play(_go.transform, 0.3f); }
+                if (_mode == Mode.Film && _i < _scene.Lines.Count - 1 && _lineT > 16f) { Next(); return; }   // güvenlik: ses ya da hareket takılırsa film durmaz
                 if (Audio.Voice.IsSpeaking(_full)) { _wait = 0f; _spoke = true; }   // okuma bitmeden geçmez; bekleme sesten sonra sayılır
                 // sesli okunduysa cümle zaten okundu: konuşma gibi kısa nefes (GB20, 2 Kasım 2026); sessizse okuma süresi (yazılma süresi düşülür)
                 var lastLine = _go != null && _i == _scene.Lines.Count - 1;
                 var turn = !lastLine && _i + 1 < _scene.Lines.Count && _scene.Lines[_i + 1].Who != _lastWho;
                 var need = _spoke ? StoryDirector.AfterVoice(turn) : Mathf.Max(1.2f, StoryDirector.LineHold(_band, _full.Length) - _full.Length / 32f);
                 var minLine = _spoke ? StoryDirector.VoicedMinLine : StoryDirector.MinLineGap;
-                if (!lastLine && _lineT >= minLine && (_queued || _wait > need)) Next();
+                if (!lastLine && _lineT >= minLine && (_queued || _wait > need) && (_mode != Mode.Film || Hold == null || !Hold())) Next();   // film: hareket bitmeden geçmez, takılırsa 16 sn
             }
         }
 

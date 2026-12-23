@@ -47,7 +47,7 @@ KALIPLAR = [
     ("nasil_oynanir", "Defter › Nasıl oynanır kartı (başlık + açıklama, tek kayıt)", lambda l: _p(l["src"], "tr:howto.") or _p(l["src"], "tr:coach.")),
 ]
 # özellik örneği (kalıplara ek, satırlar birden çok kalıpta): soru ezgisi
-SORU = ("soru", "Soru cümlesi: sonu yükselen ezgi (hikâye, haber, istek; \"geldin mi?\", \"Hazır mısın?\")", "story:ch1_open:0:text")
+SORU = ("soru", "Soru cümlesi: sonu yükselen ezgi (hikâye, haber, istek; \"geldin mi?\", \"Hazır mısın?\")", "story:ch2_board:2:text")
 # kalıp başına örnek (bugün sessiz, değişmesi gereken satırlar öncelikli; yoksa orta uzunlukta)
 ORNEK = {"film": "story:intro:0:text", "rehber": "tr:guide.quests", "okti_bakim": "tr:care.resting", "mavi_haber": "tr:mavi.stargate",
          "genel_es": "tr:quest.ready.say", "tanitim_karti": "tr:coin.info", "nasil_oynanir": "tr:howto.care", "haber": "tr:chest.ready", "kosu_bilgi": "tr:runner.space.fact1"}
