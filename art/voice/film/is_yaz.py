@@ -1,5 +1,5 @@
 # is_yaz.py <satirlar.json> <is.jsonl> [tohum] : oyun satırlarını seçilen seslerle üretim işine çevirir
-import json,sys,re,os
+import json,sys,re,os; os.chdir(os.path.dirname(os.path.abspath(__file__)))
 SES=dict(narrator=('anlatici_e4',1),okti=('okti3',1),mavi=('mavi3',3),kiskac=('kiskac_s3',1),tosbi=('tosbi',1),pus=('pus',1),nur=('nur4',1),pitir=('pitir4',2),hisir=('hisir',1),resident=('mavi3',3))
 if os.path.exists('sesler.json'): SES.update({k:tuple(v) for k,v in json.load(open('sesler.json')).items()})
 SAYI=dict(zip(map(str,range(1,13)),'bir iki üç dört beş altı yedi sekiz dokuz on on\u00a0bir on\u00a0iki'.split(' ')))|{'20':'yirmi','30':'otuz','50':'elli','100':'yüz','300':'üç yüz','365':'üç yüz altmış beş','500':'beş yüz','700':'yedi yüz'}

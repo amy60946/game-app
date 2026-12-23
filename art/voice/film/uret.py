@@ -1,6 +1,5 @@
 # uret.py is.jsonl  her satır {"f":çıktı,"ses":kadro kimliği,"ref":dosya,"t":metin,"s":tohum}; var olanı atlar, dosya sonunda yeniden okur
 import sys,os,random,json,time; A=os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0,A); os.chdir(A)
-os.environ.setdefault('HF_HUB_OFFLINE','1')
 import numpy as np,torch,soundfile as sf
 from kadro import K
 from voxcpm import VoxCPM

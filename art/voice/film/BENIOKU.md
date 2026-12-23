@@ -17,11 +17,14 @@ Oyundaki bütün konuşmalar bu takımla üretildi: 1.098 satır, 51 dakika. Ses
 
 ## Yeni satır eklenince
 
-1. `python3 -I art/voice/build_voice.py <çalışma> --missing` eksikleri listeler; satırlar `[{key, role, who, text, tts}]` olarak `satirlar_tum.json`'a yazılır.
-2. `is_yaz.py satirlar_tum.json tam.jsonl 7` → `uret.py tam.jsonl` (Mac'te, `voxcpm` kurulu python; cümle başına yaklaşık 10 sn).
-3. `denet.py tam.jsonl tam.json` yanlış okuma (Whisper), kesik son, uzayan ünlü, hız ve perdeye bakar. `sec.py tam.jsonl tam.json secim.json --liste y11.jsonl 11` sorunluları başka tohumla (11, 13, 17…) yeniden üretilecek listeye yazar ve her satırın en iyi kaydını seçer.
-4. `son_isle.py secim.json teslim` uzayan ünlüyü kısaltır, Nur ile Tosbi'yi yaşlandırır, dip sesini temizler, uçları kırpar.
-5. `python3 -I art/voice/import_add.py teslim`; sonra `--missing` 0 olmalı.
+Hepsi bu klasörden (`cd art/voice/film`) çalışır. Üretim `voxcpm`, denetim `faster-whisper`, `transformers`, `librosa`, `praat-parselmouth` kurulu python ister; modeller ilk çalıştırmada iner (yaklaşık 10 GB). `ffmpeg` yolda olmalı.
+
+1. `python3 liste.py` kaydı olmayan satırları `satirlar_tum.json`'a yazar (`--hepsi`: bütün satırlar).
+2. `python3 is_yaz.py satirlar_tum.json tam.jsonl 7`, sonra `python uret.py tam.jsonl` (cümle başına yaklaşık 10 sn).
+3. `python denet.py tam.jsonl tam.json` yanlış okuma (Whisper), kesik son, uzayan ünlü, hız ve perdeye bakar. `python3 sec.py tam.jsonl tam.json secim.json --liste y11.jsonl 11` sorunluları başka tohumla (11, 13, 17…) yeniden üretilecek listeye yazar ve her satırın en iyi kaydını seçer; liste `uret.py` ve `denet.py`'den geçirilip `sec.py` yeniden çalıştırılır.
+4. Hapşırık gibi oyunculuklu satır varsa: `python uret.py efekt.jsonl`, sonra `python birles.py` (parçaları `oyunlu/`'da birleştirir).
+5. `python son_isle.py secim.json teslim` uzayan ünlüyü kısaltır, Nur ile Tosbi'yi yaşlandırır, dip sesini temizler, uçları kırpar.
+6. `python3 -I ../import_add.py teslim`; sonra `python3 -I ../build_voice.py /tmp/yok --missing` 0 demeli.
 
 ## Bilinen tuzaklar
 
