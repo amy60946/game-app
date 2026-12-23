@@ -13,9 +13,10 @@ on:
         type: boolean
         default: false
 
+# Play'e yükleyen çalışma ayrı sırada: aynı dala gelen push yüklemeyi yarıda kesmesin
 concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  group: ci-${{ github.ref }}${{ inputs.play && '-play' || '' }}
+  cancel-in-progress: ${{ !inputs.play }}
 
 # En az yetki (güvenlik denetimi 24 Ekim 2026): yazma yalnız gereken işte (test sonucu → checks, önizleme dalı → contents).
 permissions:
@@ -215,9 +216,11 @@ jobs:
           cp "$RUNNER_TEMP/universal.apk" build/Android/pofi-adasi-emulator.apk
           rm -f "$ks" "$RUNNER_TEMP/ks.pass" "$RUNNER_TEMP/key.pass"
       - name: Play paketi yükleme anahtarıyla mı imzalı?
+        env:
+          PLAY: ${{ inputs.play }}
         run: |
-          [ -n "$(find build/Android -name '*.aab')" ] || { echo "AAB yok (deneme APK'sı derlendi)"; exit 0; }
-          bash tools/ci/android-signature.sh build/Android
+          if [ "$PLAY" != true ] && [ -z "$(find build/Android -name '*.aab')" ]; then echo "AAB yok (deneme APK'sı derlendi)"; exit 0; fi
+          bash tools/ci/android-signature.sh build/Android build/Android/yukleme-anahtari-sha256.txt
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02   # v4
         with:
           name: pofi-adasi-android
