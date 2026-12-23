@@ -22,6 +22,9 @@ namespace Pofi.World
 
         public static bool Holiday(DateTime local) => Override == "holiday" || (string.IsNullOrEmpty(Override) && Seasons.HolidayLights(local));
 
+        /// <summary>Ada dışındaki ekranlar mevsim boyası almaz (toprak ve çimen solmasın); ada açılınca <see cref="Apply"/> yeniden kurar.</summary>
+        public static void Clear() { Shader.SetGlobalFloat("_PofiAutumn", 0f); Shader.SetGlobalFloat("_PofiSnow", 0f); }
+
         public static void Apply(MapWorld world, DateTime local)
         {
             var s = Current(local);

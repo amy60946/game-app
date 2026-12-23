@@ -100,6 +100,9 @@ namespace Pofi.Core
                     case "xp":
                         app.GrantXp(int.Parse(arg), XpSource.Achievement);
                         break;
+                    case "coins":       // görsel deneme: "coins N" — sahte arka uca N inci, eşitlenir
+                        if (app.Backend != null) { app.Backend.TestGrantCoins(int.Parse(arg)); await app.SyncNow(); app.Route(); }
+                        break;
                     case "stones":      // görsel deneme: "stones N" — sahte arka uca N Güneş Taşı (onaylı görev gibi), eşitlenir
                         if (app.Backend != null) { app.Backend.TestGrantStones(int.Parse(arg)); await app.SyncNow(); }
                         else app.State.SunStones.Earned += int.Parse(arg);

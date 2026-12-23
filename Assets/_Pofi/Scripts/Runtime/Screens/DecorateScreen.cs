@@ -126,6 +126,6 @@ namespace Pofi.Screens
             _coach = Coach.Show(Root, "tour_decor_place", T("decor.tour_pick"), TipGesture.Drag, () => RectTransformUtility.WorldToScreenPoint(null, it.position), () => cam.WorldToScreenPoint(target), 99, null, null, T("decor.tour_pick"), Ui.Icon(it.name)); Spotlight.ForDrag(_coach, () => RectTransformUtility.WorldToScreenPoint(null, it.position), () => cam.WorldToScreenPoint(target), 150f);
         }
 
-        private void OnDestroy() { if (_coach != null) _coach.Done(); if (_cellRoot != null) Destroy(_cellRoot.gameObject); if (_fromTray && _ghost != null) Destroy(_ghost.gameObject); BottomStack.Floor = 0f; if (App != null && App.Stage != null) App.Stage.EndPerform(); }
+        private void OnDisable() { if (_coach != null) _coach.Done(); if (_cellRoot != null) Destroy(_cellRoot.gameObject); if (_fromTray && _ghost != null) Destroy(_ghost.gameObject); if (App != null && App.Stage != null) App.Stage.EndPerform(); }
     }
 }

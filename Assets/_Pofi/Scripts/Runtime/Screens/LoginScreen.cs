@@ -145,7 +145,7 @@ namespace Pofi.Screens
             App.Stage.Hop();
         }
 
-        private void OnDestroy() { DeepLink.Arrived -= OnDeepLink; if (App != null && App.Stage != null) App.Stage.Tapped = null; }
+        private void OnDisable() { DeepLink.Arrived -= OnDeepLink; if (App != null && App.Stage != null) App.Stage.Tapped = null; }
 
         private void OnDeepLink()
         {

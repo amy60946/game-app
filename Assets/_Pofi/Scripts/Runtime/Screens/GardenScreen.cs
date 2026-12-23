@@ -246,6 +246,6 @@ namespace Pofi.Screens
             foreach (var b in _beds) Sync(b); Seeds(); return string.Join(",", _beds.Select(b => b.State.ToString()));
         }
 
-        private void OnDestroy() { EndCoach(); BottomStack.Floor = 0f; if (App != null && App.Stage != null) { App.Stage.EndPerform(); App.Stage.SetScene(null); } }
+        private void OnDisable() { EndCoach(); if (App != null && App.Stage != null) App.Stage.EndPerform(); }      // Route önce eskiyi kapatır (OnDisable), sonra yeniyi kurar; OnDestroy kare sonunda gelir ve yeni ekranın sahnesini silerdi
     }
 }

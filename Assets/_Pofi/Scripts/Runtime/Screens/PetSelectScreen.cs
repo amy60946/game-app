@@ -178,7 +178,7 @@ namespace Pofi.Screens
             App.Route();
         }
 
-        private void OnDestroy()
+        private void OnDisable()
         {
             if (App != null && App.Stage != null) App.Stage.Tapped = null;
             UI.FilmPlayer.Stop();

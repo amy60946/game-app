@@ -115,6 +115,7 @@ namespace Pofi.Screens
         /// </summary>
         private void RewardsIntro()
         {
+            if (_coach != null) { _coach.Done(); _coach = null; }      // pencere açıkken arkadaki ipucu susar
             var root = Modal(640f, out var box);
             ModalTitle(box, T("rewards.intro_title"));
             var rows = new[] { ("ui_board", "rewards.intro_1"), ("ui_gift", "rewards.intro_2"), ("ui_sunstone", "rewards.intro_3") };
@@ -598,7 +599,6 @@ namespace Pofi.Screens
         private void OnDestroy()
         {
             if (App != null) App.Synced -= OnSynced;
-            if (App != null && App.Stage != null) App.Stage.SetScene(null);
         }
 
         /// <summary>Coin ve Güneş Taşı nedir (hukuk/50 §8, kosullar-gameapp): kısa, sesli; dışarı dokununca kapanır.</summary>

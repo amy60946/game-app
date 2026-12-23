@@ -55,17 +55,8 @@ namespace Pofi.World
         private static readonly Dictionary<string, string> RegionAssets = new Dictionary<string, string>
         {
             { "region_home", "b_home" }, { "region_shop", "b_shop" }, { "region_task_board", "b_task_board" },
-            { "region_swim_cove", "b_swim" }, { "region_surf_beach", "b_surf" },
-            { "region_ski_hill", "b_ski_hill" }, { "region_garden", "b_garden" }, { "region_pier", "b_pier" },
-            { "region_cave", "b_cave" }, { "region_festival", "b_festival" }, { "region_mountain", "b_mountain" },
-            { "region_lighthouse", "b_lighthouse" },
-        };
-
-        /// <summary>Pişmiş adada (v6) gerçek ölçülü bölge modelleri (art/code3d/v6/assets_v6_game.py).</summary>
-        private static readonly Dictionary<string, string> V6Regions = new Dictionary<string, string>
-        {
-            { "region_cave", "b_cave_v6" },
-        };
+            { "region_surf_beach", "b_surf" }, { "region_garden", "b_garden" }, { "region_pier", "b_pier" }, { "region_lighthouse", "b_lighthouse" },
+        };      // mağara, festival, dağ, tepe, gezegen kapısı ve koy kodla (Landmarks, FestivalProps, StarGate); eski modelleri art/code3d/eski
 
         public static MapWorld Create(IReadOnlyList<RegionView> views, IslandTerrain terrain)
         {
@@ -561,11 +552,6 @@ namespace Pofi.World
             else if (r.Id == "region_mountain" && Terrain.Baked != null) Landmarks.CloudSteps(this, root, r.Yaw);
             else if (r.Id == "region_cave" && Terrain.Baked != null) Landmarks.CrystalCave(this, root, r.Yaw);
             else if (r.Id == "region_ski_hill" && Terrain.Baked != null) Landmarks.WindHill(this, root, r.Yaw);
-            else if (Terrain.Baked != null && V6Regions.TryGetValue(r.Id, out var v6) && RealAssets.EnvScaled(v6, root, 1f, r.Yaw) != null)
-            {
-                // v6 (geri bildirim 13, 22 Ekim 2026): taslaktaki mağara (kaya kemeri + tünel), kayak kapısı/bayraklar/kardan adam,
-                // zirve taş kulesi; eski minyatür tepe modelleri pişmiş arazinin gerçek dağıyla çakışıyordu
-            }
             else if (RegionAssets.TryGetValue(r.Id, out var asset))
             {
                 var m = RealAssets.EnvFootprint(asset, root, r.Size, 180f + r.Yaw);   // ham önü +z → güneye dön, sonra bölge açısı
