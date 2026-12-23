@@ -27,11 +27,11 @@ Taş ücret değil, bitmiş işin ışığıdır. Hikâyenin kötüsü yok: herk
 | 1 Hapşıran sis | Kıskaç'a iki hindistan cevizi | gerekmez | ilk bitmiş iş |
 | 2 Yarım kulübe | hediye taş, malzeme, kulübe | hoş geldin macerası (onaysız) | Mavi'nin evi, mektup kutusu |
 | 3 Ben koyunum | koydaki sis | 1 taş | Pus adada, "koyun" olarak |
-| 4 Tosbi Dede'nin köprüsü | köprü | 4 taş | iskele, bekçinin ilk sayfası |
-| 5 Mağaranın yankısı | ışıklı yol, Kristal Işığı | 6 taş | Pus'un ışıktan ürktüğü anlaşılır |
-| 6 Bağıran fener | ilk Fener Nöbeti | 10 taş | **dönüm noktası**: Pus kaçar, Nur döner |
+| 4 Tosbi Dede'nin köprüsü | köprü | 4 taş | iskele, bekçinin ilk sayfası; son tahtayı Pus yakalar |
+| 5 Mağaranın yankısı | ışıklı yol, Kristal Işığı | 6 taş | Pus ışıktan ürker, **kristal** ışığı yumuşatır |
+| 6 Bağıran fener | ilk Fener Nöbeti | 10 taş | **dönüm noktası**: çorba kapağı küçük gelir, Pus saklanmaya uçar, Nur döner |
 | 7 Saklambaç | her gün Pus'u bulmak, Ada Şenliği (Sv 12) | sürer (yarım işler) | Pus "ben bulutum" der |
-| 8 Fısıldayan ışık | zirve (Sv 13), yumuşak fener | sürer | Pus yağmur bulutu, nöbet listesinde çocuk |
+| 8 Fısıldayan ışık | zirve (Sv 13), yumuşak fener (kristal Pus'un fikri) | sürer | Pus yağmur bulutu, nöbet listesinde çocuk |
 
 Bölüm bitince **Okti'nin listesi** iner ve biten işin yanına yıldız basılır (`UI/OktiList`); gelecek işler listede yalnız çizgidir.
 
