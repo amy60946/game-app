@@ -24,6 +24,8 @@ namespace Pofi.World
         /// <summary>Sonraki parçaların rengi (ekranda görünen renk), türü, dip gölgesi ve kendi ışığı.</summary>
         public Color Tint = Color.white; public float Kind = Wood, Shade = 1f, Light;
 
+        /// <summary>Desen sıklığı çarpanı (1 = metre başına varsayılan): küçük örgü sepette büyütülür.</summary>
+        public float Fine = 1f;
         public Craft With(string hex, float kind, float shade = 1f, float light = 0f) { Tint = UI.Theme.Hex(hex); Kind = kind; Shade = shade; Light = light; return this; }
         public Craft With(Color c, float kind, float shade = 1f, float light = 0f) { Tint = c; Kind = kind; Shade = shade; Light = light; return this; }
 
@@ -34,7 +36,7 @@ namespace Pofi.World
 
         public int Add(Vector3 p, Vector3 n, Vector2 uv, float shade = 1f)
         {
-            _v.Add(_m.MultiplyPoint3x4(p)); _n.Add(_m.MultiplyVector(n).normalized); _u.Add(uv); _x.Add(new Vector2(Shade * shade, Light));
+            _v.Add(_m.MultiplyPoint3x4(p)); _n.Add(_m.MultiplyVector(n).normalized); _u.Add(uv * Fine); _x.Add(new Vector2(Shade * shade, Light));
             var c = Tint.linear; _c.Add(new Color(c.r, c.g, c.b, Kind)); return _v.Count - 1;
         }
 

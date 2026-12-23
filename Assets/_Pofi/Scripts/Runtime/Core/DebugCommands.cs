@@ -163,6 +163,9 @@ namespace Pofi.Core
                     case "moment":      // ödül anları: moment chest|oyster|path [0-4]|level
                         Moment(arg);
                         break;
+                    case "tidy":        // evi topla: tidy (başlat) | tidy step (sıradaki şeyi yerine koy)
+                        Debug.Log("[PofiDebug] tidy " + (Object.FindAnyObjectByType<Screens.HomeScreen>()?.DebugTidy(arg) ?? "ev açık değil"));
+                        break;
                     case "toy":         // "Oyna" oyunları: toy ball|bubble|hide|act|state|close (boş: seçim)
                         Debug.Log("[PofiDebug] toy " + (Object.FindAnyObjectByType<Screens.MapScreen>()?.DebugToy(arg) ?? UI.PlaySession.Current?.Debug(arg) ?? Object.FindAnyObjectByType<Screens.HomeScreen>()?.DebugPlay() ?? "yok"));
                         break;

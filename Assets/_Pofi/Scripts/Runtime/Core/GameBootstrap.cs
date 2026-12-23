@@ -967,6 +967,7 @@ namespace Pofi.Core
             Stage.SetAmbient(false);
             Stage.SetSleeping(false);
             Stage.SetBackdrop(null);
+            Stage.SetRoom(false);
             Stage.SetBeach(false);             // kumsal görseli yalnız giriş ve tanışma ekranında (ekran kendisi açar)
             Stage.Swiped = null;
             Stage.StrokePet = false; Stage.Petted = null;   // okşama yalnız evde (K2 B; ada kendi girişini kullanır)

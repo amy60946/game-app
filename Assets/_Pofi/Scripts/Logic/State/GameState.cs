@@ -61,6 +61,7 @@ namespace Pofi.Logic.State
         public Inventory Inventory = new Inventory();
         public TaskBoard Tasks = new TaskBoard();
         public List<Placement> Home = new List<Placement>();
+        public int HomePaint;                      // evin duvar boyası (0 turkuaz; Evi süsle)
         public HashSet<string> Collection = new HashSet<string>();
         public HashSet<string> Badges = new HashSet<string>();
         public HashSet<string> SeenUnlocks = new HashSet<string>();   // kutlaması gösterilmiş açılışlar

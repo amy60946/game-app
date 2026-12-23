@@ -134,7 +134,7 @@ namespace Pofi.Screens
 
         private void Act() { if (_atTop) Surface(); else Stroke(); }
         private void Stroke() { _trip.Stroke(); _steered = 1f; Audio.Sfx.Play(Audio.SfxKind.Whoosh); Audio.Haptics.Light(); for (var i = 0; i < 5; i++) Puffs(0.35f); }
-        private void Surface() { var app = App; if (WaterCover.Busy) return; Audio.Sfx.Play(Audio.SfxKind.Splash); WaterCover.Play(app.Overlay.transform, Theme.Hex(_lake ? "#8FCFA6" : "#79D2DA"), true, () => app.Open(AppPage.Map)); }
+        private void Surface() { var app = App; if (WaterCover.Busy) return; Audio.Sfx.Play(Audio.SfxKind.Splash); WaterCover.Play(app.Overlay.transform, Theme.Hex(_lake ? "#8FCFA6" : "#79D2DA"), true, () => app.Open(Logic.App.AppPage.Map)); }
         protected override void OnDisable() { CameUp = true; base.OnDisable(); }
 
         // ------------------------------------------------------------ akış

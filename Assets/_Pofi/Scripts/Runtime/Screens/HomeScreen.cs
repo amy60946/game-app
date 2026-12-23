@@ -19,6 +19,7 @@ namespace Pofi.Screens
     /// </summary>
     public sealed class HomeScreen : ScreenBase
     {
+        private static readonly Vector3 HomeEye = new Vector3(0f, 1.78f, -6.15f); private const float HomePitch = 7.5f;
         private static readonly StatKind[] Kinds = { StatKind.Fullness, StatKind.Cleanliness, StatKind.Happiness, StatKind.Home };
         private static readonly string[] StatKeys = { "stat.fullness", "stat.cleanliness", "stat.happiness", "stat.home" };
         private RectTransform _tidyBtn;
@@ -36,11 +37,11 @@ namespace Pofi.Screens
         {
             var def = App.Data.Pet(App.State.PetId);
             App.Stage.AllowDrag = true;
-            PetCamera(0.5f, 0.18f, 0.86f, World.PetModels.RealHeight * World.PetModels.StageScale(Logic.Progression.GrowthStage.Yetiskin));   // yatay: pet ortada; çerçeve yetişkine göre, yavru daha küçük görünür
+            App.Stage.SetRoom(true, App.State.HomePaint);
+            App.Stage.SetCamera(HomeEye, HomePitch, 34f);   // oda bütünüyle görünür, Okti ortada
             App.Stage.ShowPet(def, App.Growth, App.State.Inventory.Equipped.Values);
             App.Stage.SetHomeItems(App.State.Home, App.Levels.IsUnlocked("home_expansion", App.Level));
             App.RecordActivity("home_entered");
-            App.Stage.SetAmbient(true);
 
             // Sahne üstü (14 Ekim 2026 kararı): sol üst rozet + gösterge halkaları, sağ üst coin ve evin düğmeleri, sağ alt bakım
             // adayla aynı 3B pet kartı ve coin göstergesi
@@ -80,7 +81,7 @@ namespace Pofi.Screens
                 var a = actions[i];
                 System.Action act = a == CareAction.Feed ? () => OpenTray(ItemCategory.Food, CareAction.Feed)
                     : a == CareAction.Wash ? () => OpenTray(ItemCategory.Cleaning, CareAction.Wash)
-                    : a == CareAction.Play ? PlayBall : (System.Action)(() => Care(a));
+                    : a == CareAction.Play ? PlayBall : (System.Action)TidyUp;
                 var (b, _, _) = GoldKit.Icon3D(Root, icons[i], 104f * GoldKit.K, new Vector2(1f, 0f), new Vector2(i % 2 == 0 ? -470f : -250f, i < 2 ? 450f : 230f),
                     Theme.Hex(extrude[i]), act, T(labels[i]), GoldKit.Tone.Green, i * 0.35f, "round");
                 if (a == CareAction.Tidy) _tidyBtn = (RectTransform)b.transform;
@@ -146,6 +147,32 @@ namespace Pofi.Screens
                 _bubble.Say(CareFeedback.Message(App.Loc, CareAction.Play, r, App.State.PetName, QuestWaiting(CareAction.Play)));
                 Refresh();
             });
+        }
+
+        private TidySession _tidy;
+
+        /// <summary>"Topla" (23 Aralık 2026): dağılan şeyler sürüklenip yerine konur; bitince evin göstergesi dolar, sayaç işler.</summary>
+        private void TidyUp()
+        {
+            if (_tidy != null || _play != null || App.Stage.Pet == null) return;
+            if (_coach != null) { _coach.Done(); _coach = null; }
+            if (_tray != null) { Destroy(_tray.gameObject); _tray = null; }
+            var cg = Root.GetComponent<CanvasGroup>(); if (cg == null) cg = Root.gameObject.AddComponent<CanvasGroup>();
+            cg.alpha = 0f; cg.blocksRaycasts = false; App.Stage.AllowDrag = false;
+            _tidy = TidySession.Begin(App, tidied =>
+            {
+                if (this == null || App == null) return;
+                _tidy = null; cg.alpha = 1f; cg.blocksRaycasts = true; App.Stage.AllowDrag = true;
+                App.Stage.SetHomeItems(App.State.Home, App.Levels.IsUnlocked("home_expansion", App.Level)); App.Stage.Glide(HomeEye, HomePitch, 34f);
+                if (tidied) Care(CareAction.Tidy);
+            });
+        }
+
+        /// <summary>Hata ayıklama: evde "Topla".</summary>
+        public string DebugTidy(string what)
+        {
+            if (what == "step" && _tidy != null) return _tidy.DebugStep();
+            TidyUp(); return _tidy != null ? "başladı" : "başlamadı";
         }
 
         /// <summary>Rehberin "Oyna" adımında doğrudan top; sonra çocuk üç oyuncaktan seçer.</summary>
@@ -335,7 +362,7 @@ namespace Pofi.Screens
 
         private void OnSynced(Logic.State.SyncReport r) => Refresh();
 
-        private void OnDisable() { if (_play != null) _play.Finish(false); }
+        private void OnDisable() { if (_play != null) _play.Finish(false); if (_tidy != null) _tidy.Finish(false); }
 
         private void OnDestroy()
         {

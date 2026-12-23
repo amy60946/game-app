@@ -166,6 +166,7 @@ namespace Pofi.World
         /// <summary>Kamerayı konuma koyar ve petin göğüs hizasına baktırır.</summary>
         public void SetCamera(Vector3 position, float pitch, float fov = 34f)
         {
+            _glide = 1f;
             Camera.transform.SetPositionAndRotation(position, Quaternion.Euler(pitch, 0f, 0f));
             Camera.fieldOfView = fov;
         }
@@ -259,6 +260,27 @@ namespace Pofi.World
             if (m != null) m.localPosition = new Vector3(0f, -0.1f, z);
         }
 
+        private Transform _room;
+        public Transform Room => _room;
+
+        /// <summary>Okti'nin evinin içi (<see cref="HomeSet"/>): Evim, Evi süsle ve dolap ekranlarında. Kum adacığı, deniz ve süsler gizlenir.</summary>
+        public void SetRoom(bool on, int paint = 0)
+        {
+            if (!on) { if (_room != null) { Destroy(_room.gameObject); _room = null; } }
+            else if (_room == null) _room = HomeSet.Build(transform, paint);
+            else HomeSet.Paint(_room, paint);
+            if (_scenery != null) _scenery.gameObject.SetActive(!on && _picture == null && _backdrop == null);
+            if (_water != null) _water.SetActive(!on && _picture == null);
+            if (_island != null) _island.SetActive(!on && _picture == null);
+        }
+
+        private Vector3 _camFrom, _camTo; private float _pitchFrom, _pitchTo, _fovFrom, _fovTo, _glide = 1f, _glideSec = 0.6f;
+        /// <summary>Kamera yumuşakça yeni yerine süzülür (evde toplama ve süsleme).</summary>
+        public void Glide(Vector3 to, float pitch, float fov, float sec = 0.6f)
+        {
+            _camFrom = Camera.transform.position; _camTo = to; _pitchFrom = Mathf.DeltaAngle(0f, Camera.transform.eulerAngles.x); _pitchTo = pitch; _fovFrom = Camera.fieldOfView; _fovTo = fov; _glide = 0f; _glideSec = Mathf.Max(0.01f, sec);
+        }
+
         private Transform _picture, _contact;
         private GameObject _water, _island;
         private float _pictureAspect = 16f / 9f;
@@ -332,6 +354,9 @@ namespace Pofi.World
         }
 
         private Transform _props;
+
+        /// <summary>Yerleşmiş ev eşyalarının kökü (toplama sırasında ön sıralar çekilir).</summary>
+        public Transform HomeItems => _props;
 
         /// <summary>Ev eşyalarını adacığa yerleştirir (boş liste: temizler).</summary>
         public void SetHomeItems(IEnumerable<Logic.State.Placement> placements, bool expanded)
@@ -443,6 +468,11 @@ namespace Pofi.World
         {
             var dt = Time.deltaTime;
             if (_picture != null) FitPicture();   // ekran döndü / kamera görüş açısı değişti
+            if (_glide < 1f)
+            {
+                _glide = Mathf.Min(1f, _glide + dt / _glideSec); var g = Mathf.SmoothStep(0f, 1f, _glide);
+                Camera.transform.SetPositionAndRotation(Vector3.Lerp(_camFrom, _camTo, g), Quaternion.Euler(Mathf.Lerp(_pitchFrom, _pitchTo, g), 0f, 0f)); Camera.fieldOfView = Mathf.Lerp(_fovFrom, _fovTo, g);
+            }
             HandleDrag(dt);
 
             if (!_dragging)
