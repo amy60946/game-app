@@ -79,7 +79,7 @@ namespace Pofi.UI
             // GB21-3 (kullanıcı, 3 Kasım 2026: "alttaki bilgilendirme yazısı daha alt kenara yakın ve tek satır olsun; telefonda ekranı
             // fazla kaplıyor"): alt kenarda tek satır, joystick yeri ile eylem tuşunun arasına sığacak genişlikte; sığmazsa yazı küçülür
             var bw = Mathf.Clamp(root.rect.width - 1040f, 820f, 1500f);
-            var banner = Candy.Banner(rt, Candy.Blue, "ui_hand", new Vector2(0.5f, 0f), new Vector2(0f, BannerY), bw, 32, false);
+            var banner = Candy.Banner(rt, Candy.Blue, "ui_hand", new Vector2(0.5f, 0f), new Vector2(0f, BannerY + BottomStack.Floor), bw, 32, false);
             banner.SingleLine = true;
             banner.SetText(caption);
             c._banner = banner.Rect;
@@ -100,7 +100,7 @@ namespace Pofi.UI
             c._readFor = spoke ? 1.2f : Mathf.Clamp(words * 0.42f, 2.2f, 4.5f);
             if (c._collapsible)
             {
-                var pill = Candy.Round(rt, Candy.Blue, "ui_hand", 96f, new Vector2(0.5f, 0f), new Vector2(0f, BannerY), c.Expand);
+                var pill = Candy.Round(rt, Candy.Blue, "ui_hand", 96f, new Vector2(0.5f, 0f), new Vector2(0f, BannerY + BottomStack.Floor), c.Expand);
                 c._pill = (RectTransform)pill.transform;
                 c._pillCg = pill.gameObject.AddComponent<CanvasGroup>();
                 c._pillCg.ignoreParentGroups = true;   // ipucu katmanı dokunmayı kapatır; hap dokunulur kalır (görünürlüğü üst grupları izler)

@@ -36,7 +36,8 @@ namespace Pofi.World
 
         public int Add(Vector3 p, Vector3 n, Vector2 uv, float shade = 1f)
         {
-            _v.Add(_m.MultiplyPoint3x4(p)); _n.Add(_m.MultiplyVector(n).normalized); _u.Add(uv * Fine); _x.Add(new Vector2(Shade * shade, Light));
+            // Unity 1e-5'ten kısa vektörün normalized'ını sıfır verir: küçük bilye ve yaprakların yüzü simsiyah çıkıyordu (23 Aralık 2026). Boyu elle bölünür.
+            var w = _m.MultiplyVector(n); var len = Mathf.Sqrt(w.x * w.x + w.y * w.y + w.z * w.z); _v.Add(_m.MultiplyPoint3x4(p)); _n.Add(len > 1e-18f ? new Vector3(w.x / len, w.y / len, w.z / len) : Vector3.up); _u.Add(uv * Fine); _x.Add(new Vector2(Shade * shade, Light));
             var c = Tint.linear; _c.Add(new Color(c.r, c.g, c.b, Kind)); return _v.Count - 1;
         }
 

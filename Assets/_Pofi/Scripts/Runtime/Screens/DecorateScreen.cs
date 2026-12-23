@@ -45,7 +45,7 @@ namespace Pofi.Screens
         {
             for (var i = 0; i < HomeSet.Paints.Length; i++)
             {
-                var k = i; var b = Candy.Round(Root, Theme.Hex(HomeSet.Paints[i][1]), null, 92f, new Vector2(0f, 0.5f), new Vector2(82f + 104f * (i % 2), 150f - 104f * (i / 2)), null);
+                var k = i; var b = Candy.Round(Root, Theme.Hex(HomeSet.Paints[i][1]), null, 92f, new Vector2(0f, 0.5f), new Vector2(82f + 104f * (i % 2), 150f - 104f * (i / 2)), null); Ui.Panel(Ui.Rect(b.transform, "Paint", new Vector2(0.5f, 0.5f), new Vector2(62f, 62f)), Theme.Hex(HomeSet.Paints[i][1]), 31f).raycastTarget = false;
                 b.onClick.AddListener(() => { if (App.State.HomePaint == k) return; App.State.HomePaint = k; App.Stage.SetRoom(true, k); App.Save(); Audio.Sfx.Play(Audio.SfxKind.Splash); Bump.Play(b.transform, 0.3f); RealAssets.Play(App.Stage.Pet, "happy"); });
             }
             Candy.Ribbon(Root, T("decor.paint"), new Vector2(0f, 0.5f), new Vector2(134f, 236f), 60f, 26);
