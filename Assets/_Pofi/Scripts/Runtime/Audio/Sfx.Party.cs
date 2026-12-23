@@ -86,7 +86,7 @@ namespace Pofi.Audio
         /// <summary>Kapanış akoru (Do–Mi–Sol–Do): büyük kutlamanın sakinleştiği an.</summary>
         public static void Chord()
         {
-            Party("chord", 2.4f, 0.5f, t => { var v = 0f; for (var i = 0; i < 4; i++) { var f = C5 * (i == 0 ? 0.5f : i == 1 ? 0.62996f : i == 2 ? 0.74915f : 1f); var s = t - i * 0.035f; if (s > 0f) v += (Mathf.Sin(Tau * f * s) + 0.3f * Mathf.Sin(Tau * f * 2f * s) * Mathf.Exp(-s * 5f)) * Mathf.Exp(-s * 2.1f) * Mathf.Clamp01(s * 120f); } return v * 0.26f; });
+            Party("chord", 2.4f, 0.62f, t => { var v = 0f; for (var i = 0; i < 4; i++) { var f = C5 * (i == 0 ? 0.5f : i == 1 ? 0.62996f : i == 2 ? 0.74915f : 1f); var s = t - i * 0.035f; if (s > 0f) v += (Mathf.Sin(Tau * f * s) + 0.3f * Mathf.Sin(Tau * f * 2f * s) * Mathf.Exp(-s * 5f)) * Mathf.Exp(-s * 2.1f) * Mathf.Clamp01(s * 120f); } return v * 0.2f; });
         }
     }
 }

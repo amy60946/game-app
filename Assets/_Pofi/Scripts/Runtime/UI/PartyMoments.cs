@@ -23,8 +23,8 @@ namespace Pofi.UI
             Frame = Party.Put(Root, "cerceve", new Vector2(0.5f, 0.5f), Vector2.one * size);
             // Okti kasnağın üst yarısının önünde, alt yarısının arkasında: gövdesi pencereden çıkıyor gibi durur
             var clip = Ui.Rect(Root, "Clip", new Vector2(0.5f, 0.5f), new Vector2(size * 1.3f, size * 1.3f), new Vector2(0f, -size * 0.33f)); clip.pivot = new Vector2(0.5f, 0f); clip.gameObject.AddComponent<RectMask2D>();
-            _host = Ui.Rect(clip, "Okti", new Vector2(0.5f, 0f), new Vector2(size * 0.86f, size * 0.86f)); Pet = LivePortrait.Create(_host, app); Pet.Show("okti");
-            Front = Party.Put(Root, "cerceve", new Vector2(0.5f, 0.5f), Vector2.one * size); Front.type = Image.Type.Filled; Front.fillMethod = Image.FillMethod.Vertical; Front.fillOrigin = 0; Front.fillAmount = 0.42f;
+            _host = Ui.Rect(clip, "Okti", new Vector2(0.5f, 0f), new Vector2(size * 0.80f, size * 0.80f)); Pet = LivePortrait.Create(_host, app); Pet.Show("okti");
+            Front = Party.Put(Root, "cerceve", new Vector2(0.5f, 0.5f), Vector2.one * size); Front.type = Image.Type.Filled; Front.fillMethod = Image.FillMethod.Vertical; Front.fillOrigin = 0; Front.fillAmount = 0.47f;
             Open(0f); Rise(0f);
         }
 
@@ -41,7 +41,7 @@ namespace Pofi.UI
         /// <summary>Okti: 0 pencerenin altında, 1 yerinde; arada hedefini aşar.</summary>
         public void Rise(float k)
         {
-            _host.gameObject.SetActive(k > 0f); var y = Mathf.LerpUnclamped(-_s * 0.62f, _s * 0.43f, Party.Spring(k, 0.13f)); _host.anchoredPosition = new Vector2(0f, y);
+            _host.gameObject.SetActive(k > 0f); var y = Mathf.LerpUnclamped(-_s * 0.62f, _s * 0.42f, Party.Spring(k, 0.13f)); _host.anchoredPosition = new Vector2(0f, y);
             var st = Theme.ReduceMotion ? 0f : Mathf.Sin(Mathf.Clamp01(k) * Mathf.PI) * 0.10f; _host.localScale = new Vector3(1f - st * 0.7f, 1f + st, 1f);
         }
 
