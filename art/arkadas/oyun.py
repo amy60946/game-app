@@ -191,7 +191,19 @@ if NE != 'klip':
 def yaz(yol, anim): bpy.ops.export_scene.fbx(filepath=yol, use_selection=False, path_mode='RELATIVE', embed_textures=False, apply_scale_options='FBX_SCALE_UNITS', axis_forward='-Z', axis_up='Y', add_leaf_bones=False, bake_anim=anim, bake_anim_use_all_actions=False, bake_anim_use_nla_strips=False, bake_anim_simplify_factor=.4, object_types={'ARMATURE', 'MESH'})
 for o in list(sc.objects):
     if o not in (Lo, arm): bpy.data.objects.remove(o, do_unlink=True)
-if NE != 'klip': yaz(f'{out}/{ad}.fbx', False)
+def disa_cevir():
+    """Unity yüzün arkasını çizmez: göz küresi ve kapaklar içe bakıyorsa göz görünmez olur (Blender iki yüzü de çizdiği için fark edilmez)."""
+    P = Lo.data.polygons
+    for i, (nn, _) in enumerate(lo):
+        if nn == 'govde': continue
+        l = [p for p in P if sinir[i] <= p.vertices[0] < sinir[i + 1]]
+        if not l: continue
+        M = np.array([V[list(p.vertices)].mean(0) for p in l]); N = np.array([np.cross(V[p.vertices[1]] - V[p.vertices[0]], V[p.vertices[2]] - V[p.vertices[0]]) for p in l])
+        d = float((((M - M.mean(0)) * N).sum(1) > 0).mean())
+        if d < .3: [p.flip() for p in l]; print('dışa çevrildi', nn, len(l), round(d, 2))
+        elif d < .7: print('kararsız', nn, len(l), round(d, 2))
+    Lo.data.update()
+if NE != 'klip': disa_cevir(); yaz(f'{out}/{ad}.fbx', False)
 
 # ---- 6) klipler: iskelet dosyaları (30 kare/sn) ve yüz eğrileri
 def yuz_agirlik(p):
