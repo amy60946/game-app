@@ -44,7 +44,7 @@ namespace Pofi.UI
         private bool _okti, _cropped;
         private float _height, _dist;
         private Material _own;
-        private Transform[] _bones;
+        private Transform[] _bones; private MeshRenderer[] _hard;
         private ResidentRig _rig;
 
         /// <summary>Konuşuyor mu: gövde söz ritmiyle kıpırdar.</summary>
@@ -112,8 +112,8 @@ namespace Pofi.UI
                 // iskeletli adalının ölçüsü bütün hareketleriyle ölçülmüştür; eski modelde salınım payı eklenir
                 var shape = _model.GetComponent<ResidentRig>() != null ? Shape(who) : null;
                 var fit = shape != null
-                    ? PortraitFit.Solve(ResidentShape.Facing(shape, h), new PortraitFit.Motion { Yaw = _yaw, YawSwing = 3 }, Fov, Poses[who].From)
-                    : PortraitFit.Solve(Boxes(), new PortraitFit.Motion { Yaw = _yaw, YawSwing = 4, Roll = 5, Hop = Hop }, Fov, Poses[who].From);
+                    ? PortraitFit.Solve(ResidentShape.Facing(shape, h), new PortraitFit.Motion { Yaw = _yaw, YawSwing = 3, Pitch = 5 }, Fov, Poses[who].From)
+                    : PortraitFit.Solve(Boxes(), new PortraitFit.Motion { Yaw = _yaw, YawSwing = 4, Roll = 5, Hop = Hop + 0.05, Pitch = 9, Stretch = 0.04 }, Fov, Poses[who].From);
                 _cropped = fit.Cropped;
                 Aim((float)fit.X, (float)fit.Y, (float)fit.Distance);
             }
@@ -131,6 +131,7 @@ namespace Pofi.UI
             _cam.targetTexture = _rt;
             _img.texture = _rt; _img.enabled = true;
             _t = 0f; _talk = 0f;
+            _hard = _okti ? _model.GetComponentsInChildren<MeshRenderer>(true) : null;      // şapka, gözlük, elindeki
             _bones = _okti ? _model.GetComponentsInChildren<SkinnedMeshRenderer>(true).SelectMany(r => r.bones).Where(b => b != null).Distinct().ToArray() : null;
             Greet();
             return true;
@@ -215,23 +216,40 @@ namespace Pofi.UI
             return list;
         }
 
-        /// <summary>Okti el sallarken ya da dans ederken kolu yandan taşacaksa kamera yumuşakça açılır; konuşma bitene kadar geri yaklaşmaz.</summary>
+        /// <summary>
+        /// Okti el sallarken, zıplarken ya da şapkası uzunken taşacaksa kamera açılır; konuşma bitene kadar geri yaklaşmaz. Kesilecek
+        /// kadar taşan aynı karede yakalanır, kalan pay yumuşakça açılır.
+        /// </summary>
         private void WidenForBones()
         {
             if (_bones == null || _cam == null) return;
-            var tan = Mathf.Tan(Fov * 0.5f * Mathf.Deg2Rad); var need = _dist; var pad = _height * 0.075f; var cam = _cam.transform;
-            foreach (var b in _bones)
-            {
-                if (b == null) continue;
-                var p = cam.InverseTransformPoint(b.position);
-                if (p.y < -_dist * tan) continue;      // alt kenar zaten bilerek kesik
-                need = Mathf.Max(need, (Mathf.Abs(p.x) + pad) / (tan * (1f - 2f * (float)PortraitFit.Side)) - (p.z - _dist));
-            }
-            need = Mathf.Min(need, _height * 4f);
+            var pad = _height * 0.075f; var need = _dist; var must = _dist;
+            foreach (var b in _bones) if (b != null) { var p = b.position; need = Mathf.Max(need, Room(p, pad, (float)PortraitFit.Side)); must = Mathf.Max(must, Room(p, pad * 0.7f, 0.075f)); }
+            if (_hard != null)
+                foreach (var r in _hard)
+                {
+                    if (r == null || !r.enabled || !r.gameObject.activeInHierarchy) continue;
+                    var b = r.localBounds; var m = r.localToWorldMatrix;
+                    for (var i = 0; i < 8; i++)
+                    {
+                        var p = m.MultiplyPoint3x4(b.center + new Vector3((i & 1) == 0 ? -b.extents.x : b.extents.x, (i & 2) == 0 ? -b.extents.y : b.extents.y, (i & 4) == 0 ? -b.extents.z : b.extents.z));
+                        need = Mathf.Max(need, Room(p, 0f, (float)PortraitFit.Side)); must = Mathf.Max(must, Room(p, 0f, 0.075f));
+                    }
+                }
+            need = Mathf.Min(need, _height * 4f); must = Mathf.Min(must, need);
             if (need <= _dist + 0.001f) return;
             // alt kenar yerinde kalsın: açıldıkça yukarı bakar
-            var next = Mathf.Lerp(_dist, need, 1f - Mathf.Exp(-14f * Time.unscaledDeltaTime));
-            Aim(cam.localPosition.x, cam.localPosition.y + (next - _dist) * tan, next);
+            var cam = _cam.transform; var next = Mathf.Max(must, Mathf.Lerp(_dist, need, 1f - Mathf.Exp(-14f * Time.unscaledDeltaTime)));
+            Aim(cam.localPosition.x, cam.localPosition.y + (next - _dist) * Mathf.Tan(Fov * 0.5f * Mathf.Deg2Rad), next);
+        }
+
+        /// <summary>Bu noktanın yandan ve üstten kesilmemesi için gereken kamera uzaklığı (alt kenar sabit).</summary>
+        private float Room(Vector3 world, float pad, float side)
+        {
+            var tan = Mathf.Tan(Fov * 0.5f * Mathf.Deg2Rad); var p = _cam.transform.InverseTransformPoint(world); var dz = p.z - _dist;
+            if (p.y < -_dist * tan) return 0f;                              // alt kenar zaten bilerek kesik
+            const float top = 0.96f; var up = p.y + _dist * tan + pad;     // alt kenardan yükseklik
+            return Mathf.Max((Mathf.Abs(p.x) + pad) / (tan * (1f - 2f * side)) - dz, (up - top * tan * dz) / (tan * (1f + top)));
         }
 
         private void LateUpdate() => WidenForBones();

@@ -35,17 +35,21 @@ namespace Pofi.Logic.Island
 
         /// <summary>Hangi yanında: +1 sağ, −1 sol (Kıskaç da yürüyorsa sağ onundur).</summary>
         public float Side { get => _side; set => _side = value < 0f ? -1f : 1f; }
-        private float _side = 1f, _fast, _slow, _vx, _vz, _sideT;
+        private float _side = 1f, _fast, _slow, _vx, _vz, _sideT, _stuck; private bool _over;
 
         public void Place(float x, float y, float z, float yaw, bool flying)
         {
-            X = x; Y = y; Z = z; Yaw = yaw; Flying = flying; Fly = flying ? 1f : 0f; Speed = Climb = Turn = _vx = _vz = _fast = _slow = Waiting = 0f;
+            X = x; Y = y; Z = z; Yaw = yaw; Flying = flying; Fly = flying ? 1f : 0f; Speed = Climb = Turn = _vx = _vz = _fast = _slow = _stuck = Waiting = 0f; _over = false;
         }
 
         public void Tick(float dt, Leader l, Func<float, float, float> ground, Func<float, float, bool> walkable)
         {
-            if (dt <= 0f) return;
-            dt = Math.Min(dt, 0.1f);
+            // düşük kare hızında geride kalmasın: uzun kare küçük adımlarla yürütülür (en çok yarım saniye)
+            for (dt = Math.Min(dt, 0.5f); dt > 0f; dt -= 0.05f) Advance(Math.Min(dt, 0.05f), l, ground, walkable);
+        }
+
+        private void Advance(float dt, Leader l, Func<float, float, float> ground, Func<float, float, bool> walkable)
+        {
             var rad = l.Yaw * Deg; float fx = Sin(rad), fz = Cos(rad), rx = fz, rz = -fx;
 
             // hangi yanında: yer uygun değilse öbür yana geçer (her karede yer değiştirmesin)
@@ -56,8 +60,8 @@ namespace Pofi.Logic.Island
             float dx = gx - X, dz = gz - Z, dist = Len(dx, dz), far = Len(l.X - X, l.Z - Z);
             _fast = l.Speed > TakeOffSpeed ? _fast + dt : 0f;
             _slow = l.Speed < LandSpeed && !l.OffGround ? _slow + dt : 0f;
-            if (!Flying && (l.OffGround || _fast > 0.25f || far > FarAway || !ok && l.Speed > 0.3f)) { Flying = true; _slow = 0f; }
-            else if (Flying && _slow > 0.7f && ok && dist < 1.4f) Flying = false;
+            if (!Flying && (l.OffGround || _fast > 0.25f || far > FarAway || _stuck > 0.3f || !ok && l.Speed > 0.3f)) { _over = _stuck > 0.3f; Flying = true; _slow = _stuck = 0f; }
+            else if (Flying && _slow > 0.7f && ok && dist < (_over ? 0.45f : 1.4f) && (walkable == null || walkable(X, Z))) Flying = _over = false;
 
             float wantX, wantZ, limit, accel;
             if (Flying || Fly > 0.55f)
@@ -76,7 +80,8 @@ namespace Pofi.Logic.Island
             Clamp(ref wantX, ref wantZ, limit);
             float ax = wantX - _vx, az = wantZ - _vz; Clamp(ref ax, ref az, accel * dt); _vx += ax; _vz += az;
             float nx = X + _vx * dt, nz = Z + _vz * dt;
-            if (!Flying && Fly < 0.05f && walkable != null && !walkable(nx, nz) && walkable(X, Z)) { nx = X; nz = Z; _vx = _vz = 0f; }
+            if (!Flying && Fly < 0.05f && walkable != null && !walkable(nx, nz) && walkable(X, Z)) { nx = X; nz = Z; _vx = _vz = 0f; _stuck += dt; }   // önünde kaya, yapı: üstünden uçar
+            else _stuck = Math.Max(0f, _stuck - dt * 0.5f);
             X = nx; Z = nz; Speed = Len(_vx, _vz);
 
             // yükseklik: kalkışta hızla yükselir, inişte yavaşlayarak konar

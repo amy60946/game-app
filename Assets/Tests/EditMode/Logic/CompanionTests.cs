@@ -36,6 +36,24 @@ namespace Pofi.Tests.Logic
         }
 
         [Test]
+        public void Arada_kaya_varsa_ustunden_ucar_ve_yanina_konar()
+        {
+            // x = 2..3 arası kaya; Mavi 4.5'te, Okti 0'da duruyor (uzaklık kalkış eşiğinin altında)
+            bool Rock(float x, float z) => x < 2f || x > 3f;
+            var c = new Companion(); c.Place(4.3f, 0f, -0.25f, 0f, false); var l = new Companion.Leader(); var flew = false;
+            for (var i = 0; i < 900; i++) { c.Tick(Dt, l, Flat, Rock); flew |= c.Flying; }
+            Assert.That(flew, Is.True); Assert.That(c.Flying, Is.False); Assert.That(c.X, Is.LessThan(2f)); Assert.That(Dist(c, l), Is.LessThan(2f)); Assert.That(c.Y, Is.EqualTo(0f));
+        }
+
+        [Test]
+        public void Dusuk_kare_hizinda_da_yetisir()
+        {
+            var c = Beside(); var l = new Companion.Leader { Speed = 5.2f };
+            for (var i = 0; i < 40; i++) { l.Z += 5.2f * 0.2f; c.Tick(0.2f, l, Flat, Free); }
+            Assert.That(Dist(c, l), Is.LessThan(2.6f));
+        }
+
+        [Test]
         public void Okti_kosunca_kalkar_ve_yetisir()
         {
             var c = Beside(); var l = new Companion.Leader(); Go(c, ref l, 1.2f, 5.2f);

@@ -18,8 +18,8 @@ namespace Pofi.Logic.App
             public Box(double x, double y, double z, double hx, double hy, double hz) { X = x; Y = y; Z = z; Hx = Math.Abs(hx); Hy = Math.Abs(hy); Hz = Math.Abs(hz); }
         }
 
-        /// <summary>Hareket payı: dönüş (orta ± sapma), yan yatma, zıplama.</summary>
-        public struct Motion { public double Yaw, YawSwing, Roll, Hop; }
+        /// <summary>Hareket payı: dönüş (orta ± sapma), yan yatma, zıplama, öne eğilme, esneme (oran).</summary>
+        public struct Motion { public double Yaw, YawSwing, Roll, Hop, Pitch, Stretch; }
 
         public struct Frame
         {
@@ -31,9 +31,6 @@ namespace Pofi.Logic.App
 
         // Portre ekranın köşesinden 40/560 taşar (StoryPlayer): yan pay bundan büyük olmalı.
         public const double Side = 0.09, Top = 0.03, Bottom = 0.045;
-        /// <summary>Kutunun köşesi genelde boştur (yuvarlak gövde): elipsle kutu arasında, köşeye bu kadar yakın.</summary>
-        public const double Corner = 0.35;
-
         /// <param name="from">Gösterilen bölümün altı, boyun oranı (0: bütün gövde).</param>
         public static Frame Solve(IReadOnlyList<Box> parts, Motion m, double fovDeg, double from = 0)
         {
@@ -57,34 +54,28 @@ namespace Pofi.Logic.App
             return f;
         }
 
-        /// <summary>Hareketin bütün uçlarında, bakılan düzleme izdüşen sınırlar.</summary>
+        /// <summary>Hareketin bütün uçlarında, her kutunun sekiz köşesinin bakılan düzleme izdüşümü.</summary>
         public static void Extent(IReadOnlyList<Box> parts, Motion m, Frame f, out double x0, out double x1, out double y0, out double y1)
         {
             x0 = y0 = double.MaxValue; x1 = y1 = double.MinValue;
+            double wide = 1 + m.Stretch * 0.6, tall = 1 + m.Stretch;
             for (var i = -1; i <= 1; i++)
                 for (var j = -1; j <= 1; j++)
-                {
-                    double a = (m.Yaw + i * m.YawSwing) * Math.PI / 180, r = j * m.Roll * Math.PI / 180;
-                    double ca = Math.Cos(a), sa = Math.Sin(a), cr = Math.Cos(r), sr = Math.Sin(r);
-                    foreach (var p in parts)
+                    for (var n = -1; n <= 1; n++)
                     {
-                        // Unity sırası: önce yatma (z), sonra dönüş (y)
-                        double px = p.X * cr - p.Y * sr, py = p.X * sr + p.Y * cr;
-                        double x = px * ca + p.Z * sa, z = -px * sa + p.Z * ca;
-                        var hx = Reach(p.Hx * cr * ca, p.Hy * sr * ca, p.Hz * sa);
-                        var hy = Reach(p.Hx * sr, p.Hy * cr, 0);
-                        var hz = Reach(p.Hx * cr * sa, p.Hy * sr * sa, p.Hz * ca);
-                        var k = f.Distance / Math.Max(0.5, f.Distance + z - hz * 0.5);      // kameraya yakın olan büyür
-                        x0 = Math.Min(x0, f.X + (x - hx - f.X) * k); x1 = Math.Max(x1, f.X + (x + hx - f.X) * k);
-                        y0 = Math.Min(y0, f.Y + (py - hy - f.Y) * k); y1 = Math.Max(y1, f.Y + (py + hy + m.Hop - f.Y) * k);
+                        double a = (m.Yaw + i * m.YawSwing) * Math.PI / 180, r = j * m.Roll * Math.PI / 180, t = n * m.Pitch * Math.PI / 180;
+                        double ca = Math.Cos(a), sa = Math.Sin(a), cr = Math.Cos(r), sr = Math.Sin(r), ct = Math.Cos(t), st = Math.Sin(t);
+                        foreach (var p in parts)
+                            for (var c = 0; c < 8; c++)
+                            {
+                                double bx = (p.X + ((c & 1) == 0 ? -p.Hx : p.Hx)) * wide, by = (p.Y + ((c & 2) == 0 ? -p.Hy : p.Hy)) * tall, bz = (p.Z + ((c & 4) == 0 ? -p.Hz : p.Hz)) * wide;
+                                // Unity sırası: yatma (z), eğilme (x), dönüş (y)
+                                double px = bx * cr - by * sr, q = bx * sr + by * cr, py = q * ct - bz * st, pz = q * st + bz * ct;
+                                double x = px * ca + pz * sa, z = -px * sa + pz * ca, k = f.Distance / Math.Max(0.3, f.Distance + z);      // yakın olan büyür
+                                x0 = Math.Min(x0, f.X + (x - f.X) * k); x1 = Math.Max(x1, f.X + (x - f.X) * k);
+                                y0 = Math.Min(y0, f.Y + (py - f.Y) * k); y1 = Math.Max(y1, f.Y + (py + m.Hop - f.Y) * k);
+                            }
                     }
-                }
-        }
-
-        private static double Reach(double a, double b, double c)
-        {
-            var box = Math.Abs(a) + Math.Abs(b) + Math.Abs(c); var round = Math.Sqrt(a * a + b * b + c * c);
-            return round + (box - round) * Corner;
         }
     }
 }

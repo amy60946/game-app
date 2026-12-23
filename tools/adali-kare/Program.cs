@@ -35,7 +35,7 @@ internal static class Program
         var shapes = ResidentShape.Parse(File.ReadAllText(a[1])); var o = new List<string>();
         foreach (var (w, yaw, from) in new[] { ("kiskac", -16.0, 0.0), ("mavi", -24, 0), ("pus", -10, 0), ("tosbi", -22, 0), ("pitir", -22, .34), ("hisir", -20, .34), ("nur", -18, .2) })
         {
-            var f = PortraitFit.Solve(ResidentShape.Facing(shapes[w], 1), new PortraitFit.Motion { Yaw = yaw, YawSwing = 3 }, 24, from);
+            var f = PortraitFit.Solve(ResidentShape.Facing(shapes[w], 1), new PortraitFit.Motion { Yaw = yaw, YawSwing = 3, Pitch = 5 }, 24, from);
             o.Add($"\"{w}\":[{N((float)yaw)},{N((float)f.X)},{N((float)f.Y)},{N((float)f.Distance)}]");
         }
         File.WriteAllText(Path.Combine(dir, "cerceve.json"), "{" + string.Join(",", o) + "}");

@@ -453,7 +453,7 @@ namespace Pofi.Screens
             if (_mavi != null)
             {
                 _mavi.Walkable = (x, z) => _terrain.Walkable(x, z) && (_world.Walker == null || _world.Walker.Blocked == null || !_world.Walker.Blocked(x, z));
-                _mavi.PetOffGround = () => _world.Walker != null && (_world.Walker.Swimming || _world.Walker.Gliding);
+                _mavi.PetOffGround = () => _world.Walker != null && (_world.Walker.Swimming || _world.Walker.Gliding || _world.Walker.Hop.Air);
             }
             Furniture("ad_perch", _mavi, Vector2.zero, _mailbox.transform.localEulerAngles.y);
         }
@@ -463,7 +463,7 @@ namespace Pofi.Screens
         {
             if (this == null) return;
             var r = ResidentOf(who);
-            if (r != null) r.Speak();
+            if (r != null) r.Speak(); else Resident3D.Speaking = null;      // Okti ya da anlatıcı: adalının ağzı durur
         }
 
         /// <summary>Adalıya dokununca: tepki + kısa selam; açık isteği varsa yanına gidip kartı aç.</summary>
@@ -484,6 +484,7 @@ namespace Pofi.Screens
             if (r.Who == "pus" && SeekPus(true)) return;
             var hi = "res.hi_" + r.Who; if (r.Who == "pus" && _pusMood != Logic.Story.PusMood.Sheep) hi = "res.hi_pus_friend";   // res.hi_kiskac, _mavi, _pus, _tosbi, _pitir, _hisir
             if (r.Who == "mavi" && App.MailUnread > 0) hi = "res.hi_mavi_mail";   // GB20: okunmamış mektup varsa kutuyu gösterir
+            if (r.Rig != null) r.Speak();
             _toast.Say(T(hi, App.State.PetName), 4f, r.Who);   // selam alt kenarda, adalının canlı portresiyle
         }
 

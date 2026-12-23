@@ -16,7 +16,7 @@ namespace Pofi.World
         private ResidentRig _rig;
         private readonly Logic.Island.Companion _along = new Logic.Island.Companion { Side = -1f };
         private bool _alongOn, _stay;
-        private Vector3 _petLast; private float _petSpeed, _guideStill, _speakFor;
+        private Vector3 _petLast; private bool _petKnown; private Func<float, float, float> _groundOf; private float _petSpeed, _guideStill, _speakFor;
         /// <summary>Yol arkadaşının basabileceği yer ve Okti'nin yerden kesik olduğu an (MapScreen verir).</summary>
         public Func<float, float, bool> Walkable;
         public Func<bool> PetOffGround;
@@ -72,6 +72,15 @@ namespace Pofi.World
             col.center = new Vector3(0f, height * 0.5f, 0f); col.height = height * 1.2f; col.radius = height * 0.55f;
             foreach (var mr in m.GetComponentsInChildren<Renderer>()) mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
             return r;
+        }
+
+        /// <summary>Okti büyüyünce yürüyen model yeniden kurulur: takip ve bakış yenisine bağlanır.</summary>
+        public void BindPet(Transform pet)
+        {
+            if (pet == null || pet == _pet) return;
+            _pet = pet; _petKnown = false;
+            if (!ReferenceEquals(_follow, null)) _follow = pet;
+            if (_rig != null) { _rig.LookAt = pet; _rig.LookUp = 1f; }
         }
 
         /// <summary>Dokununca: küçük zıplama + sallanma.</summary>
@@ -242,6 +251,7 @@ namespace Pofi.World
         private void Animate(float dt)
         {
             _speakFor -= dt;
+            if (Speaking == Who && _speakFor <= 0f && !Audio.Voice.Speaking && !UI.StoryPlayer.Playing) Speaking = null;      // söz bitti: sonraki sesler başkasının
             _rig.Talking = Speaking == Who && (Audio.Voice.Speaking || _speakFor > 0f);
             _rig.Drive = _alongOn ? _along : null;
             var p = transform.localPosition;
@@ -259,15 +269,13 @@ namespace Pofi.World
             var pp = transform.parent.InverseTransformPoint(_pet.position); var cur = transform.localPosition;
             if (!_alongOn)
             {
-                _alongOn = true; _petLast = pp; _petSpeed = 0f;
+                _alongOn = true; _groundOf ??= Ground;
                 _along.Place(cur.x, cur.y, cur.z, _yaw, cur.y > Ground(cur.x, cur.z) + 0.15f);
             }
-            var d = pp - _petLast; _petLast = pp; var v = dt > 0f ? new Vector2(d.x, d.z).magnitude / dt : 0f;
-            if (v < 25f) _petSpeed += (v - _petSpeed) * (1f - Mathf.Exp(-12f * dt));
             var f = transform.parent.InverseTransformDirection(_pet.forward);
             // Okti çok uzağa ışınlandıysa (tekne, harita) arkasından, gökten gelir
             if (new Vector2(pp.x - cur.x, pp.z - cur.z).magnitude > 40f) { var b = pp - new Vector3(f.x, 0f, f.z).normalized * 9f; _along.Place(b.x, pp.y + 4f, b.z, _yaw, true); }
-            _along.Tick(dt, new Logic.Island.Companion.Leader { X = pp.x, Y = Mathf.Max(0f, pp.y), Z = pp.z, Yaw = Mathf.Atan2(f.x, f.z) * Mathf.Rad2Deg, Speed = _petSpeed, OffGround = PetOffGround != null && PetOffGround() }, Ground, Walkable);
+            _along.Tick(dt, new Logic.Island.Companion.Leader { X = pp.x, Y = Mathf.Max(0f, pp.y), Z = pp.z, Yaw = Mathf.Atan2(f.x, f.z) * Mathf.Rad2Deg, Speed = _petSpeed, OffGround = PetOffGround != null && PetOffGround() }, _groundOf, Walkable);
             transform.localPosition = new Vector3(_along.X, _along.Y, _along.Z);
         }
 
@@ -324,8 +332,19 @@ namespace Pofi.World
         }
 
 
+        /// <summary>Okti'nin yatay hızı (yumuşatılmış); ışınlanma sayılmaz.</summary>
+        private void WatchPet(float dt)
+        {
+            if (_rig == null || _pet == null || dt <= 0f) return;
+            var pp = transform.parent.InverseTransformPoint(_pet.position);
+            if (!_petKnown) { _petKnown = true; _petLast = pp; _petSpeed = 0f; }
+            var d = pp - _petLast; _petLast = pp; var v = new Vector2(d.x, d.z).magnitude / dt;
+            if (v < 25f) _petSpeed += (v - _petSpeed) * (1f - Mathf.Exp(-12f * dt));
+        }
+
         private void UpdateFly(float dt)
         {
+            WatchPet(dt);
             if (_rig != null && _fly == Fly.Hover && _pet != null && (_hoverFor -= dt) > 0f) { UpdateAlong(dt); return; }
             if (_alongOn) { _alongOn = false; if (_fly == Fly.Hover) _fly = Fly.Back; }
             var cur = transform.localPosition;
@@ -338,9 +357,9 @@ namespace Pofi.World
                     {
                         // vardığı yerde Okti beklerken konar ve ona bakar; Okti yürüyünce yeniden kalkar
                         var near = new Vector2(g.x - cur.x, g.z - cur.z).magnitude;
-                        _guideStill = near < 0.4f ? _guideStill + dt : near > 1.6f ? 0f : _guideStill;
+                        _guideStill = _petSpeed > 0.4f || near > 1.6f ? 0f : near < 0.6f && _petSpeed < 0.15f ? _guideStill + dt : _guideStill;
                         g.y = Ground(g.x, g.z) + 1.9f;
-                        if (_guideStill > 1f && (Walkable == null || Walkable(g.x, g.z))) { g = cur; g.y = Ground(cur.x, cur.z); }
+                        if (_guideStill > 1f && (Walkable == null || Walkable(cur.x, cur.z))) { g = cur; g.y = Ground(cur.x, cur.z); }
                     }
                     transform.localPosition = Vector3.MoveTowards(cur, g, dt * 7f);
                     break;

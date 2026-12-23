@@ -90,13 +90,21 @@ namespace Pofi.Logic.App
         private void Reset() { for (var i = 0; i < Bones.Length; i++) Bones[i] = new Bone { S = 1f, Sy = 1f }; }
         private void R(string b, float x, float y, float z) { var i = Index[b]; Bones[i].Rx += x; Bones[i].Ry += y; Bones[i].Rz += z; }
         /// <summary>Çift: sol verilir, sağ aynası.</summary>
-        private void R2(string b, float x, float y, float z) { R(b + "_l", x, y, z); R(b + "_r", x, -y, -z); }
+        private void R2(string b, float x, float y, float z) { var p = Pairs[b]; Bones[p.l].Rx += x; Bones[p.l].Ry += y; Bones[p.l].Rz += z; Bones[p.r].Rx += x; Bones[p.r].Ry -= y; Bones[p.r].Rz -= z; }
+        private static readonly Dictionary<string, (int l, int r)> Pairs = MakePairs();      // her karede ad birleştirilmesin
+        private static Dictionary<string, (int l, int r)> MakePairs()
+        {
+            var d = new Dictionary<string, (int l, int r)>();
+            foreach (var n in Names) if (n.EndsWith("_l", StringComparison.Ordinal)) { var b = n.Substring(0, n.Length - 2); if (Index.TryGetValue(b + "_r", out var r)) d[b] = (Index[n], r); }
+            return d;
+        }
+        private static readonly string[] DalL = { "", "dal1_l", "dal2_l", "dal3_l" }, DalR = { "", "dal1_r", "dal2_r", "dal3_r" };
         private void P(string b, float x, float y, float z) { var i = Index[b]; Bones[i].Px += x; Bones[i].Py += y; Bones[i].Pz += z; }
         private void S(string b, float s, float sy = -1f) { var i = Index[b]; Bones[i].S = s; Bones[i].Sy = sy < 0f ? s : sy; }
 
         public void Tick(float dt, Input n)
         {
-            if (dt < 0f) dt = 0f; if (dt > .1f) dt = .1f;
+            if (dt < 0f) dt = 0f; if (dt > .25f) dt = .25f;
             _t += dt; Reset();
             _f = Face.Lerp(_f, Of_(n.Mood), 1f - Exp(-7f * dt));
             _pace += dt * Math.Max(.3f, _f.Pace); _breath += dt * (1.5f + _f.Shiver * 2f);
@@ -222,7 +230,7 @@ namespace Pofi.Logic.App
             if (shy) { hy = Lerp(hy, 30f, id * (_act == 0 ? 1f : 0f)); hx += 9f * id * (_act == 0 ? 1f : 0f) + re * 9f; }
             var lift = _f.Arm * (shy ? .6f : 1f) + (shy ? 58f : 46f) * re + 26f * dance; R2("arm", 0, shy ? -38f * re : 0f, -lift + Sin(_t * 1.9f) * 5f + reW * 14f);
             var droop = _f.Sink * 9f + (_f.Sad > .5f ? 7f : 0f) - re * 10f - _f.Smile * 4f; var d0 = Sin(_t * 1.5f); var j = _talk * _jaw * 3f + _f.Shiver * Sin(_t * 41f) * 1.6f;
-            R("dal0", d0 * 3.5f + droop + j, 0, 0); R("dal4", -Sin(_t * 1.4f + 2f) * 3.5f - droop, 0, 0); for (var i = 1; i <= 3; i++) { var a = Sin(_t * 1.5f + i * 1.3f) * 4f * g + droop + j; R("dal" + i + "_l", 0, 0, a); R("dal" + i + "_r", 0, 0, -(Sin(_t * 1.5f + i * 1.3f + .9f) * 4f * g + droop + j)); }
+            R("dal0", d0 * 3.5f + droop + j, 0, 0); R("dal4", -Sin(_t * 1.4f + 2f) * 3.5f - droop, 0, 0); for (var i = 1; i <= 3; i++) { var a = Sin(_t * 1.5f + i * 1.3f) * 4f * g + droop + j; R(DalL[i], 0, 0, a); R(DalR[i], 0, 0, -(Sin(_t * 1.5f + i * 1.3f + .9f) * 4f * g + droop + j)); }
             R("nuts", 0, 0, -wind * 2f + reW * 8f); R("cicek", 0, 0, wind * 4f + reW * 10f);
         }
 
