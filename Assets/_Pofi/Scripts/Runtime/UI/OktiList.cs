@@ -16,10 +16,35 @@ namespace Pofi.UI
 
         public static void Show(Transform overlay, Theme th, StoryBook book, StoryState st, int justDone, string title, string say)
         {
-            if (overlay == null || th == null || book == null || st == null || book.Chapters.Count == 0) return;
-            var done = book.Chapters.Select(c => book.ChapterDone(st, c.Number)).ToArray();
+            if (!Ready(overlay, th, book, st)) return;
+            var done = Done(book, st);
             PartyQueue.Add(overlay, r => r.gameObject.AddComponent<OktiList>().Build(r, th, book, done, justDone, title, say));
         }
+
+        /// <summary>
+        /// Listeyi sıraya koyar ve kapanana kadar bekler (sonraki sahne üstüne açılmaz). Sıra doluyken istek düşerse yeniden ister;
+        /// önceki istek de sonradan gelirse ikincisi hemen kalkar. En çok bir dakika bekler: hikâye hiçbir zaman burada takılmaz.
+        /// </summary>
+        public static System.Collections.IEnumerator ShowAndWait(Transform overlay, Theme th, StoryBook book, StoryState st, int justDone, string title, string say)
+        {
+            if (!Ready(overlay, th, book, st)) yield break;
+            var done = Done(book, st); var started = false; OktiList list = null;
+            void Ask() => PartyQueue.Add(overlay, r =>
+            {
+                if (started) { Destroy(r.gameObject); return; }
+                started = true; list = r.gameObject.AddComponent<OktiList>(); list.Build(r, th, book, done, justDone, title, say);
+            });
+            Ask();
+            for (float t = 0f, again = 0f; !started && t < 60f; t += Time.unscaledDeltaTime)
+            {
+                again += Time.unscaledDeltaTime; if (again > 15f) { again = 0f; Ask(); }
+                yield return null;
+            }
+            while (list != null) yield return null;
+        }
+
+        private static bool Ready(Transform overlay, Theme th, StoryBook book, StoryState st) => overlay != null && th != null && book != null && st != null && book.Chapters.Count > 0;
+        private static bool[] Done(StoryBook book, StoryState st) => book.Chapters.Select(c => book.ChapterDone(st, c.Number)).ToArray();
 
         private void Build(RectTransform root, Theme th, StoryBook book, bool[] done, int justDone, string title, string say)
         {

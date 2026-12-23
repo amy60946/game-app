@@ -43,12 +43,15 @@ namespace Pofi.Screens
         private static readonly string[] PusProps = { "p_rock", "p_stump_v6", "p_bush", "p_starfish" };
         private int PusDisguise { get { var n = App.State.Counters.Total("pus_found") - (PusFoundToday ? 1 : 0); return ((n % PusProps.Length) + PusProps.Length) % PusProps.Length; } }
 
+        /// <summary>Pus'un yeri her gün değişen hâller: saklambaç ve yağmur.</summary>
+        private static bool PusMoves(Logic.Story.PusMood m) => m == Logic.Story.PusMood.Hiding || m == Logic.Story.PusMood.Rain;
         private bool PusFoundToday => !Logic.Story.StoryDirector.NewDay(Day, App.State.Story.PusDay);
 
         private void UpdatePus()
         {
             if (_terrain == null || _world == null) return;
-            var mood = Logic.Story.StoryDirector.Pus(App.State.Story); if (mood == _pusMood && (mood != Logic.Story.PusMood.Hiding || _pusDayBuilt == Day)) return;
+            var mood = Logic.Story.StoryDirector.Pus(App.State.Story); if (mood == _pusMood && (!PusMoves(mood) || _pusDayBuilt == Day)) return;
+            if (_rain != null) { Destroy(_rain.gameObject); _rain = null; }   // yeni günün köşesi: yağmur da oraya taşınır
             _pusMood = mood; _pusDayBuilt = Day; if (_pus != null) { Destroy(_pus.gameObject); _pus = null; } if (_pusProp != null) { Destroy(_pusProp.gameObject); _pusProp = null; }
             if (mood == Logic.Story.PusMood.Absent) return;
             var hiding = mood == Logic.Story.PusMood.Hiding; var rain = mood == Logic.Story.PusMood.Rain && _terrain.Baked != null;
@@ -76,8 +79,8 @@ namespace Pofi.Screens
         /// <summary>Bugün henüz bulunmadıysa Mavi nereye bakılacağını söyler (adaya her gelişte bir kez, sakin anda).</summary>
         private void UpdatePusSeek(float dt)
         {
+            if (_pusDayBuilt != Day && PusMoves(_pusMood) && !_storyBusy) { UpdatePus(); StartRain(); return; }   // gece yarısı: yeni yer, yeni kılık
             if (_pusMood != Logic.Story.PusMood.Hiding || _pus == null) return;
-            if (_pusDayBuilt != Day) { UpdatePus(); return; }   // gece yarısı: yeni yer, yeni kılık
             SeekPus(false); if (_pusTold < 0f || PusFoundToday || _storyBusy || (_pusTold -= dt) > 0f) return;
             var p = _pus.transform.localPosition; var near = _views.OrderBy(v => (v.Region.X - p.x) * (v.Region.X - p.x) + (v.Region.Z - p.z) * (v.Region.Z - p.z)).FirstOrDefault();
             if (near != null) MaviNews(T("pus.seek", near.Region.Name), () => { });

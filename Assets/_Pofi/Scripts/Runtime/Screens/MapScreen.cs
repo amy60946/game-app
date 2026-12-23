@@ -898,6 +898,7 @@ namespace Pofi.Screens
             var spots = new HashSet<string>(App.Data.SunBook.Spots.Where(s => App.Data.SunBook.IsRepaired(App.State.SunStones, s.Id)).Select(s => s.Id));
             var existing = App.Level > 1 || App.State.Xp.TotalXp > 0;
             if (Logic.Story.StoryDirector.Init(st, book, existing, App.Level, spots, StoryCount, Day)) { App.Save(); _toast.Say(T("story.renewed"), 5f); SpawnStoryResidents(); yield return new WaitForSeconds(4f); }
+            var quiet = 0;
             for (var n = 0; n < 2; n++)
             {
                 while (_cine || (_world.Walker != null && _world.Walker.Hop.Air) || StoryPlayer.Playing || OysterMoment.Showing || App.Overlay.transform.Find("LevelUp") != null) yield return new WaitForSeconds(0.5f);
@@ -907,7 +908,12 @@ namespace Pofi.Screens
                 Logic.Story.StoryDirector.MarkSeen(st, book, scene, StoryCount, Day);
                 finished &= book.ChapterDone(st, scene.Chapter);
                 App.Save();
-                if (!App.State.Settings.StoryOn) { _toast.Say(scene.Summary); SpawnStoryResidents(); StartRain(); yield break; }
+                if (!App.State.Settings.StoryOn)
+                {
+                    // hikâye kapalı: sırası gelmiş bütün sahneler tek satırlık özetle geçer (yoksa ada bir sonraki tetiğe kadar geride kalır)
+                    _toast.Say(scene.Summary); SpawnStoryResidents(); StartRain(); if (++quiet >= 12) yield break;
+                    n = -1; yield return new WaitForSeconds(4.5f); continue;
+                }
                 var done = false;
                 if (_world.Walker != null) _world.Walker.Steer(Vector2.zero);
                 // bölüm açılışı (seviye, giriş ya da olayla gelen "_open") sinema; diğerleri adada konuşma
@@ -916,7 +922,7 @@ namespace Pofi.Screens
                 StoryPlayer.Play(App.Overlay.transform, Th, book, scene, mode, Th.Band, App.State.PetName, App.State.PetId, T("story.go"), T("story.skip"), () => done = true);
                 while (!done) yield return null;
                 SpawnStoryResidents(); StartRain();   // Moyo Oyun 1 (1 Aralık): Tosbi sahneden hemen sonra köprünün yanında
-                if (finished) OktiList.Show(App.Overlay.transform, Th, book, st, scene.Chapter, T("story.list"), T("story.listed.say"));   // Okti'nin listesinde bir iş daha bitti
+                if (finished) yield return OktiList.ShowAndWait(App.Overlay.transform, Th, book, st, scene.Chapter, T("story.list"), T("story.listed.say"));   // Okti'nin listesinde bir iş daha bitti
                 yield return new WaitForSeconds(0.6f);
             }
         }

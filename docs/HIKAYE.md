@@ -39,7 +39,7 @@ Bölüm bitince **Okti'nin listesi** iner ve biten işin yanına yıldız basıl
 
 - Ana sahneler **tek zincir** (`after`): fener yanmadan sonrası, sonrası olmadan öncesi oynamaz. Testler baştan sona oynatır (`StoryTests`).
 - Sonraki bölümün açılışı ertesi gün (`nextDay`); taş hikâyeyi geçtiyse beklemez. Yapılmış işi "yapalım" diyen sahne atlanır (`before`). Pus kayıpken onunla konuşulan yan sahne bekler.
-- Rehberi atlayan ve eski kayıtlı oyuncu takılmaz: sayacı olmayan anlar oyunun durumundan anlaşılır (`StoryDirector.Known`). Saat geri alınınca gün yeniden sayılmaz.
+- Rehberi atlayan ve eski kayıtlı oyuncu takılmaz: sayacı olmayan anlar oyunun durumundan anlaşılır (`StoryDirector.Known`). Saat bir haftaya kadar geri alınınca gün yeniden sayılmaz; daha uzun geri dönüş düzeltilmiş saattir, hikâye takılmasın diye yeni gün olur (hikâyede inci ya da taş yok).
 - Onay gelmezse hikâye suçlamaz, geri sayım yapmaz: oyunlar, saklambaç, adalı istekleri sürer. Sis geri gelmez, çocuğun yokluğuna bağlanmaz.
 - "Yaptım" → o becerinin adalısı sevinir, taş ısınır (`spark.*`). Onay → taş ışıldar, yarım iş ilerler (1, 5, 15, 30 yıldız; günde bir sahne). "Tekrar dene" → "taşın hâlâ sıcak".
 - Yarım işler oyun içi dildir; beceri puanı, tanı ya da ölçü değildir. Hiçbir yıldız geri alınmaz.
