@@ -51,7 +51,7 @@ oyuncu: okti 0 0; kiskac 2 0; tas@stone 1.2 0.2 gizli
 2: cam close okti; okti look kiskac; wait 1; okti look cam; until 0.6; okti mood saskin
 3: cam two okti kiskac; tas ride kiskac 0.2 -0.1 0.62; tas show; sfx pop; wait 0.7; fx glow tas 1.6 1; sfx chime; kiskac hop 0.12; until 0.8; kiskac shiver 0.5; wait 0.5; kiskac shiver 0
 4: cam close okti 8; okti look kiskac; okti mood saskin; wait 0.5; okti nod
-5: kiskac look cam; cam close kiskac; tas ride kiskac 0.36 0 0.6; tas puff 1.25; kiskac mood sevinc; fx stars tas 3; fx glow tas 1.4 0.6; sfx sparkle; wait 1.6
+5: kiskac look cam; cam close kiskac; tas ride kiskac 0.5 -0.42 0.3; tas puff 0.9; kiskac mood sevinc; fx stars tas 3; fx glow tas 1.4 0.6; sfx sparkle; wait 1.6
 6: cam two okti kiskac -6; kiskac look okti; wait 0.5; tas puff 1; tas arc 0.3 0.4 0.6 0.8 0.8; wait 0.8; tas ride okti 0.42 0 0.45; sfx chime; okti react clap; until 0.95; kiskac nod; wait 0.5
 
 # ch2_fog
