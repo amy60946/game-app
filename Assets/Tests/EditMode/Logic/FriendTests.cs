@@ -4,6 +4,7 @@ using NUnit.Framework;
 using Pofi.Logic.App;
 using Pofi.Logic.Core;
 using Pofi.Logic.Pet;
+using Pofi.Logic.Profile;
 using Pofi.Logic.State;
 
 namespace Pofi.Tests.Logic
@@ -77,5 +78,22 @@ namespace Pofi.Tests.Logic
             }
             foreach (var p in TestData.Load().ActivePets) Assert.IsTrue(File.Exists(Path.Combine(Res, "Portraits", p.Id + ".png")), p.Name);
         }
-    }
+    
+        [Test]
+        public void Hikayede_kahraman_secilen_arkadastir_ahtapot_sozu_kalmaz()
+        {
+            Assert.AreEqual("Okti geldi.", Pofi.Logic.Story.StoryHero.Text("{pet} geldi.", "Okti"));
+            Assert.AreEqual("Seki'nin listesi", Pofi.Logic.Story.StoryHero.Text("Okti'nin listesi", "Seki"));
+            foreach (var sc in TestData.Load().Story.Scenes)
+            {
+                if (sc.Trigger == Pofi.Logic.Story.StoryDirector.Intro) continue;   // giriş filminin resimlerinde Okti var
+                foreach (var band in new[] { AgeBand.K, AgeBand.B, AgeBand.C })
+                    foreach (var t in sc.Lines.Select(l => Pofi.Logic.Story.StoryDirector.Text(l, band)).Append(sc.Summary))
+                    {
+                        var x = Pofi.Logic.Story.StoryHero.Text(t, "Seki") ?? "";
+                        StringAssert.DoesNotContain("Okti", x); StringAssert.DoesNotContain("ahtapot", x.ToLowerInvariant()); StringAssert.DoesNotContain("{pet}", x);
+                    }
+            }
+        }
+}
 }

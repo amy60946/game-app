@@ -178,13 +178,13 @@ namespace Pofi.UI
             _i++;
             if (_i >= _scene.Lines.Count) { Finish(); return; }
             var l = _scene.Lines[_i];
-            _full = StoryDirector.Text(l, _band).Replace("{pet}", _petName);
+            _full = StoryHero.Text(StoryDirector.Text(l, _band), _petName);
             _shown = 0f; _typing = true; _text.text = ""; _wait = 0f; _lineT = 0f; _queued = false; _spoke = false;
             _voice.SetText(_full);
             Audio.Voice.SayLine(_full);   // önceden kaydedilmiş ses (anlatıcı / Okti / adalı); kaydı yoksa önceki satırın sesi de susar; başka cümleyi kesmez
             var narrator = l.Who == "narrator";
             _name.gameObject.SetActive(!narrator);
-            _nameText.text = narrator ? "" : _book.NameOf(l.Who).Replace("{pet}", _petName);
+            _nameText.text = narrator ? "" : StoryHero.Text(_book.NameOf(l.Who), _petName);
             var okti = l.Who == "okti";
             if (!_plate) _name.GetComponent<Image>().color = okti ? Theme.Hex("#2E6FE0") : Theme.Hex("#E14652");
             _text.fontStyle = narrator ? FontStyle.Italic : FontStyle.Bold;

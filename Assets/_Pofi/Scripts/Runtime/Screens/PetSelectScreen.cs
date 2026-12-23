@@ -36,7 +36,8 @@ namespace Pofi.Screens
             if (_change) _picker.JumpTo(App.State.PetId);
             App.Stage.AllowDrag = true;
             App.Stage.SetScene(World.CoveSet.Build);   // canlı koy (23 Aralık 2026; giriş ekranıyla aynı yer)
-            PetCamera(PetX, 0.27f, 0.83f);             // karakter solda kumda, altında portreler, sağında kâğıt
+            var fit = Ui.FitScale(1920f, Root.rect.width > 1f ? Root.rect.width : 1920f);
+            PetCamera(PetX, 0.5f - 0.23f * fit, 0.5f + 0.31f * fit);             // karakter solda kumda, altında portreler, sağında kâğıt
             App.Stage.Swiped = dir => { if (_going) return; if (dir < 0) _picker.Next(); else _picker.Prev(); Show(true); };
             App.Stage.Tapped = pos => { if (!_going && App.Stage.PetHit(pos)) App.Stage.Dance(); };
 
@@ -110,6 +111,7 @@ namespace Pofi.Screens
                 Onboarding.Done(App.State, Onboarding.Story);
                 App.State.Story.IntroSeen = true; App.State.Story.Seen.Add(Logic.Story.StoryDirector.Intro);   // adada yeniden oynamasın
                 App.Save();
+                if (this != null && isActiveAndEnabled && _line != null) Audio.Voice.Say(_line.text, true);   // film bitti: karşıdaki arkadaş kendini tanıtır
             });
         }
 

@@ -845,7 +845,7 @@ namespace Pofi.Screens
             var d = book.Requests.FirstOrDefault(r => r.Id == id);
             if (d == null || App.State.Story.Requests.All(o => o.Id != id)) return;
             var root = Modal(620f, out var box);
-            var who = book.NameOf(d.Who).Replace("{pet}", App.State.PetName);
+            var who = Logic.Story.StoryHero.Text(book.NameOf(d.Who), App.State.PetName);
             var face = StoryPlayer.ResidentPortrait(d.Who);   // 3B modelden portre; yoksa eski simge
             if (face != null)
             {
@@ -920,7 +920,7 @@ namespace Pofi.Screens
                 if (!App.State.Settings.StoryOn)
                 {
                     // hikâye kapalı: sırası gelmiş bütün sahneler tek satırlık özetle geçer (yoksa ada bir sonraki tetiğe kadar geride kalır)
-                    _toast.Say(scene.Summary); SpawnStoryResidents(); StartRain(); if (++quiet >= 12) yield break;
+                    _toast.Say(Logic.Story.StoryHero.Text(scene.Summary, App.State.PetName)); SpawnStoryResidents(); StartRain(); if (++quiet >= 12) yield break;
                     n = -1; yield return new WaitForSeconds(4.5f); continue;
                 }
                 var done = false;

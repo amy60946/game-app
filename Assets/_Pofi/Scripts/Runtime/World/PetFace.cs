@@ -13,6 +13,7 @@ namespace Pofi.World
         private static readonly Dictionary<string, FaceTrack> Tracks = new Dictionary<string, FaceTrack>();
         private FaceTrack _t; private Animation _anim; private SkinnedMeshRenderer _body; private int[] _index; private float[] _now;
         private readonly List<AnimationState> _states = new List<AnimationState>();
+        private readonly List<string> _names = new List<string>();
 
         /// <summary>Modelin yüz eğrisi (yoksa null). Dosya bir kez okunur.</summary>
         public static FaceTrack Track(string model)
@@ -36,17 +37,18 @@ namespace Pofi.World
                 for (var k = 0; k < body.sharedMesh.blendShapeCount; k++)
                 { var n = body.sharedMesh.GetBlendShapeName(k); if (n == t.Shapes[i] || n.EndsWith("." + t.Shapes[i])) { f._index[i] = k; break; } }
             }
-            foreach (AnimationState s in anim) f._states.Add(s);
+            foreach (AnimationState s in anim) { f._states.Add(s); f._names.Add(s.name); }   // ad her okunuşta bellek ayırır: bir kez al
         }
 
         private void LateUpdate()
         {
             if (_anim == null || _body == null || !_body.isVisible) return;
             var sum = 0f; for (var i = 0; i < _now.Length; i++) _now[i] = 0f;
-            foreach (var s in _states)
+            for (var k = 0; k < _states.Count; k++)
             {
+                var s = _states[k];
                 if (s == null || !s.enabled || s.weight < 0.01f) continue;
-                if (_t.Add(s.name, s.time, s.wrapMode == WrapMode.Loop, s.weight, _now)) sum += s.weight;
+                if (_t.Add(_names[k], s.time, s.wrapMode == WrapMode.Loop, s.weight, _now)) sum += s.weight;
             }
             if (sum < 0.01f) return;
             for (var i = 0; i < _now.Length; i++) if (_index[i] >= 0) _body.SetBlendShapeWeight(_index[i], Mathf.Clamp(_now[i] / sum, 0f, 100f));
