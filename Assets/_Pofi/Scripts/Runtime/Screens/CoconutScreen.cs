@@ -18,6 +18,7 @@ namespace Pofi.Screens
     public sealed class CoconutScreen : OutdoorGame
     {
         protected override string Id => "coconut";
+        protected override void IntroArt(RectTransform box) => GestureDemo.Show(box, GestureDemo.Move.Catch, Ui.Icon("gd_basket"), (Ui.Icon("ui_coconut"), Color.white), (Ui.Icon("food_banana"), Color.white), (Ui.Icon("ui_date"), Color.white));
         protected override Vector3 Origin => new Vector3(-1500f, 0f, -900f);
         private const float PlayZ = 0.2f, PalmZ = 0.95f;
 

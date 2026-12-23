@@ -22,15 +22,15 @@ Shader "Pofi/Cloud"
                 float4 _Lit, _Shade;
             CBUFFER_END
 
-            struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; };
-            struct Varyings { float4 positionCS : SV_POSITION; float3 normalWS : TEXCOORD0; float3 positionWS : TEXCOORD1; };
+            struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; float4 color : COLOR; };
+            struct Varyings { float4 positionCS : SV_POSITION; float3 normalWS : TEXCOORD0; float3 positionWS : TEXCOORD1; half2 data : TEXCOORD2; };
 
             Varyings vert(Attributes v)
             {
                 Varyings o;
                 o.positionWS = TransformObjectToWorld(v.positionOS.xyz);
                 o.normalWS = TransformObjectToWorldNormal(v.normalOS);
-                o.positionCS = TransformWorldToHClip(o.positionWS);
+                o.positionCS = TransformWorldToHClip(o.positionWS); o.data = v.color.rg;
                 return o;
             }
 
@@ -41,9 +41,8 @@ Shader "Pofi/Cloud"
                 float sun = dot(n, _MainLightPosition.xyz) * 0.5 + 0.5;
                 // yumuşak üç ton: alt serin lavanta-mavi, orta beyaz, güneşe bakan üst sıcak krem
                 float k = saturate(up * 0.6 + sun * 0.5);
-                // düz taban serin ve biraz koyu (fotoğraflardaki kümülüs tabanı); yükseldikçe aydınlanır
-                float baseShade = saturate((i.positionWS.y - unity_ObjectToWorld._m13) * 0.35 + 0.35);
-                k *= lerp(0.7, 1.0, baseShade);
+                // düz taban serin ve biraz koyu (fotoğraflardaki kümülüs tabanı); lob aralarındaki kuytular da serin
+                k *= lerp(0.68, 1.0, saturate(i.data.y * 3.0)) * lerp(0.62, 1.0, i.data.x);
                 float3 col = lerp(_Shade.rgb, _Lit.rgb, smoothstep(0.15, 0.85, k));
                 col = lerp(col, float3(1.0, 0.97, 0.9), smoothstep(0.75, 1.0, sun) * 0.35);
                 float3 v = normalize(GetCameraPositionWS() - i.positionWS);

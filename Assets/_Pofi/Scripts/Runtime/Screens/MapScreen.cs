@@ -529,7 +529,9 @@ namespace Pofi.Screens
                 if (!_overview) lh = Mathf.Min(lh, 3.4f);   // yakın kamerada etiket kadrajda kalsın (kapı üstü)
                 var sp = cam.WorldToScreenPoint(t.position + Vector3.up * lh);
                 kv.Value.gameObject.SetActive(near && sp.z > 0f);
-                kv.Value.anchoredPosition = new Vector2(sp.x * scale, sp.y * scale);
+                // üst şeritteki göstergelerin altında kalmaz: ad (ve üstündeki "Oyna!", "Yeni!") şeridin altına iner
+                var room = 218f + 64f + (kv.Value.Find("New") != null ? 154f : kv.Value.Find("Play") != null ? 100f : 0f);
+                kv.Value.anchoredPosition = new Vector2(sp.x * scale, _overview ? sp.y * scale : Mathf.Min(sp.y * scale, Root.rect.height - room));
             }
             foreach (var (rt, at) in _places)
             {

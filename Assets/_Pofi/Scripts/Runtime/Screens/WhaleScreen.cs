@@ -15,6 +15,7 @@ namespace Pofi.Screens
     public sealed class WhaleScreen : OutdoorGame
     {
         protected override string Id => "whale";
+        protected override void IntroArt(RectTransform box) => GestureDemo.Show(box, GestureDemo.Move.Tap, null, (Ui.Icon("toy_bubble"), Color.white), (Ui.Icon("sea_whale"), Color.white), (Ui.Icon("toy_bubble"), Color.white));
         protected override Vector3 Origin => new Vector3(-1500f, 0f, -900f);
         private static readonly string[] PadColors = { "#FF7A6B", "#FFC94D", "#4FD3C4", "#7EA8FF", "#D39BFF" };
         private static readonly int[] PadNotes = { 0, 2, 3, 4, 5 };

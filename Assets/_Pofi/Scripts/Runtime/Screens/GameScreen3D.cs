@@ -122,7 +122,7 @@ namespace Pofi.Screens
         /// <summary>Kendi gölgelendiricimiz; bulunamazsa düz renk malzeme (ekran boş kalmasın).</summary>
         protected Material ShaderMat(string shader, Color fallback)
         {
-            var sh = Shader.Find(shader);
+            var sh = Shader.Find(shader); NoiseMap.Ensure();
             return Own(sh != null ? new Material(sh) : PetModels.NewMaterial(fallback, 0.2f));
         }
 

@@ -1,0 +1,972 @@
+[
+ {
+  "key": "561943df627c599e",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "ipucu",
+  "src": "tr:tip.plant",
+  "text": "Tohum torbasını çukurların üstünden geçir!",
+  "tts": "Tohum torbasını çukurların üstünden geçir!",
+  "kaydi_var": false
+ },
+ {
+  "key": "f7477212b030f1dd",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "ipucu",
+  "src": "tr:tip.harvest",
+  "text": "Ürünü tut, yukarı çek!",
+  "tts": "Ürünü tut, yukarı çek!",
+  "kaydi_var": false
+ },
+ {
+  "key": "7083b0c984964edc",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "ipucu",
+  "src": "tr:tip.wardrobe_spots",
+  "text": "Giysiyi tut, Okti'nin üstüne sürükle!",
+  "tts": "Giysiyi tut, Okti'nin üstüne sürükle!",
+  "kaydi_var": false
+ },
+ {
+  "key": "e8ccd9ac5879d0ac",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "rehber",
+  "src": "tr:guide.wear_item:Arkadaşlık bileklikleri",
+  "text": "Arkadaşlık bileklikleri: dokun, tak!",
+  "tts": "Arkadaşlık bileklikleri: dokun, tak!",
+  "kaydi_var": false
+ },
+ {
+  "key": "5fe52f6f7d08c5a5",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "rehber",
+  "src": "tr:guide.wear_item:Çiçek tacı",
+  "text": "Çiçek tacı: dokun, tak!",
+  "tts": "Çiçek tacı: dokun, tak!",
+  "kaydi_var": false
+ },
+ {
+  "key": "fb95baa910581848",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:decor.tour_pick",
+  "text": "Eşyayı tut, odadaki yuvaya sürükle.",
+  "tts": "Eşyayı tut, odadaki yuvaya sürükle.",
+  "kaydi_var": false
+ },
+ {
+  "key": "c1712cd0c657a63c",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:decor.tour_done",
+  "text": "Harika! Eşyayı tutup taşıyabilir, dokunup döndürebilirsin.",
+  "tts": "Harika! Eşyayı tutup taşıyabilir, dokunup döndürebilirsin.",
+  "kaydi_var": false
+ },
+ {
+  "key": "467feb8635f786ca",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:garden.tour_water",
+  "text": "Sulama kabını tut, tohumların üstünde gezdir!",
+  "tts": "Sulama kabını tut, tohumların üstünde gezdir!",
+  "kaydi_var": false
+ },
+ {
+  "key": "db8c6149e0de1510",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:garden.grow_wait.say",
+  "text": "Büyüyor! Beklerken yabani otları çekebilirsin.",
+  "tts": "Büyüyor! Beklerken yabani otları çekebilirsin.",
+  "kaydi_var": false
+ },
+ {
+  "key": "aaff0c77fc649afb",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:garden.one_for_okti.say",
+  "text": "Topladın! Birini de Okti kaptı.",
+  "tts": "Topladın! Birini de Okti kaptı.",
+  "kaydi_var": false
+ },
+ {
+  "key": "cb2ebf84bd9caec3",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "tanitim_karti",
+  "src": "tr:mg.festival.howto",
+  "text": "Fener davula değdiği anda vur! Yakaladığın her fener sokağı aydınlatır.",
+  "tts": "Fener davula değdiği anda vur! Yakaladığın her fener sokağı aydınlatır.",
+  "kaydi_var": false
+ },
+ {
+  "key": "0b541317dd2b555d",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:fest.go",
+  "text": "Fenerler geliyor! Halka davula inince vur.",
+  "tts": "Fenerler geliyor! Halka davula inince vur.",
+  "kaydi_var": false
+ },
+ {
+  "key": "b47cdf2850dabfd7",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:fest.second",
+  "text": "Harika! Şimdi biraz daha hareketli.",
+  "tts": "Harika! Şimdi biraz daha hareketli.",
+  "kaydi_var": false
+ },
+ {
+  "key": "a1ddc853aebf75b8",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:fest.own",
+  "text": "Şimdi sıra sende: kendi ritmini uydur!",
+  "tts": "Şimdi sıra sende: kendi ritmini uydur!",
+  "kaydi_var": false
+ },
+ {
+  "key": "1505b70636269207",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:fest.echo",
+  "text": "Dinle, bütün ada senin ritmini çalıyor!",
+  "tts": "Dinle, bütün ada senin ritmini çalıyor!",
+  "kaydi_var": false
+ },
+ {
+  "key": "cf82ebd8cfd2549e",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:fest.finale",
+  "text": "Bak, gökyüzü fener doldu!",
+  "tts": "Bak, gökyüzü fener doldu!",
+  "kaydi_var": false
+ },
+ {
+  "key": "a676ebea13c8b82d",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:fest.done",
+  "text": "Ada senin ritminle dans etti!",
+  "tts": "Ada senin ritminle dans etti!",
+  "kaydi_var": false
+ },
+ {
+  "key": "46aa11829d8d66c4",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:fest.fact.1",
+  "text": "Davul, insanların yaptığı en eski çalgılardan biridir.",
+  "tts": "Davul, insanların yaptığı en eski çalgılardan biridir.",
+  "kaydi_var": false
+ },
+ {
+  "key": "6f9b5150395ff939",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:fest.fact.2",
+  "text": "Bir davulun derisi ne kadar gerginse sesi o kadar ince çıkar.",
+  "tts": "Bir davulun derisi ne kadar gerginse sesi o kadar ince çıkar.",
+  "kaydi_var": false
+ },
+ {
+  "key": "c2ebd5b7e8a7ce55",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:fest.fact.3",
+  "text": "Birlikte ritim tutan insanların adımları da kendiliğinden birbirine uyar.",
+  "tts": "Birlikte ritim tutan insanların adımları da kendiliğinden birbirine uyar.",
+  "kaydi_var": false
+ },
+ {
+  "key": "49ce81b6db8e1018",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:fest.fact.4",
+  "text": "Kâğıt fener, içindeki sıcak hava dışarıdakinden hafif olduğu için yükselir.",
+  "tts": "Kâğıt fener, içindeki sıcak hava dışarıdakinden hafif olduğu için yükselir.",
+  "kaydi_var": false
+ },
+ {
+  "key": "60a745be8058fb47",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:dive.first",
+  "text": "Parmağını sürükle, Okti oraya yüzsün. Yukarıdaki gölgelere benzeyen üç eşyayı bul!",
+  "tts": "Parmağını sürükle, Okti oraya yüzsün. Yukarıdaki gölgelere benzeyen üç eşyayı bul!",
+  "kaydi_var": false
+ },
+ {
+  "key": "cc3def6ecd2121d0",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:dive.find.anchor",
+  "text": "Çapa! Gemiyi dalgada bile yerinde tutar.",
+  "tts": "Çapa! Gemiyi dalgada bile yerinde tutar.",
+  "kaydi_var": false
+ },
+ {
+  "key": "fd440a5d6519ff5d",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:dive.find.amphora",
+  "text": "Amfora! Eskiden zeytinyağı bunun içinde taşınırdı.",
+  "tts": "Amfora! Eskiden zeytinyağı bunun içinde taşınırdı.",
+  "kaydi_var": false
+ },
+ {
+  "key": "0ec1fabae87d3439",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:dive.find.shell",
+  "text": "Deniz kabuğu! İçinde bir zamanlar bir salyangoz yaşardı.",
+  "tts": "Deniz kabuğu! İçinde bir zamanlar bir salyangoz yaşardı.",
+  "kaydi_var": false
+ },
+ {
+  "key": "2733bbe8258d3d71",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:dive.find.bottle",
+  "text": "Şişede bir mektup! Kim bilir nereden yola çıktı.",
+  "tts": "Şişede bir mektup! Kim bilir nereden yola çıktı.",
+  "kaydi_var": false
+ },
+ {
+  "key": "d6988a1e97226fac",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:dive.find.wheel",
+  "text": "Dümen! Kaptan gemiyi bununla döndürür.",
+  "tts": "Dümen! Kaptan gemiyi bununla döndürür.",
+  "kaydi_var": false
+ },
+ {
+  "key": "bdbd0d9a546bbdca",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:dive.find.lantern",
+  "text": "Gemi feneri! Karanlıkta yolu aydınlatırdı.",
+  "tts": "Gemi feneri! Karanlıkta yolu aydınlatırdı.",
+  "kaydi_var": false
+ },
+ {
+  "key": "3d7c3844adbc2a18",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:dive.find.key",
+  "text": "Eski bir anahtar! Acaba hangi kapıyı açardı?",
+  "tts": "Eski bir anahtar! Acaba hangi kapıyı açardı?",
+  "kaydi_var": false
+ },
+ {
+  "key": "99410e5a7ae9e4fb",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:dive.find.spyglass",
+  "text": "Dürbün! Uzaktaki adayı yakın gösterir.",
+  "tts": "Dürbün! Uzaktaki adayı yakın gösterir.",
+  "kaydi_var": false
+ },
+ {
+  "key": "eb845a279a30bfcb",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:dive.find.teapot",
+  "text": "Çaydanlık! Denizciler çayı bunda demlerdi.",
+  "tts": "Çaydanlık! Denizciler çayı bunda demlerdi.",
+  "kaydi_var": false
+ },
+ {
+  "key": "2cfc40cdfc47b200",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:dive.find.bell",
+  "text": "Gemi çanı! Siste öteki gemilere ses verirdi.",
+  "tts": "Gemi çanı! Siste öteki gemilere ses verirdi.",
+  "kaydi_var": false
+ },
+ {
+  "key": "de214924ddf1159b",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:dive.help",
+  "text": "Baloncuklar yükseliyor. Oraya bir bak!",
+  "tts": "Baloncuklar yükseliyor. Oraya bir bak!",
+  "kaydi_var": false
+ },
+ {
+  "key": "b717d25b611f92b3",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:dive.all",
+  "text": "Üçünü de buldun! Dipteki dev istiridye uyanıyor, yanına yüz.",
+  "tts": "Üçünü de buldun! Dipteki dev istiridye uyanıyor, yanına yüz.",
+  "kaydi_var": false
+ },
+ {
+  "key": "53cdfbaf30f48e45",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:dive.clam",
+  "text": "İstiridye açıldı! İçinden ışıklı denizanaları çıktı.",
+  "tts": "İstiridye açıldı! İçinden ışıklı denizanaları çıktı.",
+  "kaydi_var": false
+ },
+ {
+  "key": "dab252952f3abd43",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:bell.first",
+  "text": "Dooonng! Çanın sesi bütün adada duyuldu.",
+  "tts": "Dooonng! Çanın sesi bütün adada duyuldu.",
+  "kaydi_var": false
+ },
+ {
+  "key": "c770952cc3ec3766",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:decor.drag_it",
+  "text": "Bu eşyayı tut ve odaya sürükle.",
+  "tts": "Bu eşyayı tut ve odaya sürükle.",
+  "kaydi_var": false
+ },
+ {
+  "key": "b27dcadd22332be4",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:tidy.tip",
+  "text": "Her şeyi tut, kendi yerine sürükle.",
+  "tts": "Her şeyi tut, kendi yerine sürükle.",
+  "kaydi_var": false
+ },
+ {
+  "key": "5e0c8d823eb90982",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:tidy.tip_book",
+  "text": "Kitabı boyuna uyan göze sürükle.",
+  "tts": "Kitabı boyuna uyan göze sürükle.",
+  "kaydi_var": false
+ },
+ {
+  "key": "696c0491b1a553e0",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:tidy.wrong_home",
+  "text": "Buranın eşyası değil. Sepetteki resme bak.",
+  "tts": "Buranın eşyası değil. Sepetteki resme bak.",
+  "kaydi_var": false
+ },
+ {
+  "key": "4dbc6db22a349718",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:tidy.gap_short",
+  "text": "Bu göz kısa kaldı. Daha uzun bir göz ara.",
+  "tts": "Bu göz kısa kaldı. Daha uzun bir göz ara.",
+  "kaydi_var": false
+ },
+ {
+  "key": "60f284d3d0c05d2e",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:tidy.gap_tall",
+  "text": "Bu göz büyük geldi. Daha kısa bir göz ara.",
+  "tts": "Bu göz büyük geldi. Daha kısa bir göz ara.",
+  "kaydi_var": false
+ },
+ {
+  "key": "c8572fe3a73845d6",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:nut.go",
+  "text": "Parmağını kaydır, Okti'yi cevizin altına götür!",
+  "tts": "Parmağını kaydır, Okti'yi cevizin altına götür!",
+  "kaydi_var": false
+ },
+ {
+  "key": "27f95f9a27a393dd",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:nut.order2",
+  "text": "Yeni sipariş! Bu sefer muz da var.",
+  "tts": "Yeni sipariş! Bu sefer muz da var.",
+  "kaydi_var": false
+ },
+ {
+  "key": "98b9da6e44d792c9",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:nut.order3",
+  "text": "Son sipariş: ceviz, muz ve hurma!",
+  "tts": "Son sipariş: ceviz, muz ve hurma!",
+  "kaydi_var": false
+ },
+ {
+  "key": "92f6dd318ef81aa1",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:nut.wrong",
+  "text": "O siparişte yok. Bırak düşsün!",
+  "tts": "O siparişte yok. Bırak düşsün!",
+  "kaydi_var": false
+ },
+ {
+  "key": "be2d7f4e61a7db66",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:nut.golden",
+  "text": "Altın ceviz! Eksik olan herhangi birinin yerine geçer.",
+  "tts": "Altın ceviz! Eksik olan herhangi birinin yerine geçer.",
+  "kaydi_var": false
+ },
+ {
+  "key": "cacdff2e92a82b85",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:nut.shower",
+  "text": "Ceviz yağmuru! Hepsini yakala!",
+  "tts": "Ceviz yağmuru! Hepsini yakala!",
+  "kaydi_var": false
+ },
+ {
+  "key": "6541395e7225c222",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:nut.done",
+  "text": "Araba doldu! Kıskaç'ın kıskaçları havada.",
+  "tts": "Araba doldu! Kıskaç'ın kıskaçları havada.",
+  "kaydi_var": false
+ },
+ {
+  "key": "f20a30c7c528468b",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:nut.fact.1",
+  "text": "Hindistan cevizi denizde yüzer. Dalgalarla başka bir kıyıya varıp orada filizlenebilir.",
+  "tts": "Hindistan cevizi denizde yüzer. Dalgalarla başka bir kıyıya varıp orada filizlenebilir.",
+  "kaydi_var": false
+ },
+ {
+  "key": "22611aced6d22511",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:nut.fact.2",
+  "text": "Muz bitkisi ağaca benzer ama aslında dev bir ottur. Gövdesi odun değil, üst üste sarılmış yapraktır.",
+  "tts": "Muz bitkisi ağaca benzer ama aslında dev bir ottur. Gövdesi odun değil, üst üste sarılmış yapraktır.",
+  "kaydi_var": false
+ },
+ {
+  "key": "703eeac6d2d7bca1",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:nut.fact.3",
+  "text": "Hurma da bir palmiyede yetişir. Bir salkımda yüzlerce hurma olabilir.",
+  "tts": "Hurma da bir palmiyede yetişir. Bir salkımda yüzlerce hurma olabilir.",
+  "kaydi_var": false
+ },
+ {
+  "key": "1313d0151c70c13e",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:nut.fact.4",
+  "text": "Palmiyenin gövdesindeki halkalar, dökülen eski yaprakların izidir.",
+  "tts": "Palmiyenin gövdesindeki halkalar, dökülen eski yaprakların izidir.",
+  "kaydi_var": false
+ },
+ {
+  "key": "f826fa85f7203962",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "tanitim_karti",
+  "src": "tr:mg.coconut.howto",
+  "text": "Kıskaç'ın istediği meyveleri sepetle yakala. Ağaç hışırdayınca bak: ne düşecek?",
+  "tts": "Kıskaç'ın istediği meyveleri sepetle yakala. Ağaç hışırdayınca bak: ne düşecek?",
+  "kaydi_var": false
+ },
+ {
+  "key": "cc80dfa12ad9871a",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:garden.hole_left",
+  "text": "Boş çukur kaldı. Torbayı onun üstüne götür!",
+  "tts": "Boş çukur kaldı. Torbayı onun üstüne götür!",
+  "kaydi_var": false
+ },
+ {
+  "key": "378a5a1e210dc03a",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:garden.water_tip",
+  "text": "Sulama kabını tohumların üstünde tut.",
+  "tts": "Sulama kabını tohumların üstünde tut.",
+  "kaydi_var": false
+ },
+ {
+  "key": "a345931e9dd81a29",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:garden.weeded",
+  "text": "Yatak tertemiz! Fideler rahat etti.",
+  "tts": "Yatak tertemiz! Fideler rahat etti.",
+  "kaydi_var": false
+ },
+ {
+  "key": "3f9757382d674a39",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:shop.pay_tip",
+  "text": "İncileri tepsiye koy, fiyatı tamamla. Fazla koyarsan üstünü veririm!",
+  "tts": "İncileri tepsiye koy, fiyatı tamamla. Fazla koyarsan üstünü veririm!",
+  "kaydi_var": false
+ },
+ {
+  "key": "e9ba936040e2e856",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:occ.sun.ask",
+  "text": "Güneş tepede. Okti'yi sıcaktan ne korur?",
+  "tts": "Güneş tepede. Okti'yi sıcaktan ne korur?",
+  "kaydi_var": false
+ },
+ {
+  "key": "382fce8bb0b6f1c0",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:occ.sun.yes",
+  "text": "Bununla güneşte daha serin kalır.",
+  "tts": "Bununla güneşte daha serin kalır.",
+  "kaydi_var": false
+ },
+ {
+  "key": "e162001984a92296",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:occ.rain.ask",
+  "text": "Dışarısı yağmurlu. Okti ıslanmasın diye ne giydirsek?",
+  "tts": "Dışarısı yağmurlu. Okti ıslanmasın diye ne giydirsek?",
+  "kaydi_var": false
+ },
+ {
+  "key": "4883e29cce3c5f57",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:occ.rain.yes",
+  "text": "Su üstünden akıp gider. Okti kuru kaldı!",
+  "tts": "Su üstünden akıp gider. Okti kuru kaldı!",
+  "kaydi_var": false
+ },
+ {
+  "key": "f2af761a7a2c993e",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:occ.snow.ask",
+  "text": "Rüzgâr Tepesi karlı. Okti'yi ne sıcak tutar?",
+  "tts": "Rüzgâr Tepesi karlı. Okti'yi ne sıcak tutar?",
+  "kaydi_var": false
+ },
+ {
+  "key": "0ce72d04e9de0258",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:occ.snow.yes",
+  "text": "Kalın örgü sıcağı içeride tutar. Okti üşümez.",
+  "tts": "Kalın örgü sıcağı içeride tutar. Okti üşümez.",
+  "kaydi_var": false
+ },
+ {
+  "key": "ee54691c2f24aa76",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:occ.sea.ask",
+  "text": "Denize gidiyoruz. Suda ne işe yarar?",
+  "tts": "Denize gidiyoruz. Suda ne işe yarar?",
+  "kaydi_var": false
+ },
+ {
+  "key": "b5eb801e533382fe",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:occ.sea.yes",
+  "text": "Suda çok işe yarar!",
+  "tts": "Suda çok işe yarar!",
+  "kaydi_var": false
+ },
+ {
+  "key": "5ed0a51adcc47956",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:occ.garden.ask",
+  "text": "Bahçede iş var. Okti toprakla uğraşırken ne giysin?",
+  "tts": "Bahçede iş var. Okti toprakla uğraşırken ne giysin?",
+  "kaydi_var": false
+ },
+ {
+  "key": "c9db59f9d7d78ca7",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:occ.garden.yes",
+  "text": "Bahçe işine çok uygun!",
+  "tts": "Bahçe işine çok uygun!",
+  "kaydi_var": false
+ },
+ {
+  "key": "ab9f80a3e69934d8",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:occ.space.ask",
+  "text": "Uzaya gidiyoruz. Okti'ye ne giydirsek?",
+  "tts": "Uzaya gidiyoruz. Okti'ye ne giydirsek?",
+  "kaydi_var": false
+ },
+ {
+  "key": "999b9ec93f99be2d",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:occ.space.yes",
+  "text": "Uzayda hava yok. Bu, yolculukta Okti'yi korur.",
+  "tts": "Uzayda hava yok. Bu, yolculukta Okti'yi korur.",
+  "kaydi_var": false
+ },
+ {
+  "key": "aa1db54222d362e0",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:occ.trip.ask",
+  "text": "Adayı keşfe çıkıyoruz. Yolda ne işe yarar?",
+  "tts": "Adayı keşfe çıkıyoruz. Yolda ne işe yarar?",
+  "kaydi_var": false
+ },
+ {
+  "key": "21afcb86aa44c0c6",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:occ.trip.yes",
+  "text": "Keşif için iyi seçim!",
+  "tts": "Keşif için iyi seçim!",
+  "kaydi_var": false
+ },
+ {
+  "key": "666f78ab3e0ad47f",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:occ.party.ask",
+  "text": "Festivalde eğlence var. Okti'yi neşeli giydirelim mi?",
+  "tts": "Festivalde eğlence var. Okti'yi neşeli giydirelim mi?",
+  "kaydi_var": false
+ },
+ {
+  "key": "1fcef5c4cf54eafd",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:occ.party.yes",
+  "text": "Çok neşeli oldu!",
+  "tts": "Çok neşeli oldu!",
+  "kaydi_var": false
+ },
+ {
+  "key": "dfc25b8fa002f7b7",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:occ.done",
+  "text": "Hazırız! Okti'yi tam yerine göre giydirdin.",
+  "tts": "Hazırız! Okti'yi tam yerine göre giydirdin.",
+  "kaydi_var": false
+ },
+ {
+  "key": "96cd8b7a1a021b36",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:shop.pay_change_say:1",
+  "text": "Üstü 1 tane inci. Al bakalım, senin!",
+  "tts": "Üstü 1 tane inci. Al bakalım, senin!",
+  "kaydi_var": false
+ },
+ {
+  "key": "e84fe729f6ad6125",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:shop.pay_change_say:2",
+  "text": "Üstü 2 tane inci. Al bakalım, senin!",
+  "tts": "Üstü 2 tane inci. Al bakalım, senin!",
+  "kaydi_var": false
+ },
+ {
+  "key": "425bfd6dabc71d18",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:shop.pay_change_say:3",
+  "text": "Üstü 3 tane inci. Al bakalım, senin!",
+  "tts": "Üstü 3 tane inci. Al bakalım, senin!",
+  "kaydi_var": false
+ },
+ {
+  "key": "24af7d5d543b9abf",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:shop.pay_change_say:4",
+  "text": "Üstü 4 tane inci. Al bakalım, senin!",
+  "tts": "Üstü 4 tane inci. Al bakalım, senin!",
+  "kaydi_var": false
+ },
+ {
+  "key": "268352a0a495179a",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:shop.pay_change_say:5",
+  "text": "Üstü 5 tane inci. Al bakalım, senin!",
+  "tts": "Üstü 5 tane inci. Al bakalım, senin!",
+  "kaydi_var": false
+ },
+ {
+  "key": "fcce54552e2f07a9",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:shop.pay_change_say:6",
+  "text": "Üstü 6 tane inci. Al bakalım, senin!",
+  "tts": "Üstü 6 tane inci. Al bakalım, senin!",
+  "kaydi_var": false
+ },
+ {
+  "key": "8cf43233a2c9ab1c",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:shop.pay_change_say:7",
+  "text": "Üstü 7 tane inci. Al bakalım, senin!",
+  "tts": "Üstü 7 tane inci. Al bakalım, senin!",
+  "kaydi_var": false
+ },
+ {
+  "key": "1a99829bbbccb5c3",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:shop.pay_change_say:8",
+  "text": "Üstü 8 tane inci. Al bakalım, senin!",
+  "tts": "Üstü 8 tane inci. Al bakalım, senin!",
+  "kaydi_var": false
+ },
+ {
+  "key": "1142ef2ea0a7bfee",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:shop.pay_change_say:9",
+  "text": "Üstü 9 tane inci. Al bakalım, senin!",
+  "tts": "Üstü 9 tane inci. Al bakalım, senin!",
+  "kaydi_var": false
+ },
+ {
+  "key": "8b75d21d9eed9a1d",
+  "role": "okti",
+  "who": "okti",
+  "kalip": "oyun_yonerge",
+  "src": "tr:play.ball_tip",
+  "text": "Topu yukarı sürükle, noktalı yolu çembere getir, bırak!",
+  "tts": "Topu yukarı sürükle, noktalı yolu çembere getir, bırak!",
+  "kaydi_var": false
+ },
+ {
+  "key": "7afdacc046f42ec5",
+  "role": "okti",
+  "who": "okti",
+  "kalip": "oyun_yonerge",
+  "src": "tr:play.bubble_tip",
+  "text": "Ben üflüyorum! Yukarıdakiyle aynı olan baloncuğa dokun.",
+  "tts": "Ben üflüyorum! Yukarıdakiyle aynı olan baloncuğa dokun.",
+  "kaydi_var": false
+ },
+ {
+  "key": "43ee42b839991f00",
+  "role": "okti",
+  "who": "okti",
+  "kalip": "oyun_yonerge",
+  "src": "tr:play.hide_tip",
+  "text": "Hangisi kıpırdıyor? Dokun, beni bul!",
+  "tts": "Hangisi kıpırdıyor? Dokun, beni bul!",
+  "kaydi_var": false
+ },
+ {
+  "key": "ae7831a399ec7abe",
+  "role": "okti",
+  "who": "okti",
+  "kalip": "oyun_yonerge",
+  "src": "tr:play.ball_hold",
+  "text": "Son çember bende! Yakalamaya çalış.",
+  "tts": "Son çember bende! Yakalamaya çalış.",
+  "kaydi_var": false
+ },
+ {
+  "key": "8a0b46b36bcaaefd",
+  "role": "okti",
+  "who": "okti",
+  "kalip": "oyun_yonerge",
+  "src": "tr:play.bubble_order",
+  "text": "Şimdi sırayla: önce soldaki, sonra yanındaki.",
+  "tts": "Şimdi sırayla: önce soldaki, sonra yanındaki.",
+  "kaydi_var": false
+ },
+ {
+  "key": "316896fb057638e2",
+  "role": "okti",
+  "who": "okti",
+  "kalip": "oyun_yonerge",
+  "src": "tr:play.hide_prints",
+  "text": "Büyük ayak izlerimi takip et, beni bul!",
+  "tts": "Büyük ayak izlerimi takip et, beni bul!",
+  "kaydi_var": false
+ },
+ {
+  "key": "ba4bdbc4529b94b1",
+  "role": "okti",
+  "who": "okti",
+  "kalip": "oyun_yonerge",
+  "src": "tr:play.hide_basket",
+  "text": "Gözünü sepetimden ayırma!",
+  "tts": "Gözünü sepetimden ayırma!",
+  "kaydi_var": false
+ },
+ {
+  "key": "40646b7b48d0287f",
+  "role": "okti",
+  "who": "okti",
+  "kalip": "diger",
+  "src": "tr:care.no_item",
+  "text": "Dolapta kalmamış. Dükkâna bakalım mı?",
+  "tts": "Dolapta kalmamış. Dükkâna bakalım mı?",
+  "kaydi_var": false
+ },
+ {
+  "key": "a184b790778ae96e",
+  "role": "adali",
+  "who": "mavi",
+  "kalip": "mavi_haber",
+  "src": "tr:mavi.stargate",
+  "text": "Bu Gezegen Kapısı! İçinden geçince Ay'da koşarsın. Hazır mısın?",
+  "tts": "Bu Gezegen Kapısı! İçinden geçince Ay'da koşarsın. Hazır mısın?",
+  "kaydi_var": false
+ },
+ {
+  "key": "2d81376c5871e287",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:garden.watered",
+  "text": "Filizler çıktı! Büyümesini bekle.",
+  "tts": "Filizler çıktı! Büyümesini bekle.",
+  "kaydi_var": false
+ },
+ {
+  "key": "aaedb95a76446f37",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:garden.planted",
+  "text": "Üç çukur da doldu! Şimdi sulama kabını al.",
+  "tts": "Üç çukur da doldu! Şimdi sulama kabını al.",
+  "kaydi_var": false
+ },
+ {
+  "key": "ff42bae5c1b0cad1",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:garden.no_seed",
+  "text": "Tohumun yok. Dükkândan alabilirsin.",
+  "tts": "Tohumun yok. Dükkândan alabilirsin.",
+  "kaydi_var": false
+ },
+ {
+  "key": "1aff4b2c2674ec69",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "oyun_yonerge",
+  "src": "tr:decor.hint",
+  "text": "Eşyayı aşağıdan tut, odaya sürükle. Dokununca döner.",
+  "tts": "Eşyayı aşağıdan tut, odaya sürükle. Dokununca döner.",
+  "kaydi_var": false
+ }
+]

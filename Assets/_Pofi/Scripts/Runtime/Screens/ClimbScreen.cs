@@ -15,6 +15,7 @@ namespace Pofi.Screens
     public sealed class ClimbScreen : OutdoorGame
     {
         protected override string Id => "climb";
+        protected override void IntroArt(RectTransform box) => GestureDemo.Show(box, GestureDemo.Move.Hold, Ui.Portrait(App.State.PetId), (Ui.Icon("mat_stone"), Color.white), (Ui.Icon("mat_stone"), Color.white), (Ui.Icon("mat_stone"), Color.white));
         protected override Vector3 Origin => new Vector3(-1500f, 0f, 700f);
 
         private ClimbRun _run; private readonly List<ClimbEvent> _ev = new List<ClimbEvent>();

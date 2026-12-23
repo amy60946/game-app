@@ -15,6 +15,7 @@ namespace Pofi.Screens
     public sealed class SoarScreen : OutdoorGame
     {
         protected override string Id => "soar";
+        protected override void IntroArt(RectTransform box) => GestureDemo.Show(box, GestureDemo.Move.Sweep, Ui.Icon("gd_glider"), (Ui.Icon("gd_ring"), Color.white), (Ui.Icon("gd_ring"), Color.white), (Ui.Icon("gd_ring"), Color.white));
         protected override Vector3 Origin => new Vector3(-2400f, 0f, 0f);
 
         private SoarRun _run; private readonly List<SoarEvent> _ev = new List<SoarEvent>(); private readonly List<LightRing> _rings = new List<LightRing>();

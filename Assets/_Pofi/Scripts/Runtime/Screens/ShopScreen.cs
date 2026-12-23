@@ -84,7 +84,7 @@ namespace Pofi.Screens
                 _coach = Coach.Show(Root, "rewards_tour_tab", say, TipGesture.Tap, () => ScreenOf(_realTabBtn), null, 99, null, null, say);
                 Spotlight.For(_coach, () => ScreenOf(_realTabBtn), 90f);
             }
-            else if (Onboarding.Pending(App.State, Onboarding.Shop))
+            else if (_tab != RealTab && Onboarding.Pending(App.State, Onboarding.Shop))
             {
                 _coach = Coach.Show(Root, Onboarding.Shop, T("tip.shop"), TipGesture.Tap, () => ScreenOf(_firstCell));   // ızgaranın ilk ürünü
                 Spotlight.For(_coach, () => ScreenOf(_firstCell), 110f);   // GB21-8

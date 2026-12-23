@@ -17,6 +17,7 @@ namespace Pofi.Screens
     public sealed class FestivalScreen : OutdoorGame
     {
         protected override string Id => "festival";
+        protected override void IntroArt(RectTransform box) => GestureDemo.Show(box, GestureDemo.Move.Beat, null, (Ui.Icon("gd_lantern0"), Color.white), (Ui.Icon("gd_lantern1"), Color.white), (Ui.Icon("gd_lantern2"), Color.white));
         protected override Vector3 Origin => new Vector3(-1500f, 0f, 900f);
 
         private sealed class Lamp3 { public DrumNote N; public Transform T; public float K; public Vector3 From, To; public bool Up; public float Phase; }
