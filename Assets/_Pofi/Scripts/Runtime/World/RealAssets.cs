@@ -13,9 +13,6 @@ namespace Pofi.World
         private static Material _base;
         private static readonly Dictionary<string, Material> Materials = new Dictionary<string, Material>();
 
-        /// <summary>Paylaşılan (önbellekteki) malzeme mi? Bunlar sahne temizlenirken yok edilmez.</summary>
-        public static bool IsShared(Material m) => m != null && Materials.ContainsValue(m);
-
         public static bool HasPet(string petId) => Resources.Load<GameObject>($"Pets/{petId}/{petId}") != null;
 
         /// <summary>

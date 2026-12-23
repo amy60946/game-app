@@ -156,9 +156,7 @@ namespace Pofi.UI
             _who = null;
             if (_img != null) { _img.enabled = false; _img.texture = null; }
             if (_cam != null) _cam.targetTexture = null;
-            if (_model != null)
-                foreach (var r in _model.GetComponentsInChildren<Renderer>(true))
-                    foreach (var m in r.sharedMaterials) if (m != null && !RealAssets.IsShared(m)) Destroy(m);
+            PetModels.Release(_model);
             if (_set != null) Destroy(_set.gameObject);
             if (_rt != null) { _rt.Release(); Destroy(_rt); }
             _set = _turn = _model = null; _cam = null; _rt = null;

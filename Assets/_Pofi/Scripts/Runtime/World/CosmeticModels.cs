@@ -34,13 +34,7 @@ namespace Pofi.World
         /// <summary>Petteki tüm eşyaları kaldırıp verilenleri takar. Uymayan eşya atlanır.</summary>
         public static void Apply(Transform pet, PetSpeciesDef def, IEnumerable<ItemDef> items, GrowthStage stage = GrowthStage.Genc)
         {
-            var old = pet.Find(RootName);
-            if (old != null)
-            {
-                foreach (var r in old.GetComponentsInChildren<Renderer>())
-                    foreach (var m in r.sharedMaterials) if (m != null && !RealAssets.IsShared(m)) Object.Destroy(m);
-                Object.Destroy(old.gameObject);
-            }
+            PetModels.Retire(pet, RootName);
             var gone = new HashSet<RealCosmetic>(pet.GetComponentsInChildren<RealCosmetic>(true));   // Destroy kare sonunda olur: eskiler ölçüye girmesin
             foreach (var tag in gone) Object.Destroy(tag.gameObject);   // kemiklere takılı gerçek eşyalar
             BodyTuck.Restore(pet);
@@ -737,7 +731,7 @@ namespace Pofi.World
             if (_petId == "pet_13" && SuitSkins.Contains(item.Id) && BuildSuit(pet, item.Id)) return;
             if (BuildReal(pet, root, item, variant, _petId)) return;
             var col = ColorOf(item.Id);
-            var m = PetModels.NewMaterial(col, 0.55f);
+            var m = PetModels.OwnMaterial(col, 0.55f);
             switch (item.Slot)
             {
                 case "head": Head(At(pet, root, "socket_head", item.Id), item.Id, variant, m); break;
@@ -770,7 +764,7 @@ namespace Pofi.World
                     break;
                 case "hat_beanie":
                     P(PrimitiveType.Sphere, t, new Vector3(0f, -0.04f, 0f), new Vector3(0.62f, 0.38f, 0.62f), m);
-                    P(PrimitiveType.Sphere, t, new Vector3(0f, 0.17f, 0f), Vector3.one * 0.14f, PetModels.NewMaterial(Color.white, 0.2f));
+                    P(PrimitiveType.Sphere, t, new Vector3(0f, 0.17f, 0f), Vector3.one * 0.14f, PetModels.OwnMaterial(Color.white, 0.2f));
                     break;
                 case "hat_crown":
                     for (var i = 0; i < 6; i++)
@@ -788,7 +782,7 @@ namespace Pofi.World
                     break;
                 case "set_captain_hat":
                     P(PrimitiveType.Cylinder, t, new Vector3(0f, 0.02f, 0f), new Vector3(0.52f, 0.1f, 0.52f), m);
-                    P(PrimitiveType.Cylinder, t, new Vector3(0f, -0.08f, -0.12f), new Vector3(0.4f, 0.012f, 0.3f), PetModels.NewMaterial(new Color(0.1f, 0.1f, 0.2f)));
+                    P(PrimitiveType.Cylinder, t, new Vector3(0f, -0.08f, -0.12f), new Vector3(0.4f, 0.012f, 0.3f), PetModels.OwnMaterial(new Color(0.1f, 0.1f, 0.2f)));
                     break;
                 default: // kasket
                     P(PrimitiveType.Sphere, t, new Vector3(0f, -0.04f, 0f), new Vector3(0.6f, 0.32f, 0.6f), m);
@@ -799,8 +793,8 @@ namespace Pofi.World
 
         private static void Eyes(Transform t, string id, string variant, Material m)
         {
-            var lens = id == "glasses_sun" ? PetModels.NewMaterial(new Color(0.1f, 0.1f, 0.15f), 0.95f)
-                : id == "glasses_star" ? PetModels.NewMaterial(new Color(1f, 0.9f, 0.4f), 0.6f) : null;
+            var lens = id == "glasses_sun" ? PetModels.OwnMaterial(new Color(0.1f, 0.1f, 0.15f), 0.95f)
+                : id == "glasses_star" ? PetModels.OwnMaterial(new Color(1f, 0.9f, 0.4f), 0.6f) : null;
             t.localPosition += new Vector3(0f, -0.02f, -0.04f);
             foreach (var s in new[] { -1f, 1f })
             {
@@ -840,7 +834,7 @@ namespace Pofi.World
             P(PrimitiveType.Sphere, t, new Vector3(0f, 0.43f, 0f), new Vector3(0.67f, 0.5f, 0.61f), m);
             if (id == "shirt_stripes")
                 for (var i = 0; i < 2; i++)
-                    P(PrimitiveType.Sphere, t, new Vector3(0f, 0.36f + i * 0.13f, 0f), new Vector3(0.68f, 0.05f, 0.62f), PetModels.NewMaterial(Color.white, 0.4f));
+                    P(PrimitiveType.Sphere, t, new Vector3(0f, 0.36f + i * 0.13f, 0f), new Vector3(0.68f, 0.05f, 0.62f), PetModels.OwnMaterial(Color.white, 0.4f));
             if (id == "hoodie_soft" || id == "raincoat")
                 P(PrimitiveType.Sphere, t, new Vector3(0f, 0.75f, 0.24f), new Vector3(0.5f, 0.3f, 0.26f), m);
         }
@@ -873,7 +867,7 @@ namespace Pofi.World
                 return;
             }
             var t = At(pet, root, "socket_hand_R", id);
-            P(PrimitiveType.Cylinder, t, new Vector3(0f, 0.2f, 0f), new Vector3(0.03f, 0.25f, 0.03f), PetModels.NewMaterial(new Color(0.55f, 0.38f, 0.2f)));
+            P(PrimitiveType.Cylinder, t, new Vector3(0f, 0.2f, 0f), new Vector3(0.03f, 0.25f, 0.03f), PetModels.OwnMaterial(new Color(0.55f, 0.38f, 0.2f)));
             P(PrimitiveType.Cube, t, new Vector3(0.13f, 0.36f, 0f), new Vector3(0.24f, 0.15f, 0.015f), m);
         }
 
