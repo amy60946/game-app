@@ -1063,6 +1063,9 @@ namespace Pofi.Screens
         // Çocuk → ergen (Sv 5) → yetişkin (Sv 10). Arayüz çekilir, bantlar iner, kamera Okti'nin önüne geçer; eski Okti döner,
         // altın ışık büyür, beyaz parlama anında yeni evrenin modeli gelir ve dans eder; konfeti + bilgi kartı (GrowUpCard).
         /// <summary>Adadaysa büyüme sahnesini oynatır; değilse false (çağıran sayfayı yeniler).</summary>
+        /// <summary>Sis kalkışı ya da büyüme sahnesi sürüyor: kısa kutlamalar bekler.</summary>
+        public bool InScene => _cine;
+
         public bool PlayGrowUp(Logic.Progression.GrowthStage stage, System.Action done)
         {
             if (!_built || _world == null || _world.Walker == null || !gameObject.activeInHierarchy) return false;
@@ -1671,7 +1674,7 @@ namespace Pofi.Screens
         {
             // ortak sahnenin ayarları burada geri verilir: OnDestroy yeni ekran kurulduktan SONRA çalışır ve onun ayarını ezer
             Spotlight.Suppress = () => false; if (App != null && App.Stage != null) App.Stage.AllowDrag = true;
-            _haze = 0f; Shader.SetGlobalVector(HazeId, Vector4.zero);
+            _haze = 0f; Shader.SetGlobalVector(HazeId, Vector4.zero); World.PropCuller.Radius = 95f; QualitySettings.lodBias = 1f;      // haritadan çıkılırsa da
             Toast.Cheered -= OnCheered;
             StoryPlayer.Speaker -= OnSpeaker;
             StoryPlayer.Stop();   // sahne yalnız adada oynar

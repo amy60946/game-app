@@ -349,8 +349,7 @@ namespace Pofi.Screens
             var stone = Ui.Rect(root, "Stone", new Vector2(0.5f, 0.55f), new Vector2(300f, 300f));
             var si = stone.gameObject.AddComponent<Image>(); si.sprite = Ui.Icon("ui_sunstone"); si.preserveAspect = true; si.raycastTarget = false;
             stone.localScale = Vector3.zero;
-            Audio.Sfx.Play(Audio.SfxKind.Success);
-            Audio.Haptics.Medium();
+            Audio.Sfx.Pearl(); Audio.Sfx.Harp(0); Audio.Haptics.Medium();
             Text title = null, sub = null;
             for (var t = 0f; t < 2.0f; t += Time.unscaledDeltaTime)
             {
@@ -369,8 +368,8 @@ namespace Pofi.Screens
                     title = Candy.Ribbon(root, T("gift.reveal"), new Vector2(0.5f, 0.55f), new Vector2(0f, -215f), 120f, 54);
                     title.transform.parent.gameObject.AddComponent<PopIn>();
                     var sp = RectTransformUtility.WorldToScreenPoint(null, stone.position);
-                    StarSparkles.Around(root, new Vector2(sp.x / Mathf.Max(1f, Screen.width), sp.y / Mathf.Max(1f, Screen.height)), new Vector2(0.14f, 0.2f), 12, 77, 1.6f);
-                    Audio.Sfx.Play(Audio.SfxKind.Chime);
+                    PartyBits.Burst(root, sp, PartyBits.Warm, 16, new Vector2(0f, 380f), 520f, 2.6f); Party.Ring(stone, new Color(1f, 0.82f, 0.4f), 380f, 0.5f); Party.Sweep(si);
+                    Audio.Sfx.Chord();
                 }
                 if (sub == null && t > 0.8f)
                 {

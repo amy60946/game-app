@@ -278,9 +278,10 @@ namespace Pofi.Screens
                 grad.Top = Theme.Hex("#A6EB8E"); grad.Bottom = Theme.Hex("#3BB55B");
                 var bgImg = bg.GetComponent<Image>(); if (bgImg != null) bgImg.color = new Color(0.72f, 0.95f, 0.66f);
                 var id = q.Id;
-                var al = Candy.Pill(rt, Candy.Green, T("quest.claim"), new Vector2(1f, 0f), new Vector2(110f, 48f), new Vector2(-16f - 55f, 12f + 24f - 6f), () =>
+                Button al = null; al = Candy.Pill(rt, Candy.Green, T("quest.claim"), new Vector2(1f, 0f), new Vector2(110f, 48f), new Vector2(-16f - 55f, 12f + 24f - 6f), () =>
                 {
-                    if (App.ClaimQuest(id)) { StarSparkles.Around(Root, new Vector2(0.8f, 0.6f), new Vector2(0.12f, 0.15f), 8, id.Length * 5); Fill(); }
+                    var at = RectTransformUtility.WorldToScreenPoint(null, al.transform.position);
+                    if (App.ClaimQuest(id)) { PartyBits.Burst(Root, at, PartyBits.Green, 8, new Vector2(-60f, 240f), 300f, 1.6f); Audio.Sfx.Harp(3); Audio.Sfx.Harp(5, 0.8f); Fill(); }
                 }, null, 28);
                 Hover.On(al, 5f);
                 if (_firstClaim == null) _firstClaim = (RectTransform)al.transform;

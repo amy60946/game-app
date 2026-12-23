@@ -13,6 +13,19 @@ namespace Pofi.Logic.Progression
         public int To;
         public List<string> Unlocked = new List<string>();
         public GrowthStage? NewStage;
+        /// <summary>Bu atlayışta envantere konan hediyeler; XP ile aynı kayıtta verilir, kutlama yalnız gösterir. Verilmediyse null.</summary>
+        public List<Data.ItemDef> Gifts;
+
+        /// <summary>Bekleyen kutlamanın üstüne yeni seviye gelirse ikisi tek kutlamada birleşir (hediye ve açılanlar kaybolmaz).</summary>
+        public static LevelUp Merge(LevelUp first, LevelUp next)
+        {
+            if (first == null) return next; if (next == null) return first;
+            var up = new LevelUp { From = System.Math.Min(first.From, next.From), To = System.Math.Max(first.To, next.To), NewStage = next.NewStage ?? first.NewStage };
+            foreach (var id in first.Unlocked) up.Unlocked.Add(id);
+            foreach (var id in next.Unlocked) if (!up.Unlocked.Contains(id)) up.Unlocked.Add(id);
+            if (first.Gifts != null || next.Gifts != null) { up.Gifts = new List<Data.ItemDef>(); if (first.Gifts != null) up.Gifts.AddRange(first.Gifts); if (next.Gifts != null) up.Gifts.AddRange(next.Gifts); }
+            return up;
+        }
     }
 
     /// <summary>

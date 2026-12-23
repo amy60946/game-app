@@ -34,6 +34,19 @@ namespace Pofi.Tests.Logic
         }
 
         [Test]
+        public void Bekleyen_iki_kutlama_birlesir_hediye_kaybolmaz()
+        {
+            var data = TestData.Load(); var s = new GameState();
+            var a = new LevelUp { From = 1, To = 2 }; a.Unlocked.Add("region_swim_cove"); a.Gifts = LevelGifts.Claim(s, data, a);
+            var b = new LevelUp { From = 2, To = 5, NewStage = GrowthStage.Genc }; b.Unlocked.Add("region_ski_hill"); b.Unlocked.Add("region_swim_cove"); b.Gifts = LevelGifts.Claim(s, data, b);
+            var m = LevelUp.Merge(a, b);
+            Assert.AreEqual(1, m.From); Assert.AreEqual(5, m.To); Assert.AreEqual(GrowthStage.Genc, m.NewStage);
+            Assert.AreEqual(new[] { "region_swim_cove", "region_ski_hill" }, m.Unlocked.ToArray());
+            Assert.AreEqual(a.Gifts.Count + b.Gifts.Count, m.Gifts.Count);
+            Assert.AreSame(a, LevelUp.Merge(null, a)); Assert.AreSame(a, LevelUp.Merge(a, null));
+        }
+
+        [Test]
         public void Sahip_olunan_esya_yerine_baska_esya_gelir()
         {
             var data = TestData.Load();

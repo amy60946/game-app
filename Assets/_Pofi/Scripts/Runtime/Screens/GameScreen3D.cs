@@ -368,14 +368,21 @@ namespace Pofi.Screens
                 if (st != null && i < stars) { st.localScale = Vector3.zero; pops.Add(st); }
             }
             var line = Ui.Rect(box, "Row", new Vector2(0.5f, low ? 0.635f : 0.675f), new Vector2(860f, 84f));
-            var n = row.Count + 1;
+            var n = row.Count + 1; var cells = new List<RectTransform>();
             for (var i = 0; i < row.Count; i++)
             {
-                var x = (i + 0.5f) / n;
-                Ui.IconImage(line, row[i].Icon, new Vector2(x, 0.5f), 76f, new Vector2(-62f, 0f));
-                Ui.Label(line, row[i].Text, Th.Font(42), Th.Text, new Vector2(x, 0.5f), new Vector2(150f, 80f), FontStyle.Bold, TextAnchor.MiddleLeft, new Vector2(58f, 0f));
+                var cell = Ui.Rect(line, "Cell", new Vector2((i + 0.5f) / n, 0.5f), new Vector2(260f, 84f)); cell.localScale = Vector3.zero; cells.Add(cell);
+                Ui.IconImage(cell, row[i].Icon, new Vector2(0.5f, 0.5f), 76f, new Vector2(-62f, 0f));
+                Ui.Label(cell, row[i].Text, Th.Font(42), Th.Text, new Vector2(0.5f, 0.5f), new Vector2(150f, 80f), FontStyle.Bold, TextAnchor.MiddleLeft, new Vector2(58f, 0f));
             }
-            Ui.Label(line, T("xp.gain", xp.Grant.Granted), Th.Font(50), Th.Primary, new Vector2((n - 0.5f) / n, 0.5f), new Vector2(260f, 84f), FontStyle.Bold);
+            var gain = Ui.Label(line, T("xp.gain", 0), Th.Font(50), Th.Primary, new Vector2((n - 0.5f) / n, 0.5f), new Vector2(260f, 84f), FontStyle.Bold); gain.rectTransform.localScale = Vector3.zero;
+            // kutlama (23 Aralık 2026): solda halatla inen gemi çanı çalar, sağda Okti sevinir; dar ekranda ikisi de kenara sığacak boydadır
+            var side = (((RectTransform)Root).rect.width - 960f) * 0.5f; LivePortrait pet = null;
+            if (side > 150f)
+            {
+                ShipBell.Hang(root, -480f - Mathf.Clamp(side * 0.5f, 100f, 210f)); var ps = Mathf.Min(side * 0.96f, 430f);
+                var host = Ui.Rect(root, "Okti", new Vector2(0.5f, 0f), new Vector2(ps, ps), new Vector2(480f + Mathf.Min(side * 0.5f, 260f), ps * 0.5f)); pet = LivePortrait.Create(host, App); pet.Show("okti");
+            }
             if (xp.Grant.CapReached || xp.Grant.Granted < xp.Grant.Requested)
                 Ui.Label(box, T("mg.cap"), Th.Font(28), Th.SubtleText, new Vector2(0.5f, low ? 0.562f : 0.6f), new Vector2(860f, 44f));
             var card = Ui.Rect(box, "Fact", new Vector2(0.5f, 0.41f), new Vector2(840f, 230f));
@@ -388,19 +395,19 @@ namespace Pofi.Screens
             VoiceButton.Attach(card, new Vector2(-10f, -6f)).SetText(fact);
             Ui.Button(box, Th, nextText ?? T("mg.again"), new Vector2(0.5f, 0.12f), new Vector2(430f, 112f), () => { Destroy(root.gameObject); Restart(); Begin(); }, true, new Vector2(155f, 0f), 44, false, GoldKit.RibbonGreenBot);
             Ui.Button(box, Th, T("mg.exit"), new Vector2(0.5f, 0.12f), new Vector2(280f, 88f), Leave, false, new Vector2(-220f, 0f), 34, false);
-            _reveal = StartCoroutine(Reveal(pops, card, fact));
+            _reveal = StartCoroutine(Reveal(pops, cells, gain, xp.Grant.Granted, pet, card, fact));
         }
 
-        private System.Collections.IEnumerator Reveal(List<RectTransform> stars, RectTransform card, string fact)
+        private System.Collections.IEnumerator Reveal(List<RectTransform> stars, List<RectTransform> cells, Text gain, int xp, LivePortrait pet, RectTransform card, string fact)
         {
             var cover = Ui.Fill(card, "Back");
             var bi = cover.gameObject.AddComponent<Image>(); bi.sprite = GoldKit.Capsule(Theme.Hex("#4A7CF0"), Theme.Hex("#2A4FB8")); bi.type = Image.Type.Sliced; bi.raycastTarget = false; bi.pixelsPerUnitMultiplier = 0.8f;
             Ui.IconImage(cover, "ui_star", new Vector2(0.5f, 0.5f), 130f);
-            yield return new WaitForSecondsRealtime(0.25f);
+            yield return new WaitForSecondsRealtime(0.25f); var note = 0;
             foreach (var s in stars)
             {
                 if (s == null) yield break;
-                Audio.Sfx.Play(Audio.SfxKind.Sparkle); Audio.Haptics.Light();
+                Audio.Sfx.Harp(note); note += 2; Audio.Haptics.Light(); Party.Ring(s, new Color(1f, 0.82f, 0.4f), 170f);
                 for (var t = 0f; t < 1f; t += Time.unscaledDeltaTime / 0.32f)
                 {
                     if (s == null) yield break;
@@ -411,6 +418,16 @@ namespace Pofi.Screens
                 if (s == null) yield break;
                 s.localScale = Vector3.one; s.localRotation = Quaternion.identity;
             }
+            // toplananlar sırayla, sonra XP sayarak gelir; Okti sevinir, birkaç yaprak ve kabuk uçuşur
+            if (pet != null) pet.Cheer(); if (card != null) PartyBits.Burst(Root, new Vector2(Screen.width * 0.5f, Screen.height * 0.8f), PartyBits.Joy, 18, new Vector2(0f, 260f), 760f, 3f);
+            for (var i = 0; i <= cells.Count; i++)
+            {
+                var c = i < cells.Count ? cells[i] : gain != null ? gain.rectTransform : null; if (c == null) yield break; Audio.Sfx.Knock(i % 3);
+                if (i == cells.Count) { Party.Ring(c, new Color(0.45f, 0.75f, 1f), 180f); Party.CountUp(c, xp, 0.6f, v => { if (gain != null) gain.text = T("xp.gain", v); }); }
+                for (var t = 0f; t < 1f; t += Time.unscaledDeltaTime / 0.24f) { if (c == null) yield break; c.localScale = Vector3.one * Party.Spring(t, 0.14f); yield return null; }
+                if (c == null) yield break; c.localScale = Vector3.one;
+            }
+            yield return new WaitForSecondsRealtime(0.5f);
             if (card == null) yield break;
             Audio.Sfx.Play(Audio.SfxKind.Chime);
             for (var t = 0f; t < 1f; t += Time.unscaledDeltaTime / 0.16f) { if (card == null) yield break; card.localScale = new Vector3(1f - t, 1f, 1f); yield return null; }

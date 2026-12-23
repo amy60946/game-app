@@ -17,7 +17,10 @@ namespace Pofi.UI
     {
         private Action _done;
         private float _t;
-        private RectTransform _go;
+        private RectTransform _go, _root, _stage, _pet, _card;
+        private readonly Image[] _bub = new Image[3];
+        private LivePortrait _live;
+        private Party.Unroll _title;
 
         public static GrowUpCard Show(GameBootstrap app, GrowthStage stage, Action done)
         {
@@ -25,10 +28,13 @@ namespace Pofi.UI
             var c = root.gameObject.AddComponent<GrowUpCard>();
             c._done = done;
             var veil = root.gameObject.AddComponent<Image>(); veil.color = new Color(0.02f, 0.06f, 0.12f, 0.18f);   // dokunmayı tutar
-            Confetti.Burst(root, 90, 4.5f);
-            var loc = app.Loc;
-            var title = GoldKit.Ribbon(root, loc.Get("grow.title", app.State.PetName), GoldKit.Tone.Red, 120f, 62, new Vector2(0.5f, 1f), new Vector2(0f, -150f));
-            title.transform.parent.gameObject.AddComponent<PopIn>();
+            var loc = app.Loc; c._root = root;
+            // üç deniz camı baloncuğu üst üste genişler, sonuncusu yeni boydaki Okti'yi sarar ve patlar
+            c._stage = Ui.Rect(root, "Stage", new Vector2(0.5f, 0.5f), new Vector2(560f, 560f), new Vector2(0f, 150f)); Party.Soft(c._stage, new Color(1f, 0.92f, 0.7f, 0.5f), new Vector2(0.5f, 0.5f), 900f);
+            var host = Ui.Rect(c._stage, "Okti", new Vector2(0.5f, 0.5f), new Vector2(470f, 470f)); c._pet = host; c._live = LivePortrait.Create(host, app); c._live.Show("okti"); host.localScale = Vector3.zero;
+            for (var i = 0; i < 3; i++) { c._bub[i] = Party.Put(c._stage, "balon", new Vector2(0.5f, 0.5f), new Vector2(600f, 600f)); c._bub[i].rectTransform.localScale = Vector3.zero; }
+            var title = GoldKit.Ribbon(root, loc.Get("grow.title", app.State.PetName), GoldKit.Tone.Red, 120f, 62, new Vector2(0.5f, 1f), new Vector2(0f, -110f));
+            c._title = new Party.Unroll(title);
             // bilgi kartı: krem, altın kenar; evrenin adı + yeni hareketler + kıyafet notu
             var card = Ui.Rect(root, "Info", new Vector2(0.5f, 0f), new Vector2(1060f, 250f), new Vector2(0f, 345f));
             var inner = GoldKit.RimCapsule(card, Theme.Hex("#FFF7E0"), Theme.Hex("#F4DEA8"), 7f);
@@ -39,19 +45,31 @@ namespace Pofi.UI
             t2.raycastTarget = false;
             var t3 = Ui.Label(inner, loc.Get("grow.clothes"), 28, Theme.Hex("#8A5A22"), new Vector2(0.5f, 0.2f), new Vector2(960f, 46f), FontStyle.Normal);
             t3.raycastTarget = false;
-            card.gameObject.AddComponent<PopIn>();
+            c._card = card; card.localScale = Vector3.zero;
             c._go = (RectTransform)Candy.Pill(root, Candy.Green, loc.Get("levelup.ok"), new Vector2(0.5f, 0f), new Vector2(420f, 130f), new Vector2(0f, 120f), c.Close, null, 54).transform;
             c._go.gameObject.SetActive(false);
-            Audio.Sfx.Play(Audio.SfxKind.Success);
-            Audio.Haptics.Medium();
             return c;
         }
 
         private void Update()
         {
-            _t += Time.unscaledDeltaTime;
-            if (_go != null && !_go.gameObject.activeSelf && _t > 1.4f) { _go.gameObject.SetActive(true); _go.gameObject.AddComponent<PopIn>(); }
+            var was = _t; _t += Mathf.Min(0.05f, Time.unscaledDeltaTime); bool At(float s) => was < s && _t >= s;
+            for (var i = 0; i < 3; i++)
+            {
+                var from = 0.1f + i * 0.34f; var last = i == 2; var k = Party.K(_t, from, 0.6f); var pop = Party.K(_t, last ? 1.55f : from + 0.6f, last ? 0.14f : 0.35f);
+                _bub[i].rectTransform.localScale = Vector3.one * (Mathf.Lerp(0.15f, 0.72f + 0.14f * i, Party.Out(k)) * (1f + 0.14f * pop)); _bub[i].color = new Color(1f, 1f, 1f, k * (1f - pop)); if (At(from)) Audio.Sfx.Harp(i * 2);
+            }
+            _pet.localScale = Vector3.one * (Mathf.Lerp(0f, 0.72f, Party.Out(Party.K(_t, 0.75f, 0.5f))) + 0.28f * Party.Spring(Party.K(_t, 1.55f, 0.5f), 0.5f));
+            if (At(1.55f)) { _live.Cheer(true); Audio.Sfx.Pearl(); Audio.Sfx.Harp(7); Audio.Haptics.Medium(); PartyBits.Burst(_root, RectTransformUtility.WorldToScreenPoint(null, _stage.position), PartyBits.Sea, 24, new Vector2(0f, 360f), 900f, 3.4f); PartyBits.Rain(_root, PartyBits.Joy, 46, 5f); }
+            _title.Set(Party.K(_t, 1.8f, 0.4f)); if (At(1.95f)) Audio.Sfx.Chord(); _card.localScale = Vector3.one * Party.Spring(Party.K(_t, 2.25f, 0.4f), 0.05f); if (At(2.27f)) Audio.Sfx.Knock(1);
+            if (_go != null && !_go.gameObject.activeSelf && _t > 2.9f) { _go.gameObject.SetActive(true); _go.gameObject.AddComponent<PopIn>(); }
         }
+
+        private static int _alive;
+        /// <summary>Büyüme kartı ekranda: kısa kutlamalar ve ertelenmiş seviye bekler.</summary>
+        public static bool Showing => _alive > 0;
+        private void OnEnable() => _alive++;
+        private void OnDisable() => _alive--;
 
         private void Close()
         {
@@ -61,52 +79,9 @@ namespace Pofi.UI
         }
     }
 
-    /// <summary>Konfeti (ParticleSystem yok): renkli küçük şeritler yukarıdan dönerek, sallanarak düşer; süre bitince söner.</summary>
-    public sealed class Confetti : MonoBehaviour
+    /// <summary>Büyük an yağmuru: ada konfetisi üstten süzülür (<see cref="PartyBits"/>).</summary>
+    public static class Confetti
     {
-        private sealed class Bit { public RectTransform Rt; public Vector2 V; public float Spin, Flip, Phase, Sway; }
-        private readonly List<Bit> _bits = new List<Bit>();
-        private float _t, _life;
-        private static readonly string[] Cols = { "#FF5D73", "#FFC93C", "#3FA9F5", "#7ED957", "#B57BFF", "#FF8A3D", "#FFFFFF" };
-
-        public static void Burst(Transform parent, int count, float life)
-        {
-            if (Theme.ReduceMotion) count = Mathf.Min(count, 20);
-            var root = Ui.Fill(parent, "Confetti");
-            var c = root.gameObject.AddComponent<Confetti>();
-            c._life = life;
-            var cg = root.gameObject.AddComponent<CanvasGroup>(); cg.blocksRaycasts = false; cg.interactable = false;
-            var w = ((RectTransform)parent).rect.width; if (w < 10f) w = 1920f;
-            for (var i = 0; i < count; i++)
-            {
-                var rt = Ui.Rect(root, "Bit", new Vector2(0f, 1f), new Vector2(UnityEngine.Random.Range(14f, 24f), UnityEngine.Random.Range(26f, 40f)));
-                var img = rt.gameObject.AddComponent<Image>(); img.color = Theme.Hex(Cols[i % Cols.Length]); img.raycastTarget = false;
-                if (i % 3 == 0) { img.sprite = Ui.Rounded; img.type = Image.Type.Sliced; rt.sizeDelta = Vector2.one * 22f; }   // yuvarlak pul
-                rt.anchoredPosition = new Vector2(UnityEngine.Random.Range(0f, w), UnityEngine.Random.Range(20f, 520f));
-                c._bits.Add(new Bit
-                {
-                    Rt = rt, V = new Vector2(UnityEngine.Random.Range(-60f, 60f), -UnityEngine.Random.Range(260f, 520f)),
-                    Spin = UnityEngine.Random.Range(-360f, 360f), Flip = UnityEngine.Random.Range(4f, 9f), Phase = UnityEngine.Random.value * 6f,
-                    Sway = UnityEngine.Random.Range(30f, 90f),
-                });
-            }
-        }
-
-        private void Update()
-        {
-            var dt = Time.unscaledDeltaTime;
-            _t += dt;
-            var fade = Mathf.Clamp01((_life - _t) / 0.8f);
-            foreach (var b in _bits)
-            {
-                var p = b.Rt.anchoredPosition + b.V * dt;
-                p.x += Mathf.Sin(_t * 2.4f + b.Phase) * b.Sway * dt;
-                b.Rt.anchoredPosition = p;
-                b.Rt.localRotation = Quaternion.Euler(0f, 0f, b.Spin * _t);
-                b.Rt.localScale = new Vector3(Mathf.Cos(_t * b.Flip + b.Phase), 1f, 1f);   // kâğıt gibi dönerek
-                var img = b.Rt.GetComponent<Image>(); var c = img.color; c.a = fade; img.color = c;
-            }
-            if (_t > _life) Destroy(gameObject);
-        }
+        public static void Burst(Transform parent, int count, float life) => PartyBits.Rain((RectTransform)parent, PartyBits.Joy, Mathf.RoundToInt(count * 0.7f), life + 1f);
     }
 }

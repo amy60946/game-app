@@ -9,7 +9,7 @@ namespace Pofi.Audio
     /// Ses dosyası gelene kadar kodla üretilen kısa efektler (yumuşak "pop", coin şıngırtısı, başarı arpeji).
     /// Ses düzeyi oyuncu ayarından (<see cref="Volume"/>). WebGL'de ses ilk dokunuştan sonra başlar (tarayıcı kuralı).
     /// </summary>
-    public static class Sfx
+    public static partial class Sfx
     {
         public static float Volume = 1f;
         private static AudioSource _src;
