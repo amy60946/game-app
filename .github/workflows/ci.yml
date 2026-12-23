@@ -157,6 +157,8 @@ jobs:
           large-packages: true
           docker-images: true
           swap-storage: true
+      - name: Derleme numarasını oyuna yaz
+        run: echo "${GITHUB_RUN_NUMBER}" > Assets/_Pofi/Resources/build_number.txt
       - name: Sunucu ayarını yaz (SUPABASE_PUBLISHABLE_KEY varsa gerçek sunucu açılır)
         env:
           SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
@@ -203,6 +205,10 @@ jobs:
           unzip -o -q "$RUNNER_TEMP/out.apks" universal.apk -d "$RUNNER_TEMP"
           cp "$RUNNER_TEMP/universal.apk" build/Android/pofi-adasi-emulator.apk
           rm -f "$ks" "$RUNNER_TEMP/ks.pass" "$RUNNER_TEMP/key.pass"
+      - name: Play paketi yükleme anahtarıyla mı imzalı?
+        run: |
+          [ -n "$(find build/Android -name '*.aab')" ] || { echo "AAB yok (deneme APK'sı derlendi)"; exit 0; }
+          bash tools/ci/android-signature.sh build/Android
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02   # v4
         with:
           name: pofi-adasi-android
