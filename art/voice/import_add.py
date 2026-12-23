@@ -21,6 +21,7 @@ for g in got:
     if g.get("role") and g["role"] != l["role"]: print("ROL FARKLI", k, g["role"], l["role"])
     new[k] = g
 if dry: sys.exit()
+g_ses = lambda g: g.get("ses") or "marketing"   # hangi teslimden geldi (film: 23 Aralık 2026 VoxCPM2)
 tmp = tempfile.mkdtemp()
 lines = []
 for k, l in cat.items():
@@ -28,7 +29,7 @@ for k, l in cat.items():
         m = os.path.join(tmp, k + ".mp3")
         subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", os.path.join(src, new[k]["file"]), "-ac", "1", "-ar", "44100", "-b:a", "128k", m], check=True)
         l["sec"] = round(B.encode(m, os.path.join(B.DST, f"v_{k}.bytes"), l.get("who")), 2)
-        l.update(seed="marketing", cer=float(new[k].get("cer") or 0.0))
+        l.update(seed=g_ses(new[k]), cer=float(new[k].get("cer") or 0.0))
         l.setdefault("tts", new[k].get("tts") or l["text"])
     elif k in old:
         l = old[k]   # onaylı kayıt aynen (tts dahil)

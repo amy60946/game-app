@@ -1,0 +1,10 @@
+{"who": "pus", "ses": "pus", "ref": "ref/pus_1.flac", "t": "Aa... Aaa... Hapşu!", "stil": "a big funny cartoon sneeze, breath building up higher and higher, then an explosive sneeze", "s": 11, "adim": 20, "f": "dene/h_pus_0_11.wav"}
+{"who": "narrator", "ses": "anlatici_e4", "ref": "ref/anlatici_e4_1.flac", "t": "Kumlar uçuştu, palmiyeler sallandı.", "s": 7, "adim": 20, "f": "dene/p_kum_7.wav"}
+{"who": "narrator", "ses": "anlatici_e4", "ref": "ref/anlatici_e4_1.flac", "t": "Tam o sırada koydaki sisten bir ses geldi.", "s": 13, "adim": 20, "f": "dene/p_koy1_13.wav"}
+{"who": "narrator", "ses": "anlatici_e4", "ref": "ref/anlatici_e4_1.flac", "t": "Koydaki sisten ses geldi.", "s": 7, "adim": 20, "f": "dene/p_koy2_7.wav"}
+{"who": "narrator", "ses": "anlatici_e4", "ref": "ref/anlatici_e4_1.flac", "t": "Kristallerin arkasından ses geldi.", "s": 11, "adim": 20, "f": "dene/p_kris_11.wav"}
+{"who": "pus", "ses": "pus", "ref": "ref/pus_1.flac", "t": "Bizim köyde herkesin var. Adım Pus.", "s": 11, "adim": 20, "f": "dene/p_pus1_11.wav"}
+{"who": "pus", "ses": "pus", "ref": "ref/pus_1.flac", "t": "Benim adım Pus.", "s": 11, "adim": 20, "f": "dene/p_pus2_11.wav"}
+{"who": "pus", "ses": "pus", "ref": "ref/pus_1.flac", "t": "Meee!", "s": 11, "adim": 20, "f": "dene/p_mee_11.wav", "stil": "a cute shy little sheep bleat, trying to pretend, funny"}
+{"who": "tosbi", "ses": "tosbi2c", "ref": "ref/tosbi2c_1.flac", "rt": "Ben bu köprüde çok bahar gördüm. Her sis, vakti gelince dağılır.", "t": "Horrr... horrr...", "s": 7, "adim": 20, "f": "dene/p_hor_7.wav", "stil": "an old man snoring softly while asleep, funny cartoon snore"}
+{"who": "narrator", "ses": "anlatici_e4", "ref": "ref/anlatici_e4_1.flac", "t": "Tavandaki kristallerin arkasından minicik bir ses geldi.", "s": 11, "adim": 20, "f": "dene/p_tavan_11.wav"}

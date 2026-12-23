@@ -1,0 +1,10 @@
+__pycache__/
+tam/
+dene/
+oyunlu/
+teslim/
+k/
+satirlar_tum.json
+tam*.json*
+secim*.json
+y*.jsonl
