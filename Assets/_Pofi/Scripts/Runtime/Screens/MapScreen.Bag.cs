@@ -370,7 +370,7 @@ namespace Pofi.Screens
             }
             // pano açıldı, Kıskaç'ın pano sahnesi henüz oynamadı: adaya dönünce Kıskaç Okti'nin yanında durur (birlikte gelmişlerdi),
             // sahneden sonra dükkânına yürür
-            if (_kiskac != null && pet != null && !seen.Contains("ch1_board") && App.State.Counters.Total(Logic.App.Guide.BoardCounter) > 0)
+            if (_kiskac != null && pet != null && !seen.Contains(Logic.Story.StoryScenes.Board) && App.State.Counters.Total(Logic.App.Guide.BoardCounter) > 0)
             {
                 var q = _world.Walker.Position + new Vector2(_world.Walker.transform.right.x, _world.Walker.transform.right.z).normalized * 1.6f;
                 _kiskac.Teleport(new Vector3(q.x, _terrain.Height(q.x, q.y), q.y));
@@ -378,17 +378,10 @@ namespace Pofi.Screens
                 _kiskacWalks = true;
             }
             // Mavi: posta kutusunun yanında; ilk oyunda Kıskaç'a cevizler teslim edilince uçarak gelir (GB17, MapScreen.Flow)
-            var maviCame = seen.Contains("ch2_open") || App.State.Counters.Total("mavi_arrived") > 0
+            var maviCame = seen.Contains(Logic.Story.StoryScenes.MaviCame) || App.State.Counters.Total("mavi_arrived") > 0
                 || (App.Level >= 3 && !Logic.App.Guide.Active(App.State, App.Level));
             if (maviCame) CreateMavi();
             StoryPlayer.Speaker -= OnSpeaker; StoryPlayer.Speaker += OnSpeaker;
-            // Pus: 1. bölüm kapanışından sonra adanın üstünde süzülür (gülümseyen, gökkuşaklı hâli). Yükseklik 1,6 m: kamera B'nin
-            // görüşüne girer (kullanıcı GB17-14: 3 m'de kadrajın üstünde kalıyordu); meydanın kenarında, yürüyüş yolunun yanında.
-            if (seen.Contains("ch1_close") || App.Level >= 2)
-            {
-                var rain = RainToday; var at = rain ? PusRain.Today(_terrain, Day) : new Vector2(_terrain.PlazaX + 7f, _terrain.PlazaZ + 5f); var x = at.x; var z = at.y;      // fener yandıysa Pus her gün başka bir köşeyi sular
-                _pus = Resident3D.Create(_world.transform, "pus", "res_pus", new Vector3(x, _terrain.Height(x, z) + (rain ? 3.1f : 1.6f), z), 1.6f, 200f, ground, pet);
-            }
             // GB18-1: konuşan palmiyeler Pıtır (uzun, cıvıl cıvıl) ve Hışır (kısa, utangaç) Hindistan Cevizi Bahçesi'nin girişinde,
             // yolun iki yanında birbirine hafif dönük; Tosbi Dede 4. bölümden sonra iskelenin girişinde (kırık köprünün ucunda)
             var grove = _terrain.Regions.FirstOrDefault(r => r.Id == "region_coconut_grove");
@@ -412,6 +405,7 @@ namespace Pofi.Screens
         /// </summary>
         private void SpawnStoryResidents()
         {
+            UpdatePus();
             if (_tosbi != null || _terrain == null || _world == null) return;
             var pier = _terrain.Regions.FirstOrDefault(r => r.Id == Logic.App.FeatureTours.BridgeRegion);
             if (pier == null || !App.State.Story.Seen.Contains(Logic.App.FeatureTours.BridgeStory)) return;
@@ -482,7 +476,8 @@ namespace Pofi.Screens
                 GoTo(spot.x, spot.y, () => RequestCard(id));
                 return;
             }
-            var hi = "res.hi_" + r.Who;   // res.hi_kiskac, _mavi, _pus, _tosbi, _pitir, _hisir
+            if (r.Who == "pus" && SeekPus(true)) return;
+            var hi = "res.hi_" + r.Who; if (r.Who == "pus" && _pusMood != Logic.Story.PusMood.Sheep) hi = "res.hi_pus_friend";   // res.hi_kiskac, _mavi, _pus, _tosbi, _pitir, _hisir
             if (r.Who == "mavi" && App.MailUnread > 0) hi = "res.hi_mavi_mail";   // GB20: okunmamış mektup varsa kutuyu gösterir
             _toast.Say(T(hi, App.State.PetName), 4f, r.Who);   // selam alt kenarda, adalının canlı portresiyle
         }

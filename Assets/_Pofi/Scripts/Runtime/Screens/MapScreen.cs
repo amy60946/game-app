@@ -895,28 +895,33 @@ namespace Pofi.Screens
             var book = App.Data.Story; var st = App.State.Story;
             if (book == null || st == null || book.Scenes.Count == 0) yield break;
             var spots = new HashSet<string>(App.Data.SunBook.Spots.Where(s => App.Data.SunBook.IsRepaired(App.State.SunStones, s.Id)).Select(s => s.Id));
-            System.Func<string, bool> ev = e => e == "friends_all" ? SeaFriends.MetCount(App) >= SeaFriends.Ids.Length : App.State.Counters.Total(e) > 0;
             var existing = App.Level > 1 || App.State.Xp.TotalXp > 0;
-            Logic.Story.StoryDirector.Init(st, book, existing, App.Level, spots, ev);
+            if (Logic.Story.StoryDirector.Init(st, book, existing, App.Level, spots, StoryCount, Day)) { App.Save(); _toast.Say(T("story.renewed"), 5f); SpawnStoryResidents(); yield return new WaitForSeconds(4f); }
             for (var n = 0; n < 2; n++)
             {
-                while (_cine || (_world.Walker != null && _world.Walker.Hop.Air) || StoryPlayer.Playing || App.Overlay.transform.Find("LevelUp") != null) yield return new WaitForSeconds(0.5f);
-                var scene = Logic.Story.StoryDirector.Next(book, st, App.Level, spots, ev);
+                while (_cine || (_world.Walker != null && _world.Walker.Hop.Air) || StoryPlayer.Playing || OysterMoment.Showing || App.Overlay.transform.Find("LevelUp") != null) yield return new WaitForSeconds(0.5f);
+                var scene = Logic.Story.StoryDirector.Next(book, st, App.Level, spots, StoryCount, Day);
                 if (scene == null) yield break;
-                Logic.Story.StoryDirector.MarkSeen(st, scene);
+                var finished = !scene.Side && !book.ChapterDone(st, scene.Chapter);
+                Logic.Story.StoryDirector.MarkSeen(st, book, scene, StoryCount, Day);
+                finished &= scene.Chapter >= 2 && book.ChapterDone(st, scene.Chapter);
                 App.Save();
                 if (!App.State.Settings.StoryOn) { _toast.Say(scene.Summary); SpawnStoryResidents(); yield break; }
                 var done = false;
                 if (_world.Walker != null) _world.Walker.Steer(Vector2.zero);
                 // bölüm açılışı (seviye, giriş ya da olayla gelen "_open") sinema; diğerleri adada konuşma
-                var cinema = scene.Trigger == Logic.Story.StoryDirector.Level || scene.Trigger == Logic.Story.StoryDirector.Intro || scene.Id.EndsWith("_open");
+                var cinema = scene.Trigger == Logic.Story.StoryDirector.Level || scene.Trigger == Logic.Story.StoryDirector.Intro || scene.Id.EndsWith("_open") || scene.Id == Logic.Story.StoryScenes.Rain;
                 var mode = cinema ? StoryPlayer.Mode.Cinema : StoryPlayer.Mode.Island;
                 StoryPlayer.Play(App.Overlay.transform, Th, book, scene, mode, Th.Band, App.State.PetName, App.State.PetId, T("story.go"), T("story.skip"), () => done = true);
                 while (!done) yield return null;
-                SpawnStoryResidents();   // Moyo Oyun 1 (1 Aralık): Tosbi sahneden hemen sonra köprünün yanında
+                SpawnStoryResidents(); StartRain();   // Moyo Oyun 1 (1 Aralık): Tosbi sahneden hemen sonra köprünün yanında
+                if (finished) Toast.Cheer(App.Overlay.transform, Th, T("story.listed", scene.Chapter, book.Chapters.Count), true);   // Okti'nin listesinden bir iş silindi
                 yield return new WaitForSeconds(0.6f);
             }
         }
+
+        /// <summary>Hikâyenin olay sayaçları: oyun kaydı + beceri yıldızları + koydaki dostların tamamı.</summary>
+        private int StoryCount(string name) => name == "friends_all" ? (SeaFriends.MetCount(App) >= SeaFriends.Ids.Length ? 1 : 0) : Logic.Story.StoryDirector.Count(App.State, name);
 
         // ------------------------------------------------------------------ H1 sis kalkış sahnesi (23 Ekim 2026)
         private bool _cine;
@@ -1433,7 +1438,7 @@ namespace Pofi.Screens
         private void EnterRegion(RegionView v)
         {
             // H3: bölgede bekçinin günlük sayfası (bölümü açıldıysa) — Defter'de birleşir
-            var page = Logic.Story.LorePages.OnRegion(App.Data.Story, App.State.Story, App.Data.Story.ChapterFor(App.Level), v.Region.Id);
+            var page = Logic.Story.LorePages.OnRegion(App.Data.Story, App.State.Story, App.Data.Story.ChapterFor(App.State.Story), v.Region.Id);
             if (page != null) Toast.Post(App.Overlay.transform, Th, T("lore.found", page.Number));
             App.State.VisitedRegions.Add(v.Region.Id);
             App.State.LastRegion = v.Region.Id;
@@ -1491,7 +1496,7 @@ namespace Pofi.Screens
             var entry = App.Data.Collection.FirstOrDefault(e => e.Id == sp.EntryId);
             if (entry == null) return;
             var isNew = Logic.Meta.CollectionBook.Discover(App.State.Collection, entry, App.State.Counters);
-            var page = Logic.Story.LorePages.OnSparkle(App.Data.Story, App.State.Story, App.Data.Story.ChapterFor(App.Level), Day);
+            var page = Logic.Story.LorePages.OnSparkle(App.Data.Story, App.State.Story, App.Data.Story.ChapterFor(App.State.Story), Day);
             if (page != null) Toast.Post(App.Overlay.transform, Th, T("lore.found", page.Number));
             _toast.Say(isNew ? T("map.sparkle_new", entry.Name) : T("map.sparkle_again", entry.Name));
             App.Save();

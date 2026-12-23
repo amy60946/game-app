@@ -25,7 +25,14 @@ namespace Pofi.Logic.Story
         [JsonProperty("chapter")] public int Chapter;
         [JsonProperty("trigger")] public string Trigger;   // intro | level | spot | event
         [JsonProperty("arg")] public string Arg;           // seviye no, onarım noktası kimliği ya da sayaç adı
-        [JsonProperty("after")] public string After;       // önce bu sahne izlenmiş olmalı (yan sahne ana hikâyenin önüne geçmesin)
+        [JsonProperty("after")] public string After;       // önce bu sahne izlenmiş olmalı (ana hikâye tek sıra; yan sahne zamanı gelmeden çıkmaz)
+        [JsonProperty("until")] public string Until;       // bu sahne izlendiyse artık oynamaz (sır açıldıktan sonra anlamı kalmayan yan sahne)
+        [JsonProperty("before")] public string Before;     // bu onarım noktası çoktan açıldıysa sahne atlanır, Defter'de durur ("köprü yarım!" köprü bitince söylenmez)
+        [JsonProperty("nextDay")] public bool NextDay;     // son ana sahneden en erken ertesi gün (taş hikâyeyi beklerse beklemez, StoryDirector.Next)
+        [JsonProperty("fresh")] public bool Fresh;         // olay, öncül sahneden SONRA yeniden yaşanmalı (ör. şenlik önceden kutlanmış olabilir)
+        [JsonProperty("side")] public bool Side;           // yan sahne: bölümü ilerletmez, ana sahneden sonra gelir
+        [JsonProperty("job")] public string Job;           // Yarım İşler: hangi becerinin adalısı (SkillCatalog anahtarı)
+        [JsonProperty("page")] public string Page;         // sahneyle birlikte verilen günlük sayfası
         [JsonProperty("summary")] public string Summary;   // hikâye kapalıyken tek satırlık balon
         [JsonProperty("art")] public string Art;           // sahne/yükleme görseli (Resources/Art/Story/<art>)
         [JsonProperty("lines")] public List<StoryLine> Lines = new List<StoryLine>();
@@ -35,7 +42,19 @@ namespace Pofi.Logic.Story
     {
         [JsonProperty("n")] public int Number;
         [JsonProperty("title")] public string Title;
-        [JsonProperty("level")] public int Level;          // bölümün başladığı seviye
+        [JsonProperty("hint")] public string Hint;         // kapalıyken: nasıl açılır (kısa, çocuğa)
+    }
+
+    /// <summary>
+    /// Yarım İş (yeni hikâye, 23 Aralık 2026): her adalının bitiremediği bir iş var ve bir beceriye bağlı. Ebeveynin onayladığı görev o becerinin
+    /// yıldızını artırır, yıldız eşiklerinde (RealTaskRewards.TierStars ve ilk yıldız) adalının işi bir adım ilerler. İlerleme geri gitmez.
+    /// </summary>
+    public sealed class HalfJobDef
+    {
+        [JsonProperty("skill")] public string Skill;
+        [JsonProperty("who")] public string Who;
+        [JsonProperty("title")] public string Title;
+        [JsonProperty("steps")] public List<string> Steps = new List<string>();   // 0 = başlangıç, sonra her sahne bir adım
     }
 
     /// <summary>Fener bekçisinin günlük sayfası (H3).</summary>
@@ -81,6 +100,9 @@ namespace Pofi.Logic.Story
 
     public sealed class StoryBook
     {
+        /// <summary>Hikâyenin sürümü: kayıttaki sürüm küçükse <see cref="StoryDirector.Init"/> eski ilerlemeyi yeni hikâyeye taşır.</summary>
+        [JsonProperty("version")] public int Version = 1;
+        [JsonProperty("jobs")] public List<HalfJobDef> Jobs = new List<HalfJobDef>();
         [JsonProperty("chapters")] public List<StoryChapterDef> Chapters = new List<StoryChapterDef>();
         [JsonProperty("scenes")] public List<StoryScene> Scenes = new List<StoryScene>();
         [JsonProperty("pages")] public List<LorePageDef> Pages = new List<LorePageDef>();
@@ -97,8 +119,14 @@ namespace Pofi.Logic.Story
         public StoryScene Scene(string id) => Scenes.FirstOrDefault(s => s.Id == id);
         public string NameOf(string who) => who != null && Names.TryGetValue(who, out var n) ? n : who ?? "";
 
-        /// <summary>Bu seviyede açık olan en yüksek bölüm (0 = giriş).</summary>
-        public int ChapterFor(int level) => Chapters.Where(c => c.Level <= level).Select(c => c.Number).DefaultIfEmpty(0).Max();
+        /// <summary>Çocuğun hikâyede ulaştığı bölüm (0 = giriş). Seviyeden değil, izlenen ana sahnelerden: hikâye ile oyun birlikte ilerler.</summary>
+        public int ChapterFor(StoryState st) => st == null ? 0 : Scenes.Where(s => !s.Side && st.Seen.Contains(s.Id)).Select(s => s.Chapter).DefaultIfEmpty(0).Max();
+
+        /// <summary>Bölüm bitti mi: bütün ana sahneleri izlendi (Okti'nin listesinde işin üstü çizilir).</summary>
+        public bool ChapterDone(StoryState st, int chapter) => st != null && Scenes.Any(s => !s.Side && s.Chapter == chapter) && Scenes.Where(s => !s.Side && s.Chapter == chapter).All(s => st.Seen.Contains(s.Id));
+
+        /// <summary>Yarım işte kaçıncı adımdayız (izlenen sahne sayısı).</summary>
+        public int JobStep(StoryState st, string skill) => st == null ? 0 : Scenes.Count(s => s.Job == skill && st.Seen.Contains(s.Id));
 
         public List<string> Validate(ISet<string> spots)
         {
@@ -114,10 +142,18 @@ namespace Pofi.Logic.Story
                     else if (l.Text.Split(' ').Length > 14) e.Add(s.Id + ": satır uzun: " + l.Text);
                     if (l.Who != "narrator" && !Names.ContainsKey(l.Who ?? "")) e.Add(s.Id + ": bilinmeyen konuşan " + l.Who);
                 }
+                foreach (var link in new[] { s.After, s.Until })
+                    if (!string.IsNullOrEmpty(link) && Scenes.All(o => o.Id != link)) e.Add(s.Id + ": bilinmeyen sahne bağı " + link);
+                if (!string.IsNullOrEmpty(s.After) && Scenes.FindIndex(o => o.Id == s.After) > Scenes.IndexOf(s)) e.Add(s.Id + ": öncülü dosyada sonra geliyor");
+                if (s.Fresh && string.IsNullOrEmpty(s.After)) e.Add(s.Id + ": fresh için öncül gerekir");
+                if (!string.IsNullOrEmpty(s.Page) && Pages.All(p => p.Id != s.Page)) e.Add(s.Id + ": bilinmeyen sayfa " + s.Page);
+                if (!string.IsNullOrEmpty(s.Job) && Jobs.All(j => j.Skill != s.Job)) e.Add(s.Id + ": bilinmeyen yarım iş " + s.Job);
                 if (s.Trigger == StoryDirector.Level && !int.TryParse(s.Arg, out _)) e.Add(s.Id + ": seviye sayı olmalı");
                 if (s.Trigger == StoryDirector.Spot && spots != null && !spots.Contains(s.Arg)) e.Add(s.Id + ": bilinmeyen onarım noktası " + s.Arg);
                 if (string.IsNullOrWhiteSpace(s.Summary)) e.Add(s.Id + ": özet yok");
             }
+            foreach (var j in Jobs)
+                if (j.Steps.Count != Scenes.Count(s => s.Job == j.Skill) + 1) e.Add(j.Skill + ": yarım iş adımı sayısı sahnelerle tutmuyor");
             foreach (var r in Requests)
             {
                 if (r.Count < 1) e.Add(r.Id + ": adet en az 1");
@@ -166,6 +202,15 @@ namespace Pofi.Logic.Story
         }
         public int RainPast;
 
+        /// <summary>Kaydın hikâye sürümü (0 = 23 Aralık 2026 öncesi dokuz bölümlük hikâye).</summary>
+        public int Version;
+        /// <summary>Son ana sahnenin ve son yarım iş sahnesinin günü (ertesi güne bırakılan sahneler; günde en çok bir yarım iş).</summary>
+        public int MainDay, JobDay;
+        /// <summary>Pus'un saklandığı yerde en son bulunduğu gün (saklambaç günde bir).</summary>
+        public int PusDay;
+        /// <summary>"fresh" sahnelerin başlangıç sayımı: öncül sahne izlendiğinde olay sayacı kaçtı.</summary>
+        public Dictionary<string, int> Marks = new Dictionary<string, int>();
+
         /// <summary>Bu sürümün tanımadığı alanlar (daha yeni sürümün kaydı) yeniden kaydedilirken korunur.</summary>
         [Newtonsoft.Json.JsonExtensionData] public IDictionary<string, Newtonsoft.Json.Linq.JToken> Unknown;
 
@@ -186,58 +231,141 @@ namespace Pofi.Logic.Story
         public VoyageState Voyage = new VoyageState();      // keşif teknesi + Merak Dolabı (eski kayıtta yoksa boş başlar)
     }
 
-    /// <summary>Hangi sahne ne zaman oynar (H1). Tetikler: ilk giriş, seviye, Güneş Taşı onarımı, olay sayacı.</summary>
+    /// <summary>Kodun bildiği sahneler: adadaki kişi ve yerler hikâyenin neresinde olduğumuza buradan bakar.</summary>
+    public static class StoryScenes
+    {
+        public const string Board = "ch2_board", MaviCame = "ch2_open", HutFog = "ch2_fog";
+        /// <summary>Koydaki sis kalktı: Pus "koyun" olarak adada.</summary>
+        public const string Sheep = "ch3_sheep";
+        public const string Tosbi = "ch4_open";
+        /// <summary>Fener yandı, Pus kaçtı.</summary>
+        public const string PusFled = "ch6_close";
+        /// <summary>Saklambaç: Pus her gün başka bir yerde saklanır; şenlikte aramıza döner.</summary>
+        public const string HideStart = "ch7_open", HideEnd = "ch7_close";
+        /// <summary>Son: Pus adanın yağmur bulutu.</summary>
+        public const string Rain = "ch8_close";
+    }
+
+    /// <summary>Pus adada nerede ve ne hâlde.</summary>
+    public enum PusMood { Absent, Sheep, Hiding, Friend, Rain }
+
+    /// <summary>
+    /// Hangi sahne ne zaman oynar. Ana hikâye tek sıradır (<see cref="StoryScene.After"/>): önceki sahne yaşanmadan sonraki gelmez, böylece
+    /// fener yandıktan sonra fenerin parçası aranmaz. Tetikler: ilk giriş, seviye, Güneş Taşı onarımı, olay sayacı ("ad" ya da "ad:kaç"),
+    /// ya da yalnız öncül (<see cref="Chain"/>). Yan sahneler ana sahneden sonra gelir.
+    /// </summary>
     public static class StoryDirector
     {
-        public const string Intro = "intro", Level = "level", Spot = "spot", Event = "event";
+        public const string Intro = "intro", Level = "level", Spot = "spot", Event = "event", Chain = "next";
+        /// <summary>Beceri yıldızı sayacı: "star_teamwork" → SkillState.StarsOf("teamwork").</summary>
+        public const string StarPrefix = "star_";
 
-        /// <summary>Sahnenin koşulu sağlandı mı (izlenmiş olsun olmasın).</summary>
-        public static bool Due(StoryScene s, int level, ICollection<string> repairedSpots, Func<string, bool> eventHappened)
+        /// <summary>Olay sayaçları oyun kaydından; beceri yıldızları da sayaç gibi okunur.</summary>
+        public static int Count(State.GameState s, string name) =>
+            s == null || string.IsNullOrEmpty(name) ? 0 : name.StartsWith(StarPrefix, StringComparison.Ordinal) ? s.Skills.StarsOf(name.Substring(StarPrefix.Length)) : s.Counters.Total(name);
+
+        /// <summary>"ad:kaç" → (ad, kaç); sayı yoksa 1.</summary>
+        public static (string name, int need) Parse(string arg)
+        {
+            var i = arg == null ? -1 : arg.LastIndexOf(':');
+            return i > 0 && int.TryParse(arg.Substring(i + 1), out var n) ? (arg.Substring(0, i), n) : (arg ?? "", 1);
+        }
+
+        /// <summary>Sahnenin kendi koşulu sağlandı mı (izlenmiş olsun olmasın; öncül ve gün ayrıca).</summary>
+        public static bool Due(StoryScene s, StoryState st, int level, ICollection<string> repairedSpots, Func<string, int> count)
         {
             switch (s.Trigger)
             {
-                case Intro: return true;
+                case Intro: case Chain: return true;
                 case Level: return int.TryParse(s.Arg, out var lv) && level >= lv;
                 case Spot: return repairedSpots != null && repairedSpots.Contains(s.Arg);
-                case Event: return eventHappened != null && eventHappened(s.Arg);
+                case Event:
+                    if (count == null) return false;
+                    var (name, need) = Parse(s.Arg);
+                    return count(name) >= need + (s.Fresh && st != null && st.Marks.TryGetValue(s.Id, out var m) ? m : 0);
                 default: return false;
             }
         }
 
         /// <summary>
-        /// İlk kurulum: yeni oyuncu filmden başlar. Hikâyeden önce başlamış oyuncuya geçmiş sahneler yığılmaz: olmuş olanlar
-        /// izlenmiş sayılır (Defter'de durur), yalnız en son olanı oynar.
+        /// İlk kurulum ve sürüm geçişi. Yeni oyuncu filmden başlar. Hikâyeden (ya da bu hikâye sürümünden) önce başlamış oyuncuya geçmiş
+        /// sahneler yığılmaz: oyunda çoktan yaşanmış yere kadarki ana sahneler izlenmiş sayılır (Defter'de durur), en son olanı oynar.
+        /// Feneri yakmış oyuncu da yeni hikâyenin dönüm noktasını kaçırmaz: <see cref="StoryScenes.PusFled"/> ve sonrası hep oynar.
+        /// Eski hikâyeden gelen kayıtta true döner (ekran "hikâye yenilendi" der).
         /// </summary>
-        public static void Init(StoryState st, StoryBook book, bool existingPlayer, int level, ICollection<string> spots, Func<string, bool> ev)
+        public static bool Init(StoryState st, StoryBook book, bool existingPlayer, int level, ICollection<string> spots, Func<string, int> count, int day)
         {
-            if (st.Initialized) return;
-            st.Initialized = true;
-            if (!existingPlayer) return;
+            if (st.Initialized && st.Version >= book.Version) return false;
+            var renewed = st.Initialized;
+            st.Initialized = true; st.Version = book.Version;
+            if (renewed)
+            {
+                // eski hikâyenin kimlikleri yeni hikâyede başka sahne demek: filme dokunulmaz, gerisi oyundaki duruma göre yeniden kurulur.
+                // Rehberin beklediği anlar (Mavi geldi) eski kayıtta yaşandıysa korunur.
+                var keep = st.Seen.Where(id => id == Intro || id == StoryScenes.MaviCame || id == StoryScenes.HutFog).ToList();
+                st.Seen.Clear(); foreach (var id in keep) st.Seen.Add(id);
+                st.Marks.Clear();
+            }
+            else if (!existingPlayer) return false;
             st.IntroSeen = true;
-            var due = new List<StoryScene>();      // öncülü yaşanmamış yan sahne izlenmiş sayılmaz; zamanı gelince oynar
-            foreach (var s in book.Scenes) if (s.Trigger != Intro && Due(s, level, spots, ev) && (string.IsNullOrEmpty(s.After) || due.Any(d => d.Id == s.After))) due.Add(s);
-            foreach (var s in due.Take(Math.Max(0, due.Count - 1))) st.Seen.Add(s.Id);
             foreach (var s in book.Scenes.Where(s => s.Trigger == Intro)) st.Seen.Add(s.Id);
+            var main = book.Scenes.Where(s => !s.Side && s.Trigger != Intro).ToList();
+            // en ileri yaşanmış ana sahne: yalnız kendi koşulu olanlar sayılır ("next" kendiliğinden doğrudur, ilerleme göstermez).
+            // Seviye tek başına bölüm atlatmaz: şenlik ve zirve sahnelerinin öncülü fenerdir.
+            var last = main.FindLastIndex(s => (s.Trigger == Spot || s.Trigger == Event) && !s.Fresh && Due(s, st, level, spots, count));
+            var first = main.FindIndex(s => s.Id == StoryScenes.PusFled);
+            if (last < 0) last = main.FindLastIndex(s => s.Trigger == Level && string.IsNullOrEmpty(s.After) && Due(s, st, level, spots, count));
+            if (first >= 0) last = Math.Min(last, first);
+            for (var i = 0; i < last; i++) MarkSeen(st, book, main[i], count, 0);
+            // yan sahneler: olmuş olanlar Defter'de durur, yığılmaz; öncülü yaşanmamış olan zamanı gelince oynar
+            foreach (var s in book.Scenes.Where(s => s.Side))
+                if ((string.IsNullOrEmpty(s.After) || st.Seen.Contains(s.After)) && Due(s, st, level, spots, count)) MarkSeen(st, book, s, count, 0);
+            st.MainDay = 0; st.JobDay = 0;
+            return renewed;
         }
 
-        /// <summary>Şimdi oynaması gereken sahne (yoksa null). Sıra: giriş, sonra dosyadaki sıra.</summary>
-        public static StoryScene Next(StoryBook book, StoryState st, int level, ICollection<string> spots, Func<string, bool> ev)
+        /// <summary>
+        /// Şimdi oynaması gereken sahne (yoksa null). Önce ana hikâye, sonra yan sahneler, dosyadaki sırayla. "Ertesi gün" kuralı hikâyeyi
+        /// soluklandırır; ama çocuk sıradaki yeri çoktan onardıysa (taş hikâyenin önüne geçtiyse) beklemez, sahneler sırayla yetişir.
+        /// Yarım iş sahnesi günde en çok bir.
+        /// </summary>
+        public static StoryScene Next(StoryBook book, StoryState st, int level, ICollection<string> spots, Func<string, int> count, int day)
         {
+            bool Ready(StoryScene s) => !st.Seen.Contains(s.Id) && !(s.Trigger == Intro && st.IntroSeen)
+                && (string.IsNullOrEmpty(s.After) || st.Seen.Contains(s.After)) && (string.IsNullOrEmpty(s.Until) || !st.Seen.Contains(s.Until))
+                && Due(s, st, level, spots, count);
+            // sıradaki yer sahnesinden önce onarıldıysa o yeri tanıtan sahne artık doğru değil: oynamadan geçilir
             foreach (var s in book.Scenes)
-            {
-                if (st.Seen.Contains(s.Id)) continue;
-                if (s.Trigger == Intro && st.IntroSeen) continue;
-                if (!string.IsNullOrEmpty(s.After) && !st.Seen.Contains(s.After)) continue;
-                if (Due(s, level, spots, ev)) return s;
-            }
+                if (!s.Side && !string.IsNullOrEmpty(s.Before) && Ready(s) && spots != null && spots.Contains(s.Before)) st.Seen.Add(s.Id);
+            var hurry = book.Scenes.Any(s => !s.Side && s.Trigger == Spot && !st.Seen.Contains(s.Id) && Due(s, st, level, spots, count));
+            foreach (var s in book.Scenes)
+                if (!s.Side && Ready(s) && (!s.NextDay || hurry || day != st.MainDay)) return s;
+            foreach (var s in book.Scenes)
+                if (s.Side && Ready(s) && (string.IsNullOrEmpty(s.Job) || day != st.JobDay)) return s;
             return null;
         }
 
-        public static void MarkSeen(StoryState st, StoryScene s)
+        /// <summary>Sahne izlendi: günü, sahneyle gelen sayfa ve ardından "yeniden" yaşanması beklenen olayların sayımı yazılır.</summary>
+        public static void MarkSeen(StoryState st, StoryBook book, StoryScene s, Func<string, int> count, int day)
         {
             if (s == null) return;
             st.Seen.Add(s.Id);
             if (s.Trigger == Intro) st.IntroSeen = true;
+            else if (!s.Side) st.MainDay = day;
+            if (!string.IsNullOrEmpty(s.Job)) st.JobDay = day;
+            if (!string.IsNullOrEmpty(s.Page)) st.Pages.Add(s.Page);
+            if (book == null || count == null) return;
+            foreach (var n in book.Scenes) if (n.Fresh && n.After == s.Id && !st.Seen.Contains(n.Id)) st.Marks[n.Id] = count(Parse(n.Arg).name);
+        }
+
+        /// <summary>Pus şimdi nerede: koydan çıkana dek yok, sonra "koyun", fener yanınca kaçar, saklambaçta her gün başka yerde, şenlikten sonra arkadaş, en son yağmur.</summary>
+        public static PusMood Pus(StoryState st)
+        {
+            if (st == null || !st.Seen.Contains(StoryScenes.Sheep)) return PusMood.Absent;
+            if (st.Seen.Contains(StoryScenes.Rain)) return PusMood.Rain;
+            if (st.Seen.Contains(StoryScenes.HideEnd)) return PusMood.Friend;
+            if (st.Seen.Contains(StoryScenes.HideStart)) return PusMood.Hiding;
+            return st.Seen.Contains(StoryScenes.PusFled) ? PusMood.Absent : PusMood.Sheep;
         }
 
         /// <summary>Yaş grubuna göre metin: A ve K kısa sürümü, C esprili sürümü (yoksa varsayılan).</summary>

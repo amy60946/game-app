@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using Pofi.Logic.App;
 using Pofi.Logic.Core;
@@ -178,15 +179,37 @@ namespace Pofi.Screens
         {
             var book = App.Data.Story;
             var st = App.State.Story;
-            var chapter = book.ChapterFor(App.Level);
+            var chapter = book.ChapterFor(st);
             foreach (var c in book.Chapters)
             {
                 var open = c.Number <= chapter;
-                Page.Head(_list, "Ch" + c.Number, open ? T("story.chapter", c.Number, c.Title) : T("story.chapter_locked", c.Number, c.Level), Th, open);
+                Page.Head(_list, "Ch" + c.Number, open ? T(book.ChapterDone(st, c.Number) ? "story.chapter_done" : "story.chapter", c.Number, c.Title) : T("story.chapter_locked", c.Number, c.Hint), Th, open);
                 if (!open) continue;
-                foreach (var sc in book.Scenes)
+                SceneRows(book.Scenes.Where(s => s.Chapter == c.Number && !s.Side));
+            }
+            // Yarım İşler: her adalının bitiremediği iş, evde yapılan maceraların becerisiyle ilerler (yalnız tanışılan adalılar)
+            var jobs = book.Jobs.Where(j => { var first = book.Scenes.FirstOrDefault(s => s.Job == j.Skill); return first != null && (string.IsNullOrEmpty(first.After) || st.Seen.Contains(first.After)); }).ToList();
+            if (jobs.Count > 0)
+            {
+                Page.Head(_list, "JobsHead", T("jobs.title"), Th); Note(T("jobs.hint"));
+                foreach (var j in jobs)
                 {
-                    if (sc.Chapter != c.Number || !st.Seen.Contains(sc.Id)) continue;
+                    var step = Mathf.Min(book.JobStep(st, j.Skill), j.Steps.Count - 1);
+                    var r = Ui.Row(_list, "Job_" + j.Skill, 130f); Page.Note(r, Page.Plain);
+                    var pic = StoryPlayer.ResidentPortrait(j.Who); if (pic != null) { var im = Ui.Rect(r, "Pic", new Vector2(0.06f, 0.5f), new Vector2(112f, 112f)).gameObject.AddComponent<Image>(); im.sprite = pic; im.preserveAspect = true; im.raycastTarget = false; }
+                    Ui.Label(r, j.Title, Th.Font(36), Th.Text, new Vector2(0.44f, 0.68f), new Vector2(840f, 54f), FontStyle.Bold, TextAnchor.MiddleLeft);
+                    Ui.Label(r, j.Steps[step], Th.Font(32), Page.InkSoft, new Vector2(0.44f, 0.3f), new Vector2(840f, 54f), FontStyle.Normal, TextAnchor.MiddleLeft);
+                    Ui.Label(r, T("jobs.step", Logic.Tasks.SkillCatalog.Label(j.Skill), step, j.Steps.Count - 1), Th.Font(28), Page.InkSoft, new Vector2(0.86f, 0.5f), new Vector2(330f, 90f), FontStyle.Bold);
+                }
+                SceneRows(book.Scenes.Where(s => !string.IsNullOrEmpty(s.Job)));
+            }
+            var side = book.Scenes.Where(s => s.Side && string.IsNullOrEmpty(s.Job) && st.Seen.Contains(s.Id)).ToList();
+            if (side.Count > 0) { Page.Head(_list, "SideHead", T("story.side"), Th); SceneRows(side); }
+            void SceneRows(IEnumerable<Logic.Story.StoryScene> scenes)
+            {
+                foreach (var sc in scenes)
+                {
+                    if (!st.Seen.Contains(sc.Id)) continue;
                     var r = Ui.Row(_list, sc.Id, 110f);
                     Page.Note(r, Page.Plain);
                     Ui.Label(r, sc.Summary, Th.Font(36), Th.Text, new Vector2(0.45f, 0.5f), new Vector2(1000f, 100f), FontStyle.Normal, TextAnchor.MiddleLeft);

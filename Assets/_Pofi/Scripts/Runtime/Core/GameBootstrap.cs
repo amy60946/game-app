@@ -451,7 +451,7 @@ namespace Pofi.Core
         private void RememberChapter()
         {
             if (Data.Story == null || State == null) return;
-            PrefsStore.TryWrite(() => PlayerPrefs.SetInt(LoadChapterKey, Data.Story.ChapterFor(Level)));
+            PrefsStore.TryWrite(() => PlayerPrefs.SetInt(LoadChapterKey, Data.Story.ChapterFor(State.Story)));
         }
 
         private static string ReadData(string file)

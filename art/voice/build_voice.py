@@ -163,6 +163,10 @@ def catalog():
             continue
         if k.startswith(("tip.", "guide.", "gather.tip_")) or k == "gather.ready":
             add(fill_pet(v), "anlatici", "tr:" + k, "narrator")
+        elif k.startswith("pus.hide."):   # saklambaç: Pus kendi sesiyle
+            add(v, "adali", "tr:" + k, "pus")
+        elif k.startswith("spark.") or k in ("story.renewed", "jobs.hint"):   # "Yaptım" anı, hikâye yenilendi
+            add(v, "anlatici", "tr:" + k, "narrator")
         elif k.startswith("res.hi_"):
             add(fill_pet(v), "adali", "tr:" + k, k[len("res.hi_"):].split("_")[0])   # res.hi_mavi_mail → mavi (Mavi'nin yavaş temposu)
         elif k in SPOKEN_EXTRA:   # GB17: hoş geldin coin'i, gerçek ödüller tanıtımı, ceviz haberi (oyunda Voice.Say ile)

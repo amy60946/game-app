@@ -190,7 +190,7 @@ namespace Pofi.Logic.App
         }
 
         /// <summary>Kulübe sisi kalkınca oynayan kısa sahne (story.json).</summary>
-        public const string HutFogScene = "ch2_fog";
+        public const string HutFogScene = Story.StoryScenes.HutFog;
 
         /// <summary>Şu anki adım bu mu (çalışma zamanı kısayolu)?</summary>
         public static bool Is(GameState s, int level, string id) => Current(s, level)?.Id == id;

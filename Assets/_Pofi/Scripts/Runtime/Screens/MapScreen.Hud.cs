@@ -347,6 +347,7 @@ namespace Pofi.Screens
         /// <summary>Senkronda gelen Güneş Taşı (ebeveyn onayı): altın kristaller gökten pete iner.</summary>
         private void OnSyncedFx(Logic.State.SyncReport r)
         {
+            if (r != null && r.RealTaskRewards.Count > 0) TriggerStory();   // Yarım İşler: onaylanan macera bir adalının işini ilerletir
             if (this == null || r == null) return;
             if (r.SunStonesEarned > 0) GainFx3D(GainFx.Kind.Stone, r.SunStonesEarned, null);
         }

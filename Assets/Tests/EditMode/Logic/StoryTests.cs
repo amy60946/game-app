@@ -15,7 +15,7 @@ namespace Pofi.Tests.Logic
         private static readonly DateTime Local = new DateTime(2026, 10, 23, 10, 0, 0);
         private static StoryBook Book => TestData.Load().Story;
         private static readonly HashSet<string> None = new HashSet<string>();
-        private static bool NoEvent(string e) => false;
+        private static int NoEvent(string e) => 0;
 
         [Test]
         public void Hikaye_verisi_tutarli()
@@ -23,7 +23,13 @@ namespace Pofi.Tests.Logic
             var spots = new HashSet<string>(TestData.Load().SunBook.Spots.Select(s => s.Id));
             var errors = Book.Validate(spots);
             Assert.IsEmpty(errors, string.Join("\n", errors));
-            Assert.AreEqual(9, Book.Chapters.Count);
+            Assert.AreEqual(8, Book.Chapters.Count);
+            Assert.AreEqual(6, Book.Jobs.Count, "altı beceri, altı yarım iş");
+            CollectionAssert.AreEquivalent(Pofi.Logic.Tasks.SkillCatalog.All, Book.Jobs.Select(j => j.Skill));
+            foreach (var j in Book.Jobs) CollectionAssert.AreEqual(new[] { 1 }.Concat(Pofi.Logic.Tasks.RealTaskRewards.TierStars), Book.Scenes.Where(x => x.Job == j.Skill).Select(x => StoryDirector.Parse(x.Arg).need), j.Skill + ": yıldız eşikleri");
+            foreach (var id in new[] { StoryScenes.Board, StoryScenes.MaviCame, StoryScenes.HutFog, StoryScenes.Sheep, StoryScenes.Tosbi, StoryScenes.PusFled, StoryScenes.HideStart, StoryScenes.HideEnd, StoryScenes.Rain }) Assert.IsNotNull(Book.Scene(id), id);
+            var mains = Book.Scenes.Where(x => !x.Side && x.Trigger != StoryDirector.Intro).ToList();
+            for (var i = 1; i < mains.Count; i++) Assert.IsTrue(mains[i].Id == StoryScenes.MaviCame || !string.IsNullOrEmpty(mains[i].After), mains[i].Id + ": ana hikâye tek sıra (Mavi rehberi atlayana da gelir)");
             Assert.AreEqual(9, Book.Pages.Count);
             Assert.IsTrue(Book.Scenes.Any(s => s.Trigger == StoryDirector.Intro), "giriş filmi var");
             // dört taşlı kapanış: her onarım noktasının bir sahnesi
@@ -31,51 +37,111 @@ namespace Pofi.Tests.Logic
             Assert.IsTrue(Book.Requests.All(r => string.IsNullOrEmpty(r.RewardItem) || TestData.Load().Item(r.RewardItem) != null), "ödül eşyası var");
         }
 
-        [Test]
-        public void Yeni_oyuncu_filmden_baslar_sonra_seviye_sahneleri()
+        /// <summary>Oyunu taklit eder: seviye, onarım noktaları, sayaçlar ve gün; sırası gelen sahneleri oynatıp adlarını döndürür.</summary>
+        private sealed class Island
         {
-            var st = new StoryState();
-            StoryDirector.Init(st, Book, existingPlayer: false, level: 1, None, NoEvent);
-            var first = StoryDirector.Next(Book, st, 1, None, NoEvent);
-            Assert.AreEqual("intro", first.Id);
-            StoryDirector.MarkSeen(st, first);
-            Assert.IsTrue(st.IntroSeen);
-            Assert.AreEqual("ch1_open", StoryDirector.Next(Book, st, 1, None, NoEvent).Id);
-            StoryDirector.MarkSeen(st, Book.Scene("ch1_open"));
-            Assert.IsNull(StoryDirector.Next(Book, st, 1, None, NoEvent), "pano açılmadan sıradaki yok");
-            Assert.AreEqual("ch1_board", StoryDirector.Next(Book, st, 1, None, e => e == Pofi.Logic.App.Guide.BoardCounter).Id);
+            public readonly StoryState St = new StoryState(); public readonly HashSet<string> Spots = new HashSet<string>(); public readonly Dictionary<string, int> C = new Dictionary<string, int>();
+            public int Level = 1, Day = 100; public readonly List<string> Played = new List<string>();
+            public int Count(string n) => C.TryGetValue(n, out var v) ? v : 0;
+            public void Did(string n, int k = 1) => C[n] = Count(n) + k;
+            public string[] Play()
+            {
+                var now = new List<string>();
+                for (var g = 0; g < 200; g++)
+                {
+                    var s = StoryDirector.Next(Book, St, Level, Spots, Count, Day); if (s == null) break;
+                    StoryDirector.MarkSeen(St, Book, s, Count, Day); now.Add(s.Id);
+                }
+                Played.AddRange(now); return now.ToArray();
+            }
+        }
+
+        private static Island Fresh() { var i = new Island(); StoryDirector.Init(i.St, Book, false, 1, None, NoEvent, 100); return i; }
+
+        [Test]
+        public void Hikaye_oyunla_birlikte_bastan_sona_yurur()
+        {
+            var i = Fresh();
+            CollectionAssert.AreEqual(new[] { "intro", "ch1_open" }, i.Play()); Assert.IsTrue(i.St.IntroSeen);
+            Assert.IsEmpty(i.Play(), "Kıskaç'a gitmeden sıradaki yok"); Assert.AreEqual(1, Book.ChapterFor(i.St));
+            i.Did("kiskac_met"); CollectionAssert.AreEqual(new[] { "ch1_coconut" }, i.Play());
+            i.Did("coconut_delivered"); CollectionAssert.AreEqual(new[] { "ch1_thanks" }, i.Play()); Assert.IsTrue(Book.ChapterDone(i.St, 1));
+            i.Did("mavi_arrived"); CollectionAssert.AreEqual(new[] { "ch2_open" }, i.Play());
+            i.Did(Pofi.Logic.App.Guide.BoardCounter); CollectionAssert.AreEqual(new[] { "ch2_board" }, i.Play());
+            i.Spots.Add("spot_hut_fog"); CollectionAssert.AreEqual(new[] { "ch2_fog" }, i.Play());
+            i.Did("hut_built"); CollectionAssert.AreEqual(new[] { "ch2_close" }, i.Play());
+            Assert.AreEqual(PusMood.Absent, StoryDirector.Pus(i.St));
+            i.Spots.Add("spot_fog_cove"); CollectionAssert.AreEqual(new[] { "ch3_sheep" }, i.Play()); Assert.AreEqual(PusMood.Sheep, StoryDirector.Pus(i.St));
+            i.Day++; CollectionAssert.AreEqual(new[] { "ch3_close" }, i.Play(), "sıradaki bölüm aynı gün yığılmaz");
+            i.Day++; CollectionAssert.AreEqual(new[] { "ch4_open" }, i.Play());
+            i.Spots.Add("spot_pier_bridge"); CollectionAssert.AreEqual(new[] { "ch4_close" }, i.Play()); Assert.IsTrue(i.St.Pages.Contains("page_1"), "Tosbi sayfayı verir");
+            i.Day++; CollectionAssert.AreEqual(new[] { "ch5_open" }, i.Play());
+            i.Spots.Add("spot_cave_path"); CollectionAssert.AreEqual(new[] { "ch5_close" }, i.Play());
+            i.Day++; CollectionAssert.AreEqual(new[] { "ch6_open" }, i.Play());
+            i.Spots.Add("spot_lighthouse"); CollectionAssert.AreEqual(new[] { "ch6_close" }, i.Play()); Assert.AreEqual(PusMood.Absent, StoryDirector.Pus(i.St), "Pus ürküp kaçtı");
+            i.Did("lighthouse_lit"); i.Did("beam_played"); CollectionAssert.AreEqual(new[] { "ch6_nur" }, i.Play());
+            i.Day++; CollectionAssert.AreEqual(new[] { "ch7_open" }, i.Play()); Assert.AreEqual(PusMood.Hiding, StoryDirector.Pus(i.St));
+            i.Did("pus_found"); CollectionAssert.AreEqual(new[] { "ch7_found" }, i.Play());
+            i.Did("pus_found"); Assert.IsEmpty(i.Play()); i.Did("pus_found"); CollectionAssert.AreEqual(new[] { "ch7_truth" }, i.Play());
+            i.Did("festival_lit"); i.Level = 4; Assert.IsEmpty(i.Play());
+            i.Level = 12; CollectionAssert.AreEqual(new[] { "ch7_invite", "grow_genc", "grow_yetiskin" }, i.Play(), "önce ana hikâye; davetten önceki şenlik sayılmaz");
+            i.Did("festival_lit"); CollectionAssert.AreEqual(new[] { "ch7_close" }, i.Play()); Assert.AreEqual(PusMood.Friend, StoryDirector.Pus(i.St));
+            i.Did("climb_played"); i.Day++; i.Level = 13; CollectionAssert.AreEqual(new[] { "ch8_open" }, i.Play());
+            i.Did("climb_played"); CollectionAssert.AreEqual(new[] { "ch8_peak" }, i.Play());
+            i.Did("beam_played"); CollectionAssert.AreEqual(new[] { "ch8_light" }, i.Play());
+            i.Day++; CollectionAssert.AreEqual(new[] { "ch8_close" }, i.Play()); Assert.AreEqual(PusMood.Rain, StoryDirector.Pus(i.St));
+            Assert.AreEqual(8, Book.ChapterFor(i.St)); for (var c = 1; c <= 8; c++) Assert.IsTrue(Book.ChapterDone(i.St, c), c + ". bölüm");
+            Assert.AreEqual(i.Played.Count, i.Played.Distinct().Count(), "sahne bir kez");
         }
 
         [Test]
-        public void Tas_yerlestirince_onarim_sahnesi_gelir()
+        public void Taslar_hikayeyi_gecince_yanlis_soz_soylenmez()
         {
-            var st = new StoryState { Initialized = true, IntroSeen = true };
-            foreach (var s in Book.Scenes.Where(x => x.Chapter <= 1 && x.Trigger != StoryDirector.Spot)) st.Seen.Add(s.Id);
-            Assert.IsNull(StoryDirector.Next(Book, st, 1, None, e => e == Pofi.Logic.App.Guide.BoardCounter));
-            var spots = new HashSet<string> { "spot_fog_cove" };
-            Assert.AreEqual("ch1_close", StoryDirector.Next(Book, st, 1, spots, NoEvent).Id);
+            var i = Fresh(); foreach (var e in new[] { "kiskac_met", "coconut_delivered", "mavi_arrived", "hut_built", Pofi.Logic.App.Guide.BoardCounter }) i.Did(e);
+            foreach (var s in TestData.Load().SunBook.Spots) i.Spots.Add(s.Id);
+            var played = i.Play();
+            CollectionAssert.DoesNotContain(played, "ch4_open", "köprü bitmişken 'köprü yarım' denmez"); CollectionAssert.DoesNotContain(played, "ch5_open"); CollectionAssert.DoesNotContain(played, "ch6_open");
+            Assert.AreEqual("ch6_close", played.Last(), "aynı gün fenere kadar yetişir"); Assert.IsTrue(i.St.Seen.Contains("ch4_open"), "Tosbi yine de adada");
+        }
+
+        [Test]
+        public void Yarim_is_gunde_bir_ve_sirayla()
+        {
+            var i = Fresh(); i.Play(); foreach (var e in new[] { "kiskac_met", "coconut_delivered", "mavi_arrived", Pofi.Logic.App.Guide.BoardCounter }) i.Did(e); i.Play();
+            i.C["star_teamwork"] = 15; i.C["star_focus"] = 1;
+            CollectionAssert.AreEqual(new[] { "job_teamwork_1" }, i.Play()); Assert.IsEmpty(i.Play());
+            i.Day++; CollectionAssert.AreEqual(new[] { "job_teamwork_2" }, i.Play()); i.Day++; i.Play(); i.Day++; CollectionAssert.AreEqual(new[] { "job_focus_1" }, i.Play());
+            Assert.AreEqual(3, Book.JobStep(i.St, "teamwork")); Assert.AreEqual(1, Book.JobStep(i.St, "focus"));
+            var s = new GameState { ChildId = "c" }; s.Skills.Stars["teamwork"] = 7; s.Counters.Totals["hut_built"] = 1;
+            Assert.AreEqual(7, StoryDirector.Count(s, "star_teamwork")); Assert.AreEqual(1, StoryDirector.Count(s, "hut_built")); Assert.AreEqual(0, StoryDirector.Count(s, "yok"));
         }
 
         [Test]
         public void Onculu_yasanmamis_yan_sahne_izlenmis_sayilmaz()
         {
-            var st = new StoryState(); StoryDirector.Init(st, Book, true, 4, None, e => e == "leaves_danced" || e == "pus_rained" || e == "reef_played");
-            Assert.IsFalse(st.Seen.Contains("ex_leaf")); Assert.IsFalse(st.Seen.Contains("ex_rain")); Assert.IsTrue(st.Seen.Contains("ch1_open"));
+            var st = new StoryState(); StoryDirector.Init(st, Book, true, 4, None, e => e == "leaves_danced" || e == "pus_rained" || e == "reef_played" ? 1 : 0, 5);
+            Assert.IsFalse(st.Seen.Contains("ex_leaf")); Assert.IsFalse(st.Seen.Contains("ex_rain")); Assert.IsTrue(st.IntroSeen);
         }
 
         [Test]
         public void Eski_oyuncuya_gecmis_sahneler_yigilmaz()
         {
-            var st = new StoryState();
-            StoryDirector.Init(st, Book, existingPlayer: true, level: 7, new HashSet<string> { "spot_fog_cove" }, e => e == "hut_built");
-            Assert.IsTrue(st.IntroSeen, "eski oyuncu filmi görmez");
-            var next = StoryDirector.Next(Book, st, 7, new HashSet<string> { "spot_fog_cove" }, e => e == "hut_built");
-            Assert.IsNotNull(next, "en son olan bir sahne oynar");
-            StoryDirector.MarkSeen(st, next);
-            Assert.IsNull(StoryDirector.Next(Book, st, 7, new HashSet<string> { "spot_fog_cove" }, e => e == "hut_built"), "geri kalanı izlenmiş sayılır");
-            Assert.IsTrue(StoryDirector.Replayable(Book, st).Count >= 5, "Defter'de durur");
-            StoryDirector.Init(st, Book, true, 15, None, NoEvent);
-            Assert.IsNull(StoryDirector.Next(Book, st, 7, new HashSet<string> { "spot_fog_cove" }, e => e == "hut_built"), "Init bir kez");
+            // eski dokuz bölümlük hikâyeyi bitirmiş oyuncu: fenere kadarki sahneler Defter'de, dönüm noktası ve sonrası yeni
+            var i = new Island { Level = 15 }; i.St.Initialized = true; i.St.IntroSeen = true; i.St.Pages.Add("page_3"); i.St.Friendship["mavi"] = 2;
+            foreach (var id in new[] { "intro", "ch1_open", "ch1_board", "ch2_open", "ch2_fog", "ch4_open", "ch9_close" }) i.St.Seen.Add(id);
+            foreach (var s in TestData.Load().SunBook.Spots) i.Spots.Add(s.Id);
+            foreach (var e in new[] { "kiskac_met", "coconut_delivered", "mavi_arrived", "hut_built", "lighthouse_lit", "beam_played", "festival_lit", "climb_played", "star_teamwork", "leaves_danced" }) i.Did(e);
+            Assert.IsTrue(StoryDirector.Init(i.St, Book, true, 15, i.Spots, i.Count, i.Day), "hikâye yenilendi"); Assert.IsFalse(StoryDirector.Init(i.St, Book, true, 15, i.Spots, i.Count, i.Day), "bir kez");
+            CollectionAssert.AreEqual(new[] { "ch6_close", "ch6_nur" }, i.Play().Where(x => !Book.Scene(x).Side)); Assert.IsFalse(i.St.Seen.Contains("ch9_close"));
+            Assert.IsTrue(i.St.Pages.Contains("page_3")); Assert.AreEqual(2, i.St.Friendship["mavi"]); Assert.IsTrue(i.St.Seen.Contains("ch4_open"));
+            i.Day++; CollectionAssert.AreEqual(new[] { "ch7_open" }, i.Play().Where(x => !Book.Scene(x).Side));
+
+            // yolun ortasındaki oyuncu: yalnız en son yaşadığı an oynar
+            var m = new Island { Level = 7 }; m.Spots.Add("spot_hut_fog"); m.Spots.Add("spot_fog_cove"); foreach (var e in new[] { "kiskac_met", "coconut_delivered", "mavi_arrived", "hut_built" }) m.Did(e);
+            Assert.IsFalse(StoryDirector.Init(m.St, Book, true, 7, m.Spots, m.Count, m.Day)); Assert.IsTrue(m.St.IntroSeen, "eski oyuncu filmi görmez");
+            CollectionAssert.AreEqual(new[] { "ch3_sheep" }, m.Play().Where(x => !Book.Scene(x).Side)); Assert.GreaterOrEqual(StoryDirector.Replayable(Book, m.St).Count, 5, "Defter'de durur");
+            // rehberin ilk adımlarındaki oyuncu
+            var y = new Island { Level = 2 }; StoryDirector.Init(y.St, Book, true, 2, None, y.Count, y.Day); CollectionAssert.AreEqual(new[] { "ch1_open" }, y.Play());
         }
 
         [Test]
@@ -93,8 +159,8 @@ namespace Pofi.Tests.Logic
             Assert.AreEqual(3f, StoryDirector.LineHold(AgeBand.B, 10));
             Assert.AreEqual(4f, StoryDirector.LineHold(AgeBand.K, 10));
             Assert.Greater(StoryDirector.LineHold(AgeBand.C, 90), 6f);
-            Assert.AreEqual(4, Book.ChapterFor(6));
-            Assert.AreEqual(9, Book.ChapterFor(15));
+            var st = new StoryState(); Assert.AreEqual(0, Book.ChapterFor(st)); st.Seen.Add("job_focus_1"); Assert.AreEqual(0, Book.ChapterFor(st), "yan sahne bölüm açmaz");
+            st.Seen.Add("ch4_open"); Assert.AreEqual(4, Book.ChapterFor(st)); Assert.IsFalse(Book.ChapterDone(st, 4));
         }
 
         [Test]
@@ -245,9 +311,9 @@ namespace Pofi.Tests.Logic
             Assert.AreEqual("page_2", LorePages.OnSparkle(Book, st, 5, 100).Id);
             Assert.IsNull(LorePages.OnSparkle(Book, st, 5, 100), "parıltıdan günde bir");
             Assert.AreEqual("page_4", LorePages.OnSparkle(Book, st, 5, 101).Id);
-            Assert.AreEqual("page_1", LorePages.OnPlace(Book, st, 9, LorePages.Tosbi).Id);
+            StoryDirector.MarkSeen(st, Book, Book.Scene("ch4_close"), NoEvent, 1);   // page_1: Tosbi köprü bitince verir
             CollectionAssert.AreEqual(new[] { 1, 2, 4, 5 }, LorePages.Found(Book, st).Select(p => p.Number));
-            Assert.AreEqual("page_9", LorePages.OnPlace(Book, st, 9, LorePages.Lighthouse).Id);
+            Assert.AreEqual("page_9", LorePages.OnPlace(Book, st, 6, LorePages.Lighthouse).Id);
         }
 
         [Test]

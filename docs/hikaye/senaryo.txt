@@ -1,0 +1,400 @@
+# intro 0 intro art=load_beach | Bir sabah ada sise uyandı ve herkesin işi yarım kaldı.
+narrator: Mavi denizin ortasında Pofi Adası vardı. Orada herkesin bir işi vardı. | Mavi denizde Pofi Adası vardı.
+narrator: Kimi çorba pişirir, kimi mektup taşır, kimi masal anlatırdı. | Orada herkesin bir işi vardı.
+narrator: Bir gece gök gürledi ve fener söndü. Neden? Kimse bilmiyordu. | Bir gece fener söndü. Neden?
+narrator: Sabah ada bembeyazdı. Herkes işini yarım bıraktı. Sis ise... hapşırdı! | Sabah her yer sisliydi. Sonra sis hapşırdı!
+narrator: O sabah kumsala küçük bir ahtapot geldi. Aklında tam sekiz iş vardı. | Kumsala küçük bir ahtapot geldi.
+narrator: Sen evde bir işi bitirince, adada bir taş ışıldar. Haydi! | Evde bir iş bitir, adada taş ışıldasın!
+
+# ch1_open 1 level:1 art=load_shop | Sis hapşırdı! Kıskaç ise bunu çorbasının buharı sanıyor.
+narrator: Sis burnunu çekti. Sonra... Hapşu! | Sis hapşırdı. Hapşu!
+kiskac: Çok yaşa küçük! Ne güçlü hapşırdın öyle! | Çok yaşa küçük!
+okti: Ben hapşırmadım ki. Sis hapşırdı! | Ben değil, sis hapşırdı!
+kiskac: Sis mi? O benim çorbamın buharı. Ocakta unutmuşum. | O benim çorbamın buharı! | Sis mi? O benim çorbam. Buharı biraz iddialı oldu.
+okti: Benim tam sekiz işim var! Birincisi yüzmek, ikincisi... neydi? | Benim sekiz işim var! Neydi?
+kiskac: Önce karnını doyur. Yedisi beklesin, biri bitsin! | Önce karnını doyur. Biri bitsin!
+
+# ch1_coconut 1 event:kiskac_met after=ch1_open art=load_shop | Kıskaç çorbası için 2 hindistan cevizi istiyor.
+kiskac: Ben Kıskaç. Burası da dükkânım. Tabelası yarım kaldı. | Ben Kıskaç. Burası dükkânım.
+okti: "DÜK" yazıyor. Dük ne demek? | Neden "DÜK" yazıyor? | "DÜK" yazıyor. Yani soylu bir yengeç misin?
+kiskac: Dükkân demek! Sis gelince gerisini yazamadım. | Dükkân yazacaktım. Sis geldi!
+kiskac: Çorbama iki hindistan cevizi lazım. Bulur musun? | Bana 2 hindistan cevizi bulur musun?
+okti: Bulurum! Yolda üç işe daha bakarım! | Bulurum! Başka işlere de bakarım!
+kiskac: Yok yok, yalnız hindistan cevizi! Kumsala ya da bahçeye bak. | Yalnız ceviz! Kumsala ya da bahçeye bak!
+
+# ch1_thanks 1 event:coconut_delivered after=ch1_coconut art=load_shop | Okti bir işi bitirdi! Ama çorbanın "buharı" hâlâ gitmedi.
+okti: İki hindistan cevizi! Başka hiçbir şeye bakmadım. Neredeyse. | İki hindistan cevizi getirdim!
+kiskac: Bak, bir iş bitti! Nasıl bir duygu? | Bir iş bitti! Nasıl bir duygu?
+okti: Sanki içimde küçük bir ışık yandı! | İçimde bir ışık yandı!
+kiskac: Çorba da bitti ama buhar hâlâ burada. Tuhaf... | Çorba bitti, buhar gitmedi. Tuhaf! | Ocağı kapattım, buhar hâlâ burada. Çorbam emekli olmak istemiyor.
+narrator: Sis, sesini çıkarmadan burnunu çekti. | Sis burnunu çekti.
+kiskac: Sen adayı biraz dolaş. Bakalım kimlerle karşılaşacaksın! | Hadi, adayı biraz dolaş!
+
+# ch2_open 2 event:mavi_arrived art=load_mavi | Postacı Mavi geldi. Kulübesi sisin altında, yarım kalmış.
+mavi: Dikkat, iniyorum! Sola... Yok, sağa! | Dikkat, iniyorum!
+mavi: Ben postacı Mavi. Bu kocaman bulut paketi kimin? | Ben postacı Mavi! | Ben Mavi, postacı. Adaya yanlışlıkla gökyüzü teslim edilmiş.
+okti: O paket değil, sis. Az önce hapşırdı! | O sis. Az önce hapşırdı!
+mavi: Üşütmüş demek! Benim kulübem de altında kaldı. Hem de yarım. | Yarım kulübem altında kaldı.
+okti: Yarım iş mi? Onu en iyi ben bilirim! | Yarım işleri iyi bilirim!
+mavi: Panoya sana bir macera bıraktım. İlk taşın oradan gelecek! | Panoya sana bir macera bıraktım!
+
+# ch2_board 2 event:board_guided after=ch2_open | Evde bir iş bitince burada bir taş ısınır. Ailen görünce ışıldar!
+kiskac: Evdeki büyüklerin bu panoya macera bırakır. | Evdekiler buraya macera bırakır.
+kiskac: Sen evde o işi bitirince, burada bir taş ısınır. | Sen bitirince bir taş ısınır.
+okti: Peki taş ne zaman ışıldar? | Taş ne zaman ışıldar?
+kiskac: Ailen "Gördüm, bitmiş!" deyince. İşte Güneş Taşı! | Ailen onaylayınca!
+kiskac: Mavi'ninki hoş geldin hediyesi. Yaptım'a bas, taş senin! | Yaptım'a bas, ilk taş senin!
+
+# ch2_fog 2 spot:spot_hut_fog after=ch2_open art=load_mavi | Kulübe yerindeki sis kalktı! Şimdi malzeme toplama zamanı.
+narrator: Taş ışıldadı. Sis gözlerini kısar gibi oldu ve kenara çekildi. | Taş ışıldadı, sis kenara çekildi.
+mavi: İşte kulübemin yeri! Duvarlar biraz gezmeye çıkmış. | İşte kulübemin yeri!
+okti: Önce çatı! Yok, önce zil! Yok, önce boya! | Önce çatı! Yok, önce zil!
+mavi: Önce odun, dal ve taş. Çatı kaçmaz. | Önce odun, dal ve taş!
+okti: Tamam. Yedisi beklesin, biri bitsin. | Tamam. Biri bitsin!
+
+# ch2_close 2 event:hut_built after=ch2_fog art=load_mavi | Kulübe bitti! Okti kendine yeni bir liste yaptı: adadaki sekiz yarım iş.
+mavi: Kulübem bitti! Zili bile çalıyor. Çın! | Kulübem bitti! Çın!
+okti: Baştan sona bitirdim. Hayatımda ilk kez! | Bir işi sonuna kadar yaptım!
+okti: Yeni bir liste yaptım: adada sekiz yarım iş var. İkisi tamam! | Adada sekiz iş var. İkisi tamam!
+mavi: Evinin önüne bir mektup kutusu koydum. Sana yazacağım! | Sana mektup yazacağım!
+mavi: Akşam kamp ateşinde toplanalım mı? Ateşe iki odun lazım. | Kamp ateşine iki odun lazım!
+
+# ch3_sheep 3 spot:spot_fog_cove after=ch2_fog art=load_beach | Sisin içinden pofuduk biri çıktı: "Ben koyunum. Mee!"
+narrator: Koydaki sis kalktı. Ortasında küçük, pofuduk biri kaldı. | Sis kalktı. İçinden pofuduk biri çıktı!
+okti: Merhaba! Sen sis misin? | Merhaba! Sen sis misin?
+pus: Kim, ben mi? Yok canım! Ben... koyunum. Mee! | Hayır! Ben koyunum. Mee! | Sis mi? Ne ilgisi var? Ben sıradan bir koyunum. Mee.
+kiskac: Aa, koyunmuş! Hoş geldin koyun! | Aa, koyunmuş!
+okti: Koyunların gökkuşağı olur mu? | Gökkuşaklı koyun mu?
+pus: Bizim köyde herkesin var. Adım Pus. Hapşu! | Benim adım Pus. Hapşu!
+
+# ch3_close 3 next after=ch3_sheep nextDay | Pus dünden biraz daha büyük. Palmiyeler bir şey biliyor ama kimse dinlemiyor.
+kiskac: Bizim koyun dün daha küçük değil miydi? | Bu koyun büyümüş mü?
+pus: Çok ot yedim. Mee. | Çok ot yedim. Mee!
+pitir: Bence bir bulut saklambaç oynuyor! | Bir bulut saklambaç oynuyor!
+hisir: ...saklambaç oynuyor. | ...saklambaç oynuyor.
+okti: Hem bu koyunun ayakları nerede? | Koyunun ayakları nerede?
+pus: Ayaklarım... biraz utangaç. | Ayaklarım utangaç! | Ayaklarım bugün izinli.
+
+# ch4_open 4 next after=ch3_close nextDay before=spot_pier_bridge art=load_pier | Tosbi Dede yarım kalan köprünün başında uyukluyor.
+tosbi: Merhaba evlat. Ben... | Merhaba evlat. Ben...
+narrator: Tosbi Dede tam burada uyuyakaldı. | Tosbi Dede uyuyakaldı.
+tosbi: ...Tosbi. Bu sis galiba benim esnememden çıktı. | ...Tosbi. Bu sis benim esnemem.
+okti: Köprü yarım! Hemen hepsini yapalım! | Köprü yarım! Hemen yapalım!
+tosbi: Dört taş, dört tahta. Her taş bir tahta tutar. | Dört taş, dört tahta.
+okti: O zaman önce bir tahta. Üçü beklesin. | Önce bir tahta!
+
+# ch4_close 4 spot:spot_pier_bridge after=ch4_open page=page_1 art=load_pier | Köprü bitti! Bekçi Nur'un günlüğünde ise yarım kalmış bir cümle var.
+narrator: Son tahta da yerine oturdu: Tak! | Son tahta da oturdu. Tak!
+tosbi: Acele etmedin ama bak, bitti. | Bak evlat, bitti!
+tosbi: Fener bekçisi Nur giderken bana bu sayfayı bıraktı. | Bekçi Nur bana bu sayfayı bıraktı.
+nur: "Feneri ben... Bunu sonra yazarım." | "Feneri ben... Bunu sonra yazarım."
+okti: Cümle yarım! Feneri ne yapmış? | Cümle yarım kalmış!
+tosbi: Öteki sayfalar adaya dağıldı. Belki orada yazmıştır. | Öteki sayfalar adaya dağıldı.
+
+# ch5_open 5 next after=ch4_close nextDay before=spot_cave_path art=load_cave | Mağaradan tuhaf bir yankı geliyor. Koyun Pus da ortada yok.
+okti: Kimse var mı? | Kimse var mı?
+narrator: Mağara yankılandı: Var mı? Var mı? Yok! | Mağara yankılandı: Yok!
+okti: Yankı hiç "yok" der mi? | Yankı "yok" der mi?
+kiskac: Bizim koyun nerede? Sabahtan beri görmedim. | Bizim koyun nerede?
+okti: Yola altı ışık lazım. Teker teker! | Altı taş lazım. Teker teker!
+
+# ch5_close 5 spot:spot_cave_path after=ch5_open art=load_cave | Işıklar yanınca Pus kabardı. Yoksa ışıktan mı ürküyor?
+narrator: Yoldaki altı ışık yandı. Pus bir anda üç kat kabardı! | Işıklar yandı. Pus kabardı!
+pus: Mee! Çok ot... çok ot yedim! | Mee! Çok ot yedim!
+okti: Işık seni ürküttü mü? | Işıktan mı ürktün?
+pus: Koyunlar ışıktan ürkmez. Hiç. Şimdi gidebilir miyiz? | Ben ürkmem! Gidelim mi?
+narrator: {pet} ışığı eliyle yarıya kadar örttü. Pus yavaşça küçüldü. | {pet} ışığı örttü. Pus küçüldü.
+okti: Böyle daha iyi mi, koyun? | Böyle daha iyi mi?
+
+# ch6_open 6 next after=ch5_close nextDay before=spot_lighthouse art=load_lighthouse | Son taşlar da gelince fener yanacak! Herkes sevinçli. Pus hariç.
+mavi: Son taşlar da gelince fener yanacak! | Fener yakında yanacak!
+kiskac: Kutlama çorbasını ocağa koydum bile! | Kutlama çorbası yaptım!
+pus: Çok mu parlak olacak? Azıcık parlak olsa? | Çok mu parlak olacak?
+mavi: Kocaman olacak! Denizin öbür ucundan görünecek! | Kocaman bir ışık olacak!
+narrator: Pus biraz geri çekildi. Bunu yalnız sen gördün. | Pus geri çekildi. Sen gördün mü?
+
+# ch6_close 6 spot:spot_lighthouse after=ch6_open art=load_lighthouse | Fener yandı! Ama Pus ürktü ve kaçtı.
+narrator: Fener yandı! Işığı bütün adayı bir anda süpürdü. | Fener yandı!
+kiskac: Yaşasın! Çorbalar benden! | Yaşasın!
+pus: Çok... çok bağırıyor! | Işık çok bağırıyor!
+narrator: Pus kabardı, titredi ve göz açıp kapayana kadar kayboldu. | Pus ürktü ve kaçtı.
+okti: Pus! Bekle! | Pus! Bekle!
+kiskac: Bizim koyun... uçtu mu? | Koyun uçtu mu? | Koyunlar uçmaz. Değil mi? Biri bana uçmaz desin.
+
+# ch6_nur 6 event:lighthouse_lit after=ch6_close art=load_lighthouse | Bekçi Nur döndü ve yarım cümlesini tamamladı: "Feneri ben söndürdüm."
+nur: Işığı görünce küreklere asıldım! Ben fener bekçisi Nur. | Ben Nur, fenerin bekçisiyim!
+okti: Sayfan yarım kalmış! Feneri kim söndürdü? | Feneri kim söndürdü?
+nur: Ben. Küçük bir bulut, ışıktan titriyordu. | Ben. Küçük bir bulut korkuyordu.
+okti: Bulut... Beyaz, pofuduk, gökkuşaklı bir bulut mu? | Pofuduk bir bulut mu?
+nur: Söylemeye utandım, denize açıldım. Cümlem de yarım kaldı. | Söylemeye utandım, gittim.
+okti: Yarım cümle küsmez, bekler. Şimdi Pus'u bulalım! | Şimdi Pus'u bulalım!
+
+# ch7_open 7 next after=ch6_nur nextDay art=load_residents | Pus koyun değil, bulutmuş! Her gün başka bir yerde saklanıyor.
+pitir: Ben demiştim! Bulut saklambaç oynuyor! | Bulut saklambaç oynuyor!
+hisir: ...ben demiştim. | ...ben demiştim.
+kiskac: Koyun değil miymiş? Ben ona iki kova ot verdim! | Koyun değil miymiş?
+okti: Onu arayalım. Ama bağırmadan. | Onu sessizce arayalım.
+mavi: Her gün başka yere saklanıyor. Beyaz bir şey ara! | Her gün başka yere saklanıyor!
+nur: Bulunca bir şey yapman gerekmez. Yanında dur, yeter. | Bulunca yanında dur, yeter.
+
+# ch7_found 7 event:pus_found after=ch7_open | Pus'u buldun! Bugün kendisini kaya sanıyor.
+okti: Buldum! Sen... kaya mısın? | Buldum! Sen kaya mısın?
+pus: Evet. Kayayım. Kayalar konuşmaz. | Evet, ben kayayım.
+okti: Tamam kaya. Yanında oturabilir miyim? | Yanına oturayım mı?
+narrator: Uzun uzun sustular. Çok güzel bir susmaydı. | Birlikte sustular. Çok güzeldi.
+pus: Yarın yine gel. Yarın mantar olacağım. | Yarın yine gel!
+
+# ch7_truth 7 event:pus_found:3 after=ch7_found | Pus sonunda söyledi: O bir bulut. Üstelik sis de oymuş.
+pus: Bil bakalım, bugün neyim? | Bil bakalım, ben neyim?
+okti: Kaya? Mantar? ...Bulut? | Kaya mı? Bulut mu?
+pus: Sonuncusu. Sis de bendim. Bana kızdın mı? | Bulutum. Bana kızdın mı?
+okti: Hayır. Koyunken de arkadaşımdın. | Hayır! Sen arkadaşımsın.
+pus: Herkes sise söyleniyordu. Ben de susup koyun oldum. | Söylemekten çekindim.
+okti: Yarım söz de küsmez, bekler. | Olsun. Şimdi söyledin!
+
+# ch7_invite 7 level:12 after=ch7_truth art=load_festival | Şenlik var! Davetiyelerden biri "Sayın Koyun"a.
+mavi: Şenlik davetiyeleri hazır! Biri çok özel. | Şenlik davetiyeleri hazır!
+okti: "Sayın Koyun..." | "Sayın Koyun..."
+kiskac: Belki hâlâ koyun olmak ister. Kendisi bilir! | Ne isterse o olsun!
+nur: Fenerleri bezle örtelim. Işıklar fısıldasın. | Işıklar fısıldasın!
+pitir: Ben hiç bağırmayacağım! AY! Bağırdım! | Hiç bağırmayacağım! Ay, bağırdım!
+hisir: ...bağırdı. | ...bağırdı.
+
+# ch7_close 7 event:festival_lit after=ch7_invite fresh art=load_festival | Pus şenliğe geldi ve herkese merhaba dedi. Bulut olarak!
+narrator: Fenerler tek tek yandı. Hepsi loş, hepsi sıcacıktı. | Fenerler yandı. Hepsi sıcacıktı.
+pus: Mee... Şey. Merhaba. Ben Pus. Bulutum. | Merhaba. Ben Pus. Bulutum!
+kiskac: Memnun oldum bulut! Çorba içer misin? | Hoş geldin! Çorba içer misin?
+pus: Benim yüzümden yolunuzu kaybettiniz. Özür dilerim. | Sizi şaşırttım. Özür dilerim.
+tosbi: Ben o sırada uyuyordum evlat. Çok da güzel uyudum! | Ben uyuyordum evlat!
+narrator: Herkes güldü. Pus'un gökkuşağı biraz daha parladı. | Herkes güldü!
+
+# ch8_open 8 level:13 after=ch7_close nextDay | Pus bir yer göstermek istiyor: korktuğu yeri.
+pus: Sana bir yer göstereceğim. Ama çok yüksek. | Sana bir yer göstereceğim!
+okti: Orada ne var? | Orada ne var?
+pus: Korktuğum yer. Gök orada gürledi, ışık da gözüme girdi. | Orada çok korkmuştum.
+okti: Yalnız mı çıkacaksın? | Yalnız mı çıkacaksın?
+pus: ...Gelir misin? | ...Gelir misin?
+okti: Yedisi beklesin. Geliyorum! | Geliyorum!
+
+# ch8_peak 8 event:climb_played after=ch8_open fresh | Zirvede iki arkadaş korkularını konuştu.
+pus: Korkunca kabarırım. O gece bütün adayı kapladım. | Korkunca kabarırım. Sis olurum.
+okti: Ben de korkunca sekiz işe birden başlarım. | Ben de korkunca çok hızlanırım.
+pus: Korku hiç geçer mi? | Korku geçer mi?
+okti: Yanında biri olunca küçülür. | Yanında biri olunca küçülür.
+narrator: Aşağıda fener yandı. Pus titredi ama bu kez kaçmadı. | Fener yandı. Pus kaçmadı!
+pus: Şu ışık biraz yavaş konuşabilir mi? | Işık fısıldayabilir mi?
+
+# ch8_light 8 event:beam_played after=ch8_peak fresh art=load_lighthouse | Fener fısıldamayı öğrendi. Tekneler de Pus da yolunu buldu.
+nur: Camın önüne mağaradan bir kristal koydum. Şimdi yavaşça çevir. | Önüne kristal koydum. Yavaşça çevir.
+narrator: Fener bu kez bağırmadı. Fısıldadı. | Fener fısıldadı.
+mavi: Bütün tekneler yolunu buldu! Hiçbiri gözünü kısmadı! | Tekneler yolunu buldu!
+pus: Duydunuz mu? Fener bana "gel" dedi. | Fener bana "gel" dedi!
+nur: Cümlemi bitirdim: "Feneri ben söndürdüm, birlikte yaktık." | "Feneri birlikte yaktık."
+
+# ch8_close 8 next after=ch8_light nextDay art=load_lighthouse | Listedeki sekiz iş bitti. Nöbet listesinde artık senin adın da var.
+pus: Bir şey deneyeceğim. Kabarmadan. Azıcık. | Bir şey deneyeceğim!
+narrator: Pus incecik bir yağmur bıraktı. Toprak mis gibi koktu. | Pus yağmur oldu. Çiçekler açtı!
+okti: Listemdeki sekiz iş de bitti! | Sekiz iş de bitti!
+nur: İşte yeni nöbet listesi: Kıskaç, Mavi, Tosbi, Pus... En altta sen! | Nöbet listesinde sen de varsın!
+tosbi: Peki dokuzuncu iş ne evlat? | Peki şimdi ne yapacağız?
+okti: Ona yarın bakarız. Bugün bitti! | Yarın bakarız!
+
+# ex_sand 0 event:sand_played after=ch1_thanks side art=load_beach | Kumdan kale bitti. Bitti demek de bir işmiş!
+kiskac: Bu kale benim dükkândan büyük olmuş! | Kocaman bir kale!
+okti: Bir kule daha, bir hendek daha, bir de... | Bir kule daha, bir kule daha...
+kiskac: Dur! Bitmiş bu. Bak, bayrağı bile var. | Dur! Kale bitmiş.
+okti: Demek "bitti" demek de bir iş! | Bitti!
+
+# ex_soar 0 event:soar_played after=ch1_thanks until=ch6_close side art=load_ski | Yukarıdan bakınca sisin bir burnu var gibi.
+okti: Yukarıdan baktım! Sis kocaman bir battaniyeye benziyor. | Sis battaniyeye benziyor!
+pitir: Battaniye hapşırır mı? | Battaniye hapşırır mı?
+hisir: ...hapşırır mı? | ...hapşırır mı?
+okti: Bence bu battaniyenin bir burnu var. | Bu battaniyenin burnu var!
+
+# ex_reef 0 event:reef_played after=ch3_sheep side art=load_beach | Koyun rengi değişti. Hayır, o koyun değil!
+mavi: Koyun rengi değişmiş, gördünüz mü? | Koyun rengi değişmiş!
+okti: Koyun mu? Pus'a bir şey mi oldu? | Pus'a ne oldu?
+mavi: Hayır canım! Yüzme Koyu'nun suyu! | Hayır! Yüzme Koyu'nun suyu!
+okti: Haa! Temizledik ya, balıklar da geri geldi! | Temizledik, balıklar geldi!
+
+# ex_leaf 0 event:leaves_danced after=ch4_open side | Rüzgâr yaprakları toplayıp dağıtıyor. Belki de oynuyor.
+okti: Rüzgâr yaprakları topluyor, sonra yine dağıtıyor. | Rüzgâr yaprakları dağıtıyor!
+okti: İşini hiç bitirmiyor! | İşini bitirmiyor!
+tosbi: Çalışmıyor ki evlat. Oynuyor. | Çalışmıyor, oynuyor.
+okti: Oyunun da bitmesi gerekir mi? | Oyun da biter mi?
+tosbi: Biter. Yarın yeniden başlar. | Biter. Yarın yine başlar.
+
+# ex_whale 0 event:whale_played after=ch4_open until=ch6_close side art=load_beach | Balina o gece şarkısını gökyüzüne söylemiş. Kime acaba?
+tosbi: Balina bu şarkıyı korkan küçüklere söyler. | Balina bunu küçüklere söyler.
+okti: Şimdi kime söylüyor? | Kime söylüyor?
+tosbi: O gece gökyüzüne söyledi. Gökte kim olur ki? | O gece gökyüzüne söyledi.
+okti: Kuşlar, yıldızlar... koyunlar? | Gökte koyun mu var?
+
+# ex_sail 0 event:sail_played after=ch4_close until=ch6_nur side art=load_mavi | Mavi'nin mektubu sekiz kez geri geldi. Adresi yarım!
+mavi: Bu mektubu sekiz kez yolladım, sekiz kez geri geldi. | Bu mektup hep geri geliyor.
+okti: Adresi ne? | Adresi ne?
+mavi: "Nur, denizde bir yerde." | "Nur, denizde bir yerde."
+okti: Biraz kısa bir adres! | Çok kısa bir adres!
+mavi: Olsun. Yarım adres de küsmez, bekler. | Olsun. Yine yollarım!
+
+# ex_crystal 0 event:crystal_played after=ch5_close until=ch8_light side art=load_cave | Kristalden geçen ışık pamuk gibi oldu. Bunu aklında tut!
+okti: Işık kristalden geçince pamuk gibi oldu! | Işık pamuk gibi oldu!
+narrator: Köşede küçük, beyaz biri gözlerini hiç kısmadan baktı. | Köşeden biri sessizce baktı.
+okti: Yumuşak ışık... Bunu aklımda tutmalıyım! | Bunu aklımda tutayım!
+
+# ex_curio 0 event:curio_10 after=ch4_open side art=load_pier | Tosbi Dede hatırasını anlatırken yine uyuyakaldı.
+tosbi: Bu dolap bana gençliğimi hatırlattı. Bir gün... | Bir gün ben...
+narrator: Tosbi Dede uyuyakaldı. | Tosbi Dede uyuyakaldı.
+okti: Uyandırmayalım. Yarım hatıra da bekler. | Uyandırmayalım. Hatıra bekler.
+
+# ex_friends 0 event:friends_all after=ch6_nur side art=load_lighthouse | Sekiz deniz dostu birden geldi! Herkese birer birer sarılmak gerek.
+narrator: Bir akşam koyda sekiz gölge birden belirdi. | Sekiz dost birden geldi!
+okti: Hepsine aynı anda sarılabilir miyim? | Hepsine birden sarılayım!
+nur: Sıraya girsinler. Acelemiz yok. | Sırayla! Acelemiz yok.
+okti: Yedisi beklesin, birine sarılayım! | Önce birine sarılayım!
+
+# grow_genc 0 level:5 after=ch1_open side art=load_ski | Okti büyüdü! Artık genç bir ahtapot.
+narrator: {pet}'nin çevresinde bir ışık sarmalı döndü. | Işık sarmalı döndü!
+okti: Bakın, kollarım uzadı! Artık iki işe birden yetişirim! | Bakın, büyüdüm!
+pitir: Bizden bile uzun olacak! | Çok büyümüş!
+hisir: ...bizden bile uzun. | ...çok büyümüş.
+okti: Şaka yaptım. Yine birer birer. | Yine birer birer!
+
+# grow_yetiskin 0 level:10 after=ch4_open side | Okti yetişkin oldu! Evi de büyüdü.
+narrator: {pet} artık yetişkin bir ahtapot. Evi de büyüdü. | {pet} yetişkin oldu!
+okti: Büyüyünce işler biter sanıyordum. | Büyüyünce işler biter mi?
+tosbi: Ben yüz yaşındayım evlat. Listem hâlâ uzun. | Yüz yaşındayım, benimki bitmedi.
+okti: O zaman acelemiz yok! | O zaman acelemiz yok!
+
+# ex_rain 0 event:pus_rained after=ch8_close side | Pus çiçekleri suladı. Papatyalar fısıldayarak teşekkür etti.
+pus: Bugün buraya yağdım. Papatyalar teşekkür etti. | Papatyalar teşekkür etti!
+okti: Papatyalar konuşur mu? | Papatyalar konuşur mu?
+pus: Fısıldarlar. Dinleyince duyarsın. | Dinleyince duyarsın.
+
+# job_teamwork_1 0 event:star_teamwork:1 after=ch2_board side job=teamwork art=load_shop | Evde yardım ettin, Kıskaç'ın tabelasına bir harf eklendi: "DÜKK".
+kiskac: Evde birine yardım ettin, değil mi? Fırçam kıpırdadı! | Evde yardım etmişsin! Fırçam kıpırdadı!
+kiskac: Tabelama bir harf daha yazdım: "DÜKK"! | Bir harf daha yazdım: "DÜKK"!
+okti: Dükk! Çok daha açıklayıcı oldu. | Dükk! Daha güzel oldu!
+
+# job_teamwork_2 0 event:star_teamwork:5 after=job_teamwork_1 side job=teamwork art=load_shop | Tabela uzuyor: "DÜKKÂ". Şapkası da var!
+kiskac: "DÜKKÂ" oldu! A'nın şapkasını da unutmadım. | "DÜKKÂ" oldu! Şapkası da var!
+okti: Harfler şapka takar mı? | Harfler şapka takar mı?
+kiskac: Kibar harfler takar. | Kibar harfler takar!
+
+# job_teamwork_3 0 event:star_teamwork:15 after=job_teamwork_2 side job=teamwork art=load_shop | "DÜKKÂN" bitti! Yalnız tabela ters asıldı.
+kiskac: Bitti! Kocaman bir "DÜKKÂN"! | Bitti! "DÜKKÂN"!
+narrator: Çivi gevşedi. Tabela yavaşça ters döndü. | Ama tabela ters döndü!
+okti: Kıskaç, dükkân baş aşağı duruyor. | Dükkân baş aşağı!
+kiskac: O zaman müşteriler amuda kalksın! | Biz de amuda kalkarız!
+
+# job_teamwork_4 0 event:star_teamwork:30 after=job_teamwork_3 side job=teamwork art=load_shop | Tabela birlikte düzeltildi. Altında küçük bir yazı var.
+kiskac: Tabelayı birlikte çevirdik. Tek başıma olmuyormuş! | Tabelayı birlikte çevirdik!
+okti: Altında küçücük bir yazı var. | Altında bir yazı var!
+kiskac: "Yardımcı aranmıyor. Bulundu." | "Yardımcı bulundu." O sensin!
+
+# job_knowledge_1 0 event:star_knowledge:1 after=ch2_open side job=knowledge art=load_mavi | Sen yeni bir şey öğrendin, Mavi de ilk mektubuna başladı.
+mavi: Yeni bir şey öğrenmişsin! Ben de bir mektuba başladım. | Ben de bir mektuba başladım!
+mavi: "Sevgili..." Gerisi gelmedi. | "Sevgili..." Gerisi yok.
+okti: Kime yazıyorsun? | Kime yazıyorsun?
+mavi: Onu da bulamadım! | Onu da bilmiyorum!
+
+# job_knowledge_2 0 event:star_knowledge:5 after=job_knowledge_1 side job=knowledge art=load_mavi | Mavi'nin mektubunda artık iki kelime var.
+mavi: "Sevgili arkadaşım" yazdım. Tam iki kelime! | İki kelime yazdım!
+okti: Her gün mektup taşıyorsun. Yazmak zor mu? | Yazmak zor mu?
+mavi: Taşımak kolay. Yazınca içimdekini de yolluyorum. | Zor. Ama öğreniyorum!
+
+# job_knowledge_3 0 event:star_knowledge:15 after=job_knowledge_2 side job=knowledge art=load_mavi | Mektup bitti. Adresi ise çok yakın.
+mavi: Mektup bitti! Pul tamam, zarf tamam! | Mektubum bitti!
+okti: Adres neresi? | Adres neresi?
+mavi: Bir metre ötesi. Ama yine de uçarak götüreceğim! | Çok yakın! Ama uçarak götüreceğim.
+
+# job_knowledge_4 0 event:star_knowledge:30 after=job_knowledge_3 side job=knowledge art=load_mavi | Mavi'nin ilk mektubu yerine ulaştı: sana!
+narrator: Mavi havalandı, bir tur attı ve tam önüne kondu. | Mavi uçtu ve önüne kondu.
+mavi: Posta! İmza gerekmez, sarılmak yeter. | Posta! Bu mektup sana!
+okti: "Sevgili arkadaşım, her gün yeni bir şey öğreniyorsun. Ben de seninle." | "Sevgili arkadaşım, seninle çok şey öğrendim."
+
+# job_stamina_1 0 event:star_stamina:1 after=ch4_open side job=stamina art=load_pier | Tosbi Dede bir masala başladı. Bir kelime sürdü.
+tosbi: Vazgeçmemişsin evlat. Sana bir masal anlatayım: Bir varmış... | Sana masal anlatayım: Bir varmış...
+narrator: Horrr... | Horrr...
+okti: Masal başlamadan uyudu! | Başlamadan uyudu!
+
+# job_stamina_2 0 event:star_stamina:5 after=job_stamina_1 side job=stamina art=load_pier | Masal biraz ilerledi: Ada kadar büyük bir kaplumbağa varmış.
+tosbi: ...bir yokmuş. Ada kadar büyük bir kaplumbağa varmış. | Ada kadar bir kaplumbağa varmış.
+okti: Sonra? | Sonra?
+narrator: Horrr... | Horrr...
+okti: Beklemek zor. Ama çok merak ettim! | Sonra ne oldu acaba?
+
+# job_stamina_3 0 event:star_stamina:15 after=job_stamina_2 side job=stamina art=load_pier | Kaplumbağanın sırtında ağaçlar büyümüş. Yoksa...
+tosbi: Kaplumbağa hiç acele etmemiş. Sırtında ağaçlar büyümüş. | Sırtında ağaçlar büyümüş.
+okti: Dur! O kaplumbağa bizim ada mı? | O kaplumbağa bizim ada mı?
+narrator: Horrr... | Horrr...
+okti: Tam da en güzel yerinde! | En güzel yerinde uyudu!
+
+# job_stamina_4 0 event:star_stamina:30 after=job_stamina_3 side job=stamina art=load_pier | Tosbi Dede masalı ilk kez sonuna kadar anlattı.
+tosbi: O ada, üstündekiler gülünce hafifçe kımıldarmış. Masal bitti! | Biri gülünce ada kımıldarmış. Bitti!
+narrator: Ada azıcık kımıldadı. Belki de rüzgârdı. | Ada azıcık kımıldadı!
+okti: Sonuna kadar dinledim! | Sonuna kadar dinledim!
+tosbi: Ben de ilk kez sonuna kadar anlattım evlat. | Ben de sonuna kadar anlattım!
+
+# job_strength_1 0 event:star_strength:1 after=ch1_thanks side job=strength art=load_palms | Sen hareket ettin, Pıtır da bir yaprak boyu uzadı.
+pitir: Bugün hareket etmişsin! Ben de uzadım, bak! | Ben de uzadım, bak!
+hisir: ...bir yaprak kadar. | ...bir yaprak kadar.
+pitir: Tepenin ardını görmeme az kaldı! | Tepenin ardını göreceğim!
+
+# job_strength_2 0 event:star_strength:5 after=job_strength_1 side job=strength art=load_palms | Pıtır denizi gördü. Yarısını.
+pitir: Bugün denizi gördüm! Yarısını! | Denizin yarısını gördüm!
+hisir: ...hangi yarısını? | ...hangi yarısını?
+pitir: Islak olanını! | Islak olanını!
+
+# job_strength_3 0 event:star_strength:15 after=job_strength_2 side job=strength art=load_palms | Pıtır kök ucunda yükseldi ve feneri gördü.
+pitir: Bakın, parmak ucunda duruyorum! | Parmak ucunda duruyorum!
+okti: Pıtır, senin parmağın yok ki. | Senin parmağın yok ki!
+pitir: Kök ucunda duruyorum! Feneri gördüm! | Kök ucunda! Feneri gördüm!
+
+# job_strength_4 0 event:star_strength:30 after=job_strength_3 side job=strength art=load_palms | Pıtır her yeri gördü. En güzel yer ise tam yanındaymış.
+pitir: Artık her yeri görüyorum! En güzel yer neresi, bil! | Her yeri görüyorum!
+okti: Zirve mi? | En güzeli neresi?
+pitir: Burası. Hışır'ın yanı. | Burası. Hışır'ın yanı.
+hisir: ...yanım. | ...yanım.
+
+# job_focus_1 0 event:star_focus:1 after=ch1_thanks side job=focus art=load_palms | Hışır'ın yarım bir şarkısı varmış.
+hisir: Hışş, hışş, fış... | Hışş, hışş, fış...
+okti: Bunu Pıtır söylemedi! Bu senin şarkın mı? | Bu senin şarkın mı?
+hisir: ...benim. Ama yarım. | ...benim. Ama yarım.
+
+# job_focus_2 0 event:star_focus:5 after=job_focus_1 side job=focus art=load_palms | Hışır'ın şarkısını bir kelebek böldü.
+hisir: Hışş, hışş, fış... Aa, kelebek! | Hışş, hışş... Aa, kelebek!
+okti: Şarkının sonu ne? | Şarkının sonu ne?
+hisir: ...kelebek uçunca unuttum. | ...unuttum.
+okti: Bana da hep olur! Baştan alalım mı? | Bana da olur! Baştan alalım mı?
+
+# job_focus_3 0 event:star_focus:15 after=job_focus_2 side job=focus art=load_palms | Kelebek yine geçti. Hışır bu kez şarkıya döndü.
+narrator: Hışır şarkıya başladı. Aynı kelebek yine geçti. | Kelebek yine geçti.
+hisir: Aa... Neyse. Hışş, hışş, fış... | Neyse. Hışş, hışş, fış...
+okti: Kaldığın yeri buldun! | Kaldığın yeri buldun!
+
+# job_focus_4 0 event:star_focus:30 after=job_focus_3 side job=focus art=load_palms | Hışır şarkısını bitirdi. Bu kez Pıtır onu yankıladı!
+hisir: Hışş, hışş, fış... Rüzgâr geldi, ben de varım, hışır hışır! | Rüzgâr geldi, ben de varım!
+pitir: ...ben de varım. | ...ben de varım.
+okti: Pıtır yankı oldu! | Pıtır yankı oldu!
+hisir: Şarkım bitti. İlk sözü ben söyledim. | Şarkım bitti!
+
+# job_kindness_1 0 event:star_kindness:1 after=ch3_sheep side job=kindness art=load_beach | Pus bir atkı örmeye başladı. Kime olduğunu bilmiyor.
+pus: Birine iyilik yapmışsın. Ben de atkı örmeye başladım. | Ben de atkı örmeye başladım.
+okti: Kimin için? | Kimin için?
+pus: Bilmiyorum. Üşüyen biri için. | Üşüyen biri için.
+
+# job_kindness_2 0 event:star_kindness:5 after=job_kindness_1 side job=kindness art=load_beach | Pus'un atkısı şimdilik tek kolluk.
+pus: Atkım bir kol boyu oldu. | Atkım bir kol boyu oldu.
+okti: Kol için atkı olur mu? | Kol için atkı mı?
+pus: Önce en çok üşüyen kola. | Önce üşüyen kola!
+
+# job_kindness_3 0 event:star_kindness:15 after=job_kindness_2 side job=kindness art=load_beach | Atkı kumsaldan tepeye uzandı. Pus durmayı unutmuş.
+okti: Bu atkı kumsaldan tepeye kadar gidiyor! | Bu atkı çok uzun!
+pus: Durmayı unuttum. | Durmayı unuttum.
+okti: Ben de başlamayı abartırım. Tam birbirimize göreyiz! | Olsun, çok güzel!
+
+# job_kindness_4 0 event:star_kindness:30 after=job_kindness_3 side job=kindness art=load_beach | Atkı herkese yetti. Demek herkes içinmiş!
+narrator: Atkı o kadar uzundu ki herkes aynı anda takabildi. | Atkıyı herkes birlikte taktı.
+kiskac: Kımıldamayın! Hepimiz düğüm olduk! | Hepimiz düğüm olduk!
+pus: Demek herkes içinmiş. | Demek herkes içinmiş!
