@@ -330,7 +330,7 @@ namespace Pofi.Screens
         {
             if (_cine)
             {
-                pos = _cinePos; look = _cineLook; fov = 48f;
+                pos = _cinePos; look = _cineLook; fov = _cineFov;
                 return;
             }
             if (_overview || _world.Walker == null)
@@ -512,6 +512,7 @@ namespace Pofi.Screens
             UpdateFinds(Time.deltaTime);
             UpdatePickGlow(Time.deltaTime);
             TargetCamera(out var pos, out var look, out var fov);
+            FilmCamera(ref pos, fov);
             var lag = _overview ? 0.25f : 0.18f;
             _camPos = Vector3.SmoothDamp(_camPos, pos, ref _camVel, lag);
             _camLook = Vector3.SmoothDamp(_camLook, look, ref _lookVel, lag * 0.7f);
