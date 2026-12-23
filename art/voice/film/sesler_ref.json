@@ -1,0 +1,47 @@
+{
+ "ref/anlatici_e4_1.flac": {
+  "ses": "anlatici_e4",
+  "metin": "Bir zamanlar, denizin tam ortasında küçücük bir ada varmış. Bu adayı kocaman, yumuşacık bir sis kaplamış. Ama bu, bildiğimiz sislerden değilmiş.",
+  "kim": "narrator"
+ },
+ "ref/okti3_1.flac": {
+  "ses": "okti3",
+  "metin": "Merhaba, ben Okti! Şu sisin arkasında ne var sence? Hadi gel, birlikte bakalım!",
+  "kim": "okti"
+ },
+ "ref/mavi3_3.flac": {
+  "ses": "mavi3",
+  "metin": "Günaydın! Mektubun var, hem de uzak adadan. Söz verdim, hiçbirini kaybetmeden getirdim.",
+  "kim": "mavi"
+ },
+ "ref/kiskac_s3_1.flac": {
+  "ses": "kiskac_s3",
+  "metin": "Aman, dikkat et küçük dostum. O kabukları daha yeni dizdim. Neyse, gel... sana dükkânımı göstereyim.",
+  "kim": "kiskac"
+ },
+ "ref/tosbi2c_1.flac": {
+  "ses": "tosbi2c",
+  "metin": "Ben bu köprüde çok bahar gördüm. Her sis, vakti gelince dağılır.",
+  "kim": "tosbi"
+ },
+ "ref/pus_1.flac": {
+  "ses": "pus",
+  "metin": "Şey... ben Pus. Sizi korkutmak istemedim. Yalnızca... bir arkadaşım olsun istedim.",
+  "kim": "pus"
+ },
+ "ref/nur6c_1.flac": {
+  "ses": "nur6c",
+  "metin": "Bu feneri yıllardır ben yakarım. Yolunu kaybeden herkes, ışığa bakıp evini bulur.",
+  "kim": "nur"
+ },
+ "ref/pitir4_2.flac": {
+  "ses": "pitir4",
+  "metin": "Duydun mu, duydun mu? Rüzgâr bana bir şey anlattı! Ama önce şunu söyleyeyim, sonra ona gelirim!",
+  "kim": "pitir"
+ },
+ "ref/hisirc_1.flac": {
+  "ses": "hisirc",
+  "metin": "Evet, duyduk. Rüzgâr yine esti. Ben biraz daha uyuyayım, sonra konuşuruz.",
+  "kim": "hisir"
+ }
+}

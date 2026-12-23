@@ -135,7 +135,7 @@ namespace Pofi.Screens
             Ui.Button(helpRow, Th, T("info.link.help"), new Vector2(0.84f, 0.5f), new Vector2(360f, 110f),
                 () => OpenLegal(SupportUrl), false, default, 28, false);
             Ui.Label(Ui.Row(list, "Version", 60f), T("info.version", App.BuildLabel), Th.Font(26), Th.SubtleText, new Vector2(0.5f, 0.5f), new Vector2(w, 56f));
-            // sesli okuma atfı (Ahenk CC BY 4.0 zorunlu; seslerin yapay olduğu belirtilir): Ayarlar'ın altından buraya taşındı
+            // sesli okuma atfı (seslerin yapay olduğu belirtilir): Ayarlar'ın altından buraya taşındı
             var credits = T("settings.voice_credits");
             var crh = TextHeight(credits, Th.Font(24), w - 40f) + 16f;
             Ui.Label(Ui.Row(list, "Credits", crh), credits, Th.Font(24), Th.SubtleText, new Vector2(0.5f, 0.5f), new Vector2(w - 40f, crh),
