@@ -132,7 +132,7 @@ namespace Pofi.World
                     for (var i = 0; i < 7; i++)   // ters duran kristal kümeleri: dipleri kayanın içinde, uçları aşağıda
                     {
                         var k = new GameObject("k").transform; k.SetParent(t, false); k.localPosition = V((i - 3f) * 0.78f + 0.12f * Mathf.Sin(i * 2.9f), 2.66f + 0.1f * Mathf.Cos(i * 2.1f), 0.24f); k.localRotation = E(0f, i * 57f, 180f + 9f * Mathf.Sin(i * 1.7f));
-                        var m = RealAssets.Env(i % 3 == 1 ? "kr_prism" : "kr_cluster_a", k, 0.5f + 0.2f * Mathf.Abs(Mathf.Sin(i * 1.9f))); if (m != null) Halo(k, i % 2 == 0 ? new Color(0.24f, 0.4f, 0.42f) : new Color(0.36f, 0.28f, 0.42f), 0.8f, 0.3f);
+                        var m = RealAssets.Env("kr_cluster_a", k, 0.66f + 0.26f * Mathf.Abs(Mathf.Sin(i * 1.9f))); if (m != null) Halo(k, i % 2 == 0 ? new Color(0.42f, 0.72f, 0.76f) : new Color(0.66f, 0.5f, 0.78f), 0.85f, 0.42f);
                     }
                     return t;
                 }
