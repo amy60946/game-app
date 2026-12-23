@@ -178,6 +178,9 @@ def catalog():
     for k, role, who in (("pet.meet_intro", "okti", "okti"), ("welcome_task.tip", "anlatici", "narrator"),
                          ("info.child", "anlatici", "narrator"), ("coin.info", "anlatici", "narrator")):
         if k in tr: add(fill_pet(tr[k]), role, "tr:" + k, who)
+    # 24 Aralık 2026: seçim ekranında her arkadaş kendini kendi sesiyle tanıtır (Okti'ninki yukarıda)
+    for p in json.load(open(os.path.join(DATA, "pets.json"), encoding="utf-8"))["pets"]:
+        if not p.get("retired"): add(p["feature"], "okti", "pets:" + p["id"], {"pet_13": "okti", "pet_14": "cit", "pet_15": "seki", "pet_16": "tini", "pet_17": "komur"}[p["id"]])
     # GB20 (2 Kasım 2026, kullanıcı: "her sohbetin seslendirildiğinden emin ol, arada seslendirilmeyen sohbetler oluyor"): Mavi'nin haberleri,
     # adalı teşekkürleri, Okti'nin bakım sözleri, balon ve bildirim yönlendirmeleri. Değişen bilgili cümlede (görev/ebeveyn adı, sayı)
     # ekranda tam metin durur, ses "<anahtar>.say" genel eşini okur (oyunda Localization.SpokenFor → Voice.Alias).

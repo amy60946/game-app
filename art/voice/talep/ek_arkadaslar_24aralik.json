@@ -1,0 +1,1658 @@
+[
+ {
+  "key": "a24754e44aced403",
+  "role": "okti",
+  "who": "cit",
+  "kalip": "ipucu",
+  "tur": "tanitma",
+  "src": "pets:pet_14",
+  "text": "Kuyruğum bir çam kozalağı! Yaprak kulaklarımla ormandaki her çıtırtıyı duyarım."
+ },
+ {
+  "key": "866dc63f13775f0f",
+  "role": "okti",
+  "who": "seki",
+  "kalip": "ipucu",
+  "tur": "tanitma",
+  "src": "pets:pet_15",
+  "text": "Güneşe bayılırım! Taştan taşa sekerim, yorulunca kuyruğuma yaslanırım."
+ },
+ {
+  "key": "d58da17af0535557",
+  "role": "okti",
+  "who": "tini",
+  "kalip": "ipucu",
+  "tur": "tanitma",
+  "src": "pets:pet_16",
+  "text": "Boru kulaklarımla yankı toplarım. Şşt, sen de duyuyor musun?"
+ },
+ {
+  "key": "01659211a6af9b2b",
+  "role": "okti",
+  "who": "komur",
+  "kalip": "ipucu",
+  "tur": "tanitma",
+  "src": "pets:pet_17",
+  "text": "Kocaman ellerimle tünel kazarım. Toprağın altında neler saklı, bir bilsen!"
+ },
+ {
+  "key": "3270e0fbc7fce062",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:tip.walk:cit",
+  "text": "Parmağını kaydır: Çıt yürüsün!"
+ },
+ {
+  "key": "9bd93e9263c8d0d3",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:tip.walk:seki",
+  "text": "Parmağını kaydır: Seki yürüsün!"
+ },
+ {
+  "key": "22a6127937863b5b",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:tip.walk:tini",
+  "text": "Parmağını kaydır: Tını yürüsün!"
+ },
+ {
+  "key": "d4150d6e1617489b",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:tip.walk:komur",
+  "text": "Parmağını kaydır: Kömür yürüsün!"
+ },
+ {
+  "key": "deae9d1f3c715d67",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:tip.look:cit",
+  "text": "Bir yere dokun: Çıt oraya yürüsün!"
+ },
+ {
+  "key": "b406f5140a25cb08",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:tip.look:seki",
+  "text": "Bir yere dokun: Seki oraya yürüsün!"
+ },
+ {
+  "key": "bb009094793f2c98",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:tip.look:tini",
+  "text": "Bir yere dokun: Tını oraya yürüsün!"
+ },
+ {
+  "key": "646deda1620b915a",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:tip.look:komur",
+  "text": "Bir yere dokun: Kömür oraya yürüsün!"
+ },
+ {
+  "key": "2b6f2eda80cd0e54",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:tip.feed:cit",
+  "text": "Yiyeceği Çıt'ın üstüne sürükle!"
+ },
+ {
+  "key": "7f9d2827eaa55753",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:tip.feed:seki",
+  "text": "Yiyeceği Seki'nin üstüne sürükle!"
+ },
+ {
+  "key": "8eaa3957bd0db733",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:tip.feed:tini",
+  "text": "Yiyeceği Tını'nın üstüne sürükle!"
+ },
+ {
+  "key": "50ad76d8cc654d9d",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:tip.feed:komur",
+  "text": "Yiyeceği Kömür'ün üstüne sürükle!"
+ },
+ {
+  "key": "717c2de20beb8973",
+  "role": "adali",
+  "who": "kiskac",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:res.hi_kiskac:cit",
+  "text": "Merhaba Çıt! Dükkânım hep açık."
+ },
+ {
+  "key": "b6168642f423f99c",
+  "role": "adali",
+  "who": "kiskac",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:res.hi_kiskac:seki",
+  "text": "Merhaba Seki! Dükkânım hep açık."
+ },
+ {
+  "key": "9252d4c5fc8792ac",
+  "role": "adali",
+  "who": "kiskac",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:res.hi_kiskac:tini",
+  "text": "Merhaba Tını! Dükkânım hep açık."
+ },
+ {
+  "key": "a4468ad2d800a8bc",
+  "role": "adali",
+  "who": "kiskac",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:res.hi_kiskac:komur",
+  "text": "Merhaba Kömür! Dükkânım hep açık."
+ },
+ {
+  "key": "ed666b657c4dcf5a",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:tip.feed_open:cit",
+  "text": "Çıt'a dokun, sonra elmaya!"
+ },
+ {
+  "key": "4c5e7ca6235aeb96",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:tip.feed_open:seki",
+  "text": "Seki'ye dokun, sonra elmaya!"
+ },
+ {
+  "key": "2a0401de72044426",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:tip.feed_open:tini",
+  "text": "Tını'ya dokun, sonra elmaya!"
+ },
+ {
+  "key": "d0562ddfaeee1259",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:tip.feed_open:komur",
+  "text": "Kömür'e dokun, sonra elmaya!"
+ },
+ {
+  "key": "b2d0f038e56089fd",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:tip.pet_menu:cit",
+  "text": "Çıt'a dokun: besle, yıka, giydir!"
+ },
+ {
+  "key": "9e5926dcaada3fc9",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:tip.pet_menu:seki",
+  "text": "Seki'ye dokun: besle, yıka, giydir!"
+ },
+ {
+  "key": "0cc4b41270392af9",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:tip.pet_menu:tini",
+  "text": "Tını'ya dokun: besle, yıka, giydir!"
+ },
+ {
+  "key": "220279510070bc9a",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:tip.pet_menu:komur",
+  "text": "Kömür'e dokun: besle, yıka, giydir!"
+ },
+ {
+  "key": "8e262ff679d297aa",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:tip.wash:cit",
+  "text": "Sabunu Çıt'ın üstüne sürükle!"
+ },
+ {
+  "key": "478df25d050c54b1",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:tip.wash:seki",
+  "text": "Sabunu Seki'nin üstüne sürükle!"
+ },
+ {
+  "key": "9ae51e3a4acea2c9",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:tip.wash:tini",
+  "text": "Sabunu Tını'nın üstüne sürükle!"
+ },
+ {
+  "key": "03dff0a3f3d4bbab",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:tip.wash:komur",
+  "text": "Sabunu Kömür'ün üstüne sürükle!"
+ },
+ {
+  "key": "415cfb49e2c064ee",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:tip.wardrobe:cit",
+  "text": "Çıt'ın üstünü değiştir: ona dokun!"
+ },
+ {
+  "key": "d590c9da51ad020b",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:tip.wardrobe:seki",
+  "text": "Seki'nin üstünü değiştir: ona dokun!"
+ },
+ {
+  "key": "e21f0062d26fef5b",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:tip.wardrobe:tini",
+  "text": "Tını'nın üstünü değiştir: ona dokun!"
+ },
+ {
+  "key": "2e0368a3aa021ead",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:tip.wardrobe:komur",
+  "text": "Kömür'ün üstünü değiştir: ona dokun!"
+ },
+ {
+  "key": "2cb041232a144a82",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:tip.wardrobe_spots:cit",
+  "text": "Giysiyi tut, Çıt'ın üstüne sürükle!"
+ },
+ {
+  "key": "460f9104205a59d9",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:tip.wardrobe_spots:seki",
+  "text": "Giysiyi tut, Seki'nin üstüne sürükle!"
+ },
+ {
+  "key": "ec5409054ebf11e1",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:tip.wardrobe_spots:tini",
+  "text": "Giysiyi tut, Tını'nın üstüne sürükle!"
+ },
+ {
+  "key": "c2d6099865c55503",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:tip.wardrobe_spots:komur",
+  "text": "Giysiyi tut, Kömür'ün üstüne sürükle!"
+ },
+ {
+  "key": "05a731e1c211785c",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:guide.feed:cit",
+  "text": "Çıt'a dokun, elmayı seç: karnı doysun!"
+ },
+ {
+  "key": "937159cf0285ccd8",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:guide.feed:seki",
+  "text": "Seki'ye dokun, elmayı seç: karnı doysun!"
+ },
+ {
+  "key": "461c27cad6476f88",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:guide.feed:tini",
+  "text": "Tını'ya dokun, elmayı seç: karnı doysun!"
+ },
+ {
+  "key": "51922c47cb42af15",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:guide.feed:komur",
+  "text": "Kömür'e dokun, elmayı seç: karnı doysun!"
+ },
+ {
+  "key": "a9eaba0b411c0d07",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:guide.wash:cit",
+  "text": "Çıt'a dokun, sabunu seç: tertemiz olsun!"
+ },
+ {
+  "key": "a13cfe920d3f23f3",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:guide.wash:seki",
+  "text": "Seki'ye dokun, sabunu seç: tertemiz olsun!"
+ },
+ {
+  "key": "89c289d498b3be63",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:guide.wash:tini",
+  "text": "Tını'ya dokun, sabunu seç: tertemiz olsun!"
+ },
+ {
+  "key": "5f5a4a798239b322",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:guide.wash:komur",
+  "text": "Kömür'e dokun, sabunu seç: tertemiz olsun!"
+ },
+ {
+  "key": "116964f736635722",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:guide.wear:cit",
+  "text": "Çıt'ın üstüne dokun, aksesuarını tak."
+ },
+ {
+  "key": "e5b2ec8afdcf45ef",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:guide.wear:seki",
+  "text": "Seki'nin üstüne dokun, aksesuarını tak."
+ },
+ {
+  "key": "9ce681c2b264e1df",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:guide.wear:tini",
+  "text": "Tını'nın üstüne dokun, aksesuarını tak."
+ },
+ {
+  "key": "8940d2a3172a26a9",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:guide.wear:komur",
+  "text": "Kömür'ün üstüne dokun, aksesuarını tak."
+ },
+ {
+  "key": "2084b084618394c4",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:guide.play_pet:cit",
+  "text": "Çıt'a dokun, birlikte top oynayın!"
+ },
+ {
+  "key": "2f06937650ff3918",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:guide.play_pet:seki",
+  "text": "Seki'ye dokun, birlikte top oynayın!"
+ },
+ {
+  "key": "8d4ba753bd40a5c8",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:guide.play_pet:tini",
+  "text": "Tını'ya dokun, birlikte top oynayın!"
+ },
+ {
+  "key": "bf940de629be7b5d",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:guide.play_pet:komur",
+  "text": "Kömür'e dokun, birlikte top oynayın!"
+ },
+ {
+  "key": "914258134b56561e",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:push.invite_text:cit",
+  "text": "Çıt sana haber gönderebilir! İzin için bu ekranı ebeveynine göster."
+ },
+ {
+  "key": "84fcfb884d95211d",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:push.invite_text:seki",
+  "text": "Seki sana haber gönderebilir! İzin için bu ekranı ebeveynine göster."
+ },
+ {
+  "key": "06968705e8458529",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:push.invite_text:tini",
+  "text": "Tını sana haber gönderebilir! İzin için bu ekranı ebeveynine göster."
+ },
+ {
+  "key": "e3b055eb29faaecd",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:push.invite_text:komur",
+  "text": "Kömür sana haber gönderebilir! İzin için bu ekranı ebeveynine göster."
+ },
+ {
+  "key": "c1ba471a736e1d9a",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:daypath.set.say:cit",
+  "text": "Yeni takımın hazır! Çıt'a dokun, Giydir'i seç."
+ },
+ {
+  "key": "b2efd822f7fb06ee",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:daypath.set.say:seki",
+  "text": "Yeni takımın hazır! Seki'ye dokun, Giydir'i seç."
+ },
+ {
+  "key": "4aa53180901be4c2",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:daypath.set.say:tini",
+  "text": "Yeni takımın hazır! Tını'ya dokun, Giydir'i seç."
+ },
+ {
+  "key": "017b326239c87703",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:daypath.set.say:komur",
+  "text": "Yeni takımın hazır! Kömür'e dokun, Giydir'i seç."
+ },
+ {
+  "key": "55387088769a8b7f",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:daypath.done:cit",
+  "text": "Bugünün yolu tamam! Çıt çok mutlu."
+ },
+ {
+  "key": "1479eec38fd8810e",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:daypath.done:seki",
+  "text": "Bugünün yolu tamam! Seki çok mutlu."
+ },
+ {
+  "key": "8c4f1343d18cc216",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:daypath.done:tini",
+  "text": "Bugünün yolu tamam! Tını çok mutlu."
+ },
+ {
+  "key": "0a5fddb3399fbed6",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:daypath.done:komur",
+  "text": "Bugünün yolu tamam! Kömür çok mutlu."
+ },
+ {
+  "key": "ceb2b9fe7d4dec0c",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:guide.play:cit",
+  "text": "Oyna'ya dokun: Çıt mutlu olsun!"
+ },
+ {
+  "key": "74ab690f33d59e11",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:guide.play:seki",
+  "text": "Oyna'ya dokun: Seki mutlu olsun!"
+ },
+ {
+  "key": "81370c558c7d7e35",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:guide.play:tini",
+  "text": "Oyna'ya dokun: Tını mutlu olsun!"
+ },
+ {
+  "key": "bae85c24f4020893",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:guide.play:komur",
+  "text": "Oyna'ya dokun: Kömür mutlu olsun!"
+ },
+ {
+  "key": "dcf3b8d4be74e27b",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:garden.tour_done:cit",
+  "text": "Harika! İlk ürününü topladın. Çıt'a yedirebilirsin."
+ },
+ {
+  "key": "708f64b40876e4ef",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:garden.tour_done:seki",
+  "text": "Harika! İlk ürününü topladın. Seki'ye yedirebilirsin."
+ },
+ {
+  "key": "6eb0fd4b840721e7",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:garden.tour_done:tini",
+  "text": "Harika! İlk ürününü topladın. Tını'ya yedirebilirsin."
+ },
+ {
+  "key": "acf202ecac2393b2",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:garden.tour_done:komur",
+  "text": "Harika! İlk ürününü topladın. Kömür'e yedirebilirsin."
+ },
+ {
+  "key": "2ec0b94e79a749a6",
+  "role": "adali",
+  "who": "pitir",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:res.hi_pitir:cit",
+  "text": "Merhaba Çıt! Bugün cevizlerimiz çok tatlı!"
+ },
+ {
+  "key": "ed51b94efc4736e7",
+  "role": "adali",
+  "who": "pitir",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:res.hi_pitir:seki",
+  "text": "Merhaba Seki! Bugün cevizlerimiz çok tatlı!"
+ },
+ {
+  "key": "79d02d8dd850dbb7",
+  "role": "adali",
+  "who": "pitir",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:res.hi_pitir:tini",
+  "text": "Merhaba Tını! Bugün cevizlerimiz çok tatlı!"
+ },
+ {
+  "key": "8031daeeb455d207",
+  "role": "adali",
+  "who": "pitir",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:res.hi_pitir:komur",
+  "text": "Merhaba Kömür! Bugün cevizlerimiz çok tatlı!"
+ },
+ {
+  "key": "e71d74cdd0bfc927",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:garden.one_for_okti.say:cit",
+  "text": "Topladın! Birini de Çıt kaptı."
+ },
+ {
+  "key": "d8bc5f68acacd3ce",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:garden.one_for_okti.say:seki",
+  "text": "Topladın! Birini de Seki kaptı."
+ },
+ {
+  "key": "6d8a188735b4a7da",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:garden.one_for_okti.say:tini",
+  "text": "Topladın! Birini de Tını kaptı."
+ },
+ {
+  "key": "4975bfb051ff89d6",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:garden.one_for_okti.say:komur",
+  "text": "Topladın! Birini de Kömür kaptı."
+ },
+ {
+  "key": "802096bfe49a861b",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:story.listed.say:cit",
+  "text": "Çıt'ın listesinde bir yıldız daha!"
+ },
+ {
+  "key": "1693dbf2ae70f8fc",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:story.listed.say:seki",
+  "text": "Seki'nin listesinde bir yıldız daha!"
+ },
+ {
+  "key": "9ca273d21c5a794c",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:story.listed.say:tini",
+  "text": "Tını'nın listesinde bir yıldız daha!"
+ },
+ {
+  "key": "f3f95584f2c62492",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:story.listed.say:komur",
+  "text": "Kömür'ün listesinde bir yıldız daha!"
+ },
+ {
+  "key": "79e7c64339f53906",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:mg.reef.howto:cit",
+  "text": "Parmağını denizde gezdir, Çıt oraya yüzsün. Çöpleri topla, mercanlar yeniden renklensin!"
+ },
+ {
+  "key": "018782eb0de94681",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:mg.reef.howto:seki",
+  "text": "Parmağını denizde gezdir, Seki oraya yüzsün. Çöpleri topla, mercanlar yeniden renklensin!"
+ },
+ {
+  "key": "fcd5e8c58668c6e9",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:mg.reef.howto:tini",
+  "text": "Parmağını denizde gezdir, Tını oraya yüzsün. Çöpleri topla, mercanlar yeniden renklensin!"
+ },
+ {
+  "key": "8e3f96e1d833c489",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:mg.reef.howto:komur",
+  "text": "Parmağını denizde gezdir, Kömür oraya yüzsün. Çöpleri topla, mercanlar yeniden renklensin!"
+ },
+ {
+  "key": "60b5813f5403df79",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:dive.first:cit",
+  "text": "Parmağını sürükle, Çıt oraya yüzsün. Yukarıdaki gölgelere benzeyen üç eşyayı bul!"
+ },
+ {
+  "key": "37f9cbe901b91430",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:dive.first:seki",
+  "text": "Parmağını sürükle, Seki oraya yüzsün. Yukarıdaki gölgelere benzeyen üç eşyayı bul!"
+ },
+ {
+  "key": "81b902ff3446c340",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:dive.first:tini",
+  "text": "Parmağını sürükle, Tını oraya yüzsün. Yukarıdaki gölgelere benzeyen üç eşyayı bul!"
+ },
+ {
+  "key": "08facb771908ace2",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:dive.first:komur",
+  "text": "Parmağını sürükle, Kömür oraya yüzsün. Yukarıdaki gölgelere benzeyen üç eşyayı bul!"
+ },
+ {
+  "key": "99787fa706f41f55",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:nut.go:cit",
+  "text": "Parmağını kaydır, Çıt'ı cevizin altına götür!"
+ },
+ {
+  "key": "53f2d0148901098f",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:nut.go:seki",
+  "text": "Parmağını kaydır, Seki'yi cevizin altına götür!"
+ },
+ {
+  "key": "3ae6d587fa8462c1",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:nut.go:tini",
+  "text": "Parmağını kaydır, Tını'yı cevizin altına götür!"
+ },
+ {
+  "key": "6d269a2471001c80",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:nut.go:komur",
+  "text": "Parmağını kaydır, Kömür'ü cevizin altına götür!"
+ },
+ {
+  "key": "64ddef147921c20f",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:occ.sun.ask:cit",
+  "text": "Güneş tepede. Çıt'ı sıcaktan ne korur?"
+ },
+ {
+  "key": "5ca41063811638fd",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:occ.sun.ask:seki",
+  "text": "Güneş tepede. Seki'yi sıcaktan ne korur?"
+ },
+ {
+  "key": "32e16c4289c71c2b",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:occ.sun.ask:tini",
+  "text": "Güneş tepede. Tını'yı sıcaktan ne korur?"
+ },
+ {
+  "key": "34ca2cc22fcbf754",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:occ.sun.ask:komur",
+  "text": "Güneş tepede. Kömür'ü sıcaktan ne korur?"
+ },
+ {
+  "key": "f3fa40b7485ae7e8",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:occ.rain.ask:cit",
+  "text": "Dışarısı yağmurlu. Çıt ıslanmasın diye ne giydirsek?"
+ },
+ {
+  "key": "aefaa0edd2e92b37",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:occ.rain.ask:seki",
+  "text": "Dışarısı yağmurlu. Seki ıslanmasın diye ne giydirsek?"
+ },
+ {
+  "key": "201042060ae5d077",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:occ.rain.ask:tini",
+  "text": "Dışarısı yağmurlu. Tını ıslanmasın diye ne giydirsek?"
+ },
+ {
+  "key": "9569c10687903999",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:occ.rain.ask:komur",
+  "text": "Dışarısı yağmurlu. Kömür ıslanmasın diye ne giydirsek?"
+ },
+ {
+  "key": "813a71d77c41112b",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:occ.rain.yes:cit",
+  "text": "Su üstünden akıp gider. Çıt kuru kaldı!"
+ },
+ {
+  "key": "90c64c64a74cbb88",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:occ.rain.yes:seki",
+  "text": "Su üstünden akıp gider. Seki kuru kaldı!"
+ },
+ {
+  "key": "1d14c52978f4f17c",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:occ.rain.yes:tini",
+  "text": "Su üstünden akıp gider. Tını kuru kaldı!"
+ },
+ {
+  "key": "767761521e042d10",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:occ.rain.yes:komur",
+  "text": "Su üstünden akıp gider. Kömür kuru kaldı!"
+ },
+ {
+  "key": "4813ca07f284006d",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:occ.snow.ask:cit",
+  "text": "Rüzgâr Tepesi karlı. Çıt'ı ne sıcak tutar?"
+ },
+ {
+  "key": "15b287e401afa14f",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:occ.snow.ask:seki",
+  "text": "Rüzgâr Tepesi karlı. Seki'yi ne sıcak tutar?"
+ },
+ {
+  "key": "ff492864182ba271",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:occ.snow.ask:tini",
+  "text": "Rüzgâr Tepesi karlı. Tını'yı ne sıcak tutar?"
+ },
+ {
+  "key": "ae2f07da68c6dc20",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:occ.snow.ask:komur",
+  "text": "Rüzgâr Tepesi karlı. Kömür'ü ne sıcak tutar?"
+ },
+ {
+  "key": "370bc6007cdc36c8",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:occ.snow.yes:cit",
+  "text": "Kalın örgü sıcağı içeride tutar. Çıt üşümez."
+ },
+ {
+  "key": "5ee4d926b47629b7",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:occ.snow.yes:seki",
+  "text": "Kalın örgü sıcağı içeride tutar. Seki üşümez."
+ },
+ {
+  "key": "11fcc08dcb485c77",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:occ.snow.yes:tini",
+  "text": "Kalın örgü sıcağı içeride tutar. Tını üşümez."
+ },
+ {
+  "key": "53aef9caa936bed7",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:occ.snow.yes:komur",
+  "text": "Kalın örgü sıcağı içeride tutar. Kömür üşümez."
+ },
+ {
+  "key": "eaaa0c5d3ee6e578",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:occ.garden.ask:cit",
+  "text": "Bahçede iş var. Çıt toprakla uğraşırken ne giysin?"
+ },
+ {
+  "key": "7c130df691478cab",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:occ.garden.ask:seki",
+  "text": "Bahçede iş var. Seki toprakla uğraşırken ne giysin?"
+ },
+ {
+  "key": "fc4cf61a4c16afc3",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:occ.garden.ask:tini",
+  "text": "Bahçede iş var. Tını toprakla uğraşırken ne giysin?"
+ },
+ {
+  "key": "fec596e06e99fe2d",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:occ.garden.ask:komur",
+  "text": "Bahçede iş var. Kömür toprakla uğraşırken ne giysin?"
+ },
+ {
+  "key": "cd51c819aec4c817",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:occ.space.ask:cit",
+  "text": "Uzaya gidiyoruz. Çıt'a ne giydirsek?"
+ },
+ {
+  "key": "fc3294ebceac094b",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:occ.space.ask:seki",
+  "text": "Uzaya gidiyoruz. Seki'ye ne giydirsek?"
+ },
+ {
+  "key": "f8942f083382eefb",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:occ.space.ask:tini",
+  "text": "Uzaya gidiyoruz. Tını'ya ne giydirsek?"
+ },
+ {
+  "key": "594795ab8f777182",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:occ.space.ask:komur",
+  "text": "Uzaya gidiyoruz. Kömür'e ne giydirsek?"
+ },
+ {
+  "key": "8b0475e6e8ee60c4",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:occ.space.yes:cit",
+  "text": "Uzayda hava yok. Bu, yolculukta Çıt'ı korur."
+ },
+ {
+  "key": "8bdd03e8313390cc",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:occ.space.yes:seki",
+  "text": "Uzayda hava yok. Bu, yolculukta Seki'yi korur."
+ },
+ {
+  "key": "f6f1e02218cea5c4",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:occ.space.yes:tini",
+  "text": "Uzayda hava yok. Bu, yolculukta Tını'yı korur."
+ },
+ {
+  "key": "0d76b1739577bbf5",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:occ.space.yes:komur",
+  "text": "Uzayda hava yok. Bu, yolculukta Kömür'ü korur."
+ },
+ {
+  "key": "f3593f011e60961e",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:occ.party.ask:cit",
+  "text": "Festivalde eğlence var. Çıt'ı neşeli giydirelim mi?"
+ },
+ {
+  "key": "d638b05f62827572",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:occ.party.ask:seki",
+  "text": "Festivalde eğlence var. Seki'yi neşeli giydirelim mi?"
+ },
+ {
+  "key": "577347100fc8b18a",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:occ.party.ask:tini",
+  "text": "Festivalde eğlence var. Tını'yı neşeli giydirelim mi?"
+ },
+ {
+  "key": "f8739f64b42041f3",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:occ.party.ask:komur",
+  "text": "Festivalde eğlence var. Kömür'ü neşeli giydirelim mi?"
+ },
+ {
+  "key": "a5c5b4d57536dd2a",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:occ.done:cit",
+  "text": "Hazırız! Çıt'ı tam yerine göre giydirdin."
+ },
+ {
+  "key": "46547044ba5405bc",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:occ.done:seki",
+  "text": "Hazırız! Seki'yi tam yerine göre giydirdin."
+ },
+ {
+  "key": "be6074f9b637acb2",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:occ.done:tini",
+  "text": "Hazırız! Tını'yı tam yerine göre giydirdin."
+ },
+ {
+  "key": "0f9452d01a5747a9",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:occ.done:komur",
+  "text": "Hazırız! Kömür'ü tam yerine göre giydirdin."
+ },
+ {
+  "key": "44f22c98b31f0583",
+  "role": "okti",
+  "who": "cit",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:care.sleeping:cit",
+  "text": "Şşş... Çıt uyuyor. Sabah görüşürüz!"
+ },
+ {
+  "key": "17b085e617d188f4",
+  "role": "okti",
+  "who": "seki",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:care.sleeping:seki",
+  "text": "Şşş... Seki uyuyor. Sabah görüşürüz!"
+ },
+ {
+  "key": "e2d2277ad139b540",
+  "role": "okti",
+  "who": "tini",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:care.sleeping:tini",
+  "text": "Şşş... Tını uyuyor. Sabah görüşürüz!"
+ },
+ {
+  "key": "09ae8868285e7e22",
+  "role": "okti",
+  "who": "komur",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:care.sleeping:komur",
+  "text": "Şşş... Kömür uyuyor. Sabah görüşürüz!"
+ },
+ {
+  "key": "b40bebe8b1507cee",
+  "role": "okti",
+  "who": "cit",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:pet.welcome:cit",
+  "text": "Merhaba, ben Çıt! Hadi adayı keşfedelim."
+ },
+ {
+  "key": "00667a7eb097873d",
+  "role": "okti",
+  "who": "seki",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:pet.welcome:seki",
+  "text": "Merhaba, ben Seki! Hadi adayı keşfedelim."
+ },
+ {
+  "key": "02da11e95e910f65",
+  "role": "okti",
+  "who": "tini",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:pet.welcome:tini",
+  "text": "Merhaba, ben Tını! Hadi adayı keşfedelim."
+ },
+ {
+  "key": "9d7d8e59eb3319e7",
+  "role": "okti",
+  "who": "komur",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:pet.welcome:komur",
+  "text": "Merhaba, ben Kömür! Hadi adayı keşfedelim."
+ },
+ {
+  "key": "762428a57c2dad93",
+  "role": "okti",
+  "who": "cit",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:care.resting:cit",
+  "text": "Çıt biraz soluklanıyor. Birazdan yine oynarız!"
+ },
+ {
+  "key": "b50a322228f9a334",
+  "role": "okti",
+  "who": "seki",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:care.resting:seki",
+  "text": "Seki biraz soluklanıyor. Birazdan yine oynarız!"
+ },
+ {
+  "key": "f010ebbc263e9a10",
+  "role": "okti",
+  "who": "tini",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:care.resting:tini",
+  "text": "Tını biraz soluklanıyor. Birazdan yine oynarız!"
+ },
+ {
+  "key": "965c8e85268443a4",
+  "role": "okti",
+  "who": "komur",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:care.resting:komur",
+  "text": "Kömür biraz soluklanıyor. Birazdan yine oynarız!"
+ },
+ {
+  "key": "41e6976b703d92ac",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:care.full_quest:cit",
+  "text": "Çıt şu an tok. Acıkınca yine besle, görevin seni bekliyor!"
+ },
+ {
+  "key": "00202657dda93827",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:care.full_quest:seki",
+  "text": "Seki şu an tok. Acıkınca yine besle, görevin seni bekliyor!"
+ },
+ {
+  "key": "ac669d43fb199c6b",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:care.full_quest:tini",
+  "text": "Tını şu an tok. Acıkınca yine besle, görevin seni bekliyor!"
+ },
+ {
+  "key": "dbe223b7e8e0bbb7",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:care.full_quest:komur",
+  "text": "Kömür şu an tok. Acıkınca yine besle, görevin seni bekliyor!"
+ },
+ {
+  "key": "2456275e977382d7",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:care.clean_quest:cit",
+  "text": "Çıt şu an tertemiz. Biraz oynayınca yine yıka, görevin seni bekliyor!"
+ },
+ {
+  "key": "7a5650950f496a92",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:care.clean_quest:seki",
+  "text": "Seki şu an tertemiz. Biraz oynayınca yine yıka, görevin seni bekliyor!"
+ },
+ {
+  "key": "9512ddc88b4c1ebe",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:care.clean_quest:tini",
+  "text": "Tını şu an tertemiz. Biraz oynayınca yine yıka, görevin seni bekliyor!"
+ },
+ {
+  "key": "cc286fd996485fe2",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:care.clean_quest:komur",
+  "text": "Kömür şu an tertemiz. Biraz oynayınca yine yıka, görevin seni bekliyor!"
+ },
+ {
+  "key": "12defc8f87b41f7f",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:xp.rest:cit",
+  "text": "Çıt biraz yoruldu. Yarın devam edelim!"
+ },
+ {
+  "key": "362c35c2788380fa",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:xp.rest:seki",
+  "text": "Seki biraz yoruldu. Yarın devam edelim!"
+ },
+ {
+  "key": "b17bfa7aecd551ae",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:xp.rest:tini",
+  "text": "Tını biraz yoruldu. Yarın devam edelim!"
+ },
+ {
+  "key": "32ec3346e2e7a64a",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:xp.rest:komur",
+  "text": "Kömür biraz yoruldu. Yarın devam edelim!"
+ },
+ {
+  "key": "deccc4ec7edabd6b",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:howto.care:cit",
+  "text": "Besle, yıka, oyna. Çıt'a dokun: Besle, Yıka, Giydir, Oyna çıkar. Parmağını Çıt'ın üstünde gezdir: onu seversin."
+ },
+ {
+  "key": "81380eb61066e7d2",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:howto.care:seki",
+  "text": "Besle, yıka, oyna. Seki'ye dokun: Besle, Yıka, Giydir, Oyna çıkar. Parmağını Seki'nin üstünde gezdir: onu seversin."
+ },
+ {
+  "key": "f58bf7cbb770b4f0",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:howto.care:tini",
+  "text": "Besle, yıka, oyna. Tını'ya dokun: Besle, Yıka, Giydir, Oyna çıkar. Parmağını Tını'nın üstünde gezdir: onu seversin."
+ },
+ {
+  "key": "25aa327e364b0d17",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:howto.care:komur",
+  "text": "Besle, yıka, oyna. Kömür'e dokun: Besle, Yıka, Giydir, Oyna çıkar. Parmağını Kömür'ün üstünde gezdir: onu seversin."
+ },
+ {
+  "key": "db45c35f2b75391e",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:howto.glide:cit",
+  "text": "Süzül. Yüksekten atla, havada Zıpla'ya bas: Çıt süzülür. Işık halkalarından geçersen her biri bir nota çalar."
+ },
+ {
+  "key": "84749ecd780bd623",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:howto.glide:seki",
+  "text": "Süzül. Yüksekten atla, havada Zıpla'ya bas: Seki süzülür. Işık halkalarından geçersen her biri bir nota çalar."
+ },
+ {
+  "key": "c7aea1803a64ca0b",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:howto.glide:tini",
+  "text": "Süzül. Yüksekten atla, havada Zıpla'ya bas: Tını süzülür. Işık halkalarından geçersen her biri bir nota çalar."
+ },
+ {
+  "key": "0c77b0d6b916f47b",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:howto.glide:komur",
+  "text": "Süzül. Yüksekten atla, havada Zıpla'ya bas: Kömür süzülür. Işık halkalarından geçersen her biri bir nota çalar."
+ },
+ {
+  "key": "5964099249aa9f9f",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:howto.quests:cit",
+  "text": "Görevler. Sağ üstteki Görev'de oyun görevlerin var. Biten görevde Al'a dokun. Bitmemiş göreve dokunursan Çıt yolu gösterir."
+ },
+ {
+  "key": "3aa8cbd057091c20",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:howto.quests:seki",
+  "text": "Görevler. Sağ üstteki Görev'de oyun görevlerin var. Biten görevde Al'a dokun. Bitmemiş göreve dokunursan Seki yolu gösterir."
+ },
+ {
+  "key": "88a947cc12e93f78",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:howto.quests:tini",
+  "text": "Görevler. Sağ üstteki Görev'de oyun görevlerin var. Biten görevde Al'a dokun. Bitmemiş göreve dokunursan Tını yolu gösterir."
+ },
+ {
+  "key": "e16e352f5e93b0e2",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:howto.quests:komur",
+  "text": "Görevler. Sağ üstteki Görev'de oyun görevlerin var. Biten görevde Al'a dokun. Bitmemiş göreve dokunursan Kömür yolu gösterir."
+ },
+ {
+  "key": "2c3899968b3ff42c",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:howto.shop:cit",
+  "text": "Dükkân. İncilerinle Çıt'a kıyafet, evine eşya alabilirsin."
+ },
+ {
+  "key": "dabc9a4598b30a48",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:howto.shop:seki",
+  "text": "Dükkân. İncilerinle Seki'ye kıyafet, evine eşya alabilirsin."
+ },
+ {
+  "key": "a9aa5cea54252760",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:howto.shop:tini",
+  "text": "Dükkân. İncilerinle Tını'ya kıyafet, evine eşya alabilirsin."
+ },
+ {
+  "key": "40871cc7274a7d03",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:howto.shop:komur",
+  "text": "Dükkân. İncilerinle Kömür'e kıyafet, evine eşya alabilirsin."
+ },
+ {
+  "key": "6e7e4a52eb8115cb",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:howto.walk:cit",
+  "text": "Yürü. Parmağını ekranda kaydır, Çıt o yöne yürür. Bir yere dokunursan oraya gider."
+ },
+ {
+  "key": "22cf2762362bbbf4",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:howto.walk:seki",
+  "text": "Yürü. Parmağını ekranda kaydır, Seki o yöne yürür. Bir yere dokunursan oraya gider."
+ },
+ {
+  "key": "07b05e9ad59d7420",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:howto.walk:tini",
+  "text": "Yürü. Parmağını ekranda kaydır, Tını o yöne yürür. Bir yere dokunursan oraya gider."
+ },
+ {
+  "key": "ddd678f996ff21ca",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "ipucu",
+  "tur": "ad",
+  "src": "tr:howto.walk:komur",
+  "text": "Yürü. Parmağını ekranda kaydır, Kömür o yöne yürür. Bir yere dokunursan oraya gider."
+ }
+]
