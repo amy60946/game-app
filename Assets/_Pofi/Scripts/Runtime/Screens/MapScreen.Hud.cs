@@ -1059,6 +1059,7 @@ namespace Pofi.Screens
             if (key == "hud.jump" && SiteFogAction(p, out var hact)) { key = "hud.place"; icon = "ui_sunstone"; act = hact; }   // GB19 kulübe sisi
             if (key == "hud.jump" && SpotAction(p, out var sact)) { key = "hud.place"; icon = "ui_sunstone"; act = sact; }
             if (key == "hud.jump" && SandAction(p, out var sand)) { key = "hud.sand"; icon = "tool_bucket"; act = sand; }      // kumsaldaki kova
+            if (key == "hud.jump" && BellAction(p, out var bell)) { key = "hud.bell"; icon = "act_bell"; act = bell; }        // tapınak çanı
             if (key == "hud.jump" && CampfireAction(p, out var fact)) { key = "hud.stoke"; icon = "mat_wood"; act = fact; }   // kamp ateşini harla (GB18)
             if (key == "hud.jump")
             {

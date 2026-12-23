@@ -29,6 +29,20 @@ namespace Pofi.Audio
             if (kind != SfxKind.Whoosh) Haptics.Light();   // her aksiyonda kısa hafif titreşim
         }
 
+        private static AudioClip _bell;
+        /// <summary>Tapınak çanı: derin vuruş, birbirine yakın iki kısmi sesin ağır ağır dövünen uzun çınlaması.</summary>
+        public static void Bell()
+        {
+            if (Volume <= 0.001f) { Haptics.Medium(); return; } EnsureSource();
+            if (_bell == null)
+            {
+                const float len = 4.2f; var n = (int)(Rate * len); var d = new float[n]; float[] part = { 1f, 1.006f, 2.02f, 2.76f, 4.1f, 5.43f }, amp = { 0.42f, 0.34f, 0.24f, 0.17f, 0.09f, 0.05f }, die = { 0.75f, 0.75f, 1.2f, 1.9f, 3.2f, 5f };
+                for (var i = 0; i < n; i++) { var t = i / (float)Rate; var v = 0f; for (var k = 0; k < part.Length; k++) v += amp[k] * Mathf.Sin(6.2831853f * 131f * part[k] * t) * Mathf.Exp(-t * die[k]); d[i] = v * Mathf.Clamp01(t * 220f) * Mathf.Clamp01((len - t) * 2f); }
+                _bell = AudioClip.Create("bell", n, 1, Rate, false); _bell.SetData(d, 0);
+            }
+            _src.PlayOneShot(_bell, Volume * 0.9f); Haptics.Medium();
+        }
+
         private static readonly AudioClip[] Drums = new AudioClip[5];
         /// <summary>Ada davulları (festival): 0 ağaç gövdesi (kalın) · 1 hindistan cevizi (orta) · 2 bambu (tok, kısa) · 3 deniz kabuğu zili · 4 yumuşak marakas (tempo).</summary>
         public static void Drum(int kind, float power = 1f)
