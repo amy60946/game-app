@@ -26,7 +26,7 @@ namespace Pofi.UI
         {
             { "okti", new Frame(0.56f, 1.02f, 16f) }, { "kiskac", new Frame(0.5f, 1.16f, -20f) }, { "mavi", new Frame(0.62f, 0.98f, -20f) },
             { "pus", new Frame(0.5f, 1.3f, -14f) }, { "tosbi", new Frame(0.62f, 0.94f, -18f) },
-            { "pitir", new Frame(0.47f, 0.5f, -26f) }, { "hisir", new Frame(0.45f, 0.5f, -24f) },
+            { "pitir", new Frame(0.62f, 0.94f, -26f) }, { "hisir", new Frame(0.62f, 0.94f, -24f) },      // palmiyenin yüzü gövdenin üst yarısında: taç da görünsün
         };
 
         private Core.GameBootstrap _app;

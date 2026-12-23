@@ -29,7 +29,10 @@ namespace Pofi.UI
         /// <summary>true: hareket %35'e iner (öğrenildi); false: tam canlı.</summary>
         public Hover Calm(bool calm) { _calmTarget = calm ? 0.35f : 1f; return this; }
 
-        private void Awake() { _phase = Random.value * Period; }
+        private void Awake() { _phase = Random.value * Period; GetComponent<PressBounce>()?.Attach(this); }
+
+        /// <summary>Nefes katılmamış ölçek: başka bir hareket (PressBounce) buradan sürer, yoksa nefes her karede üst üste çarpılır.</summary>
+        public Vector3 BaseScale => _init && transform.localScale == _appliedScale ? _baseScale : transform.localScale;
 
         private void LateUpdate()
         {
