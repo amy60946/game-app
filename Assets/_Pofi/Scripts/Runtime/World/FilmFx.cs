@@ -11,7 +11,7 @@ namespace Pofi.World
     internal sealed class FilmFx : MonoBehaviour
     {
         public System.Func<float, float, float> Ground;
-        private static Mesh _ball, _leaf, _drop, _cone, _petal, _paper;
+        private static Mesh _ball, _leaf, _drop, _cone, _petal, _paper, _tuft;
         private static readonly Dictionary<string, Material> Mats = new Dictionary<string, Material>();
 
         private static Material Mat(string hex, float smooth = 0.15f)
@@ -21,6 +21,17 @@ namespace Pofi.World
         }
 
         private static Mesh Ball => _ball != null ? _ball : _ball = Sphere(12, 8, Vector3.one * 0.5f);
+        /// <summary>Küçük bulut öbeği: iç içe birkaç yumak (tek tek top gibi durmasın).</summary>
+        private static Mesh Tuft
+        {
+            get
+            {
+                if (_tuft != null) return _tuft;
+                var at = new[] { new Vector4(0f, 0f, 0f, 0.8f), new Vector4(0.38f, -0.06f, 0.06f, 0.56f), new Vector4(-0.36f, -0.05f, -0.05f, 0.6f), new Vector4(0.12f, 0.26f, -0.04f, 0.5f), new Vector4(-0.08f, -0.02f, 0.32f, 0.5f), new Vector4(0.06f, -0.04f, -0.32f, 0.5f) };
+                var c = new CombineInstance[at.Length]; for (var i = 0; i < at.Length; i++) { c[i].mesh = Ball; c[i].transform = Matrix4x4.TRS(at[i], Quaternion.identity, Vector3.one * at[i].w); }
+                _tuft = new Mesh { name = "film_tuft" }; _tuft.CombineMeshes(c, true, true); return _tuft;
+            }
+        }
         private static Mesh Drop => _drop != null ? _drop : _drop = Sphere(8, 6, new Vector3(0.12f, 0.5f, 0.12f));
         private static Mesh Leaf => _leaf != null ? _leaf : _leaf = Sphere(10, 6, new Vector3(0.24f, 0.03f, 0.5f));
         private static Mesh Petal => _petal != null ? _petal : _petal = Sphere(8, 6, new Vector3(0.3f, 0.04f, 0.4f));
@@ -63,7 +74,28 @@ namespace Pofi.World
         }
 
         /// <summary>Hapşırık: pamuk topaklar yöne doğru saçılır, zıplar, küçülüp kaybolur.</summary>
-        public void Puffs(Vector3 at, Vector3 dir, float power = 1f) => StartCoroutine(Throw(Ball, new[] { "#FFFFFF", "#F2F6FF" }, 24, at, dir, 0.1f, 0.34f, 7f, 1.7f, power, 0f, 0.75f));
+        public void Puffs(Vector3 at, Vector3 dir, float power = 1f) => StartCoroutine(Sneeze(at, dir, power));
+        /// <summary>Hapşırık: bulut öbekleri hızla açılır, havada yavaşlar, süzülerek erir.</summary>
+        private IEnumerator Sneeze(Vector3 at, Vector3 dir, float power)
+        {
+            const int n = 18; var side = Vector3.Cross(Vector3.up, dir); var b = new Transform[n]; var to = new Vector3[n]; var s = new float[n];
+            for (var i = 0; i < n; i++)
+            {
+                s[i] = Random.Range(0.18f, 0.5f); to[i] = (dir * Random.Range(0.5f, 2.9f) + side * Random.Range(-0.9f, 0.9f) + Vector3.up * Random.Range(-0.25f, 0.8f)) * power;
+                b[i] = Bit(Tuft, Mat(i % 2 == 0 ? "#FFFFFF" : "#EEF4FF"), at, 0f); b[i].localRotation = Quaternion.Euler(0f, Random.value * 360f, 0f);
+            }
+            for (var t = 0f; t < 1f; t += Time.deltaTime / 1.9f)
+            {
+                for (var i = 0; i < n; i++)
+                {
+                    var k = Mathf.Clamp01(t * (1.1f + 0.4f * (i % 3))); var e = 1f - Mathf.Pow(1f - k, 4f); var p = at + to[i] * e + Vector3.up * t * t * 0.5f;
+                    var low = (Ground != null ? Ground(p.x, p.z) : p.y) + s[i] * 0.4f; if (p.y < low) p.y = low;
+                    b[i].localPosition = p; b[i].localScale = Vector3.one * s[i] * Mathf.Clamp01(t * 9f) * (0.6f + 0.7f * e) * Mathf.SmoothStep(0f, 1f, (1f - t) * 1.7f);
+                }
+                yield return null;
+            }
+            foreach (var x in b) if (x != null) Destroy(x.gameObject);
+        }
         public void Dust(Vector3 at) => StartCoroutine(Throw(Ball, new[] { "#E9D3A6", "#DCC08C" }, 12, at, Vector3.zero, 0.06f, 0.18f, 3f, 0.8f, 0.5f, 0f, 1f));
         public void Splash(Vector3 at) => StartCoroutine(Throw(Ball, new[] { "#BFEFFF", "#FFFFFF" }, 18, at, Vector3.zero, 0.04f, 0.12f, 9f, 0.9f, 0.9f, 0f, 1f));
         public void Petals(Vector3 at) => StartCoroutine(Throw(Petal, new[] { "#FF9EC0", "#FFD1E0", "#FFE58A" }, 22, at, Vector3.zero, 0.16f, 0.28f, 1.6f, 3f, 0.6f, 200f, 1f));
@@ -174,11 +206,11 @@ namespace Pofi.World
         public void Path(Vector3 from, Vector3 to, float seconds) => StartCoroutine(Road(from, to, seconds));
         private IEnumerator Road(Vector3 from, Vector3 to, float seconds)
         {
-            const int n = 26; var b = new Transform[n]; var side = Vector3.Cross(Vector3.up, (to - from).normalized);
+            const int n = 34; var b = new Transform[n]; var side = Vector3.Cross(Vector3.up, (to - from).normalized); var wide = Mathf.Max(1f, (to - from).magnitude / 14f);
             for (var i = 0; i < n; i++) { var k = i / (n - 1f); var p = Vector3.Lerp(from, to, k) + side * Mathf.Sin(k * 7f) * 0.35f; p.y = (Ground != null ? Ground(p.x, p.z) : p.y) + 0.12f; b[i] = GainFx.Glow(transform, new Color(1f, 0.8f, 0.36f), 0.95f, false); b[i].localPosition = p; b[i].localScale = Vector3.zero; }
             for (var t = 0f; ; t += Time.deltaTime)
             {
-                for (var i = 0; i < n; i++) { var k = Mathf.Clamp01((t / seconds * n - i) * 0.5f); b[i].localScale = new Vector3(1.5f, 0.7f, 1f) * k * (0.8f + 0.6f * i / n) * (1f + 0.12f * Mathf.Sin(t * 4f - i * 0.6f)); }
+                for (var i = 0; i < n; i++) { var k = Mathf.Clamp01((t / seconds * n - i) * 0.5f); b[i].localScale = new Vector3(1.5f, 0.7f, 1f) * wide * k * (0.8f + 0.6f * i / n) * (1f + 0.12f * Mathf.Sin(t * 4f - i * 0.6f)); }
                 yield return null;
             }
         }

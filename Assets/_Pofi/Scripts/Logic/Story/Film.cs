@@ -52,9 +52,9 @@ namespace Pofi.Logic.Story
         private static readonly Dictionary<string, int> Acts = new Dictionary<string, int>
         {
             { "hop", 0 }, { "puff", 1 }, { "lean", 1 }, { "look", 1 }, { "go", 2 }, { "arc", 5 }, { "float", 1 }, { "shiver", 1 }, { "mood", 1 }, { "show", 0 }, { "hide", 0 },
-            { "spin", 1 }, { "nod", 0 }, { "no", 0 }, { "clip", 1 }, { "react", 1 }, { "ride", 2 }, { "drop", 0 }, { "at", 2 }, { "snap", 1 },
+            { "spin", 1 }, { "nod", 0 }, { "no", 0 }, { "clip", 1 }, { "react", 1 }, { "ride", 2 }, { "sail", 1 }, { "drop", 0 }, { "at", 2 }, { "snap", 1 },
         };
-        public static readonly string[] Shots = { "wide", "two", "close", "over", "low", "high", "land", "at", "up" };
+        public static readonly string[] Shots = { "wide", "two", "close", "over", "low", "high", "land", "at", "up", "sea" };
         public static readonly string[] Effects = { "puffs", "glow", "ring", "confetti", "rain", "dust", "leaves", "beams", "path", "stars", "petals" };
         public static readonly string[] Reacts = { "wave", "clap", "dance", "tickle", "ink_heart", "jump" };
 
@@ -144,7 +144,7 @@ namespace Pofi.Logic.Story
             switch (x.Verb)
             {
                 case "cam": ok = Shots.Contains(a) && (a == "two" || a == "over" ? ids.Contains(x.A(1)) && ids.Contains(x.A(2)) : a != "close" && a != "low" && a != "up" || ids.Contains(x.A(1))); break;
-                case "fx": ok = Effects.Contains(a) && ids.Contains(x.A(1, "okti")); break;
+                case "fx": ok = Effects.Contains(a) && (ids.Contains(x.A(1, "okti")) || a == "path" && x.A(1) == "sea"); break;
                 case "mood": ok = Moods.Contains(a); break;
                 case "react": ok = x.Who == "okti" && Reacts.Contains(a); break;
                 case "clip": ok = x.Who == "okti"; break;

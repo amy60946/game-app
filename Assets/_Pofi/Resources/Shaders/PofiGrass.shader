@@ -24,6 +24,7 @@ Shader "Pofi/Grass"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             #include "PofiHaze.hlsl"
+            #include "PofiStage.hlsl"
 
             CBUFFER_START(UnityPerMaterial)
                 float4 _Root, _Tip;
@@ -56,6 +57,7 @@ Shader "Pofi/Grass"
                 float2 away = w.xz - _PofiFoot.xz; float dist = length(away) + 1e-3;
                 float push = saturate(1.0 - dist / max(_PofiFoot.w, 1e-3)) * step(abs(w.y - _PofiFoot.y), 1.2) * h;
                 w.xz += away / dist * push * 0.34; w.y -= push * 0.16;
+                w.y = StageTrim(w);   // hikâye filmi: oyuncunun önündeki ot kısalır
                 o.positionWS = w;
                 o.positionCS = TransformWorldToHClip(w);
                 o.h = h;

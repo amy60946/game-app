@@ -214,7 +214,7 @@ namespace Pofi.UI
             var rootW = Mathf.Max(1200f, _root.rect.width);
             var side = any && !film ? PortraitSize * 0.7f : 0f;
             if (film) _text.fontSize = _th.Font(54);
-            var maxW = Mathf.Min(1500f, rootW - side - 120f);
+            var maxW = film ? Mathf.Min(1780f, rootW - 100f) : Mathf.Min(1500f, rootW - side - 120f);   // filmde cümle tek satıra sığar, alt bandı aşmaz
             Fit(_box, maxW, 420f, 56f, 34f, 130f);
             var x = film || !any ? 0f : (okti ? -1f : 1f) * Mathf.Min(side * 0.5f + 30f, (rootW - _box.sizeDelta.x) * 0.5f - 40f);
             _box.anchoredPosition = new Vector2(x, BoxBottom + _box.sizeDelta.y * 0.5f);
