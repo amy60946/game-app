@@ -9,6 +9,16 @@ Aynı Unity projesi. `.github/workflows/ci.yml` › `build-android` (GameCI, Lin
 şimdi imza secret'ları varsa Google Play'e yüklenecek **imzalı AAB** üretir. Elle: Actions → CI → Run workflow →
 "Android de derlensin mi?" işaretli.
 
+**Google Play dahili testi (24 Aralık 2026, kullanıcı isteği: yükleme kendiliğinden olsun):** Actions → CI → Run workflow →
+dal seç → "Android'i derle ve Google Play dahili testine yükle" işaretli. Derler, AAB'nin beklenen yükleme anahtarıyla
+imzalandığını denetler (`tools/ci/android-signature.sh`), `com.gameapp.oyun` dahili testine yükler (`tools/android/play_upload.py`).
+- Yalnız elle başlatılan çalışmada; push ile Play'e bir şey gitmez. Başka kanala yüklemez, mağaza yayını Play Console'da elle.
+- Secret `PLAY_SERVICE_ACCOUNT_JSON` gerekir: Play Console'da yalnız test kanallarına sürüm izni olan hizmet hesabının JSON'u,
+  GitHub › game-app › Settings › Secrets'a kullanıcı ekler. Hesabın nasıl açılacağı parent-app `docs/android/README.md` madde 6.
+- Yükleme takılırsa yalnız `play-internal` işini yeniden başlat ("Re-run failed jobs"); oyun yeniden derlenmez.
+- `play_upload.py`, `test_play_upload.py` ve `play-requirements.txt` üç uygulamada aynıdır, kaynağı parent-app `tools/android/`:
+  burada elle değiştirilmez, oradan kopyalanır.
+
 ## Neler hazır
 
 | Yer | Ne |
