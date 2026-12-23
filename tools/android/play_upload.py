@@ -6,11 +6,15 @@ Kullanım: PLAY_ACCESS_TOKEN=… python3 play_upload.py <paket adı> <aab> [inte
 Paketler: play-requirements.txt. Moyo, Moyo Mercek ve Moyo Oyun aynı betiği kullanır.
 """
 import os
+import socket
 import sys
 
 # Dahili testin API'deki adı: Google belgesinde "qa" (https://developers.google.com/android-publisher/tracks), yanıtlarda
 # "internal" da görülüyor. Hangisi geçerliyse uygulamanın kanal listesinden seçilir.
 DAHILI = ("internal", "qa")
+
+# Google AAB'yi işlerken yanıt dakikalar sürer; kitaplığın kendi süresi 60 saniye.
+SURE = 600
 
 
 class Dur(Exception):
@@ -43,7 +47,8 @@ def upload(edits, package: str, aab: str, media) -> tuple:
     try:
         listed = [t["track"] for t in edits.tracks().list(packageName=package, editId=edit).execute().get("tracks", [])]
         track = pick_track(listed)
-        version = edits.bundles().upload(packageName=package, editId=edit, media_body=media(aab)).execute()["versionCode"]
+        version = edits.bundles().upload(packageName=package, editId=edit, media_body=media(aab)) \
+            .execute(num_retries=3)["versionCode"]
 
         def release(status: str) -> None:
             edits.tracks().update(packageName=package, editId=edit, track=track, body={
@@ -73,6 +78,7 @@ def connect(token: str):
     from google.oauth2.credentials import Credentials
     from googleapiclient.discovery import build
     from googleapiclient.http import MediaFileUpload
+    socket.setdefaulttimeout(SURE)   # kitaplık bağlantı süresini buradan alır; build'den önce verilmeli
     api = build("androidpublisher", "v3", credentials=Credentials(token=token), cache_discovery=False)
     return api.edits(), lambda path: MediaFileUpload(path, mimetype="application/octet-stream", resumable=True)
 
