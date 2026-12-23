@@ -32,7 +32,9 @@ namespace Pofi.Logic.App
         // Portre ekranın köşesinden 40/560 taşar (StoryPlayer): yan pay bundan büyük olmalı.
         public const double Side = 0.09, Top = 0.03, Bottom = 0.045;
         /// <param name="from">Gösterilen bölümün altı, boyun oranı (0: bütün gövde).</param>
-        public static Frame Solve(IReadOnlyList<Box> parts, Motion m, double fovDeg, double from = 0)
+        /// <param name="lift">Boyca boşluk kalırsa ne kadarı alta verilir (0: ayaklar alt kenarda, 1: tepe üst kenarda). Ekranın köşesindeki
+        /// yapraklar portrenin altını örter: geniş ama alçak karakterin yüzü yaprakların üstünde kalsın.</param>
+        public static Frame Solve(IReadOnlyList<Box> parts, Motion m, double fovDeg, double from = 0, double lift = 0.5)
         {
             var tan = Math.Tan(fovDeg * Math.PI / 360.0);
             var f = new Frame { Y = 0.85, Distance = 4 };
@@ -47,8 +49,9 @@ namespace Pofi.Logic.App
                 if (f.Cropped) y0 = cut;
                 var size = Math.Max((x1 - x0) / (1 - 2 * Side), (y1 - y0) / (1 - Top - (f.Cropped ? 0 : Bottom)));
                 f.X = (x0 + x1) / 2;
-                // ayaklar (ya da kesim) alt kenarda durur: geniş karakterde boşluk üstte kalır
-                f.Y = y0 - (f.Cropped ? 0 : Bottom) * size + size / 2;
+                var down = f.Cropped ? 0 : Bottom; var free = size * (1 - Top - down) - (y1 - y0);
+                if (f.Cropped && free > 0) { var more = Math.Min(free, cut - lowest); y0 -= more; free -= more; }      // yer varsa gövdenin daha çoğu görünür
+                f.Y = y0 - down * size - Math.Max(0, free) * lift + size / 2;
                 f.Distance = size / 2 / tan;
             }
             return f;

@@ -36,6 +36,7 @@ namespace Pofi.Screens
         {
             if (_world.Walker == null) return;
             UpdateVoyage();
+            if (_maviWith && _mavi != null) _mavi.Linger(1f);      // konuşma ya da harita sürerken Mavi yerinde bekler, evine dönmez
             if (_overview || _cine || StoryPlayer.Playing) return;
             UpdateMaviArrival(dt);
             if ((_flowT -= dt) > 0f) return;
@@ -93,9 +94,9 @@ namespace Pofi.Screens
             }
             else if (_mavi != null && _mavi.Rig != null && _maviArriveT < 0f && _maviLandT < 0f && _maviNewsT <= 0f && !_overview)
             {
-                // tünekteyken Okti yakından geçince katılır; sonra yanından ayrılmaz (oklar yol gösterirken önden uçar)
+                // tünekteyken Okti yakından geçince katılır; sonra yanından ayrılmaz (oklar açıkken de yanında kalır, hedefe doğru biraz önden gider)
                 var mp = _mavi.transform.localPosition;
-                if (!_maviWith && !_mavi.Busy && Vector2.Distance(_world.Walker.Position, new Vector2(mp.x, mp.z)) < 7f) _maviWith = true;
+                if (!_maviWith && (!_mavi.Busy || _mavi.Guiding) && Vector2.Distance(_world.Walker.Position, new Vector2(mp.x, mp.z)) < 7f) _maviWith = true;
                 if (_maviWith) _mavi.Hover(1.2f, PetTop, App.Stage.Camera, stay: false);      // haber ya da yol gösterme için geldiyse işi bitince evine döner
             }
             var walk = id == "gift" && _kiskac != null && !_cine && App.State.Story.Seen.Contains("ch2_open");   // panoya birlikte (hoş geldin görevi)

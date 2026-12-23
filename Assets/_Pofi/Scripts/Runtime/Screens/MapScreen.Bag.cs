@@ -527,6 +527,11 @@ namespace Pofi.Screens
                 if (_maviNewsT <= 0f) _mavi.EndGuide(true);
                 return;
             }
+            if (_maviWith && _mavi.Rig != null)
+            {
+                _mavi.EndGuide(false); _mavi.LeadTo(active ? target : (Vector2?)null);      // yol arkadaşı: ekrandan çıkmadan yol gösterir
+                return;
+            }
             if (active)
             {
                 var p = _world.Walker.Position;
