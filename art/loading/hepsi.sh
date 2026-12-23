@@ -11,3 +11,12 @@ bulut a1 gun=aksam tohum=5 azim=72 elev=12 kule=8 gen=1.7 lens=42 boy=0.8; bulut
 [ -f $O/ada/ada.npz ] || "$PY" $D/../code3d/v6/terrain_v6.py $O/ada/ada.npz > /dev/null
 for s in $L; do "$PY" -I $D/$s.py -- $O/ham/${s%%_*}.png ornek=$N olcek=$K esik=0.006 2>&1 | grep -a "çekim bitti\|Error\|line "; done
 "$PY" $D/bitir.py $O/ham $O 2>&1 | grep -a "KB\|özet"
+# Açılış filminin 4 karesi (23 Aralık 2026): aynı bulut levhaları ve ada arazisiyle; teslim f_ortak.py (1376 × 768, Resources/Art/film_*.jpg).
+#   yalnız film:  FILM="f1_ada f3_sis" bash art/loading/hepsi.sh 200 1.5 -      kapatmak için FILM=
+#   sonra python3 art/scripts/film_soft.py (altyazı arkasındaki bulanık kopyalar)
+F=${FILM-f1_ada f2_firtina f3_sis f4_misafir}; FO=${FILM_CIKTI:-$O/film}
+if [ -n "$F" ]; then
+  mkdir -p $FO
+  for s in $F; do "$PY" -I $D/$s.py -- $O/ham/${s%%_*}.png ornek=$N olcek=$K esik=0.006 2>&1 | grep -a "çekim bitti\|Error\|line "; done
+  "$PY" $D/f_ortak.py $O/ham $FO $(for s in $F; do echo ${s%%_*}; done)
+fi
