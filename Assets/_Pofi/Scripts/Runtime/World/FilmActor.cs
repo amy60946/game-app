@@ -80,6 +80,9 @@ namespace Pofi.World
         public void Mood(string ad) { if (_mood != null) _mood.Mood(ad); }
 
         /// <summary>Duruşu hemen al (sahneye girmeden önce).</summary>
+        /// <summary>Plan kesmesiyle aynı anda verilen bakış hemen oturur: yeni planın ilk karesinde sırt görünmez.</summary>
+        public int TurnFrame = -1;
+        public void SnapYaw() { _yaw = Yaw; _yawV = 0f; }
         public void Snap(float puff) { Puff = _puff = puff; _puffV = 0f; _float = Float; _yaw = Yaw; }
 
         public void Go(Vector3 to, float seconds, float arc = 0f, bool turn = true)

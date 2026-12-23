@@ -38,6 +38,7 @@ namespace Pofi.Screens
             public readonly List<(Light L, Color C, float I)> Lights = new List<(Light, Color, float)>();
             public Color AmbSky, AmbEq, AmbGround;
             public float Dusk, DuskTo, DuskSpeed = 1f;
+            public int CutFrame = -1;
             public bool Tight;                   // yakın plan: zıplama küçük kalır, baş kadrajdan çıkmaz
             public Vector2 Sea, SeaDir;          // en yakın açık deniz kıyısı (cam sea)
         }
@@ -169,6 +170,13 @@ namespace Pofi.Screens
                         if (score <= bestScore) continue;
                         var eye = mid + s * 6.5f; if (Physics.Linecast(_world.World(mid.x, mid.y) + Vector3.up * 1.2f, _world.World(eye.x, eye.y) + Vector3.up * 2f)) score -= 7f;
                         if (score <= bestScore) continue;
+                        // kameradan her oyuncuya bakış: arada ağaç, kaya ya da yapı varsa o köşe seçilmez
+                        foreach (var c in f.Cast)
+                        {
+                            if (c.Kind != null) continue; var p = o + d * c.Along + s * c.Side; var line = p - eye; var len = line.magnitude;
+                            for (var t = 1f; t < len - 1.1f; t += 0.45f) { var q = eye + line * (t / len); if (Dry(q) && !_terrain.Walkable(q.x, q.y)) { score -= 5f; break; } }
+                        }
+                        if (score <= bestScore) continue;
                         bestScore = score; best = (o, d, s);
                     }
                 }
@@ -286,12 +294,12 @@ namespace Pofi.Screens
                 case "spin": a.Spin(x.F(0, 1f)); break;
                 case "show": a.Hide(false); break;
                 case "hide": a.Hide(true); break;
-                case "look": a.Yaw = LookYaw(s, a, x.A(0)); break;
+                case "look": a.Yaw = LookYaw(s, a, x.A(0)); a.TurnFrame = Time.frameCount; if (s.CutFrame == Time.frameCount) a.SnapYaw(); break;
                 case "at": a.Place(Spot(x.F(0), x.F(1))); break;
                 case "go": { var to = Spot(x.F(0), x.F(1)); a.Go(to, x.F(2, Mathf.Max(0.3f, (to - a.At).magnitude / 1.7f))); break; }
                 case "arc": a.Go(Spot(x.F(0), x.F(1), x.F(2)), x.F(3), x.F(4)); Audio.Sfx.Play(Audio.SfxKind.Whoosh); break;
                 case "ride": if (s.Cast.TryGetValue(x.A(0), out var on)) { a.Float = 0f; a.Ride(on, x.F(1), new Vector3(s.Dir.x, 0f, s.Dir.y) * x.F(2) + new Vector3(s.Side.x, 0f, s.Side.y) * x.F(3)); } break;
-                case "sail": if (Shore(s)) { var lane = new Vector2(-s.SeaDir.y, s.SeaDir.x) * x.F(1); var p0 = s.Sea + s.SeaDir * 34f + lane * 1.6f; var p1 = s.Sea + s.SeaDir * 11f + lane; a.Place(new Vector3(p0.x, Floor(p0.x, p0.y), p0.y)); a.Go(new Vector3(p1.x, Floor(p1.x, p1.y), p1.y), x.F(0)); } break;
+                case "sail": if (Shore(s)) { var lane = new Vector2(-s.SeaDir.y, s.SeaDir.x) * x.F(1); var p0 = s.Sea + s.SeaDir * 24f + lane * 1.5f; var p1 = s.Sea + s.SeaDir * 9f + lane; a.Place(new Vector3(p0.x, Floor(p0.x, p0.y), p0.y)); a.Go(new Vector3(p1.x, Floor(p1.x, p1.y), p1.y), x.F(0)); } break;
                 case "drop": { var p = a.At; a.Go(new Vector3(p.x, Floor(p.x, p.z), p.z), 0.35f, 0.05f); break; }
                 case "react": if (_world.Walker != null) { if (x.A(0) == "jump") a.Hop(0.45f); else _world.Walker.React(x.A(0)); } break;
                 case "clip": if (_world.Walker != null) _world.Walker.Trick(x.A(0), x.F(1, 1.4f)); break;
@@ -377,13 +385,13 @@ namespace Pofi.Screens
             {
                 case "sea":   // açık deniz: kıyıdan ufka bakış
                 {
-                    if (!Shore(s)) goto case "land"; fov = 48f; var e = s.Sea - s.SeaDir * 3.5f; var t = s.Sea + s.SeaDir * 16f; pos = new Vector3(e.x, Mathf.Max(Floor(e.x, e.y), 0f) + 2.4f, e.y); look = new Vector3(t.x, 0.6f, t.y); break;
+                    if (!Shore(s)) goto case "land"; fov = 48f; var e = s.Sea + s.SeaDir * 0.6f; var t = s.Sea + s.SeaDir * 20f; pos = new Vector3(e.x, 2.1f, e.y); look = new Vector3(t.x, 1.7f, t.y); break;
                 }
                 case "two": fov = 36f; named.Add(A(1)); named.Add(A(2)); Group(named, 0.35f, x.F(3, 0f), 0.35f, out pos, out look); break;
                 case "close": case "low":
                 {
                     fov = kind == "low" ? 42f : 32f; var a = A(1); named.Add(a); s.Tight = true;
-                    if (a.Prop) { var hp = a.Height * 0.72f + 0.1f; look = a.At + up * (a.Float + a.Height * 0.5f - hp * 0.16f); pos = look + v * Far(hp, fov) + up * hp * 0.25f; break; }
+                    if (a.Prop) { var hp = a.Height * 0.9f + 0.14f; look = a.At + up * (a.Float + a.Height * 0.55f - hp * 0.07f); pos = look + v * Far(hp, fov) + up * hp * 0.25f; break; }
                     var f = Quaternion.Euler(0f, a.Yaw, 0f) * Vector3.forward; var d = (f * 0.55f + v * 0.85f).normalized; if (Vector3.Dot(d, v) < 0.3f) d = (d + v).normalized;
                     d = Quaternion.AngleAxis(x.F(2, 0f), up) * d; var h = a.Height * a.Puff; var round = a.Id == "pus" || kind == "low"; var half = h * (round ? 0.66f : 0.5f) + 0.06f;   // Pus geniş ve yüzü altta: bütünü görünür
                     var mid = a.At + up * (a.Float + h * (round ? 0.53f : 0.64f)); look = mid - up * half * 0.16f; pos = mid + d * Far(half, fov) + up * (kind == "low" ? -h * 0.32f : h * 0.12f); break;
@@ -408,7 +416,7 @@ namespace Pofi.Screens
             pos.y = Mathf.Max(pos.y, Floor(pos.x, pos.z) + 0.3f);
             s.Moves.Clear();
             _cinePos = _world.transform.TransformPoint(pos); _cineLook = _world.transform.TransformPoint(look); _cineFov = fov;
-            if (cut) { _cineCut = true; World.CameraClear.Cuts = 3; }
+            if (cut) { _cineCut = true; World.CameraClear.Cuts = 3; s.CutFrame = Time.frameCount; foreach (var a in s.Cast.Values) if (a != null && a.TurnFrame == s.CutFrame) a.SnapYaw(); }
             // kadrajın kenarında kesik duran ya da önü kapatan oyuncu bu planda çizilmez (kullanıcı, 23 Aralık: "kesilmemiş")
             var fwd = (look - pos).normalized; var right = Vector3.Cross(up, fwd).normalized; var tan = Mathf.Tan(fov * 0.5f * Mathf.Deg2Rad) * cam.aspect; var subject = (named.Count > 0 ? named[0].At - pos : look - pos).magnitude;
             foreach (var a in s.Cast.Values)

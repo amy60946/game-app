@@ -213,8 +213,12 @@ namespace Pofi.UI
             // yanına kayar (üst üste binmez). Genişlik ekrana göre: karakterin yeri kadar boşluk bırakılır.
             var rootW = Mathf.Max(1200f, _root.rect.width);
             var side = any && !film ? PortraitSize * 0.7f : 0f;
-            if (film) _text.fontSize = _th.Font(54);
-            var maxW = film ? Mathf.Min(1780f, rootW - 100f) : Mathf.Min(1500f, rootW - side - 120f);   // filmde cümle tek satıra sığar, alt bandı aşmaz
+            var maxW = film ? Mathf.Min(2100f, rootW - 160f) : Mathf.Min(1500f, rootW - side - 120f);   // filmde cümle tek satıra sığar, alt bandı aşmaz
+            if (film)
+            {
+                _text.fontSize = _th.Font(54); _text.horizontalOverflow = HorizontalWrapMode.Overflow; _text.text = _full; var need = _text.preferredWidth + 112f;
+                if (need > maxW) _text.fontSize = _th.Font(Mathf.Max(44, Mathf.FloorToInt(54f * maxW / need) - 1));   // az taşan cümle biraz küçülür, çok uzunu iki satır
+            }
             Fit(_box, maxW, 420f, 56f, 34f, 130f);
             var x = film || !any ? 0f : (okti ? -1f : 1f) * Mathf.Min(side * 0.5f + 30f, (rootW - _box.sizeDelta.x) * 0.5f - 40f);
             _box.anchoredPosition = new Vector2(x, BoxBottom + _box.sizeDelta.y * 0.5f);
@@ -230,7 +234,7 @@ namespace Pofi.UI
         {
             var dt = Time.unscaledDeltaTime;
             _bars = Mathf.MoveTowards(_bars, 1f, dt / 0.35f);
-            if (_barTop != null) { var h = Mathf.SmoothStep(0f, 120f, _bars); _barTop.sizeDelta = new Vector2(0f, h * (_mode == Mode.Film ? 0.6f : 1f)); _barBottom.sizeDelta = new Vector2(0f, h * (_mode == Mode.Film ? 1.2f : 1f)); }
+            if (_barTop != null) { var h = Mathf.SmoothStep(0f, 120f, _bars); _barTop.sizeDelta = new Vector2(0f, h * (_mode == Mode.Film ? 0.6f : 1f)); _barBottom.sizeDelta = new Vector2(0f, _mode == Mode.Film ? h / 120f * Mathf.Max(144f, _box.sizeDelta.y + 8f) : h); }
             _rise = Mathf.MoveTowards(_rise, 1f, dt / 0.35f);
             var k = 1f - Mathf.Pow(1f - _rise, 3f);
             var okti = _lastWho == "okti";
