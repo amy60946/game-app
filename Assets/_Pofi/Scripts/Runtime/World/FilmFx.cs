@@ -160,14 +160,14 @@ namespace Pofi.World
         {
             var sh = Shader.Find("Pofi/Beam"); if (sh == null) yield break;
             string[] hex = { "#FFD76B", "#FF9EC0", "#8FE3FF", "#B8F28C", "#FFD76B" }; var b = new Transform[5]; var own = new Material[5];
-            for (var i = 0; i < 5; i++) { own[i] = new Material(sh); own[i].SetColor("_Color", UI.Theme.Hex(hex[i])); own[i].SetFloat("_Intensity", 0.55f); own[i].SetFloat("_Soft", 1.7f); own[i].SetFloat("_Fade", 0.95f); b[i] = Bit(Cone, own[i], at(), 0f); }
+            for (var i = 0; i < 5; i++) { own[i] = new Material(sh); _own.Add(own[i]); own[i].SetColor("_Color", UI.Theme.Hex(hex[i])); own[i].SetFloat("_Intensity", 0.55f); own[i].SetFloat("_Soft", 1.7f); own[i].SetFloat("_Fade", 0.95f); b[i] = Bit(Cone, own[i], at(), 0f); }
             for (var t = 0f; t < seconds; t += Time.deltaTime)
             {
                 var k = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t * 1.8f)) * Mathf.Clamp01((seconds - t) * 1.5f) * size;
                 for (var i = 0; i < 5; i++) { var a = (i - 2) * (size > 1f ? 34f : 24f) + Mathf.Sin(t * 0.8f + i * 1.7f) * 7f; var d = Quaternion.AngleAxis(a, Vector3.Cross(right, Vector3.up)) * Vector3.up; b[i].localPosition = at(); b[i].localRotation = Quaternion.LookRotation(d, right); b[i].localScale = new Vector3(0.5f * k, 0.5f * k, (3.6f + 0.5f * Mathf.Sin(t * 2f + i)) * k); }
                 yield return null;
             }
-            for (var i = 0; i < 5; i++) { Destroy(b[i].gameObject); Destroy(own[i]); }
+            for (var i = 0; i < 5; i++) { Destroy(b[i].gameObject); _own.Remove(own[i]); Destroy(own[i]); }
         }
 
         /// <summary>Altın yol: ışıklı benekler sırayla uzağa dizilir ve orada kalır.</summary>
@@ -183,6 +183,7 @@ namespace Pofi.World
             }
         }
 
-        private void OnDestroy() => StopAllCoroutines();
+        private readonly List<Material> _own = new List<Material>();
+        private void OnDestroy() { StopAllCoroutines(); foreach (var m in _own) if (m != null) Destroy(m); }
     }
 }

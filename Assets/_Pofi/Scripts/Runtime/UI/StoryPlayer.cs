@@ -23,7 +23,7 @@ namespace Pofi.UI
         public static bool LineSaid => _current == null || (!_current._typing && !Audio.Voice.IsSpeaking(_current._full));
         public static bool Playing { get; private set; }
         /// <summary>Cümlenin ne kadarı söylendi (0..1): kaydı varsa sese, yoksa yazıya göre.</summary>
-        public static float Progress => _current == null ? 1f : Audio.Voice.IsSpeaking(_current._full) ? Audio.Voice.PlayedPart : _current._typing && !_current._spoke ? Mathf.Clamp01(_current._shown / Mathf.Max(1f, _current._full.Length)) : 1f;
+        public static float Progress => _current == null ? 1f : Audio.Voice.IsSpeaking(_current._full) ? Audio.Voice.PlayedPartOf(_current._full) : _current._typing && !_current._spoke ? Mathf.Clamp01(_current._shown / Mathf.Max(1f, _current._full.Length)) : 1f;
         /// <summary>Şu an cümlesi okunan (yazılan) kişi; sustuysa null.</summary>
         public static string Talker => _current != null && !LineSaid ? _current._lastWho : null;
         /// <summary>Konuşan değişince (K: adadaki 3B adalı kendisi tepki verir).</summary>
@@ -251,7 +251,7 @@ namespace Pofi.UI
             {
                 _wait += dt;
                 if (_go != null && _i == _scene.Lines.Count - 1 && !_go.gameObject.activeSelf && _wait > 0.3f) { _go.gameObject.SetActive(true); Bump.Play(_go.transform, 0.3f); }
-                if (_mode == Mode.Film && _i < _scene.Lines.Count - 1 && _lineT > 16f) { Next(); return; }   // güvenlik: ses ya da hareket takılırsa film durmaz
+                if (_mode == Mode.Film && _lineT > 16f) { Next(); return; }   // güvenlik: ses ya da hareket takılırsa film durmaz
                 if (Audio.Voice.IsSpeaking(_full)) { _wait = 0f; _spoke = true; }   // okuma bitmeden geçmez; bekleme sesten sonra sayılır
                 // sesli okunduysa cümle zaten okundu: konuşma gibi kısa nefes (GB20, 2 Kasım 2026); sessizse okuma süresi (yazılma süresi düşülür)
                 var lastLine = _go != null && _i == _scene.Lines.Count - 1;

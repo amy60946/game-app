@@ -93,7 +93,7 @@ namespace Pofi.World
 
         private void LateUpdate()
         {
-            var dt = Mathf.Min(Time.deltaTime, 0.04f);
+            var real = Mathf.Min(Time.deltaTime, 0.25f); var dt = Mathf.Min(real, 0.04f);   // yaylar küçük adımla, yürüyüş ve sıçrama gerçek süreyle (bekleme de öyle sayılır)
             _t += dt;
             Spring(ref _puff, ref _puffV, Puff, 190f, 13f, dt);     // hafif taşan yay: kabarma "pof" diye oturur
             Spring(ref _lean, ref _leanV, Lean, 160f, 15f, dt);
@@ -102,18 +102,18 @@ namespace Pofi.World
             var walk = false; var gait = 0f;
             if (_move >= 0f)
             {
-                _move += dt / _moveDur; var k = Mathf.Clamp01(_move); var e = _arc > 0f ? k : Mathf.SmoothStep(0f, 1f, k);
+                _move += real / _moveDur; var k = Mathf.Clamp01(_move); var e = _arc > 0f ? k : Mathf.SmoothStep(0f, 1f, k);
                 At = Vector3.Lerp(_from, _to, e); if (_arc > 0f) At.y += Mathf.Sin(k * Mathf.PI) * _arc; else if (Ground != null && !Prop) At.y = Ground(At.x, At.z);
                 walk = _arc <= 0f; gait = Mathf.Sin(Mathf.Clamp01(k) * Mathf.PI);
                 if (_move >= 1f) { _move = -1f; _arc = 0f; }
             }
             if (_ride != null) At = _ride.At + Vector3.up * (_ride._float + _ride.Height * _ride._puff * _rideUp + Mathf.Max(0f, _ride._lastUp));
-            if (_spinLeft != 0f) { var s = Mathf.Sign(_spinLeft) * Mathf.Min(Mathf.Abs(_spinLeft), 540f * dt); _spinLeft -= s; _roll += s; } else _roll = 0f;
+            if (_spinLeft != 0f) { var s = Mathf.Sign(_spinLeft) * Mathf.Min(Mathf.Abs(_spinLeft), 540f * real); _spinLeft -= s; _roll += s; } else _roll = 0f;
             var up = _float > 0.02f ? _float + Mathf.Sin(_t * 2.1f + _seed) * 0.05f : _float;
             var squash = 0f; var hop = 0f;
             if (_hop >= 0f)
             {
-                _hop += dt / 0.5f;
+                _hop += real / 0.5f;
                 var k = Mathf.Clamp01(_hop);
                 hop = Mathf.Sin(k * Mathf.PI) * _hopUp;
                 squash = k < 0.8f ? -0.1f * Mathf.Sin(k / 0.8f * Mathf.PI) : 0.16f * Mathf.Sin((k - 0.8f) / 0.2f * Mathf.PI);
@@ -123,7 +123,7 @@ namespace Pofi.World
             if (walk && _okti == null && !Prop && _float < 0.3f) hop += Mathf.Abs(Mathf.Sin(_t * 13f)) * 0.07f * gait;
             _talk = Mathf.MoveTowards(_talk, Talking ? 1f : 0f, dt * 6f);
             var nodX = 0f; var nodY = 0f;
-            if (_nod >= 0f) { _nod += dt / 0.8f; var w = Mathf.Sin(_nod * Mathf.PI * 4f) * (1f - _nod); if (_nodNo) nodY = w * 24f; else nodX = Mathf.Abs(w) * 14f; if (_nod >= 1f) _nod = -1f; }
+            if (_nod >= 0f) { _nod += real / 0.8f; var w = Mathf.Sin(_nod * Mathf.PI * 4f) * (1f - _nod); if (_nodNo) nodY = w * 24f; else nodX = Mathf.Abs(w) * 14f; if (_nod >= 1f) _nod = -1f; }
             if (_okti != null)
             {
                 var ground = Ground != null ? Ground(At.x, At.z) : At.y;

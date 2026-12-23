@@ -68,22 +68,24 @@ namespace Pofi.Screens
         {
             var w = _world != null ? _world.Walker : null;
             if (w == null || _overview || w.Hop.Air || _set != null) { ok(false); yield break; }
-            var set = FindSet(script, w);
-            if (set == null) { ok(false); yield break; }
-            set.Scene = scene;
             _cine = true;   // buradan sonra dokunma ve ada akışı durur
             _cinePos = _camPos; _cineLook = _camLook; _cineFov = App.Stage.Camera.fieldOfView;
             w.Steer(Vector2.zero); w.Stop();
+            FilmSet set = null; yield return FindSet(script, w, x => set = x);
+            if (set == null || _world == null || _world.Walker != w) { _cine = false; _cineFov = 48f; ok(false); yield break; }
+            set.Scene = scene;
             var veil = FilmVeil.Create(App.Overlay.transform);
             for (var t = 0f; t < 1f; t += Time.unscaledDeltaTime / 0.28f) { veil.Set(t); yield return null; }
             veil.Set(1f);
-            if (_world == null || _world.Walker != w) { _cine = false; veil.Clear(0.3f); ok(false); yield break; }
+            if (_world == null || _world.Walker != w) { _cine = false; _cineFov = 48f; veil.Clear(0.3f); ok(false); yield break; }
             _set = set;
-            if (!Dress(set, w)) { Strike(set); veil.Clear(0.3f); ok(false); yield break; }
+            var dressed = false;
+            try { dressed = Dress(set, w); } catch (System.Exception e) { Debug.LogException(e); }   // kurulamazsa ada kilitlenmez, sahne konuşma kutusuyla oynar
+            if (!dressed) { Strike(set); veil.Clear(0.3f); ok(false); yield break; }
             var done = false; _filmHold = false;
             StoryPlayer.LineStarted = i => { if (_filmLine != null) StopCoroutine(_filmLine); _filmHold = true; _filmLine = StartCoroutine(FilmLine(i)); };
             StoryPlayer.Hold = () => _filmHold;
-            StoryPlayer.Play(App.Overlay.transform, Th, App.Data.Story, scene, StoryPlayer.Mode.Film, Th.Band, App.State.PetName, App.State.PetId, T("story.go"), T("story.skip"), () => done = true);
+            StoryPlayer.Play(App.Overlay.transform, Th, App.Data.Story, scene, StoryPlayer.Mode.Film, Th.Band, App.State.PetName, App.State.PetId, T("story.go"), T("story.skip"), () => { done = true; if (_filmLine != null) { StopCoroutine(_filmLine); _filmLine = null; } _filmHold = false; });
             veil.transform.SetAsLastSibling();
             yield return null; yield return null;
             veil.Clear(0.45f);
@@ -127,8 +129,9 @@ namespace Pofi.Screens
         }
 
         /// <summary>Oyuncuların ve kameranın sığdığı, arkasında istenen yerin göründüğü en açık köşe.</summary>
-        private FilmSet FindSet(FilmScript f, PetWalker w)
+        private IEnumerator FindSet(FilmScript f, PetWalker w, System.Action<FilmSet> found)
         {
+            var clock = System.Diagnostics.Stopwatch.StartNew();
             var here = new Vector2(w.Position.x, w.Position.y); var anchor = PlaceOf(f.Place, here, out var reach);
             var back = f.Back == "sea" || f.Back == "" ? anchor : PlaceOf(f.Back, here, out _);
             var toward = f.Back != "sea" && (f.Back != "" || f.Place != "here");
@@ -136,10 +139,12 @@ namespace Pofi.Screens
             for (var r = f.Place == "here" ? 2f : reach + 2.5f; r <= reach + 14f; r += 2.3f) for (var a = 0; a < 16; a++) { var q = a * Mathf.PI / 8f; var p = anchor + new Vector2(Mathf.Cos(q), Mathf.Sin(q)) * r; if (w.CanStand(p.x, p.y)) spots.Add(p); }
             (Vector2 O, Vector2 D, Vector2 S)? best = null; var bestScore = -14f;
             foreach (var o in spots)
+            {
+                if (clock.ElapsedMilliseconds >= 4) { yield return null; clock.Restart(); }   // arama karelere bölünür, ada takılmaz
                 for (var k = 0; k < 24; k++)
                 {
                     var a = k * Mathf.PI / 12f; var d = new Vector2(Mathf.Cos(a), Mathf.Sin(a));
-                    foreach (var sg in new[] { 1f, -1f })
+                    for (var sg = -1f; sg < 2f; sg += 2f)
                     {
                         var s = new Vector2(-d.y, d.x) * sg; var score = -0.35f * (Vector2.Distance(o, anchor) - reach);
                         if (toward) { var see = back - o; if (see.sqrMagnitude > 4f) score += 9f * Vector2.Dot(-s, see.normalized); }
@@ -162,8 +167,9 @@ namespace Pofi.Screens
                         bestScore = score; best = (o, d, s);
                     }
                 }
-            if (best == null) return null;
-            return new FilmSet { Script = f, O = best.Value.O, Dir = best.Value.D, Side = best.Value.S, Start = here, StartYaw = w.Heading };
+            }
+            if (best == null) { found(null); yield break; }
+            found(new FilmSet { Script = f, O = best.Value.O, Dir = best.Value.D, Side = best.Value.S, Start = here, StartYaw = w.Heading });
         }
 
         private Vector2 Flat(float along, float side) => _set.O + _set.Dir * along + _set.Side * side;
@@ -181,7 +187,7 @@ namespace Pofi.Screens
             {
                 var h = c.Kind == null ? FilmProps.ResidentHeight(c.Id) : FilmProps.Height(c.Kind);
                 var m = c.Kind == null ? FilmProps.Resident(c.Id, s.Root, h) : FilmProps.Build(c.Kind, s.Root);
-                if (m == null && c.Kind == null) return false;
+                if (m == null && c.Kind != "mark" && c.Kind != "tower") return false;
                 var a = FilmActor.Create(s.Root, c.Id, m, Spot(c.Along, c.Side), h, c.Kind == null ? Cheat(dirYaw + (c.Along > s.Script.OktiAlong ? 180f : 0f), 0.28f) : YawOf(s.Side), Floor);
                 a.Prop = c.Kind != null; a.Float = c.Up; a.Snap(1f); if (c.Hidden) a.Hide(true);
                 if (c.Kind == "tower") Tower(a);
@@ -321,9 +327,9 @@ namespace Pofi.Screens
             float Far(float half, float f) => half / Mathf.Tan(f * 0.5f * Mathf.Deg2Rad);
             void Group(List<FilmActor> g, float pad, float turn, float rise, out Vector3 p, out Vector3 l)
             {
-                float a0 = 1e9f, a1 = -1e9f, y1 = 0f, near = -1e9f; var c = Vector3.zero;
-                foreach (var a in g) { var r = a.At - Spot(0f, 0f); var al = Vector3.Dot(r, u); a0 = Mathf.Min(a0, al - a.Height * 0.4f); a1 = Mathf.Max(a1, al + a.Height * 0.4f); near = Mathf.Max(near, Vector3.Dot(r, v)); y1 = Mathf.Max(y1, a.Lift + a.Height); c += a.At; }
-                c /= g.Count; var mid = Spot(0f, 0f) + u * (a0 + a1) * 0.5f; mid.y = c.y; mid += v * Vector3.Dot(c - mid, v);
+                float a0 = 1e9f, a1 = -1e9f, y0 = 1e9f, y1 = -1e9f, near = -1e9f; var c = Vector3.zero;
+                foreach (var a in g) { var r = a.At - Spot(0f, 0f); var al = Vector3.Dot(r, u); var ph = a.Height * Mathf.Max(1f, a.Puff); a0 = Mathf.Min(a0, al - ph * 0.4f); a1 = Mathf.Max(a1, al + ph * 0.4f); near = Mathf.Max(near, Vector3.Dot(r, v)); y0 = Mathf.Min(y0, a.At.y); y1 = Mathf.Max(y1, a.At.y + a.Lift + ph); c += a.At; }
+                c /= g.Count; var mid = Spot(0f, 0f) + u * (a0 + a1) * 0.5f; mid.y = y0; y1 -= y0; mid += v * Vector3.Dot(c - mid, v);
                 var tall = y1 * 0.5f / 0.72f + pad * 0.35f; var wide = ((a1 - a0) * 0.5f + pad) / Mathf.Max(0.8f, cam.aspect);
                 var dist = Far(Mathf.Max(tall, wide), fov) + (near - Vector3.Dot(c - Spot(0f, 0f), v)) * 0.6f;
                 var dir = Quaternion.AngleAxis(turn, up) * v; l = mid + up * (y1 * 0.5f - tall * 0.12f); p = mid + dir * dist + up * (y1 * 0.5f + rise);
