@@ -81,8 +81,8 @@ a85f252b160546d0	anlatici	Bir kartopu geldi!
 ba8866d752ec5a2a	adali	Pus üşüyünce kar yağar!
 21178e50bad5c59c	adali	...kar yağdırır.
 b07c21e8a8f5c21f	adali	...kar yağar.
-5e27ed3a9482d935	okti	O zaman kayak zamanı!
-169cd86a6ccc69fb	okti	Kayak zamanı!
+716eacc0f871f7f0	okti	O zaman tepeden süzülme zamanı!
+6b0592df22b2f8c3	okti	Süzülme zamanı!
 a666797eb4cc1b5c	anlatici	Okti'nin çevresinde bir ışık sarmalı döndü.
 aa7337729e1c9eb6	anlatici	Işık sarmalı döndü!
 03ba698761b5720d	okti	Bakın, kollarım uzadı!
@@ -210,6 +210,58 @@ c29f633ca0d6f357	okti	Nur nerelere gitmiş?
 217e396cd39ad62e	okti	Nereye gitmiş?
 0be8d1d9e24b3fca	adali	Merak ettiği her yere. Merak iyi bir pusuladır.
 a7d187a855fd09e8	adali	Merak iyi bir pusuladır.
+05c6a0bccbf8cfd8	adali	Fırtına gecesi dalgalar bütün kalelerimizi aldı.
+66e2953e2492fbe8	adali	Dalgalar kaleleri aldı.
+01d722e98a039e18	okti	Üzülme, birlikte yenisini yaptık!
+b861d100556ea2a8	okti	Yenisini yaptık!
+674c67566afca132	adali	Kum gider, yine gelir. Birlikte yaptın mı hep daha güzel olur.
+9347eb766bb7d813	adali	Birlikte daha güzel!
+9a164a67534203e3	adali	Bu mektuplar fırtınada uzaklara giden arkadaşlarımızdan. Hepsi iyi!
+5fc8f05bb118c0a9	adali	Uzaktaki arkadaşlardan mektup var!
+02cbaf3a9acab49d	okti	O zaman neden geri dönmüyorlar?
+926967b1406d2b32	okti	Neden dönmüyorlar?
+852029d618283924	adali	Fırtınada fener söndü, sis denizi sardı. Yolu kaybettiler.
+57ccbbfa6ec6115e	adali	Siste yolu kaybettiler.
+8bea3426df31e68e	okti	Onlara yaz: ada onları bekliyor. Yolu birlikte aydınlatıyoruz!
+e008f45be9bec7d4	okti	Yaz: ada onları bekliyor!
+07eb93bfebd414a2	okti	Yukarıdan gördüm! Sis tek parça değil, küçük küçük bulutlar gibi.
+aeba5ef49b27cd8f	okti	Sis küçük bulutlar gibi!
+f10481b02dd5dafc	adali	Eskiden zirvede kocaman beyaz bir bulut yaşardı!
+30b7c83e67be24d8	adali	Zirvede büyük bir bulut vardı!
+34a89ff23da9d1ba	adali	...fırtınadan beri onu gören olmadı.
+71139fd948d5567b	adali	...artık yok.
+d6e5cbb809522c4e	okti	Belki de hâlâ buralardadır...
+f873c4a4ba0e074a	okti	Belki buradadır...
+273a3297526d3019	adali	Bu şarkıyı tanıyorum. Balina onu fırtına gecesi de söylemişti.
+0a142702b03181b7	adali	Bu şarkıyı tanıyorum.
+88141ed51ba1c0a7	okti	Kime söylüyordu?
+bbb5e7e622f9f8e7	okti	Kime söyledi?
+13a5eac8515520be	adali	Gökte korkmuş, küçük bir buluta. Sesi duyunca titremesi durmuş.
+e734b24e1fea2462	adali	Korkmuş bir buluta.
+5991e4425bdf55d3	okti	Pus! Demek hep yalnız değilmiş.
+ac8edeab718a8906	okti	Pus'a söylemiş!
+ff73dcab6d659ce0	adali	Tapınağın avlusunda rüzgâr eskiden her sabah dans ederdi.
+26f10840caf4c5e6	adali	Rüzgâr burada dans ederdi.
+93a7cc94b669aa31	okti	Yapraklar yine dans etti! Gökte resim bile çizdiler.
+9ac4ea92f44ad18d	okti	Yapraklar dans etti!
+e5dccc8dea2d1def	adali	Demek rüzgâr da adaya geri dönmüş. Ada uyanıyor, evlat.
+aeb2d0a3104f046e	adali	Ada uyanıyor!
+878e5a1d2ea3bc7d	adali	Burası benim evimdi. Zirvede, güneşin yanında.
+4b310fdcefe95f1a	adali	Burası benim evimdi.
+8b3ea0583daccd8d	adali	Fırtına gelince çok korktum. Parçalara ayrılıp adaya düştüm. Sis... bendim.
+4f9b63bd147251d7	adali	Korktum, parçalandım. Sis bendim.
+28196f0e5cf13366	okti	Biz de seni parça parça bulduk! Kaldırdığımız her sis sana geri döndü.
+0e958fd12cc7096c	okti	Seni parça parça bulduk!
+7761b4a9dbcd38f5	adali	Ondan artık korkmuyorum. Korkunca bir arkadaşa söylüyorum.
+0913f36c8fe4058e	adali	Artık korkmuyorum!
+91195e92327ff980	adali	Artık yolları kapatmıyorum. Çiçekleri uyandırıyorum!
+45d185e8909eb224	adali	Çiçekleri uyandırıyorum!
+e12ddf261eeebe43	adali	Eskiden yolumuzu yalnız ışıkla bulurduk.
+4d7136fa84ba05a1	adali	Yolumuzu ışıkla bulurduk.
+3580cea1c57f082d	okti	Şimdi çiçeklerin kokusu da yol gösteriyor!
+f4ea24bf355a965e	okti	Şimdi çiçekler de var!
+c712aeb3e1fcc86a	anlatici	Bir zamanlar adayı saklayan sis, adanın yağmuru oldu.
+d51d6cca513e0927	anlatici	Sis, adanın yağmuru oldu.
 9db75e244531594c	adali	Vitrinim için 3 taş bulur musun?
 9905c2d26bee0297	adali	Posta çantamı onarmak için 2 dal lazım.
 cb0d9b5a755e788f	adali	Yanımıza bir oturak yapar mısın? 4 odun yeter.
@@ -467,6 +519,86 @@ cd81363bd3b644df	anlatici	Vatozun iskeleti kemik değil, burnun gibi kıkırdakt
 01f7028807a2d89a	anlatici	Palyaço balığı deniz şakayığının içinde yaşar. İkisi birbirini korur.
 3c1cd5c479dec431	anlatici	Mavi çizgili balık geldi!
 add58c43ca7561ee	anlatici	Mercanlar bitki değil, minik hayvanlardır. Pek çok balık orada saklanır.
+c1040fd193d99096	anlatici	Dokun: yakına atla. Basılı tut, bırak: uzağa atla. Ayağın kayarsa Pus'un bulutu seni tutar.
+093aeafb9e91adbb	anlatici	Dokun, yakındaki basamağa atla!
+86841be44d3cf30e	anlatici	Bu uzakta! Basılı tut, halka altın olunca bırak.
+4f10e5e20a1bb6d5	adali	Hop, tuttum seni!
+a7e7e520f160ad0d	anlatici	Rüzgâr geldi! Kollarını aç!
+74bd0e6fd5faed8c	anlatici	Bak, bulutların üstündeyiz!
+635bbbccbd971e3d	anlatici	Zirve! Bütün ada aşağıda, topladığın ışıklar çiçek açıyor.
+814e366ff92dbafd	anlatici	Dağda yükseldikçe hava serinler. Bin metre çıkınca sıcaklık altı derece kadar düşer.
+3c799b0265eb54ea	anlatici	Bulutlar minicik su damlalarından oluşur. Sisin içinde yürümek, bulutun içinde yürümek gibidir.
+b4c5fa7c22280301	anlatici	Çam yaprakları ince ve mumludur. Bu yüzden kışın suyunu kaybetmez, hep yeşil kalır.
+2ad2990720cc6968	anlatici	Bazı mantarlar karanlıkta kendi kendine ışık saçar.
+3911c9ba49710673	anlatici	Parmağını gezdir, oraya süzül. Her halka kanat izini kendi rengine boyar.
+19fd2ad15302199e	anlatici	Parmağını gezdir, halkaların içinden süzül!
+05a6508ae2229149	adali	Ben de geldim! Birlikte süzülelim!
+8a01c7a3743dd87e	anlatici	Kanyona dalıyoruz!
+8f026d9b7f438bcb	anlatici	Bulutların arasındayız!
+0820e89238ea500c	anlatici	Bak, yunuslar da bizimle!
+d0d7d93690a1a6c5	anlatici	Yumuşacık kondun! Göğe bak, izin orada kaldı.
+8a67f0b4c2a9c819	anlatici	Kartallar, yükselen ılık havaya binip kanat çırpmadan dakikalarca süzülür.
+cbbe3644c5da2602	anlatici	Yunuslar balık değildir. Nefes almak için suyun üstüne çıkarlar.
+ae78101ceca5effa	anlatici	Kanyonları akarsular oyar. Bu iş milyonlarca yıl sürer.
+df2d11fa2376ed5b	anlatici	Uçan sincaplar uçmaz. Bacaklarının arasındaki deriyi açıp ağaçtan ağaca süzülürler.
+4ad4454e8370c561	anlatici	Parmağını denizde gezdir, tekne oraya gitsin. Mektupları üç adacığa götür. Beyaz rüzgâr yolları seni hızlandırır.
+7c145cf2065ab5c9	anlatici	Parmağını gideceğin yere götür. Adacıklara mektup var!
+88ed66118a4ebac6	anlatici	Yunuslar bize eşlik ediyor!
+1ace5ae351ab802b	anlatici	Vay! Balina yanımızdan geçiyor!
+5dce4522e2514eeb	anlatici	Bütün mektuplar yerini buldu!
+b2ed02cec80fce24	adali	Bana mektup gelmiş! Dur, tekneni süsleyeyim.
+72e4fe44979ebd47	adali	Bunu yavaş yavaş okuyacağım. Al, bu da senin.
+b12d040d89a50ffe	adali	Yaşasın, mektup! Bu da benden!
+8ca7255ef63ddf54	adali	Hışır hışır açtım bile! Al, bu senin.
+6b262fab21889af5	adali	Postacıya mektup! Bu ilk kez oluyor!
+1536487481fc6ea1	anlatici	Yelkenli, zikzak çizerek rüzgârın geldiği yöne doğru da gidebilir.
+2a385916ec8f30a4	anlatici	Mavi balina, bugün yaşayan en büyük hayvandır.
+471e0136c12fb2d1	anlatici	Eskiden denizciler yollarını yıldızlara bakarak bulurdu.
+19730c1bde200c5a	anlatici	Şişeye konan bir mektup, denizde binlerce kilometre gidebilir.
+67a9824f1d1429a3	anlatici	Balinayı dinle. Sıra sana gelince aynı baloncuklara dokun, şarkısını sen de söyle.
+b255aaa6d73e1e2e	anlatici	Balina sana şarkı söylüyor. Önce dinle!
+7a500ecb331b0a20	anlatici	Sıra sende!
+ee3dda79d1c9b78e	anlatici	Dinle, bir daha söylüyor.
+13c3c1d2f6e563b0	anlatici	Bir daha dinleyelim.
+ad6feca731a4fc5b	anlatici	Balina seni duydu! Yunus da geldi.
+29d7a8d158c47375	anlatici	Bak, yavrusu da geldi!
+d2ed0a6b53f9144d	anlatici	Hep birlikte söylediniz!
+6703fbcc46639da4	anlatici	Şimdi ona bak!
+885293f3939b77cf	anlatici	Kambur balinaların şarkısı dakikalarca sürer. Aynı denizdekiler aynı şarkıyı söyler.
+3abfcb348e563b1f	anlatici	Ses suda, havada olduğundan dört kat daha hızlı gider.
+d0c16c8d7178f1aa	anlatici	Balinalar memelidir. Anne balina yavrusunu sütle besler.
+a7d65cf295ad7485	anlatici	Balinanın fıskiyesi aslında soluğunun buğusudur.
+e8f430e447549e10	anlatici	Kürekle kaz, kovayla kule dik, sonra süsle. Denizden bir kanal açarsan su kalenin yanına gelir!
+98f9cc3cfef128c3	anlatici	Bugünün fikri: çevresi su dolu bir kale!
+b1d654eac9fad4cb	anlatici	Bugünün fikri: denize giden uzun bir kanal!
+3548cdd56c650395	anlatici	Bugünün fikri: yengeçlere bir köy!
+fff5e119cd5f0a88	anlatici	Bugünün fikri: yan yana üç kule!
+5ef65e149650ac6b	anlatici	Bugünün fikri: kâğıt gemiye bir liman!
+d0e2762370497f88	anlatici	Kürek: parmağını kumda gezdir, kaz.
+1216432a4a7f64a8	anlatici	Kova: dokunduğun yere kule dik.
+5a22430c8ed2a6f0	anlatici	Süs: kabuk, bayrak ve deniz yıldızı koy.
+58e17f27ad32b784	anlatici	Su geldi! Kanalın çalışıyor.
+eceaf3b05de4a117	anlatici	Kalenin çevresi su doldu, kâğıt gemi yüzüyor!
+a6262bac12813136	anlatici	Bir yengeç kuleni beğendi, taşındı!
+7a5111adb0d74ff0	anlatici	Kumsal doldu! İstersen son koyduğunu geri al.
+3b9ee9c06da35ab0	anlatici	Güneş batıyor, kalen altın gibi parlıyor.
+355c397ed645f176	anlatici	Islak kumda taneleri minik su köprüleri tutar. Kuru kum bu yüzden dağılır.
+01a33cac1bd2335f	anlatici	Kum, dalgaların yıllarca ufaladığı taş ve kabuklardan oluşur.
+1576620442da9e78	anlatici	Yengeçler kumda yuva kazar, sıcakta serin kalır.
+208ce7af8ad30993	anlatici	Su her zaman alçağa akar. Kanalı derin kazarsan su içeri girer.
+f54fa8be37e8a87a	anlatici	Yapraklar peşine takıldı! Öteki öbeklere de koş.
+73645035b5d30113	anlatici	Yapraklar kocaman bir kelebek oldu!
+787f9b60a2053f06	anlatici	Yapraklar gökte yüzen bir balina oldu!
+acb0c17cfab5f1be	anlatici	Yapraklar uçan bir kuş oldu!
+7e4e530fbfdbeb9e	anlatici	Yapraklar kocaman bir kalp oldu!
+fc387c76c71e3faa	anlatici	Pus çiçekleri uyandırdı! Yarın başka bir yeri sulayacak.
+9995f4b47b32dfad	anlatici	Uzaktan bir balina geçiyor, bak!
+33aa139c29bccd36	anlatici	Balık sürüsü seni görünce dağıldı, şimdi yeniden toplanıyor!
+f880e751d7dad0ac	anlatici	Balina ışığını gördü, sana selam veriyor!
+2ba4f152a2f18115	anlatici	Balıkçılar göğe fener bıraktı. Hepsi senin ışığın için!
+f22befed5654707a	anlatici	Yıldız yağmuru! Bir dilek tut.
+7a2324217fc623d3	anlatici	Yunuslar ışığınla oynuyor!
+104ed861e6605769	anlatici	Pus ay ışığında gökkuşağı açtı!
 0a32ce2e7c96f957	anlatici	Denizkestanesinin yüzlerce dikeni vardır. Ağzı ise vücudunun altındadır.
 62e04443b9a0e318	anlatici	İçine giren küçücük bir parçayı kat kat sedefle sarar. İnci böyle oluşur.
 783a9d2da16e3ed9	anlatici	Kırık camı dalgalar ve kum yıllarca yuvarlar. Köşeleri yumuşar, cam pürüzsüz olur.
@@ -581,10 +713,14 @@ cde14b46d1ce1c70	anlatici	Büyük Piramit'in dört yüzü neredeyse tam olarak k
 431d30f44c937bb0	anlatici	Eski Mısırlılar yılı 365 güne bölen bir takvim kullandı.
 53933d075cb4c564	anlatici	Eylem tuşu. Sağ alttaki tuş yerine göre değişir: Gir, Topla, Oyna, Taşı koy.
 42b2f7c03c1e4d6a	anlatici	Besle, yıka, oyna. Okti'ye dokun: Besle, Yıka, Giydir, Oyna çıkar. Parmağını Okti'nin üstünde gezdir: onu seversin.
+f54594a3f12688be	anlatici	Süzül. Yüksekten atla, havada Zıpla'ya bas: Okti süzülür. Işık halkalarından geçersen her biri bir nota çalar.
 b0aeaa1e81c8761c	anlatici	Maceralar. Ailenin verdiği sorumluluğu yapınca Yaptım'a bas. Ailen onaylayınca inci ve Güneş Taşı kazanırsın.
 b9926d574f55c32b	anlatici	Posta kutusu. Ailenden gelen mektupları ve hediyeleri postacı Mavi getirir.
 beff92a5f38eef14	anlatici	Harita. Harita'yı aç, sarı ime dokun: oklar seni oraya götürür.
+1bbf4be15427d00e	anlatici	Anı resimleri. Oyunların en güzel anında bir resim çekilir. Hepsi Defter'in Günlük sayfasında, yalnız bu cihazda durur.
+015e120a821bd1fb	anlatici	Yer oyunları. Dağ, tepe, yelkenli, iskele, koy, mağara ve fener: her birinin kendi oyunu var. Yanına git, Oyna'ya bas.
 de0815726faa17e5	anlatici	Görevler. Sağ üstteki Görev'de oyun görevlerin var. Biten görevde Al'a dokun. Bitmemiş göreve dokunursan Okti yolu gösterir.
+82dd860dd6ff35bf	anlatici	Kumsal ve tapınak. Kumsaldaki kovada kaleni kur. Tapınak avlusunda yaprakların içinden koş, gökte ne olacaklarına bak!
 32f2c33c435ca089	anlatici	Dükkân. İncilerinle Okti'ye kıyafet, evine eşya alabilirsin.
 8106abcfe29054b3	anlatici	Güneş Taşı. Taşı sisli bir yere götür ve Taşı koy'a bas: sis kalkar, yeni yerler açılır.
 421cbafedd3cd3a1	anlatici	Yürü. Parmağını ekranda kaydır, Okti o yöne yürür. Bir yere dokunursan oraya gider.
