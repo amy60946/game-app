@@ -11,7 +11,7 @@ namespace Pofi.UI
     /// </summary>
     public sealed class LoadingCover : MonoBehaviour
     {
-        private const float MinShow = 1.2f, Gather = 0.45f, Part = 1f;
+        private const float MinShow = 1.2f, Gather = 0.45f, Part = 1f, BarW = 560f;
         private float _t, _closeAt = -1f;
         private RectTransform _left, _right;
         private CanvasGroup _group;
@@ -32,14 +32,14 @@ namespace Pofi.UI
                 fit.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent; fit.aspectRatio = art.rect.width / art.rect.height;
             }
             Shade(root, true); Shade(root, false);
-            Candy.Caption(root, "Moyo Oyun", 96, new Vector2(0.5f, 0.9f), new Vector2(1200f, 130f), Vector2.zero, Candy.Deep(Candy.Orange));
-            Candy.Caption(root, "Işık Adası'nın hikâyesi", 40, new Vector2(0.5f, 0.82f), new Vector2(1000f, 60f));
-            // ince ilerleme çubuğu (açılış süresince dolar)
-            var bar = Ui.Rect(root, "Bar", new Vector2(0.5f, 0.76f), new Vector2(560f, 22f));
-            Ui.Panel(bar, new Color(1f, 1f, 1f, 0.55f), 11f).raycastTarget = false;
-            var fill = Ui.Rect(bar, "Fill", new Vector2(0f, 0.5f), new Vector2(0f, 22f));
+            // oyunun logosu (Resources/Art/logo, 23 Aralık 2026); dosya yoksa yazı
+            if (!Screens.LoginScreen.Logo(root, new Vector2(0.5f, 0.80f), 330f)) Candy.Caption(root, "Moyo Oyun", 96, new Vector2(0.5f, 0.9f), new Vector2(1200f, 130f), Vector2.zero, Candy.Deep(Candy.Orange));
+            // ilerleme: ahşap olukta dolan bal (açılış süresince)
+            var bar = Ui.Rect(root, "Bar", new Vector2(0.5f, 0.60f), new Vector2(BarW + 36f, 58f));
+            var trough = bar.gameObject.AddComponent<Image>(); trough.raycastTarget = false; trough.type = Image.Type.Sliced; trough.sprite = Skin.Track ?? Ui.Rounded; if (Skin.Track == null) trough.color = new Color(0.30f, 0.18f, 0.08f, 0.85f); trough.pixelsPerUnitMultiplier = 5.4f;
+            var fill = Ui.Rect(bar, "Fill", new Vector2(0f, 0.5f), new Vector2(0f, 24f), new Vector2(18f, 0f));
             fill.pivot = new Vector2(0f, 0.5f);
-            c._fill = Ui.Panel(fill, Theme.Hex("#FFB21A"), 11f); c._fill.raycastTarget = false;
+            c._fill = Ui.Panel(fill, Theme.Hex("#F6B032"), 12f); c._fill.raycastTarget = false;
             if (!string.IsNullOrEmpty(tip))
             {
                 var t = Candy.Banner(root, Candy.White, "ui_hand", new Vector2(0.5f, 0f), new Vector2(0f, 70f), 1100f, 36, false);
@@ -57,8 +57,8 @@ namespace Pofi.UI
             _t += Time.unscaledDeltaTime;
             var fillTarget = _closeAt < 0f ? Mathf.Min(0.9f, _t / 2.5f) : 1f;
             var ft = (RectTransform)_fill.transform;
-            var w = Mathf.MoveTowards(ft.sizeDelta.x / 560f, fillTarget, Time.unscaledDeltaTime * 1.5f);
-            ft.sizeDelta = new Vector2(560f * w, 22f);
+            var w = Mathf.MoveTowards(ft.sizeDelta.x / BarW, fillTarget, Time.unscaledDeltaTime * 1.5f);
+            ft.sizeDelta = new Vector2(BarW * w, 24f);
             if (_closeAt < 0f || _t < _closeAt) return;
             var k = _t - _closeAt;
             var W = ((RectTransform)transform).rect.width;

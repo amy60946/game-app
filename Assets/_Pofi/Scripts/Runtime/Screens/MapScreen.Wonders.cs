@@ -23,6 +23,7 @@ namespace Pofi.Screens
                 RealAssets.ItemFootprint("decor_sandcastle", root, 1.7f); var star = RealAssets.EnvScaled("p_starfish", root, 0.9f); if (star != null) star.localPosition = new Vector3(1.25f, 0.02f, -0.5f); _world.Plants?.KeepClear(w.x, w.z, 2.2f);
             }
             if (_terrain.Temple.HasValue) { var tm = _terrain.Temple.Value; _temple = TempleGarden.Build(_world.transform, new Vector3(tm.X, tm.Y, tm.Z)); }
+            Delights.Create(_world, () => _overview || _cine || StoryPlayer.Playing);
             if (ok == null) return; _leaves = LeafDance.Create(_world, ok, App.State.Counters.Total("leaves_danced") + Day, () => _overview || _cine || StoryPlayer.Playing, OnLeafShape); if (_leaves != null) _leaves.First = () => { if (App.State.Counters.Total("leaves_danced") == 0) _toast.Say(T("leaves.pile")); };
             if (RainToday && _pus != null) { var at = PusRain.Today(_terrain, Day); _rain = PusRain.Create(_world, _pus.transform, ok, at, OnPusRained); }
         }

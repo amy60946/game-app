@@ -37,14 +37,8 @@ namespace Pofi.Screens
             var step = ok ? 2 : waiting ? 1 : 0;   // yol: yap → Mavi götürüyor → taş geldi
 
             var row = Ui.Row(_list, task.Key, CardMinH);
-            var face = ok ? Theme.Hex("#F1FAE8") : waiting ? Theme.Hex("#F1F6FF") : Theme.Hex("#FFFDF5");
-            var lip = ok ? Theme.Hex("#BFE3A4") : waiting ? Theme.Hex("#BCD3F2") : Theme.Hex("#E6CF98");
-            var bg = Ui.Fill(row, "Bg");
-            PanelKit.Flat(bg, lip, CardR);
-            var sh = bg.gameObject.AddComponent<Shadow>(); sh.effectColor = new Color(0.47f, 0.27f, 0.04f, 0.12f); sh.effectDistance = new Vector2(0f, -9f);
+            var bg = Ui.Fill(row, "Bg"); Page.Note(bg, ok ? Page.Done : waiting ? Page.Waiting : Page.Plain);
             var body = Ui.Fill(row, "Body");
-            body.offsetMin = new Vector2(0f, 4.5f);
-            PanelKit.Flat(body, face, CardR);
             if (faded) row.gameObject.AddComponent<CanvasGroup>().alpha = 0.72f;
 
             // orta: başlık + yol
@@ -255,12 +249,11 @@ namespace Pofi.Screens
             var line = PrefH(txt, textW, "Ag");
             var th = Mathf.Min(PrefH(txt, textW, q.Text), line * 2.05f);
             if (PrefH(txt, textW, q.Text) > th + 1f) Fit(txt, F(27));
-            var h = Mathf.Max(92f, 14f + th + 10f + 16f + 16f);
+            var goes = !done && prog < q.Target && Logic.Meta.QuestGo.For(q.Counter, App.Map.Regions).Kind != Logic.Meta.QuestGo.Kind.None;
+            var h = Mathf.Max(goes ? 112f : 96f, 14f + th + 10f + 16f + 18f);      // "Git" sağ altta kendi yerinde (yıldızın üstüne biniyordu)
             rt.sizeDelta = new Vector2(0f, h);
 
-            var bg = Ui.Fill(rt, "Bg"); PanelKit.Flat(bg, Theme.Hex("#BCD3F2"), 24f);
-            var face = Ui.Fill(rt, "Face"); face.offsetMin = new Vector2(0f, 4.5f); PanelKit.Flat(face, Color.white, 24f);
-            bg.SetAsFirstSibling(); face.SetSiblingIndex(1);
+            var bg = Ui.Fill(rt, "Bg"); Page.Note(bg, done ? Page.Done : Page.Plain); bg.SetAsFirstSibling();
             Ui.IconImage(rt, "ui_star", new Vector2(0f, 0.5f), 57f, new Vector2(18f + 28.5f, 2f));
             var trt = txt.rectTransform;
             trt.pivot = new Vector2(0f, 1f); trt.sizeDelta = new Vector2(textW, th); trt.anchoredPosition = new Vector2(textX, -14f);
@@ -277,12 +270,13 @@ namespace Pofi.Screens
             var ready = !done && prog >= q.Target;
             var p = Ui.Label(rt, done ? T("home.daily_done") : prog + "/" + q.Target, F(22), done ? InkGreen : InkBlueSoft, new Vector2(1f, 0f), new Vector2(rightW + 6f, 34f), FontStyle.Bold, TextAnchor.MiddleRight, new Vector2(-16f, 9f));
             p.rectTransform.pivot = new Vector2(1f, 0f);
+            if (goes) { p.rectTransform.anchorMin = p.rectTransform.anchorMax = new Vector2(0f, 0f); p.rectTransform.pivot = new Vector2(0f, 0f); p.rectTransform.anchoredPosition = new Vector2(textX + 8f, 34f); p.alignment = TextAnchor.MiddleLeft; }
             // K1 A: biten görevin ödülü dokunarak alınır ("Al"); satır yeşil ışır
             if (ready)
             {
                 p.gameObject.SetActive(false);
                 grad.Top = Theme.Hex("#A6EB8E"); grad.Bottom = Theme.Hex("#3BB55B");
-                var bgImg = bg.GetComponent<Image>(); if (bgImg != null) bgImg.color = Theme.Hex("#7FD08A");
+                var bgImg = bg.GetComponent<Image>(); if (bgImg != null) bgImg.color = new Color(0.72f, 0.95f, 0.66f);
                 var id = q.Id;
                 var al = Candy.Pill(rt, Candy.Green, T("quest.claim"), new Vector2(1f, 0f), new Vector2(110f, 48f), new Vector2(-16f - 55f, 12f + 24f - 6f), () =>
                 {
@@ -292,7 +286,7 @@ namespace Pofi.Screens
                 if (_firstClaim == null) _firstClaim = (RectTransform)al.transform;
             }
             // GB20-5 "Git": bitmemiş görevin satırına dokununca pencere kapanır, adada oklar/el görevin yapıldığı yere götürür
-            if (!done && !ready && Logic.Meta.QuestGo.For(q.Counter, App.Map.Regions).Kind != Logic.Meta.QuestGo.Kind.None)
+            if (goes)
             {
                 var counter = q.Counter;
                 System.Action go = () => { App.QuestGo = counter; App.Open(AppPage.Map); };
@@ -300,8 +294,8 @@ namespace Pofi.Screens
                 var b = rt.gameObject.AddComponent<Button>(); b.targetGraphic = hit; b.transition = Selectable.Transition.None;
                 b.onClick.AddListener(() => { Audio.Sfx.Play(Audio.SfxKind.Tap); go(); });
                 rt.gameObject.AddComponent<PressBounce>();
-                var tag = Candy.Pill(rt, Candy.Green, T("quest.go"), new Vector2(0f, 0f), new Vector2(92f, 40f), new Vector2(18f + 28.5f, 16f), go, null, 26);
-                Hover.On(tag, 4f);
+                var tag = Candy.Pill(rt, Candy.Green, T("quest.go"), new Vector2(1f, 0f), new Vector2(104f, 56f), new Vector2(-16f - 52f, 12f + 28f), go, null, 28);
+                Hover.On(tag, 2.5f);
             }
             return h;
         }
@@ -318,7 +312,7 @@ namespace Pofi.Screens
             var rt = Ui.Rect(parent, "Chest", Vector2.zero, Vector2.zero);
             rt.anchorMin = new Vector2(0f, 0f); rt.anchorMax = new Vector2(1f, 0f); rt.pivot = new Vector2(0.5f, 0f);
             rt.anchoredPosition = Vector2.zero;
-            var bg = Ui.Fill(rt, "Bg"); PanelKit.Flat(bg, new Color(1f, 1f, 1f, 0.75f), 24f);
+            var bg = Ui.Fill(rt, "Bg"); Page.Note(bg, Page.Plain);
             var title = Ui.Label(rt, T(dq.ChestOpened ? "chest.opened" : ready ? "chest.open_hint" : open > 0 ? "chest.left" : "chest.locked", open), F(26), InkBlue, new Vector2(0f, 1f), new Vector2(textW, 40f), FontStyle.Bold, TextAnchor.UpperLeft);
             var odds = Ui.Label(rt, T("chest.odds"), F(20), InkBlueSoft, new Vector2(0f, 1f), new Vector2(textW, 30f), FontStyle.Bold, TextAnchor.UpperLeft);
             title.lineSpacing = odds.lineSpacing = 0.9f;

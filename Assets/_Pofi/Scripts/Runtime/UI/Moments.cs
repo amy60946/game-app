@@ -165,6 +165,8 @@ namespace Pofi.UI
 
         private void Update()
         {
+            if (_open < 0f && StoryPlayer.Playing) { _group.alpha = 0f; return; }      // hikâye bitsin, istiridye sonra açılır
+            if (_open < 0f) _group.alpha = 1f;
             var dt = Time.unscaledDeltaTime; _t += dt;
             if (_open < 0f)
             {

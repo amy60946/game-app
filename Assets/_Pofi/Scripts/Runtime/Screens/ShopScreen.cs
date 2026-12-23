@@ -86,12 +86,12 @@ namespace Pofi.Screens
             }
             else if (Onboarding.Pending(App.State, Onboarding.Shop))
             {
-                _coach = Coach.Show(Root, Onboarding.Shop, T("tip.shop"), TipGesture.Tap, () => new Vector2(Screen.width * 0.42f, Screen.height * 0.26f));   // ızgaranın ilk ürünü
-                Spotlight.For(_coach, () => new Vector2(Screen.width * 0.42f, Screen.height * 0.26f), 150f);   // GB21-8
+                _coach = Coach.Show(Root, Onboarding.Shop, T("tip.shop"), TipGesture.Tap, () => ScreenOf(_firstCell));   // ızgaranın ilk ürünü
+                Spotlight.For(_coach, () => ScreenOf(_firstCell), 110f);   // GB21-8
             }
         }
 
-        private RectTransform _buyBtn;
+        private RectTransform _buyBtn, _firstCell;
 
         public const string RewardsUnlock = "real_rewards", RewardsIntroFlag = "rewards_intro";
         private bool RewardsOpen => App.Levels.IsUnlocked(RewardsUnlock, App.Level);
@@ -314,6 +314,7 @@ namespace Pofi.Screens
                 var pos = new Vector2(-w * 0.5f + 24f + c * (tile + gap) + tile * 0.5f, h * 0.5f - 24f - r * (tile + gap) - tile * 0.5f);
                 var idx = k;
                 var cell = Ui.Rect(card, "Item " + v.Item.Id, new Vector2(0.5f, 0.5f), new Vector2(tile, tile), pos);
+                if (k == 0) _firstCell = cell;
                 // ahşap kenarlı kâğıt fiş; seçili olan bal rengi ve biraz iri
                 var bg = Ui.Panel(cell, sel ? new Color(0.90f, 0.58f, 0.14f) : new Color(0.72f, 0.51f, 0.29f), 30f);
                 Ui.Panel(Ui.Rect(cell, "Face", new Vector2(0.5f, 0.5f), new Vector2(tile - 9f, tile - 9f), new Vector2(0f, 1f)), sel ? new Color(1f, 0.91f, 0.62f) : new Color(0.995f, 0.965f, 0.875f), 26f).raycastTarget = false;

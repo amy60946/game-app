@@ -202,7 +202,16 @@ Shader "Pofi/Ground"
 
                 float3 albedo = tex.rgb;
                 // dik yüz: üstten pişmiş doku burada sıkışık; yerine dünya koordinatlı tabaka (yar yüzü gerçek derinlik hissi)
-                float steep = smoothstep(0.80, 0.55, n.y) * _RockStrata;
+                float steep = smoothstep(0.84, 0.60, n.y) * _RockStrata;
+                // yamaç: üstten pişen doku eğimde çizgi çizgi uzuyordu. Bulanık rengi alınır, ayrıntısı yüzeye yatık gürültüden gelir
+                float slope = smoothstep(0.95, 0.80, n.y) * _RockStrata;
+                if (slope > 0.001)
+                {
+                    float2 q = float2(i.positionWS.x * n.z - i.positionWS.z * n.x, i.positionWS.y / max(0.35, sqrt(1.0 - n.y * n.y)));      // yamacın kendi düzlemi (metre)
+                    float3 gr = SAMPLE_TEXTURE2D(_PofiNoise, sampler_PofiNoise, q / 6.5 + 0.21).rgb;
+                    float3 calm = SAMPLE_TEXTURE2D_LOD(_BaseMap, sampler_BaseMap, i.uv, 4.5).rgb * (0.80 + 0.26 * gr.g + 0.16 * gr.b);
+                    albedo = lerp(albedo, calm, slope);
+                }
                 if (steep > 0.001)
                 {
                     // 23 Aralık 2026: tek tek kayalarla aynı taş (PofiRock.hlsl) — eğik, renk renk tabakalar, yarıklar, çıkıntılarda yosun

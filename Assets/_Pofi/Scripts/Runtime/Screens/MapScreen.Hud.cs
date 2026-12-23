@@ -145,7 +145,7 @@ namespace Pofi.Screens
             // Moyo Oyun 4 (kullanıcı 30 Kasım 2026: "daha göze gelir bir renk"): altın yıldızın üstünde altın rozet seçilmiyordu →
             // beyaz kenarlı mercan kırmızısı, biraz daha iri, beyaz sayı; bekleyen macera varken birkaç saniyede bir zıplar.
             var hb = 0.92f * G;
-            _homeBadge = Ui.Rect(tasks.transform, "HomeBadge", new Vector2(1f, 1f), new Vector2(80f * hb, 42f * hb), new Vector2(8f * G, 0f));
+            _homeBadge = Ui.Rect(tasks.transform, "HomeBadge", new Vector2(1f, 1f), new Vector2(80f * hb, 42f * hb), new Vector2(-4f * G, -13f * G));      // ekranın üst kenarında kesilmesin, haritaya binmesin
             PanelKit.Flat(_homeBadge, Color.white, 21f * hb);
             var hbs = _homeBadge.gameObject.AddComponent<Shadow>(); hbs.effectColor = new Color(0.35f, 0.05f, 0.03f, 0.45f); hbs.effectDistance = new Vector2(0f, -3f * G);
             var hbIn = Ui.Fill(_homeBadge, "In");
@@ -403,6 +403,7 @@ namespace Pofi.Screens
             if (_mailWrap != null)
             {
                 var show = unread > 0 && !_overview;
+                if (_hutChip != null) _hutChip.anchoredPosition = new Vector2(show ? -136f * G : -22f * G, -146f * G);      // postacının üstüne binmesin: yana çekilir
                 if (_mailWrap.gameObject.activeSelf != show) { _mailWrap.gameObject.SetActive(show); if (show) Bump.Play(_mailWrap, 0.3f); }
                 if (show) SetCount(_mailCount, unread);
             }

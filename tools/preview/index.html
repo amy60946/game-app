@@ -23,8 +23,9 @@ body { margin: 0; background: var(--sky); color: var(--ink); font-family: -apple
 #loader .box { position: relative; }
 #loader .box { display: grid; gap: 12px; width: min(420px, 100%); }
 #loader h1 { margin: 0; font-size: 44px; font-weight: 900; color: var(--white); letter-spacing: .5px; text-shadow: 0 4px 0 #E8761A, 0 8px 18px rgba(0,0,0,.35); }
+#loader h1 img { width: min(320px, 58vh); height: auto; display: block; margin: 0 auto -4px; }
 #loader p { margin: 0; font-size: 15px; font-weight: 700; color: var(--white); text-shadow: 0 2px 6px rgba(0,0,0,.45); }
-.bar { height: 16px; border-radius: 999px; background: rgba(255,255,255,.55); overflow: hidden; box-shadow: 0 3px 0 rgba(0,0,0,.15) inset; }
+.bar { height: 14px; border-radius: 999px; background: #4A2C14; border: 5px solid #A8713C; overflow: hidden; box-shadow: 0 4px 10px rgba(40,20,5,.4), 0 2px 4px rgba(0,0,0,.5) inset; }
 .bar i { display: block; height: 100%; width: 0%; background: var(--sun); border-radius: 999px; transition: width .2s; }
 #err { display: none; background: var(--white); border-radius: 16px; padding: 16px; font-size: 14px; text-align: left; line-height: 1.5; }
 @media (prefers-reduced-motion: reduce) { .bar i { transition: none; } }
@@ -37,8 +38,8 @@ body { margin: 0; background: var(--sky); color: var(--ink); font-family: -apple
 <div id="rotate"><div><span class="icon">&#x21bb;</span>Moyo Oyun yatay oynanır.<br>Telefonunu yan çevir.</div></div>
 <div id="loader" role="status" aria-live="polite">
   <div class="box">
-    <h1>Pofi Adası</h1>
-    <p id="msg">Işık Adası'nın hikâyesi · ilk açılış biraz sürebilir</p>
+    <h1><img src="load/logo.png" alt="Moyo Oyun" onerror="this.parentNode.textContent='Moyo Oyun'"></h1>
+    <p id="msg">İlk açılış biraz sürebilir</p>
     <div class="bar" aria-hidden="true"><i id="fill"></i></div>
     <div id="err"></div>
   </div>

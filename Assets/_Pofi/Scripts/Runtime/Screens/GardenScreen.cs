@@ -52,7 +52,7 @@ namespace Pofi.Screens
         /// <summary>Üç sütun her ekranda sığar: dar ekranda kamera geri çekilir, kap ve sepet kenara yaklaşır.</summary>
         private void Frame()
         {
-            var a = Cam.aspect; var tan = Mathf.Tan(17f * Mathf.Deg2Rad); var d = Mathf.Max(7.5f, 3.35f / (tan * a)); const float pitch = 34f; var p = pitch * Mathf.Deg2Rad; App.Stage.SetCamera(new Vector3(0f, 0.30f + d * Mathf.Sin(p), -0.20f - d * Mathf.Cos(p)), pitch, 34f);
+            var a = Cam.aspect; var tan = Mathf.Tan(17f * Mathf.Deg2Rad); var d = Mathf.Max(7.5f, 3.35f / (tan * a)); const float pitch = 34f; var p = pitch * Mathf.Deg2Rad; App.Stage.SetCamera(new Vector3(0f, 0.30f + d * Mathf.Sin(p), -0.20f - d * Mathf.Cos(p)), pitch - 2.8f * Mathf.InverseLerp(1.8f, 1.34f, a), 34f);      // iPad: ufuk aşağı iner, Okti'nin başı sayacın altında kalmaz
             var edge = (d - 1.5f) * tan * a; var x = Mathf.Min(2.55f, edge - 0.52f); _canHome = new Vector3(-x + 0.05f, 0.36f, -1.86f); _basketAt = new Vector3(x, 0.02f, -1.92f);
         }
 

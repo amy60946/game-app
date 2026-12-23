@@ -28,7 +28,7 @@ namespace Pofi.Screens
         protected override void Build()
         {
             App.Stage.SetPetVisible(false);
-            Header(T("album.title"));
+            Page.Desk(Root); Header(T("album.title"));
             var names = new[] { "album.tab.collection", "album.tab.badges", "album.tab.diary", "album.tab.story", "album.tab.howto", "album.tab.curio" };
             for (var i = 0; i < _tabs.Length; i++)
             {
@@ -38,9 +38,16 @@ namespace Pofi.Screens
                 rt.pivot = new Vector2(0f, 1f);
                 rt.anchoredPosition = new Vector2(36f, -(HeaderHeight + 10f) - i * 98f);
             }
-            _list = Ui.ScrollList(CenterColumn("List", 1300f, HeaderHeight, NavHeight, true), Vector2.zero, Vector2.one, 18f);
+            _list = Ui.ScrollList(Leaf(), Vector2.zero, Vector2.one, 18f);
             NavBar(AppPage.Home);
             Fill();
+        }
+
+        /// <summary>Defterin sayfası: masanın üstünde duran büyük kâğıt; liste onun içinde kayar.</summary>
+        private RectTransform Leaf()
+        {
+            var rt = Ui.Fill(Root, "Leaf"); rt.offsetMin = new Vector2(362f, 34f); rt.offsetMax = new Vector2(-40f, -(HeaderHeight + 12f)); Page.Sheet(rt);
+            var inside = Ui.Fill(rt, "Inside"); var pad = Mathf.Max(30f, (Ui.CanvasWidth(Root) - 402f - 1360f) * 0.5f); inside.offsetMin = new Vector2(pad, 30f); inside.offsetMax = new Vector2(-pad, -30f); return inside;
         }
 
         private void Tab(Button b, bool on)
@@ -67,7 +74,7 @@ namespace Pofi.Screens
             if (App.Level < need)
             {
                 var row = Ui.Row(_list, "Locked", 200f);
-                Ui.Panel(row, Th.Panel, Th.Radius);
+                Page.Note(row, Page.Plain);
                 Ui.Stretch(Ui.Label(row, T("album.locked", need), Th.Font(42), Th.SubtleText, new Vector2(0.5f, 0.5f), Vector2.zero).rectTransform);
                 return;
             }
@@ -75,20 +82,19 @@ namespace Pofi.Screens
             {
                 var all = App.Data.Collection.Where(e => e.Category == cat).ToList();
                 var (found, total) = CollectionBook.Completion(App.Data.Collection, App.State.Collection, cat);
-                var head = Ui.Row(_list, cat, 80f);
-                Ui.Stretch(Ui.Label(head, T("album.cat." + cat) + "  " + T("album.count", found, total), Th.Font(46), Color.white, new Vector2(0.5f, 0.5f), Vector2.zero, FontStyle.Bold, TextAnchor.MiddleLeft).rectTransform);
-                var row = Ui.Row(_list, cat + "_items", 230f);
+                Page.Head(_list, cat, T("album.cat." + cat) + "  " + T("album.count", found, total), Th);
+                var row = Ui.Row(_list, cat + "_items", 242f);
                 for (var i = 0; i < all.Count; i++)
                 {
                     var e = all[i];
                     var have = App.State.Collection.Contains(e.Id);
-                    var cell = Ui.Rect(row, e.Id, new Vector2(0.125f + i * 0.25f, 0.5f), new Vector2(230f, 220f));
-                    Ui.Panel(cell, have ? Th.Panel : new Color(1f, 1f, 1f, 0.45f), Th.Radius).raycastTarget = false;
-                    var dot = Ui.Rect(cell, "Icon", new Vector2(0.5f, 0.62f), new Vector2(110f, 110f));
-                    Ui.Panel(dot, have ? RarityColor(e.Rarity) : new Color(0f, 0f, 0f, 0.15f), 55f).raycastTarget = false;
-                    var pic = Ui.IconImage(dot, e.Id, new Vector2(0.5f, 0.5f), 130f, default, have ? (Color?)null : new Color(0.1f, 0.12f, 0.2f, 0.45f));   // bulunmayan: siluet
+                    var cell = Ui.Rect(row, e.Id, new Vector2(0.125f + i * 0.25f, 0.5f), new Vector2(236f, 236f));
+                    Page.Case(cell, have);
+                    var dot = Ui.Rect(cell, "Icon", new Vector2(0.5f, 0.60f), new Vector2(112f, 112f));
+                    if (have) Ui.Panel(dot, new Color(RarityColor(e.Rarity).r, RarityColor(e.Rarity).g, RarityColor(e.Rarity).b, 0.32f), 56f).raycastTarget = false;      // nadirlik: arkadaki yumuşak leke
+                    var pic = Ui.IconImage(dot, e.Id, new Vector2(0.5f, 0.5f), 132f, default, have ? (Color?)null : Page.Shade);   // bulunmayan: siluet
                     if (!have && pic == null) Ui.Label(dot, T("album.unknown"), Th.Font(60), Color.white, new Vector2(0.5f, 0.5f), new Vector2(110f, 110f), FontStyle.Bold);
-                    Ui.Label(cell, have ? e.Name : "Sv " + e.Level, Th.Font(28), Th.Text, new Vector2(0.5f, 0.17f), new Vector2(220f, 70f), FontStyle.Bold);
+                    Ui.Label(cell, have ? e.Name : "Sv " + e.Level, Th.Font(27), have ? Page.Ink : Page.InkSoft, new Vector2(0.5f, 0.19f), new Vector2(220f, 70f), FontStyle.Bold);
                 }
             }
         }
@@ -101,16 +107,15 @@ namespace Pofi.Screens
             foreach (var pl in book.Places)
             {
                 var all = book.Curios.Where(c => c.Place == pl.Id).ToList();
-                var head = Ui.Row(_list, pl.Id, 70f);
-                Ui.Stretch(Ui.Label(head, pl.Name + "  " + T("album.count", all.Count(c => found.Contains(c.Id)), all.Count), Th.Font(42), Color.white, new Vector2(0.5f, 0.5f), Vector2.zero, FontStyle.Bold, TextAnchor.MiddleLeft).rectTransform);
-                var row = Ui.Row(_list, pl.Id + "_items", 230f);
+                Page.Head(_list, pl.Id, pl.Name + "  " + T("album.count", all.Count(c => found.Contains(c.Id)), all.Count), Th);
+                var row = Ui.Row(_list, pl.Id + "_items", 242f);
                 for (var i = 0; i < all.Count; i++)
                 {
                     var c = all[i]; var have = found.Contains(c.Id);
-                    var cell = Ui.Rect(row, c.Id, new Vector2(0.125f + i * 0.25f, 0.5f), new Vector2(236f, 222f));
-                    var bg = Ui.Panel(cell, have ? Th.Panel : new Color(1f, 1f, 1f, 0.45f), Th.Radius); bg.raycastTarget = have;
-                    Ui.IconImage(cell, c.Id, new Vector2(0.5f, 0.6f), 140f, default, have ? (Color?)null : new Color(0.1f, 0.12f, 0.2f, 0.4f));
-                    Ui.Label(cell, have ? c.Name : T("album.unknown"), Th.Font(28), Th.Text, new Vector2(0.5f, 0.15f), new Vector2(222f, 62f), FontStyle.Bold);
+                    var cell = Ui.Rect(row, c.Id, new Vector2(0.125f + i * 0.25f, 0.5f), new Vector2(236f, 236f));
+                    var bg = Page.Case(cell, have); bg.raycastTarget = have;
+                    Ui.IconImage(cell, c.Id, new Vector2(0.5f, 0.6f), 140f, default, have ? (Color?)null : Page.Shade);
+                    Ui.Label(cell, have ? c.Name : T("album.unknown"), Th.Font(27), have ? Page.Ink : Page.InkSoft, new Vector2(0.5f, 0.19f), new Vector2(222f, 62f), FontStyle.Bold);
                     if (!have) continue;
                     var b = cell.gameObject.AddComponent<Button>(); b.targetGraphic = bg; b.onClick.AddListener(() => CurioCard(c));
                 }
@@ -138,7 +143,7 @@ namespace Pofi.Screens
                 var date = new System.DateTime(e.Day * System.TimeSpan.TicksPerDay);
                 var h = 96f + e.Lines.Count * 66f;
                 var row = Ui.Row(_list, "Day" + e.Day, h);
-                Ui.Panel(row, new Color(1f, 0.97f, 0.88f, 0.96f), Th.Radius);
+                Page.Note(row, Page.Plain);
                 Ui.Label(row, date.ToString("d MMMM", new System.Globalization.CultureInfo("tr-TR")), Th.Font(40), Theme.Hex("#8A5A22"),
                     new Vector2(0.5f, 1f), new Vector2(1180f, 80f), FontStyle.Bold, TextAnchor.MiddleLeft).rectTransform.anchoredPosition = new Vector2(0f, -44f);
                 for (var j = 0; j < e.Lines.Count; j++)
@@ -157,7 +162,7 @@ namespace Pofi.Screens
         /// <summary>Anı resimleri: yer oyunlarının sonunda çekilenler (yalnız bu cihazda). Dokununca büyür.</summary>
         private void PhotoRows()
         {
-            ClearPhotos(); var ids = Memories.Ids.Where(Memories.Has).ToList(); var head = Ui.Row(_list, "PhotoHead", 70f); Ui.Stretch(Ui.Label(head, ids.Count > 0 ? T("album.photos") : T("album.photos_hint"), Th.Font(ids.Count > 0 ? 42 : 34), Color.white, new Vector2(0.5f, 0.5f), Vector2.zero, FontStyle.Bold, TextAnchor.MiddleLeft).rectTransform);
+            ClearPhotos(); var ids = Memories.Ids.Where(Memories.Has).ToList(); var head = Ui.Row(_list, "PhotoHead", 70f); Ui.Stretch(Ui.Label(head, ids.Count > 0 ? T("album.photos") : T("album.photos_hint"), Th.Font(ids.Count > 0 ? 42 : 34), Page.InkSoft, new Vector2(0.5f, 0.5f), Vector2.zero, FontStyle.Bold, TextAnchor.MiddleLeft).rectTransform);
             for (var i = 0; i < ids.Count; i += 3)
             {
                 var row = Ui.Row(_list, "Photos" + i, 330f); for (var k = i; k < Mathf.Min(i + 3, ids.Count); k++)
@@ -177,15 +182,13 @@ namespace Pofi.Screens
             foreach (var c in book.Chapters)
             {
                 var open = c.Number <= chapter;
-                var row = Ui.Row(_list, "Ch" + c.Number, 90f);
-                Ui.Stretch(Ui.Label(row, open ? T("story.chapter", c.Number, c.Title) : T("story.chapter_locked", c.Number, c.Level), Th.Font(42),
-                    open ? Color.white : new Color(1f, 1f, 1f, 0.6f), new Vector2(0.5f, 0.5f), Vector2.zero, FontStyle.Bold, TextAnchor.MiddleLeft).rectTransform);
+                Page.Head(_list, "Ch" + c.Number, open ? T("story.chapter", c.Number, c.Title) : T("story.chapter_locked", c.Number, c.Level), Th, open);
                 if (!open) continue;
                 foreach (var sc in book.Scenes)
                 {
                     if (sc.Chapter != c.Number || !st.Seen.Contains(sc.Id)) continue;
                     var r = Ui.Row(_list, sc.Id, 110f);
-                    Ui.Panel(r, Th.Panel, Th.Radius);
+                    Page.Note(r, Page.Plain);
                     Ui.Label(r, sc.Summary, Th.Font(36), Th.Text, new Vector2(0.45f, 0.5f), new Vector2(1000f, 100f), FontStyle.Normal, TextAnchor.MiddleLeft);
                     var scene = sc;
                     Ui.Button(r, Th, T("story.replay"), new Vector2(0.9f, 0.5f), new Vector2(200f, 80f), () => Replay(scene), true, default, 32, false);
@@ -194,19 +197,18 @@ namespace Pofi.Screens
             if (st.IntroSeen && book.Scenes.Count > 0 && book.Scenes[0].Trigger == Logic.Story.StoryDirector.Intro)
             {
                 var r = Ui.Row(_list, "intro", 110f);
-                Ui.Panel(r, Th.Panel, Th.Radius);
+                Page.Note(r, Page.Plain);
                 Ui.Label(r, T("story.intro"), Th.Font(36), Th.Text, new Vector2(0.45f, 0.5f), new Vector2(1000f, 100f), FontStyle.Normal, TextAnchor.MiddleLeft);
                 var intro = book.Scenes[0];
                 Ui.Button(r, Th, T("story.replay"), new Vector2(0.9f, 0.5f), new Vector2(200f, 80f), () => UI.FilmPlayer.Play(App.Overlay.transform, Th, intro, Th.Band, App.State.PetName, T("story.skip"), T("story.go"), null), true, default, 32, false);   // giriş filmi (F)
             }
             var pages = Logic.Story.LorePages.Found(book, st);
-            var head = Ui.Row(_list, "PagesHead", 90f);
-            Ui.Stretch(Ui.Label(head, T("lore.title", pages.Count, book.Pages.Count), Th.Font(42), Color.white, new Vector2(0.5f, 0.5f), Vector2.zero, FontStyle.Bold, TextAnchor.MiddleLeft).rectTransform);
+            Page.Head(_list, "PagesHead", T("lore.title", pages.Count, book.Pages.Count), Th);
             if (pages.Count == 0) { Note(T("lore.none")); return; }
             foreach (var p in pages)
             {
                 var r = Ui.Row(_list, p.Id, 150f);
-                Ui.Panel(r, new Color(1f, 0.95f, 0.82f, 0.97f), Th.Radius);
+                Page.Note(r, Page.Plain);
                 Ui.Label(r, p.Number + ".  " + p.Text, Th.Font(34), Theme.Hex("#4A2C0A"), new Vector2(0.5f, 0.5f), new Vector2(1220f, 140f), FontStyle.Italic, TextAnchor.MiddleLeft);
             }
         }
@@ -227,7 +229,7 @@ namespace Pofi.Screens
         {
             var on = Hints.On(App.State);
             var top = Ui.Row(_list, "Hints", 150f);
-            Ui.Panel(top, Th.Panel, Th.Radius);
+            Page.Note(top, Page.Plain);
             var info = Ui.Label(top, T(on ? "howto.hints_on" : "howto.hints_off"), Th.Font(36), Th.Text, new Vector2(0.38f, 0.5f), new Vector2(860f, 130f), FontStyle.Bold, TextAnchor.MiddleLeft);
             info.horizontalOverflow = HorizontalWrapMode.Wrap;
             Ui.Button(top, Th, T(on ? "howto.turn_off" : "howto.turn_on"), new Vector2(0.85f, 0.5f), new Vector2(330f, 90f), () =>
@@ -238,7 +240,7 @@ namespace Pofi.Screens
             foreach (var c in Hints.Cards)
             {
                 var r = Ui.Row(_list, "HowTo " + c.Id, 170f);
-                Ui.Panel(r, new Color(1f, 0.97f, 0.88f, 0.96f), Th.Radius);
+                Page.Note(r, Page.Plain);
                 var icon = Ui.Icon(c.Icon);
                 if (icon != null)
                 {
@@ -256,7 +258,7 @@ namespace Pofi.Screens
         private void Note(string text)
         {
             var row = Ui.Row(_list, "Note", 180f);
-            Ui.Panel(row, Th.Panel, Th.Radius);
+            Page.Note(row, Page.Plain);
             Ui.Stretch(Ui.Label(row, text, Th.Font(40), Th.SubtleText, new Vector2(0.5f, 0.5f), Vector2.zero).rectTransform);
         }
 
@@ -268,14 +270,15 @@ namespace Pofi.Screens
             {
                 var have = App.State.Badges.Contains(b.Id);
                 var row = Ui.Row(_list, b.Id, 150f);
-                Ui.Panel(row, have ? Th.Panel : new Color(1f, 1f, 1f, 0.6f), Th.Radius);
+                Page.Note(row, have ? Page.Plain : Page.Faded);
                 var medal = Ui.Rect(row, "Medal", new Vector2(0.09f, 0.5f), new Vector2(100f, 100f));
-                Ui.Panel(medal, have ? Theme.Hex("#FFC400") : new Color(0f, 0f, 0f, 0.12f), 50f).raycastTarget = false;
-                Ui.Label(row, b.Name, Th.Font(42), Th.Text, new Vector2(0.48f, 0.62f), new Vector2(620f, 60f), FontStyle.Bold, TextAnchor.MiddleLeft);
+                var disc = medal.gameObject.AddComponent<Image>(); disc.sprite = GoldKit.GoldDisc; disc.raycastTarget = false; disc.color = have ? Color.white : new Color(0.88f, 0.84f, 0.80f, 0.8f);
+                Ui.IconImage(medal, have ? "ui_trophy" : "ui_star", new Vector2(0.5f, 0.5f), have ? 76f : 60f, default, have ? (Color?)null : Page.Shade);
+                Ui.Label(row, b.Name, Th.Font(42), Page.Ink, new Vector2(0.48f, 0.62f), new Vector2(620f, 60f), FontStyle.Bold, TextAnchor.MiddleLeft);
                 var prog = Mathf.Min(b.Target, App.State.Counters.Total(b.Counter));
-                var bar = Ui.Bar(row, new Vector2(0.48f, 0.28f), new Vector2(620f, 20f), new Color(0f, 0f, 0f, 0.08f), Th.Primary, 10f);
+                var bar = Ui.Bar(row, new Vector2(0.48f, 0.28f), new Vector2(620f, 20f), new Color(0.42f, 0.27f, 0.12f, 0.20f), Theme.Hex("#5DB04A"), 10f);
                 Ui.SetBar(bar, (float)prog / b.Target);
-                Ui.Label(row, T("album.badge_progress", prog, b.Target), Th.Font(36), Th.SubtleText, new Vector2(0.9f, 0.5f), new Vector2(180f, 60f), FontStyle.Bold);
+                Ui.Label(row, T("album.badge_progress", prog, b.Target), Th.Font(36), Page.InkSoft, new Vector2(0.9f, 0.5f), new Vector2(180f, 60f), FontStyle.Bold);
             }
         }
     }

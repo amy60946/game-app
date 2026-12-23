@@ -28,10 +28,11 @@ namespace Pofi.Screens
         protected override void Build()
         {
             App.Stage.SetPetVisible(false);
-            Header(T("mail.title"));
+            Page.Desk(Root); Header(T("mail.title"));
             var write = MailBox.CanWrite(Th.Band);
-            _list = Ui.ScrollList(CenterColumn("List", 1300f, HeaderHeight, NavHeight + (write ? 300f : 190f), true), Vector2.zero, Vector2.one, 16f);
-            _status = Ui.Label(Root, T("mail.loading"), Th.Font(40), Th.SubtleText, new Vector2(0.5f, 0.6f), new Vector2(1000f, 80f));
+            var sheet = CenterColumn("List", Mathf.Min(1400f, Ui.CanvasWidth(Root) - 60f), HeaderHeight, write ? 330f : 220f); Page.Sheet(sheet);      // mektuplar masadaki büyük kâğıtta
+            var inside = Ui.Fill(sheet, "Inside"); inside.offsetMin = new Vector2(26f, 26f); inside.offsetMax = -inside.offsetMin; _list = Ui.ScrollList(inside, Vector2.zero, Vector2.one, 16f);
+            _status = Ui.Label(Root, T("mail.loading"), Th.Font(40), Page.InkSoft, new Vector2(0.5f, 0.6f), new Vector2(1000f, 80f));
             BuildReply(write);
             NavBar(AppPage.Map);
             Load();
@@ -83,7 +84,7 @@ namespace Pofi.Screens
             var h = note == null ? 250f : 300f;
             var row = Ui.Row(_list, "Gift " + g.Id, h);
             var box = Ui.Rect(row, "Box", new Vector2(0.5f, 0.5f), new Vector2(width, h - 14f));
-            Ui.Panel(box, Theme.Hex("#FFF1C9"), 40f).raycastTarget = false;
+            Page.Note(box, new Color(1f, 0.96f, 0.80f));
             var seal = Ui.Rect(box, "Item", new Vector2(0f, 0.5f), new Vector2(190f, 190f), new Vector2(125f, 0f));
             GoldKit.RimDisc(seal, Theme.Hex("#FFFDF5"), Theme.Hex("#F0C96A"), 6f);
             Ui.IconImage(seal, item.Id, new Vector2(0.5f, 0.5f), 150f);
@@ -117,7 +118,7 @@ namespace Pofi.Screens
         {
             Ui.Clear(row);
             var box = Ui.Rect(row, "Box", new Vector2(0.5f, 0.5f), new Vector2(1040f, h - 14f));
-            Ui.Panel(box, Theme.Hex("#EAF7DF"), 40f).raycastTarget = false;
+            Page.Note(box, Page.Done);
             Ui.IconImage(box, item.Id, new Vector2(0f, 0.5f), 150f, new Vector2(125f, 0f));
             Ui.Label(box, T("mailgift.opened", item.Name), Th.Font(40), Theme.Hex("#2F6A1E"), new Vector2(0f, 0.5f), new Vector2(520f, 120f),
                 FontStyle.Bold, TextAnchor.MiddleLeft, new Vector2(250f + 260f, 0f));
@@ -149,7 +150,7 @@ namespace Pofi.Screens
             const float face = 116f;
             if (!mine) Ui.ParentAvatar(row, m.FromAvatar, new Vector2(0f, 1f), face, new Vector2(10f + face * 0.5f, -6f - face * 0.5f));
             box.anchoredPosition = new Vector2(mine ? -10f : 10f + face + 14f, 0f);
-            Ui.Panel(box, mine ? Theme.Hex("#DDEBFF") : Theme.Hex("#FFF6E0"), 36f).raycastTarget = false;
+            Page.Note(box, mine ? Page.Waiting : Page.Plain);
             var who = mine ? App.State.PetName + " · " + T("mail.me") : (string.IsNullOrEmpty(m.FromName) ? T("mail.family") : m.FromName);
             Ui.Label(box, who + "   " + m.CreatedAt.ToLocalTime().ToString("HH:mm"), Th.Font(30), Theme.Hex(mine ? "#2B5EA8" : "#9A6B30"),
                 new Vector2(0.5f, 1f), new Vector2(width - 60f, 50f), FontStyle.Bold, TextAnchor.MiddleLeft, new Vector2(0f, -32f));
@@ -180,7 +181,7 @@ namespace Pofi.Screens
             var idx = System.Array.FindIndex(MailBox.Stickers, s => s.Key == key);
             var c = Ui.Rect(parent, "Sticker " + key, anchor, new Vector2(size, size));
             c.pivot = anchor;
-            Ui.Panel(c, Theme.Hex(StickerColors[Mathf.Max(0, idx) % StickerColors.Length]), size * 0.5f).raycastTarget = false;
+            var disc = c.gameObject.AddComponent<Image>(); disc.sprite = GoldKit.GoldDisc; disc.raycastTarget = false; disc.color = Color.Lerp(Color.white, Theme.Hex(StickerColors[Mathf.Max(0, idx) % StickerColors.Length]), 0.6f);      // ahşap kenarlı renkli pul
             // Tepsideki küçük çıkartmada yazı okunmuyordu (telefonda ~5 px; tasarım turu 24 Ekim 2026): orada yalnız resim, büyük
             // çıkartmada resim + okunur boyda ad. Tepside ad uzun basınca görünür (E4 bilgi).
             var labeled = size >= 140f;
@@ -197,8 +198,8 @@ namespace Pofi.Screens
 
         private void BuildReply(bool write)
         {
-            var bar = Ui.Rect(Root, "Reply", new Vector2(0.5f, 0f), new Vector2(1500f, write ? 290f : 180f), new Vector2(0f, NavHeight + (write ? 150f : 95f)));
-            Ui.Panel(bar, new Color(1f, 0.97f, 0.9f, 0.96f), 40f).raycastTarget = true;
+            var bar = Ui.Rect(Root, "Reply", new Vector2(0.5f, 0f), new Vector2(Mathf.Min(1500f, Ui.CanvasWidth(Root) - 60f), write ? 290f : 180f), new Vector2(0f, write ? 169f : 114f));
+            Page.Sheet(bar).raycastTarget = true;
             for (var i = 0; i < MailBox.Stickers.Length; i++)
             {
                 var key = MailBox.Stickers[i].Key;

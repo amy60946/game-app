@@ -84,25 +84,18 @@ namespace Pofi.Screens
             _evContentW = evW - SecRim * 2f - SecPad * 2f;
             _oyContentW = oyW - SecRim * 2f - SecPad * 2f;
 
-            // E dili pencere: altın çerçeve, krem iç, ince açık iç kenar, gölge
+            // Okti'nin masası: üstünde yan yana iki büyük kâğıt (23 Aralık 2026; altın pencere kalktı)
+            Page.Desk(Root);
             var win = Ui.Rect(Root, "Window", Vector2.zero, Vector2.zero);
             win.anchorMin = Vector2.zero; win.anchorMax = Vector2.one;
             win.offsetMin = new Vector2(side, WinBottom); win.offsetMax = new Vector2(-side, -WinTop);
-            PanelKit.GoldRim(win, WinR);
-            var sh = win.gameObject.AddComponent<Shadow>(); sh.effectColor = new Color(0.08f, 0.08f, 0.24f, 0.35f); sh.effectDistance = new Vector2(0f, -14f);
-            var hi = Ui.Fill(win, "Hi");
-            hi.offsetMin = new Vector2(WinRim, WinRim); hi.offsetMax = -hi.offsetMin;
-            PanelKit.Flat(hi, new Color(1f, 1f, 1f, 0.5f), WinR - WinRim);
-            var inner = Ui.Fill(win, "Inner");
-            inner.offsetMin = new Vector2(WinRim + 4.5f, WinRim + 4.5f); inner.offsetMax = -inner.offsetMin;
-            PanelKit.Grad(inner, Theme.Hex("#FFF8E4"), Theme.Hex("#F3DDA6"), WinR - WinRim - 4.5f);
             var grid = Ui.Fill(win, "Grid");
             grid.offsetMin = new Vector2(WinRim, WinRim); grid.offsetMax = -grid.offsetMin;
 
             // sol: Ev Görevleri (altın, büyük, hafif ışıma)
             var ev = Ui.Fill(grid, "Home");
             ev.offsetMin = new Vector2(Pad, Pad); ev.offsetMax = new Vector2(-(Pad + oyW + Gap), -Pad);
-            var evBody = PanelKit.Section(ev, Theme.Hex("#FFF1C4"), Theme.Hex("#FBE3A0"), Theme.Hex("#F5C04A"), SecR, SecRim, new Color(1f, 0.78f, 0.31f, 0.55f), 39f);
+            var evBody = Sheet(ev);
             var evIn = Ui.Fill(evBody, "In");
             evIn.offsetMin = new Vector2(SecPad, SecPad); evIn.offsetMax = -evIn.offsetMin;
             BuildHomeHead(evIn);
@@ -122,7 +115,7 @@ namespace Pofi.Screens
             var oy = Ui.Rect(grid, "Game", Vector2.zero, Vector2.zero);
             oy.anchorMin = new Vector2(1f, 0f); oy.anchorMax = new Vector2(1f, 1f); oy.pivot = new Vector2(1f, 0.5f);
             oy.offsetMin = new Vector2(-(Pad + oyW), Pad); oy.offsetMax = new Vector2(-Pad, -Pad);
-            var oyBody = PanelKit.Section(oy, Theme.Hex("#EEF5FF"), Theme.Hex("#D8E8FF"), Theme.Hex("#A9CBFF"), SecR, SecRim);
+            var oyBody = Sheet(oy);
             var oyIn = Ui.Fill(oyBody, "In");
             oyIn.offsetMin = new Vector2(SecPad, SecPad); oyIn.offsetMax = -oyIn.offsetMin;
             BuildGameHead(oyIn);
@@ -133,13 +126,13 @@ namespace Pofi.Screens
         private void BuildHomeHead(RectTransform parent)
         {
             var head = TopBand(parent, "HomeHead", EvHeadH);
-            var face = PanelKit.Lipped(head, Theme.Hex("#FFE27A"), Theme.Hex("#F5B52E"), Theme.Hex("#C98A1A"), 24f, 6f);
+            var face = Plaque(head, Color.white);
             Ui.IconImage(face, "ui_board", new Vector2(0f, 0.5f), 87f, new Vector2(9f + 43.5f, 0f));
-            var title = Ui.Label(face, T("tasks.title"), 42, InkBrown, new Vector2(0f, 0.5f), new Vector2(400f, 52f), FontStyle.Bold, TextAnchor.MiddleLeft, new Vector2(110f, 13f));
+            var title = Ui.Label(face, T("tasks.title"), 42, Page.Cream, new Vector2(0f, 0.5f), new Vector2(400f, 52f), FontStyle.Bold, TextAnchor.MiddleLeft, new Vector2(110f, 13f));
             title.rectTransform.pivot = new Vector2(0f, 0.5f);
             title.rectTransform.sizeDelta = new Vector2(title.preferredWidth + 4f, 52f);
             _evTitle = title.rectTransform;
-            _evSub = Ui.Label(face, "", 24, InkTan, new Vector2(0f, 0.5f), new Vector2(420f, 32f), FontStyle.Bold, TextAnchor.MiddleLeft, new Vector2(110f, -23f));
+            _evSub = Ui.Label(face, "", 24, new Color(1f, 0.90f, 0.70f, 0.92f), new Vector2(0f, 0.5f), new Vector2(420f, 32f), FontStyle.Bold, TextAnchor.MiddleLeft, new Vector2(110f, -23f));
             _evSub.rectTransform.pivot = new Vector2(0f, 0.5f);
             _evRight = Ui.Fill(face, "Right");
         }
@@ -147,7 +140,7 @@ namespace Pofi.Screens
         private void BuildGameHead(RectTransform parent)
         {
             var head = TopBand(parent, "GameHead", OyHeadH);
-            var face = PanelKit.Lipped(head, Theme.Hex("#86B8FF"), Theme.Hex("#2F64DB"), Theme.Hex("#1B47A8"), 24f, 6f);
+            var face = Plaque(head, new Color(0.72f, 0.92f, 1.25f));
             Ui.IconImage(face, "ui_star", new Vector2(0f, 0.5f), 63f, new Vector2(9f + 31.5f, 0f));
             var title = Ui.Label(face, T("quests.tab_game"), 35, Color.white, new Vector2(0f, 0.5f), new Vector2(360f, 46f), FontStyle.Bold, TextAnchor.MiddleLeft, new Vector2(82f, 2f));
             title.rectTransform.pivot = new Vector2(0f, 0.5f);
@@ -163,6 +156,14 @@ namespace Pofi.Screens
             g.anchoredPosition = new Vector2(-40f, 2f);
         }
 
+        private static RectTransform Sheet(RectTransform rt)
+        {
+            Page.Sheet(Ui.Fill(rt, "Paper")); var body = Ui.Fill(rt, "Body"); body.offsetMin = new Vector2(SecRim, SecRim); body.offsetMax = -body.offsetMin; return body;
+        }
+
+        /// <summary>Bölüm başlığı: koyu ahşap levha (oyun görevlerinde deniz mavisine boyalı).</summary>
+        private static RectTransform Plaque(RectTransform head, Color tint) { Page.Plaque(head).color = tint; return Ui.Fill(head, "Face"); }
+
         private static RectTransform TopBand(RectTransform parent, string name, float h)
         {
             var rt = Ui.Rect(parent, name, Vector2.zero, Vector2.zero);
@@ -176,7 +177,7 @@ namespace Pofi.Screens
         {
             var box = Ui.Fill(parent, "Box");
             box.offsetMin = new Vector2(ListPadX, 14f); box.offsetMax = new Vector2(-ListPadX, -14f);
-            var face = PanelKit.Lipped(box, Theme.Hex("#FFFDF5"), Theme.Hex("#FFFDF5"), Theme.Hex("#E6CF98"), 30f, 4.5f);
+            Page.Note(box, Page.Plain); var face = Ui.Fill(box, "Face");
             var mavi = Pic(face, Mavi, "Mavi", new Vector2(0f, 0.5f), new Vector2(190f, 266f), new Vector2(40f + 95f, 0f));
             if (mavi != null) Hover.On(mavi, 6f, 0.03f);
             var textW = _evContentW - ListPadX * 2f - 270f - 40f;
@@ -251,7 +252,7 @@ namespace Pofi.Screens
             var x = -14f;   // sağ kenardan sola doğru dizilir
 
             // elindeki taş sayısı (simge + sayı) her zaman; en son, en solda
-            var count = Ui.Label(_evRight, have.ToString(), 36, Theme.Hex("#8A3B00"), new Vector2(1f, 0.5f), new Vector2(80f, 50f), FontStyle.Bold, TextAnchor.MiddleRight);
+            var count = Ui.Label(_evRight, have.ToString(), 36, Page.Cream, new Vector2(1f, 0.5f), new Vector2(80f, 50f), FontStyle.Bold, TextAnchor.MiddleRight);
             count.rectTransform.pivot = new Vector2(1f, 0.5f);
             var haveW = 60f + 6f + Mathf.Min(80f, count.preferredWidth);
             var used = haveW;
@@ -275,7 +276,7 @@ namespace Pofi.Screens
 
             if (next == null)
             {
-                var done = Ui.Label(_evRight, T("stones.all_done"), 25, Theme.Hex("#5A3000"), new Vector2(1f, 0.5f), new Vector2(320f, 40f), FontStyle.Bold, TextAnchor.MiddleRight, new Vector2(x, 2f));
+                var done = Ui.Label(_evRight, T("stones.all_done"), 25, Page.Cream, new Vector2(1f, 0.5f), new Vector2(320f, 40f), FontStyle.Bold, TextAnchor.MiddleRight, new Vector2(x, 2f));
                 done.rectTransform.pivot = new Vector2(1f, 0.5f);
                 var doneW = Mathf.Min(320f, done.preferredWidth) + 12f;
                 if (used + doneW > room) done.gameObject.SetActive(false);
@@ -293,8 +294,8 @@ namespace Pofi.Screens
                 {
                     x -= pips.sizeDelta.x + 14f;
                     used += pips.sizeDelta.x + 14f;
-                    var name = Ui.Label(_evRight, next.Name, 27, Theme.Hex("#5A3000"), new Vector2(1f, 0.5f), new Vector2(240f, 36f), FontStyle.Bold, TextAnchor.MiddleRight, new Vector2(x, 13f));
-                    var more = Ui.Label(_evRight, left > 0 ? T("stones.more", left) : T("stones.enough"), 21, Theme.Hex("#8A5A22"), new Vector2(1f, 0.5f), new Vector2(240f, 30f), FontStyle.Bold, TextAnchor.MiddleRight, new Vector2(x, -17f));
+                    var name = Ui.Label(_evRight, next.Name, 27, Page.Cream, new Vector2(1f, 0.5f), new Vector2(240f, 36f), FontStyle.Bold, TextAnchor.MiddleRight, new Vector2(x, 13f));
+                    var more = Ui.Label(_evRight, left > 0 ? T("stones.more", left) : T("stones.enough"), 21, new Color(1f, 0.87f, 0.62f), new Vector2(1f, 0.5f), new Vector2(240f, 30f), FontStyle.Bold, TextAnchor.MiddleRight, new Vector2(x, -17f));
                     name.rectTransform.pivot = more.rectTransform.pivot = new Vector2(1f, 0.5f);
                     var nameW = Mathf.Min(240f, Mathf.Max(name.preferredWidth, more.preferredWidth));
                     if (used + nameW + 14f > room) { name.gameObject.SetActive(false); more.gameObject.SetActive(false); }   // dar ekran: yer adı düşer
@@ -329,7 +330,7 @@ namespace Pofi.Screens
             _listArea.offsetMin = new Vector2(0f, show ? WeekH + 12f : 0f);
             if (!show) return;
             var row = Ui.Fill(_week, "Row");
-            PanelKit.Flat(row, new Color(1f, 1f, 1f, 0.55f), 24f);
+            Page.Note(row, Page.Plain);
             Ui.IconImage(row, "ui_gift", new Vector2(0f, 0.5f), 66f, new Vector2(12f + 33f, 0f));
             var x = -16f;
             if (g.CanClaim)
