@@ -34,6 +34,8 @@ namespace Pofi.Audio
 
         public static int Count { get { EnsureIndex(); return _index.Count; } }
         public static bool Speaking => _src != null && _src.isPlaying;
+        /// <summary>Okunan kaydın ne kadarı çalındı (0..1).</summary>
+        public static float PlayedPart => Speaking && _src.clip != null && _src.clip.length > 0f ? Mathf.Clamp01(_src.time / _src.clip.length) : 0f;
 
         /// <summary>Değişen bilgili metnin okunacak genel eşi (GameBootstrap verir: <c>Localization.SpokenFor</c>).</summary>
         public static System.Func<string, string> Alias;

@@ -1,0 +1,188 @@
+using System.Collections;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Pofi.World
+{
+    /// <summary>
+    /// Hikâye filminin efektleri (23 Aralık 2026): projede parçacık modülü yok, her saçılan şey küçük bir ağdır (en çok 26 parça).
+    /// Hepsi sahnenin kökü altında durur; sahne kapanınca kökle birlikte gider.
+    /// </summary>
+    internal sealed class FilmFx : MonoBehaviour
+    {
+        public System.Func<float, float, float> Ground;
+        private static Mesh _ball, _leaf, _drop, _cone, _petal, _paper;
+        private static readonly Dictionary<string, Material> Mats = new Dictionary<string, Material>();
+
+        private static Material Mat(string hex, float smooth = 0.15f)
+        {
+            var key = hex + smooth; if (Mats.TryGetValue(key, out var m) && m != null) return m;
+            m = PetModels.NewMaterial(UI.Theme.Hex(hex), smooth); m.name = "Film" + key; return Mats[key] = m;
+        }
+
+        private static Mesh Ball => _ball != null ? _ball : _ball = Sphere(12, 8, Vector3.one * 0.5f);
+        private static Mesh Drop => _drop != null ? _drop : _drop = Sphere(8, 6, new Vector3(0.12f, 0.5f, 0.12f));
+        private static Mesh Leaf => _leaf != null ? _leaf : _leaf = Sphere(10, 6, new Vector3(0.24f, 0.03f, 0.5f));
+        private static Mesh Petal => _petal != null ? _petal : _petal = Sphere(8, 6, new Vector3(0.3f, 0.04f, 0.4f));
+        private static Mesh Paper => _paper != null ? _paper : _paper = Sphere(6, 4, new Vector3(0.36f, 0.03f, 0.26f));
+
+        private static Mesh Sphere(int seg, int rows, Vector3 r)
+        {
+            var v = new List<Vector3>(); var n = new List<Vector3>(); var t = new List<int>();
+            for (var j = 0; j <= rows; j++) for (var i = 0; i <= seg; i++)
+            {
+                float a = i / (float)seg * Mathf.PI * 2f, b = (j / (float)rows - 0.5f) * Mathf.PI; var d = new Vector3(Mathf.Cos(a) * Mathf.Cos(b), Mathf.Sin(b), Mathf.Sin(a) * Mathf.Cos(b));
+                v.Add(Vector3.Scale(d, r)); n.Add(new Vector3(d.x / Mathf.Max(0.05f, r.x), d.y / Mathf.Max(0.05f, r.y), d.z / Mathf.Max(0.05f, r.z)).normalized);
+                if (i == seg || j == rows) continue; var q = j * (seg + 1) + i; t.AddRange(new[] { q, q + seg + 1, q + 1, q + 1, q + seg + 1, q + seg + 2 });
+            }
+            var m = new Mesh { name = "film_bit" }; m.SetVertices(v); m.SetNormals(n); m.SetTriangles(t, 0); m.RecalculateBounds(); return m;
+        }
+
+        /// <summary>Uca doğru açılan ışık hunisi (+Z, boy 1); Pofi/Beam için uv.y uçta 1.</summary>
+        private static Mesh Cone
+        {
+            get
+            {
+                if (_cone != null) return _cone;
+                var v = new List<Vector3>(); var n = new List<Vector3>(); var uv = new List<Vector2>(); var t = new List<int>(); const int seg = 18, rows = 5;
+                for (var i = 0; i <= rows; i++) for (var j = 0; j <= seg; j++)
+                {
+                    var k = i / (float)rows; var a = j / (float)seg * Mathf.PI * 2f; var d = new Vector3(Mathf.Cos(a), Mathf.Sin(a), 0f);
+                    v.Add(d * Mathf.Lerp(0.12f, 1f, k) + Vector3.forward * k); n.Add(d); uv.Add(new Vector2(j / (float)seg, k));
+                    if (i == rows || j == seg) continue; var q = i * (seg + 1) + j; t.AddRange(new[] { q, q + 1, q + seg + 1, q + 1, q + seg + 2, q + seg + 1 });
+                }
+                _cone = new Mesh { name = "film_cone" }; _cone.SetVertices(v); _cone.SetNormals(n); _cone.SetUVs(0, uv); _cone.SetTriangles(t, 0); _cone.RecalculateBounds(); return _cone;
+            }
+        }
+
+        private Transform Bit(Mesh m, Material mat, Vector3 at, float size)
+        {
+            var g = new GameObject("bit"); g.transform.SetParent(transform, false); g.transform.localPosition = at; g.transform.localScale = Vector3.one * size;
+            g.AddComponent<MeshFilter>().sharedMesh = m; var r = g.AddComponent<MeshRenderer>(); r.sharedMaterial = mat; r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            return g.transform;
+        }
+
+        /// <summary>Hapşırık: pamuk topaklar yöne doğru saçılır, zıplar, küçülüp kaybolur.</summary>
+        public void Puffs(Vector3 at, Vector3 dir, float power = 1f) => StartCoroutine(Throw(Ball, new[] { "#FFFFFF", "#F2F6FF" }, 24, at, dir, 0.1f, 0.34f, 7f, 1.7f, power, 0f, 0.75f));
+        public void Dust(Vector3 at) => StartCoroutine(Throw(Ball, new[] { "#E9D3A6", "#DCC08C" }, 12, at, Vector3.zero, 0.06f, 0.18f, 3f, 0.8f, 0.5f, 0f, 1f));
+        public void Splash(Vector3 at) => StartCoroutine(Throw(Ball, new[] { "#BFEFFF", "#FFFFFF" }, 18, at, Vector3.zero, 0.04f, 0.12f, 9f, 0.9f, 0.9f, 0f, 1f));
+        public void Petals(Vector3 at) => StartCoroutine(Throw(Petal, new[] { "#FF9EC0", "#FFD1E0", "#FFE58A" }, 22, at, Vector3.zero, 0.16f, 0.28f, 1.6f, 3f, 0.6f, 200f, 1f));
+        public void Paperbits(Vector3 at) => StartCoroutine(Throw(Paper, new[] { "#FFB52E", "#E5484D", "#37A6E6", "#6FB04A" }, 26, at, Vector3.zero, 0.14f, 0.24f, 2.4f, 2.8f, 1f, 300f, 1f));
+        public void LeavesOut(Vector3 at, Vector3 dir) => StartCoroutine(Throw(Leaf, new[] { "#6FB04A", "#9CC74E", "#E8B33A", "#D9793A" }, 26, at, dir, 0.22f, 0.42f, 1.8f, 2.6f, 1.5f, 320f, 0.8f));
+
+        private IEnumerator Throw(Mesh mesh, string[] hex, int n, Vector3 at, Vector3 dir, float s0, float s1, float gravity, float life, float power, float spin, float fan)
+        {
+            var side = Vector3.Cross(Vector3.up, dir); var b = new Transform[n]; var v = new Vector3[n]; var s = new float[n]; var axis = new Vector3[n];
+            for (var i = 0; i < n; i++)
+            {
+                s[i] = Random.Range(s0, s1); axis[i] = Random.onUnitSphere; b[i] = Bit(mesh, Mat(hex[i % hex.Length]), at + Random.insideUnitSphere * 0.15f, 0f);
+                var a = Random.value * Mathf.PI * 2f; var push = dir == Vector3.zero ? new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * Random.Range(0.6f, 2.6f) : (dir + side * Random.Range(-fan, fan)) * Random.Range(2.2f, 5.6f);
+                v[i] = (push + Vector3.up * Random.Range(1.2f, 4.2f)) * power; b[i].localRotation = Random.rotation;
+            }
+            for (var t = 0f; t < 1f; t += Time.deltaTime / life)
+            {
+                var dt = Mathf.Min(Time.deltaTime, 0.04f);
+                for (var i = 0; i < n; i++)
+                {
+                    v[i].y -= gravity * dt; v[i] *= 1f - 0.9f * dt; var p = b[i].localPosition + v[i] * dt;
+                    if (spin > 0f) p += new Vector3(Mathf.Sin(t * 9f + i), 0f, Mathf.Cos(t * 7f + i * 2f)) * dt * 0.5f;
+                    var floor = (Ground != null ? Ground(p.x, p.z) : 0f) + s[i] * (spin > 0f ? 0.08f : 0.5f);
+                    if (p.y < floor) { p.y = floor; v[i].y = spin > 0f ? 0f : Mathf.Abs(v[i].y) * 0.45f; v[i].x *= 0.9f; v[i].z *= 0.9f; }
+                    else if (spin > 0f) b[i].Rotate(axis[i], spin * dt);
+                    b[i].localPosition = p; b[i].localScale = Vector3.one * s[i] * Mathf.Clamp01(t * 14f) * Mathf.Clamp01((1f - t) * 3f);
+                }
+                yield return null;
+            }
+            foreach (var x in b) if (x != null) Destroy(x.gameObject);
+        }
+
+        /// <summary>Sis nefes alır: çevredeki yapraklar döne döne ona doğru çekilir.</summary>
+        public void LeavesIn(System.Func<Vector3> to, float life) => StartCoroutine(Suck(to, life));
+        private IEnumerator Suck(System.Func<Vector3> to, float life)
+        {
+            const int n = 24; string[] hex = { "#6FB04A", "#9CC74E", "#E8B33A", "#D9793A" }; var b = new Transform[n]; var a = new float[n]; var r = new float[n]; var y = new float[n]; var w = new float[n];
+            for (var i = 0; i < n; i++) { a[i] = Random.value * 6.283f; r[i] = Random.Range(2.4f, 5.2f); y[i] = Random.Range(-0.4f, 1.6f); w[i] = Random.Range(0f, 0.35f); b[i] = Bit(Leaf, Mat(hex[i % 4]), to(), 0f); }
+            for (var t = 0f; t < 1f; t += Time.deltaTime / life)
+            {
+                for (var i = 0; i < n; i++)
+                {
+                    var k = Mathf.Clamp01((t - w[i]) / (1f - w[i])); var e = k * k; var c = to(); var q = a[i] + e * 5f; var p = c + new Vector3(Mathf.Cos(q), 0f, Mathf.Sin(q)) * r[i] * (1f - e) + Vector3.up * y[i] * (1f - e);
+                    if (Ground != null) p.y = Mathf.Max(p.y, Ground(p.x, p.z) + 0.05f);
+                    b[i].localPosition = p; b[i].Rotate(new Vector3(0.6f, 1f, 0.3f), (120f + 500f * e) * Time.deltaTime); b[i].localScale = Vector3.one * 0.34f * Mathf.Clamp01(k * 8f) * Mathf.Clamp01((1f - k) * 5f);
+                }
+                yield return null;
+            }
+            foreach (var x in b) if (x != null) Destroy(x.gameObject);
+        }
+
+        /// <summary>Kişisel yağmur: oyuncunun üstünden düşen damlalar.</summary>
+        public void Rain(System.Func<Vector3> over, float seconds) => StartCoroutine(Fall(over, seconds));
+        private IEnumerator Fall(System.Func<Vector3> over, float seconds)
+        {
+            const int n = 26; var b = new Transform[n]; var o = new Vector3[n]; for (var i = 0; i < n; i++) { o[i] = new Vector3(Random.Range(-0.7f, 0.7f), Random.value, Random.Range(-0.7f, 0.7f)); b[i] = Bit(Drop, Mat("#8FD8FF", 0.9f), over(), 0.16f); }
+            for (var t = 0f; t < seconds; t += Time.deltaTime)
+            {
+                var c = over(); for (var i = 0; i < n; i++)
+                {
+                    var p = c + new Vector3(o[i].x, 0f, o[i].z); var g = Ground != null ? Ground(p.x, p.z) : 0f; var k = Mathf.Repeat(o[i].y + t * 1.3f, 1f);
+                    p.y = Mathf.Lerp(c.y, g, k * k); b[i].localPosition = p; b[i].localScale = Vector3.one * 0.2f * Mathf.Clamp01((seconds - t) * 3f) * Mathf.Clamp01(t * 3f);
+                }
+                yield return null;
+            }
+            foreach (var x in b) if (x != null) Destroy(x.gameObject);
+        }
+
+        /// <summary>Yıldız tozu: ışıklı benekler yükselir ve söner.</summary>
+        public void Stars(System.Func<Vector3> at, float seconds, Color c) => StartCoroutine(Rise(at, seconds, c));
+        private IEnumerator Rise(System.Func<Vector3> at, float seconds, Color c)
+        {
+            const int n = 14; var b = new Transform[n]; var o = new Vector3[n]; for (var i = 0; i < n; i++) { var a = i * 2.4f; var r = Random.Range(0.25f, 0.9f); o[i] = new Vector3(Mathf.Cos(a) * r, Random.value, Mathf.Sin(a) * r); b[i] = GainFx.Glow(transform, c, 0.9f, false); }
+            for (var t = 0f; t < seconds; t += Time.deltaTime)
+            {
+                var p = at(); for (var i = 0; i < n; i++) { var k = Mathf.Repeat(o[i].y + t * 0.45f, 1f); b[i].localPosition = p + new Vector3(o[i].x, k * 1.6f, o[i].z); b[i].localScale = Vector3.one * 0.26f * Mathf.Sin(k * Mathf.PI) * Mathf.Clamp01((seconds - t) * 2f); }
+                yield return null;
+            }
+            foreach (var x in b) if (x != null) Destroy(x.gameObject);
+        }
+
+        /// <summary>Yumuşak ışık topu: büyür, durur, söner (seconds ≤ 0: sahne sonuna kadar kalır).</summary>
+        public void Glow(System.Func<Vector3> at, float size, float seconds, Color c) => StartCoroutine(Shine(at, size, seconds, c));
+        private IEnumerator Shine(System.Func<Vector3> at, float size, float seconds, Color c)
+        {
+            var g = GainFx.Glow(transform, c, 0.75f, false);
+            for (var t = 0f; seconds <= 0f || t < seconds; t += Time.deltaTime) { g.localPosition = at(); g.localScale = Vector3.one * size * Mathf.Clamp01(t * 2.5f) * (seconds <= 0f ? 1f : Mathf.Clamp01((seconds - t) * 1.6f)) * (1f + 0.05f * Mathf.Sin(t * 5f)); yield return null; }
+            Destroy(g.gameObject);
+        }
+
+        /// <summary>Kapaktan fışkıran ışık: yelpaze gibi açılan huzmeler.</summary>
+        public void Beams(System.Func<Vector3> at, float seconds, Vector3 right, float size = 1f) => StartCoroutine(Fan(at, seconds, right, size));
+        private IEnumerator Fan(System.Func<Vector3> at, float seconds, Vector3 right, float size)
+        {
+            var sh = Shader.Find("Pofi/Beam"); if (sh == null) yield break;
+            string[] hex = { "#FFD76B", "#FF9EC0", "#8FE3FF", "#B8F28C", "#FFD76B" }; var b = new Transform[5]; var own = new Material[5];
+            for (var i = 0; i < 5; i++) { own[i] = new Material(sh); own[i].SetColor("_Color", UI.Theme.Hex(hex[i])); own[i].SetFloat("_Intensity", 0.55f); own[i].SetFloat("_Soft", 1.7f); own[i].SetFloat("_Fade", 0.95f); b[i] = Bit(Cone, own[i], at(), 0f); }
+            for (var t = 0f; t < seconds; t += Time.deltaTime)
+            {
+                var k = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t * 1.8f)) * Mathf.Clamp01((seconds - t) * 1.5f) * size;
+                for (var i = 0; i < 5; i++) { var a = (i - 2) * (size > 1f ? 34f : 24f) + Mathf.Sin(t * 0.8f + i * 1.7f) * 7f; var d = Quaternion.AngleAxis(a, Vector3.Cross(right, Vector3.up)) * Vector3.up; b[i].localPosition = at(); b[i].localRotation = Quaternion.LookRotation(d, right); b[i].localScale = new Vector3(0.5f * k, 0.5f * k, (3.6f + 0.5f * Mathf.Sin(t * 2f + i)) * k); }
+                yield return null;
+            }
+            for (var i = 0; i < 5; i++) { Destroy(b[i].gameObject); Destroy(own[i]); }
+        }
+
+        /// <summary>Altın yol: ışıklı benekler sırayla uzağa dizilir ve orada kalır.</summary>
+        public void Path(Vector3 from, Vector3 to, float seconds) => StartCoroutine(Road(from, to, seconds));
+        private IEnumerator Road(Vector3 from, Vector3 to, float seconds)
+        {
+            const int n = 26; var b = new Transform[n]; var side = Vector3.Cross(Vector3.up, (to - from).normalized);
+            for (var i = 0; i < n; i++) { var k = i / (n - 1f); var p = Vector3.Lerp(from, to, k) + side * Mathf.Sin(k * 7f) * 0.35f; p.y = (Ground != null ? Ground(p.x, p.z) : p.y) + 0.12f; b[i] = GainFx.Glow(transform, new Color(1f, 0.8f, 0.36f), 0.95f, false); b[i].localPosition = p; b[i].localScale = Vector3.zero; }
+            for (var t = 0f; ; t += Time.deltaTime)
+            {
+                for (var i = 0; i < n; i++) { var k = Mathf.Clamp01((t / seconds * n - i) * 0.5f); b[i].localScale = new Vector3(1.5f, 0.7f, 1f) * k * (0.8f + 0.6f * i / n) * (1f + 0.12f * Mathf.Sin(t * 4f - i * 0.6f)); }
+                yield return null;
+            }
+        }
+
+        private void OnDestroy() => StopAllCoroutines();
+    }
+}

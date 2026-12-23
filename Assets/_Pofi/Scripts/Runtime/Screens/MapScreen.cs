@@ -503,6 +503,14 @@ namespace Pofi.Screens
             if (!_cine) HandleInput();
             // dokunma başka ekran açtıysa (ör. pete dokun → Dolap) bu karede kamerayı geri çekme: dolapta pet görünmüyordu
             if (!gameObject.activeInHierarchy) return;
+            if (_set != null)
+            {
+                // hikâye filmi: Okti başka yere götürülmüş olabilir; toplama, akış, keşif ve göstergeler sahne bitene kadar bakmaz
+                FilmTick(Time.deltaTime); UpdateHaze(1f);
+                TargetCamera(out var fp, out var fl, out var ff); FilmCamera(ref fp, ff);
+                _camPos = Vector3.SmoothDamp(_camPos, fp, ref _camVel, 0.16f); _camLook = Vector3.SmoothDamp(_camLook, fl, ref _lookVel, 0.12f);
+                ApplyCamera(ff); return;
+            }
             UpdateGather();
             UpdateFlow(Time.deltaTime);   // GB17 sıralı akış: Kıskaç, ceviz teslimi, Mavi'nin gelişi
             UpdateDressBubble();
@@ -920,6 +928,9 @@ namespace Pofi.Screens
                 // bölüm açılışı (seviye, giriş ya da olayla gelen "_open") sinema; diğerleri adada konuşma
                 var cinema = scene.Trigger == Logic.Story.StoryDirector.Level || scene.Trigger == Logic.Story.StoryDirector.Intro || scene.Id.EndsWith("_open") || scene.Id == Logic.Story.StoryScenes.Rain;
                 var mode = cinema ? StoryPlayer.Mode.Cinema : StoryPlayer.Mode.Island;
+                var script = scene.Side ? null : Film.For(scene.Id);   // ana hikâye film gibi oynar; yer bulunamazsa eski görünüm
+                if (script != null) yield return FilmRun(scene, script, ok => done = ok);
+                if (!done)
                 StoryPlayer.Play(App.Overlay.transform, Th, book, scene, mode, Th.Band, App.State.PetName, App.State.PetId, T("story.go"), T("story.skip"), () => done = true);
                 while (!done) yield return null;
                 SpawnStoryResidents(); StartRain();   // Moyo Oyun 1 (1 Aralık): Tosbi sahneden hemen sonra köprünün yanında
@@ -1685,11 +1696,10 @@ namespace Pofi.Screens
             Toast.Cheered -= OnCheered;
             StoryPlayer.Speaker -= OnSpeaker;
             StoryPlayer.Stop();   // sahne yalnız adada oynar
-            StoryPlayer.LineStarted = null; StoryPlayer.Hold = null;
+            if (_set != null) Strike(_set);   // film sırasında kapanırsa ışık, gök ve Okti'nin yeri geri gelir
             if (_play != null) _play.Finish(false);
             if (App == null || _world == null || _world.Walker == null) return;
             var p = _world.Walker.Hop.Air ? _world.Walker.SafeSpot : _world.Walker.Position;      // havada kapanırsa son sağlam yer
-            if (_set != null) p = _set.Okti;   // film sırasında kapanırsa başladığı yer
             App.MapSpot = new Core.MapSpot(p.x, p.y, _world.Walker.Heading, _camYaw);
         }
 

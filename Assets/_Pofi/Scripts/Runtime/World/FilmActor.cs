@@ -1,73 +1,155 @@
+using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace Pofi.World
 {
     /// <summary>
-    /// Film sahnesinin 3B oyuncusu (örnek, 23 Aralık 2026): iskeletsiz adalı modeli kodla oynatılır. Duruş yayla izlenir
-    /// (kabarma, büzülme, eğilme, dönme), zıplama ve titreme tek seferlik eklenir. Konumu ve yönü sahne verir.
+    /// Film sahnesinin 3B oyuncusu (23 Aralık 2026): adalı, eşya ya da Okti'nin kendisi. Duruş yayla izlenir (kabarma, büzülme,
+    /// eğilme, dönme); yürüme, atılma, zıplama ve baş sallama kodla. Yüz ve kanat modelin kendi bileşenindedir (<see cref="IMood"/>).
     /// </summary>
     public sealed class FilmActor : MonoBehaviour
     {
-        private Transform _model;
+        private Transform _model, _wingL, _wingR;
+        private Quaternion _wingL0, _wingR0;
         private Vector3 _pos0, _scale0;
-        private float _puff = 1f, _puffV, _lean, _leanV, _yaw, _yawV, _hop = -1f, _hopUp, _t;
+        private float _puff = 1f, _puffV, _lean, _leanV, _yaw, _yawV, _float, _hop = -1f, _hopUp, _t, _roll, _spinLeft, _nod = -1f, _talk, _seed;
+        private bool _nodNo, _off, _solo;
+        private Renderer[] _rends;
+        private PetWalker _okti;
+        private IMood _mood;
+        private Vector3 _from, _to; private float _move = -1f, _moveDur, _arc;
+        private FilmActor _ride; private float _rideUp;
 
+        public string Id;
+        public bool Prop, Rooted;
         /// <summary>Hedef duruş: 1 olağan, 1,3 kabarmış, 0,7 büzülmüş.</summary>
         public float Puff = 1f;
         /// <summary>Öne (+) ya da arkaya (−) eğilme, derece.</summary>
         public float Lean;
-        public float Yaw;
-        public float Shiver, Float;
+        public float Yaw, Shiver, Float;
+        /// <summary>Yerel konum (ayak hizası).</summary>
         public Vector3 At;
-        public float Height { get; private set; }
+        public float Height { get; set; }
+        public bool Talking;
+        public bool Moving => _move >= 0f;
+        public bool Off => _off;
+        public Vector2 Flat => new Vector2(At.x, At.z);
+        /// <summary>Kabarma ve yükselmeyle birlikte gözün baktığı orta nokta (dünya).</summary>
+        public Vector3 Point(float k) => transform.parent.TransformPoint(At + Vector3.up * (Lift + Height * _puff * k));
+        public float Lift => _float;
+        public Func<float, float, float> Ground;
 
-        public static FilmActor Create(Transform parent, string model, Vector3 local, float height, float yaw)
+        public static FilmActor Create(Transform parent, string id, Transform model, Vector3 local, float height, float yaw, Func<float, float, float> ground)
         {
-            var root = new GameObject("film_" + model).transform;
+            var root = new GameObject("film_" + id).transform;
             root.SetParent(parent, false);
             root.localPosition = local;
-            var m = RealAssets.Env(model, root, height);
-            if (m == null) { Destroy(root.gameObject); return null; }
             var a = root.gameObject.AddComponent<FilmActor>();
-            a._model = m; a._pos0 = m.localPosition; a._scale0 = m.localScale; a.At = local; a.Height = height;
-            a.Yaw = a._yaw = yaw; a.Late();
+            a.Id = id; a.At = local; a.Height = height; a.Yaw = a._yaw = yaw; a.Ground = ground; a._seed = UnityEngine.Random.value * 10f;
+            if (model != null)
+            {
+                model.SetParent(root, false);
+                a._model = model; a._pos0 = model.localPosition; a._scale0 = model.localScale; a._rends = model.GetComponentsInChildren<Renderer>(true);
+                a._mood = model.GetComponentInChildren<IMood>(true);
+                foreach (var t in model.GetComponentsInChildren<Transform>(true)) { if (t.name == "wing_l") a._wingL = t; else if (t.name == "wing_r") a._wingR = t; }
+                if (a._wingL != null) a._wingL0 = a._wingL.localRotation; if (a._wingR != null) a._wingR0 = a._wingR.localRotation;
+            }
             return a;
         }
 
+        /// <summary>Okti'yi yürüten bileşen sahne boyunca buradan sürülür.</summary>
+        public static FilmActor Okti(Transform parent, PetWalker w, Vector3 local, float height, float yaw, Func<float, float, float> ground)
+        {
+            var a = Create(parent, "okti", null, local, height, yaw, ground);
+            a._okti = w; a._rends = w.GetComponentsInChildren<Renderer>(true);
+            var on = new List<Renderer>(); foreach (var r in a._rends) if (r.enabled) on.Add(r); a._rends = on.ToArray();   // zaten kapalı parçalar (gizli tişört) açılmasın
+            a._mood = w.GetComponentInChildren<IMood>(true);
+            return a;
+        }
+
+        /// <summary>Sahnede yok (cümle isteyince).</summary>
+        public void Hide(bool off) { _off = off; Paint(); }
         /// <summary>Tek kişilik planda ötekiler kadrajın kenarında kesik durmasın diye çizilmez; durmaya devam eder.</summary>
-        public void Show(bool on) { foreach (var r in GetComponentsInChildren<Renderer>(true)) r.enabled = on; }
+        public void Solo(bool away) { _solo = away; Paint(); }
+        private void Paint() { if (_rends != null) foreach (var r in _rends) if (r != null) r.enabled = !_off && !_solo; foreach (var g in GetComponentsInChildren<Light>(true)) g.enabled = !_off; }
 
         public void Hop(float up = 0.35f) { _hop = 0f; _hopUp = up; }
+        public void Nod(bool no) { _nod = 0f; _nodNo = no; }
+        public void Spin(float turns) { _spinLeft += turns * 360f; }
+        public void Mood(string ad) { if (_mood != null) _mood.Mood(ad); }
 
         /// <summary>Duruşu hemen al (sahneye girmeden önce).</summary>
-        public void Snap(float puff) { Puff = _puff = puff; _puffV = 0f; }
+        public void Snap(float puff) { Puff = _puff = puff; _puffV = 0f; _float = Float; _yaw = Yaw; }
 
-        private void LateUpdate() => Late();
+        public void Go(Vector3 to, float seconds, float arc = 0f, bool turn = true)
+        {
+            _ride = null; _from = At; _to = to; _move = 0f; _moveDur = Mathf.Max(0.05f, seconds); _arc = arc;
+            var d = to - At; if (turn && !Prop && new Vector2(d.x, d.z).sqrMagnitude > 0.04f) Yaw = Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg;
+        }
 
-        private void Late()
+        public void Place(Vector3 at) { _ride = null; _move = -1f; At = at; }
+        public void Ride(FilmActor on, float up) { _ride = on; _rideUp = up; _move = -1f; }
+
+        private void LateUpdate()
         {
             var dt = Mathf.Min(Time.deltaTime, 0.04f);
             _t += dt;
             Spring(ref _puff, ref _puffV, Puff, 190f, 13f, dt);     // hafif taşan yay: kabarma "pof" diye oturur
             Spring(ref _lean, ref _leanV, Lean, 160f, 15f, dt);
             _yaw = Mathf.SmoothDampAngle(_yaw, Yaw, ref _yawV, 0.13f, 900f, Mathf.Max(0.001f, dt));
-            var up = Float > 0f ? Float + Mathf.Sin(_t * 2.1f) * 0.05f : 0f;
-            var squash = 0f;
+            _float = Mathf.MoveTowards(_float, Float, dt * Mathf.Max(1.2f, Mathf.Abs(Float - _float) * 3f));
+            var walk = false; var gait = 0f;
+            if (_move >= 0f)
+            {
+                _move += dt / _moveDur; var k = Mathf.Clamp01(_move); var e = _arc > 0f ? k : Mathf.SmoothStep(0f, 1f, k);
+                At = Vector3.Lerp(_from, _to, e); if (_arc > 0f) At.y += Mathf.Sin(k * Mathf.PI) * _arc; else if (Ground != null && !Prop) At.y = Ground(At.x, At.z);
+                walk = _arc <= 0f; gait = Mathf.Sin(Mathf.Clamp01(k) * Mathf.PI);
+                if (_move >= 1f) { _move = -1f; _arc = 0f; }
+            }
+            if (_ride != null) At = _ride.At + Vector3.up * (_ride._float + _ride.Height * _ride._puff * _rideUp + Mathf.Max(0f, _ride._lastUp));
+            if (_spinLeft != 0f) { var s = Mathf.Sign(_spinLeft) * Mathf.Min(Mathf.Abs(_spinLeft), 540f * dt); _spinLeft -= s; _roll += s; } else _roll = 0f;
+            var up = _float > 0.02f ? _float + Mathf.Sin(_t * 2.1f + _seed) * 0.05f : _float;
+            var squash = 0f; var hop = 0f;
             if (_hop >= 0f)
             {
                 _hop += dt / 0.5f;
                 var k = Mathf.Clamp01(_hop);
-                up += Mathf.Sin(k * Mathf.PI) * _hopUp;
+                hop = Mathf.Sin(k * Mathf.PI) * _hopUp;
                 squash = k < 0.8f ? -0.1f * Mathf.Sin(k / 0.8f * Mathf.PI) : 0.16f * Mathf.Sin((k - 0.8f) / 0.2f * Mathf.PI);
                 if (_hop >= 1f) _hop = -1f;
             }
-            var breathe = Mathf.Sin(_t * 2.6f) * 0.015f;
-            transform.localPosition = At + Vector3.up * up + new Vector3(Mathf.Sin(_t * 47f), 0f, Mathf.Cos(_t * 41f)) * Shiver * 0.03f;
-            transform.localRotation = Quaternion.Euler(0f, _yaw, 0f) * Quaternion.Euler(_lean, 0f, Mathf.Sin(_t * 1.6f) * 2f);
+            _lastUp = hop;
+            if (walk && _okti == null && !Prop && _float < 0.3f) hop += Mathf.Abs(Mathf.Sin(_t * 13f)) * 0.07f * gait;
+            _talk = Mathf.MoveTowards(_talk, Talking ? 1f : 0f, dt * 6f);
+            var nodX = 0f; var nodY = 0f;
+            if (_nod >= 0f) { _nod += dt / 0.8f; var w = Mathf.Sin(_nod * Mathf.PI * 4f) * (1f - _nod); if (_nodNo) nodY = w * 24f; else nodX = Mathf.Abs(w) * 14f; if (_nod >= 1f) _nod = -1f; }
+            if (_okti != null)
+            {
+                var ground = Ground != null ? Ground(At.x, At.z) : At.y;
+                _okti.Perform(At.x, At.z, _yaw + nodY + _roll, walk ? (_moveDur > 0f && (_to - _from).magnitude / _moveDur > 2.6f ? "run" : "walk") : "idle", At.y - ground + up + hop);
+                transform.localPosition = At; return;
+            }
+            if (_mood != null) { _mood.Talking = Talking; _mood.Fly = _float > 0.3f ? 1f : 0f; }
+            var breathe = Prop ? 0f : Mathf.Sin(_t * 2.6f + _seed) * 0.015f + _talk * Mathf.Sin(_t * 15f) * 0.022f;
+            transform.localPosition = At + Vector3.up * (up + hop) + new Vector3(Mathf.Sin(_t * 47f), 0f, Mathf.Cos(_t * 41f)) * Shiver * 0.03f;
+            var sway = Prop ? 0f : Mathf.Sin(_t * 1.6f + _seed) * 2f + (walk ? Mathf.Sin(_t * 13f) * 6f * gait : 0f);
+            transform.localRotation = Quaternion.Euler(0f, _yaw + nodY + _roll, 0f) * Quaternion.Euler(_lean + nodX + _talk * Mathf.Sin(_t * 7.3f) * 2.5f, 0f, sway);
             var wide = _puff * (1f + squash * 0.6f - breathe * 0.5f);
             transform.localScale = new Vector3(wide, _puff * (1f - squash + breathe), wide);
-            _model.localPosition = _pos0; _model.localScale = _scale0;
+            if (_model != null) { _model.localPosition = _pos0; _model.localScale = _scale0; }
+            if (_mood == null && (_wingL != null || _wingR != null))
+            {
+                var a = _float > 0.3f ? (Mathf.Sin(_t * (Moving ? 19f : 13f)) * 0.5f + 0.5f) * 62f : 0f;
+                if (_wingL != null) _wingL.localRotation = _wingL0 * Quaternion.AngleAxis(a, Resident3D.WingAxis);
+                if (_wingR != null) _wingR.localRotation = _wingR0 * Quaternion.AngleAxis(-a, Resident3D.WingAxis);
+            }
         }
+        private float _lastUp;
+
+        /// <summary>Okti geri verilir: görünürlüğü sahneden önceki gibi, artık buradan sürülmez.</summary>
+        public void Release() { if (_okti == null) return; _off = _solo = false; if (_rends != null) foreach (var r in _rends) if (r != null) r.enabled = true; _okti = null; }
+        private void OnDestroy() => Release();
 
         private static void Spring(ref float x, ref float v, float to, float k, float damp, float dt)
         {

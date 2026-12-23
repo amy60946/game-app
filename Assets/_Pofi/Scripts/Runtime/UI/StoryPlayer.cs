@@ -13,7 +13,7 @@ namespace Pofi.UI
     /// </summary>
     public sealed class StoryPlayer : MonoBehaviour
     {
-        /// <summary>Film (örnek): konuşanlar sahnede oynar, kutu ve portre yoktur; yazı alt banttadır, son cümlede düğme beklenmez.</summary>
+        /// <summary>Film: konuşanlar sahnede oynar, kutu ve portre yoktur; yazı alt banttadır, son cümlede düğme beklenmez.</summary>
         public enum Mode { Cinema, Island, Film }
         /// <summary>Film: yeni cümle başladı (sıra numarası); sahnenin oyunu buna göre akar.</summary>
         public static System.Action<int> LineStarted;
@@ -22,6 +22,10 @@ namespace Pofi.UI
         /// <summary>Cümle yazıldı ve okuması bitti.</summary>
         public static bool LineSaid => _current == null || (!_current._typing && !Audio.Voice.IsSpeaking(_current._full));
         public static bool Playing { get; private set; }
+        /// <summary>Cümlenin ne kadarı söylendi (0..1): kaydı varsa sese, yoksa yazıya göre.</summary>
+        public static float Progress => _current == null ? 1f : Audio.Voice.IsSpeaking(_current._full) ? Audio.Voice.PlayedPart : _current._typing && !_current._spoke ? Mathf.Clamp01(_current._shown / Mathf.Max(1f, _current._full.Length)) : 1f;
+        /// <summary>Şu an cümlesi okunan (yazılan) kişi; sustuysa null.</summary>
+        public static string Talker => _current != null && !LineSaid ? _current._lastWho : null;
         /// <summary>Konuşan değişince (K: adadaki 3B adalı kendisi tepki verir).</summary>
         public static event System.Action<string> Speaker;
         private static StoryPlayer _current;
@@ -96,7 +100,7 @@ namespace Pofi.UI
             var psh = _box.gameObject.AddComponent<Shadow>(); psh.effectColor = new Color(0.1f, 0.07f, 0.02f, 0.3f); psh.effectDistance = new Vector2(0f, -8f);
             _text = Ui.Label(_box, "", _th.Font(_mode == Mode.Cinema ? 46 : 44), InfoBar.Ink, new Vector2(0.5f, 0.45f), new Vector2(1200f, 160f), FontStyle.Bold, TextAnchor.MiddleLeft);
             _bubble = _box;
-            if (_mode == Mode.Film) { _text.color = Color.white; hit.color = new Color(0f, 0f, 0f, 0f); }
+            if (_mode == Mode.Film) { _text.color = Color.white; psh.enabled = false; hit.color = new Color(0f, 0f, 0f, 0f); }
             if (_mode == Mode.Island)
             {
                 _go = Ui.Button(_root, _th, _goText, new Vector2(0.5f, 0f), new Vector2(340f, 112f), Finish, true, new Vector2(0f, 300f), 52, false);

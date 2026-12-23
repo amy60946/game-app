@@ -1,5 +1,7 @@
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
+using Pofi.Logic.Story;
 using Pofi.UI;
 using Pofi.World;
 using UnityEngine;
@@ -7,9 +9,10 @@ using UnityEngine;
 namespace Pofi.Screens
 {
     /// <summary>
-    /// Sinematik hikâye ÖRNEĞİ (23 Aralık 2026, kullanıcı: "çocuklara vay dedirtecek, çizgi film izletecek şekilde mi, değerlendir"):
-    /// konuşanlar sahnede yan yana durur, kamera cümleye göre plan değiştirir, anlatılan olay gerçekten olur; yazı alt banttadır.
-    /// Yalnız <c>PofiDebug story film ch3_sheep</c> ile oynar; kullanıcı seçene kadar oyunun akışına bağlanmaz.
+    /// Ana hikâyenin film gibi oynanışı (23 Aralık 2026, kullanıcı: "Bu format uygun … 2. ile ilerleriz" = bütün ana sahneler): konuşanlar
+    /// adada durur ve oynar, kamera cümleye göre plan değiştirir, anlatılan olay gerçekten olur; yazı alt banttadır.
+    /// Sahneleniş veridedir (Resources/Data/film.txt, dili docs/HIKAYE.md "Film"); burası onu sahneye koyar. Planlar oyuncuların boyundan
+    /// ve ekranın oranından hesaplanır: model değişince ya da iPad'de sahneler bozulmaz. Yer bulunamazsa sahne eski görünümle oynar.
     /// </summary>
     public sealed partial class MapScreen
     {
@@ -17,261 +20,385 @@ namespace Pofi.Screens
         private bool _cineCut;
         private float _shake;
 
-        /// <summary>Sahnenin yerleşimi: Okti, karşısında Pus, arkada Kıskaç; kamera hep aynı yanda (yön karışmaz).</summary>
+        private sealed class CamMove { public string Kind; public float Amount, Seconds, T, Done; public FilmActor Who; public Vector3 At; }
+
         private sealed class FilmSet
         {
-            public Vector2 Okti, Pus, Kiskac, Dir, Side;
-            public float OktiYaw, OktiBack, OktiH;
-            public FilmActor P, K;
-            public readonly List<GameObject> Props = new List<GameObject>();
+            public FilmScript Script;
+            public StoryScene Scene;
+            public Vector2 O, Dir, Side;         // başlangıç noktası, sahne ekseni, kamera yönü
+            public Vector2 Start; public float StartYaw;
+            public readonly Dictionary<string, FilmActor> Cast = new Dictionary<string, FilmActor>();
+            public FilmActor Okti;
+            public Transform Root;
+            public FilmFx Fx;
+            public FogBank Fog; public float FogLift, FogSpeed;
+            public readonly List<GameObject> Hidden = new List<GameObject>();
+            public readonly List<CamMove> Moves = new List<CamMove>();
+            public readonly List<(Light L, Color C, float I)> Lights = new List<(Light, Color, float)>();
+            public Color AmbSky, AmbEq, AmbGround;
+            public float Dusk, DuskTo, DuskSpeed = 1f;
         }
 
         private FilmSet _set;
         private Coroutine _filmLine;
         private bool _filmHold;
+        private static FilmBook _filmBook;
+
+        /// <summary>Sahneleniş metni (bir kez okunur; <c>PofiDebug story filmtext</c> bellekte değiştirir).</summary>
+        private static FilmBook Film { get { if (_filmBook == null) { var t = Resources.Load<TextAsset>("Data/film"); _filmBook = FilmBook.Parse(t != null ? t.text : ""); } return _filmBook; } }
+
+        public static string DebugFilmText(string text, StoryBook story)
+        {
+            var b = FilmBook.Parse(text.Replace("\\n", "\n")); var bad = b.Validate(story);
+            foreach (var s in b.Scenes) Film.Scenes[s.Key] = s.Value;
+            return bad.Count == 0 ? "tamam: " + string.Join(", ", b.Scenes.Keys) : string.Join(" | ", bad);
+        }
 
         public bool DebugFilm(string id)
         {
-            var scene = App.Data.Story?.Scene(id);
-            if (scene == null || id != "ch3_sheep" || _cine || StoryPlayer.Playing || _world?.Walker == null) return false;
-            var w = _world.Walker;
-            _set = BuildSet(w);
-            if (_set == null) return false;   // yer yoksa çocuğun yürüyüşüne dokunulmaz
-            var yaw0 = w.Heading; w.Steer(Vector2.zero); w.Stop();
-            _cine = true;
-            _filmHold = false;
-            var hidden = new List<GameObject>();
-            foreach (var r in new[] { _pus, _kiskac, _mavi }) if (r != null && r.gameObject.activeSelf) { r.gameObject.SetActive(false); hidden.Add(r.gameObject); }
-            StoryPlayer.LineStarted = i => { if (_filmLine != null) StopCoroutine(_filmLine); _filmHold = true; _filmLine = StartCoroutine(SheepLine(i)); };
-            StoryPlayer.Hold = () => _filmHold;
-            StoryPlayer.Play(App.Overlay.transform, Th, App.Data.Story, scene, StoryPlayer.Mode.Film, Th.Band, App.State.PetName, App.State.PetId, T("story.go"), T("story.skip"), () =>
-            {
-                StoryPlayer.LineStarted = null; StoryPlayer.Hold = null;
-                if (this == null) return;
-                if (_filmLine != null) StopCoroutine(_filmLine);
-                foreach (var g in _set.Props) if (g != null) Destroy(g);
-                foreach (var g in hidden) if (g != null) g.SetActive(true);
-                if (_world != null && _world.Walker != null) { _world.Walker.EndPerform(); _world.Walker.Teleport(_set.Okti.x, _set.Okti.y, yaw0); }   // hapşırıkta gerilemişti: başladığı yere
-                _set = null; _cine = false; _cineFov = 48f; _shake = 0f; _cineCut = true;
-            });
+            var scene = App.Data.Story?.Scene(id); var script = Film.For(id);
+            if (scene == null || script == null || _cine || StoryPlayer.Playing || _world?.Walker == null) return false;
+            StartCoroutine(FilmRun(scene, script, ok => { if (!ok) Debug.Log("[story] film kurulamadı: " + id); }));
             return true;
         }
 
-        /// <summary>Okti'nin çevresinde oyuncuların ve kameranın sığdığı en açık yön (engelli yönler elenir).</summary>
-        private FilmSet BuildSet(PetWalker w)
+        /// <summary>Sahneyi baştan sona oynatır; yer ya da model yoksa ada olduğu gibi kalır ve <paramref name="ok"/> false alır.</summary>
+        private IEnumerator FilmRun(StoryScene scene, FilmScript script, System.Action<bool> ok)
         {
-            var o = w.Position; FilmSet best = null; var bestScore = float.MinValue;
-            for (var i = 0; i < 24; i++)
-            {
-                var a = i / 24f * Mathf.PI * 2f;
-                var d = new Vector2(Mathf.Sin(a), Mathf.Cos(a));
-                foreach (var hand in new[] { 1f, -1f })
+            var w = _world != null ? _world.Walker : null;
+            if (w == null || _overview || w.Hop.Air || _set != null) { ok(false); yield break; }
+            var set = FindSet(script, w);
+            if (set == null) { ok(false); yield break; }
+            set.Scene = scene;
+            _cine = true;   // buradan sonra dokunma ve ada akışı durur
+            _cinePos = _camPos; _cineLook = _camLook; _cineFov = App.Stage.Camera.fieldOfView;
+            w.Steer(Vector2.zero); w.Stop();
+            var veil = FilmVeil.Create(App.Overlay.transform);
+            for (var t = 0f; t < 1f; t += Time.unscaledDeltaTime / 0.28f) { veil.Set(t); yield return null; }
+            veil.Set(1f);
+            if (_world == null || _world.Walker != w) { _cine = false; veil.Clear(0.3f); ok(false); yield break; }
+            _set = set;
+            if (!Dress(set, w)) { Strike(set); veil.Clear(0.3f); ok(false); yield break; }
+            var done = false; _filmHold = false;
+            StoryPlayer.LineStarted = i => { if (_filmLine != null) StopCoroutine(_filmLine); _filmHold = true; _filmLine = StartCoroutine(FilmLine(i)); };
+            StoryPlayer.Hold = () => _filmHold;
+            StoryPlayer.Play(App.Overlay.transform, Th, App.Data.Story, scene, StoryPlayer.Mode.Film, Th.Band, App.State.PetName, App.State.PetId, T("story.go"), T("story.skip"), () => done = true);
+            veil.transform.SetAsLastSibling();
+            yield return null; yield return null;
+            veil.Clear(0.45f);
+            while (!done) yield return null;
+            veil = FilmVeil.Create(App.Overlay.transform);
+            for (var t = 0f; t < 1f; t += Time.unscaledDeltaTime / 0.25f) { veil.Set(t); yield return null; }
+            veil.Set(1f);
+            Strike(set);
+            yield return null;
+            veil.Clear(0.4f);
+            ok(true);
+        }
+
+        /// <summary>Sahneyi kaldırır: oyuncular, ışık, gök, Okti'nin yeri. Ekran kapanırken de çağrılır (OnDisable).</summary>
+        private void Strike(FilmSet s)
+        {
+            StoryPlayer.LineStarted = null; StoryPlayer.Hold = null;
+            if (_filmLine != null) { StopCoroutine(_filmLine); _filmLine = null; }
+            _filmHold = false;
+            if (s == null) return;
+            if (s.Dusk > 0f || s.DuskTo > 0f) { ApplyDusk(s, 0f); App.Stage.SetSky(Th.Sky); }
+            if (s.Okti != null) s.Okti.Release();
+            if (s.Root != null) Destroy(s.Root.gameObject);
+            foreach (var g in s.Hidden) if (g != null) g.SetActive(true);
+            var w = _world != null ? _world.Walker : null;
+            if (w != null) { w.EndPerform(); w.Teleport(s.Start.x, s.Start.y, s.StartYaw); }
+            if (_set == s) _set = null;
+            _cine = false; _cineFov = 48f; _shake = 0f; _cineCut = true; World.CameraClear.Cuts = 3;
+        }
+
+        // ------------------------------------------------------------------ yer
+
+        private Vector2 PlaceOf(string id, Vector2 here, out float reach)
+        {
+            reach = 0f;
+            var r = _terrain.Regions.FirstOrDefault(x => x.Id == (id == "board" ? "region_task_board" : id == "cove" ? "region_swim_cove" : id == "grove" ? "region_coconut_grove" : "region_" + id));
+            if (r != null) { reach = r.Size * 0.5f; return new Vector2(r.X, r.Z); }
+            if (id == "hut") { reach = 3f; return new Vector2(_sitePos.x, _sitePos.z); }
+            if (id == "camp" && _terrain.Baked != null && _terrain.Baked.Layout.Spots.TryGetValue("camp", out var c) && c.Length >= 2) { reach = 2f; return new Vector2(c[0], c[1]); }
+            return here;
+        }
+
+        /// <summary>Oyuncuların ve kameranın sığdığı, arkasında istenen yerin göründüğü en açık köşe.</summary>
+        private FilmSet FindSet(FilmScript f, PetWalker w)
+        {
+            var here = new Vector2(w.Position.x, w.Position.y); var anchor = PlaceOf(f.Place, here, out var reach);
+            var back = f.Back == "sea" || f.Back == "" ? anchor : PlaceOf(f.Back, here, out _);
+            var toward = f.Back != "sea" && (f.Back != "" || f.Place != "here");
+            var spots = new List<Vector2>(); if (f.Place == "here") spots.Add(here);
+            for (var r = f.Place == "here" ? 2f : reach + 2.5f; r <= reach + 14f; r += 2.3f) for (var a = 0; a < 16; a++) { var q = a * Mathf.PI / 8f; var p = anchor + new Vector2(Mathf.Cos(q), Mathf.Sin(q)) * r; if (w.CanStand(p.x, p.y)) spots.Add(p); }
+            (Vector2 O, Vector2 D, Vector2 S)? best = null; var bestScore = -14f;
+            foreach (var o in spots)
+                for (var k = 0; k < 24; k++)
                 {
-                    var s = new Vector2(d.y, -d.x) * hand;
-                    var p = o + d * 2.9f; var k = p + d * 1.75f - s * 0.35f;
-                    if (!w.CanStand(p.x, p.y) || !w.CanStand(k.x, k.y)) continue;
-                    var mid = (o + p) * 0.5f; var score = 0f;
-                    for (var c = 1f; c <= 7f; c += 1f) { var q = mid + s * c; score += w.CanStand(q.x, q.y) ? 1f : -3f; }
-                    for (var c = 2f; c <= 8f; c += 2f) { var q = mid - s * c; score += w.CanStand(q.x, q.y) ? 0.5f : 0f; }   // arka açık: derinlik
-                    score -= Mathf.Abs(_terrain.Height(p.x, p.y) - _terrain.Height(o.x, o.y)) * 4f;
-                    var from = _world.World(mid.x, mid.y) + Vector3.up * 1.2f; var to = _world.World(mid.x + s.x * 7f, mid.y + s.y * 7f) + Vector3.up * 2.2f;
-                    if (Physics.Linecast(from, to)) score -= 6f;
-                    if (score <= bestScore) continue;
-                    bestScore = score;
-                    best = new FilmSet { Okti = o, Pus = p, Kiskac = k, Dir = d, Side = s };
+                    var a = k * Mathf.PI / 12f; var d = new Vector2(Mathf.Cos(a), Mathf.Sin(a));
+                    foreach (var sg in new[] { 1f, -1f })
+                    {
+                        var s = new Vector2(-d.y, d.x) * sg; var score = -0.35f * (Vector2.Distance(o, anchor) - reach);
+                        if (toward) { var see = back - o; if (see.sqrMagnitude > 4f) score += 9f * Vector2.Dot(-s, see.normalized); }
+                        if (score < bestScore - 9f) continue;
+                        var h0 = _terrain.Height(o.x, o.y); var lo = 0f; var hi = 0f;
+                        var p0 = o + d * f.OktiAlong + s * f.OktiSide; if (!w.CanStand(p0.x, p0.y)) continue;
+                        foreach (var c in f.Cast)
+                        {
+                            if (c.Hidden && c.Kind != null || c.Kind == "boat" || c.Kind == "tower" || c.Kind == "mark") continue; var p = o + d * c.Along + s * c.Side; lo = Mathf.Min(lo, c.Along); hi = Mathf.Max(hi, c.Along);
+                            if (!w.CanStand(p.x, p.y)) score -= c.Up > 0.5f ? 1f : 6f;
+                            score -= Mathf.Abs(_terrain.Height(p.x, p.y) - h0) * 4f;
+                        }
+                        var mid = o + d * (lo + hi) * 0.5f;
+                        for (var z = 1.5f; z <= 7.5f; z += 1.5f) { var q = mid + s * z; var rise = _terrain.Height(q.x, q.y) - h0; score -= rise > 0.7f ? 3f : 0f; score += w.CanStand(q.x, q.y) ? 0.6f : 0f; }
+                        if (f.Back == "sea") for (var z = 8f; z <= 32f; z += 4f) { var q = mid - s * z; score += _terrain.Height(q.x, q.y) < -0.05f ? 1.6f : -1f; }
+                        else if (!toward) for (var z = 2f; z <= 8f; z += 2f) { var q = mid - s * z; score += w.CanStand(q.x, q.y) ? 0.5f : 0f; }
+                        if (score <= bestScore) continue;
+                        var eye = mid + s * 6.5f; if (Physics.Linecast(_world.World(mid.x, mid.y) + Vector3.up * 1.2f, _world.World(eye.x, eye.y) + Vector3.up * 2f)) score -= 7f;
+                        if (score <= bestScore) continue;
+                        bestScore = score; best = (o, d, s);
+                    }
                 }
-            }
             if (best == null) return null;
-            best.OktiH = PetModels.RealHeight * w.transform.lossyScale.y;
-            best.OktiYaw = Mathf.Atan2(best.Dir.x, best.Dir.y) * Mathf.Rad2Deg;
-            best.P = FilmActor.Create(_world.transform, "res_pus", Local3(best.Pus), 1.05f, best.OktiYaw + 180f);
-            best.K = FilmActor.Create(_world.transform, "res_kiskac", Local3(best.Kiskac + best.Dir * 4.5f - best.Side * 0.6f), 1.05f, best.OktiYaw + 180f);
-            if (best.P == null || best.K == null) { if (best.P != null) Destroy(best.P.gameObject); if (best.K != null) Destroy(best.K.gameObject); return null; }
-            best.Props.Add(best.P.gameObject); best.Props.Add(best.K.gameObject);
-            return best;
+            return new FilmSet { Script = f, O = best.Value.O, Dir = best.Value.D, Side = best.Value.S, Start = here, StartYaw = w.Heading };
         }
 
-        private Vector3 Local3(Vector2 p) => new Vector3(p.x, _terrain.Height(p.x, p.y), p.y);
+        private Vector2 Flat(float along, float side) => _set.O + _set.Dir * along + _set.Side * side;
+        private float Floor(float x, float z) => Mathf.Max(_terrain.Height(x, z), Logic.Island.IslandTerrain.SeaLevel);
+        private Vector3 Spot(float along, float side, float up = 0f) { var p = Flat(along, side); return new Vector3(p.x, Floor(p.x, p.y) + up, p.y); }
+        private static float YawOf(Vector2 d) => Mathf.Atan2(d.x, d.y) * Mathf.Rad2Deg;
 
-        // ---- planlar: at = kameranın yeri, look = baktığı yer (Okti→Pus ekseni, yan, yükseklik)
-        private void Shot(float along, float side, float up, float lookAlong, float lookSide, float lookUp, float fov, bool cut = true)
+        /// <summary>Oyuncular ve eşyalar yerlerine konur; adadaki asıl adalılar sahne boyunca görünmez.</summary>
+        private bool Dress(FilmSet s, PetWalker w)
         {
-            var at = _set.Okti + _set.Dir * along + _set.Side * side; var to = _set.Okti + _set.Dir * lookAlong + _set.Side * lookSide;
-            var pos = _world.World(at.x, at.y) + Vector3.up * up;
-            _cinePos = pos; _cineLook = _world.World(to.x, to.y) + Vector3.up * lookUp; _cineFov = fov;
-            if (cut) { _cineCut = true; World.CameraClear.Cuts = 3; }
+            s.Root = new GameObject("Film").transform; s.Root.SetParent(_world.transform, false);
+            s.Fx = s.Root.gameObject.AddComponent<FilmFx>(); s.Fx.Ground = Floor;
+            var dirYaw = YawOf(s.Dir);
+            foreach (var c in s.Script.Cast)
+            {
+                var h = c.Kind == null ? FilmProps.ResidentHeight(c.Id) : FilmProps.Height(c.Kind);
+                var m = c.Kind == null ? FilmProps.Resident(c.Id, s.Root, h) : FilmProps.Build(c.Kind, s.Root);
+                if (m == null && c.Kind == null) return false;
+                var a = FilmActor.Create(s.Root, c.Id, m, Spot(c.Along, c.Side), h, c.Kind == null ? Cheat(dirYaw + (c.Along > s.Script.OktiAlong ? 180f : 0f), 0.28f) : YawOf(s.Side), Floor);
+                a.Prop = c.Kind != null; a.Float = c.Up; a.Snap(1f); if (c.Hidden) a.Hide(true);
+                if (c.Kind == "tower") Tower(a);
+                s.Cast[c.Id] = a;
+            }
+            var ok = Spot(s.Script.OktiAlong, s.Script.OktiSide); var h0 = PetModels.RealHeight * w.transform.lossyScale.y;
+            s.Okti = FilmActor.Okti(s.Root, w, ok, h0, Cheat(dirYaw, 0.28f), (x, z) => _terrain.Height(x, z)); s.Cast["okti"] = s.Okti; if (s.Script.OktiHidden) s.Okti.Hide(true);
+            foreach (var r in new[] { _pus, _kiskac, _mavi, _tosbi, _pitir, _hisir })
+                if (r != null && r.gameObject.activeSelf) { r.gameObject.SetActive(false); s.Hidden.Add(r.gameObject); }
+            foreach (var l in App.Stage.GetComponentsInChildren<Light>()) s.Lights.Add((l, l.color, l.intensity));
+            s.AmbSky = RenderSettings.ambientSkyColor; s.AmbEq = RenderSettings.ambientEquatorColor; s.AmbGround = RenderSettings.ambientGroundColor;
+            FilmShot(new FilmStep { Verb = "cam", Args = new[] { "wide" } });
+            return true;
         }
 
-        private float YawTo(Vector2 from, Vector2 to) { var d = to - from; return Mathf.Atan2(d.x, d.y) * Mathf.Rad2Deg; }
-
-        private void LateUpdate()
+        /// <summary>Deniz fenerinin ışık odası (adadaki gerçek yapıdan ölçülür).</summary>
+        private void Tower(FilmActor a)
         {
-            if (_set == null || _world == null || _world.Walker == null) return;
-            var at = _set.Okti - _set.Dir * _set.OktiBack;
-            _world.Walker.Perform(at.x, at.y, _set.OktiYaw, "idle", 0f);
+            if (!_world.Regions.TryGetValue("region_lighthouse", out var t) || t == null) return;
+            var top = t.position.y + 6f; foreach (var r in t.GetComponentsInChildren<MeshRenderer>()) top = Mathf.Max(top, r.bounds.max.y);
+            var p = _world.transform.InverseTransformPoint(new Vector3(t.position.x, Mathf.Lerp(t.position.y, top, 0.84f), t.position.z)); a.Place(p); a.Float = 0f; a.Height = 0.4f; a.Snap(1f);
         }
 
-        /// <summary>Cümlenin sonuna kadar bekler (yazı bitti, okuma sustu).</summary>
+        /// <summary>Tiyatro kuralı: karşısındakine bakan oyuncu biraz da seyirciye döner, yüzü görünür kalır.</summary>
+        private float Cheat(float yaw, float k) => Mathf.LerpAngle(yaw, YawOf(_set.Side), k);
+
+        // ------------------------------------------------------------------ cümle
+
         private static IEnumerator Said() { yield return null; while (StoryPlayer.Playing && !StoryPlayer.LineSaid) yield return null; }
 
-        private IEnumerator SheepLine(int i)
+        private IEnumerator FilmLine(int i)
         {
-            var s = _set; var p = s.P; var k = s.K; var h = s.OktiH;
-            var toOkti = s.OktiYaw + 180f; var toCam = YawTo(s.Pus, s.Pus + s.Side);
-            switch (i)
-            {
-                case 0:   // sis kalkar: geniş plandan yavaşça yaklaşılır, sis incelince içinden pofuduk biri çıkar
+            var s = _set;
+            if (s != null && i < s.Script.Lines.Count)
+                foreach (var x in s.Script.Lines[i])
                 {
-                    var fog = FogBank.Spawn(_world.transform, Local3(s.Pus), 2.6f, 41, (x, z) => _terrain.Height(x, z));
-                    if (fog != null) s.Props.Add(fog.gameObject);
-                    p.Snap(0.55f); p.Yaw = toCam; p.Float = 0.12f;
-                    Shot(-2.3f, 1.15f, h * 0.98f, 2.9f, 0f, 0.75f, 42f);   // Okti'nin omzundan sise bakılır, sonra yana süzülür
-                    yield return new WaitForSeconds(0.9f);
-                    Audio.Sfx.Play(Audio.SfxKind.Rustle);
-                    for (var t = 0f; t < 1f; t += Time.deltaTime / 3.4f)
-                    {
-                        var e = Mathf.SmoothStep(0f, 1f, t);
-                        if (fog != null) fog.SetLift(0.3f + 0.7f * e);
-                        var turn = e * 72f * Mathf.Deg2Rad;   // Pus'un çevresinde yay çizer
-                        var far = Mathf.Lerp(5.3f, 4.5f, e);
-                        Shot(2.9f - Mathf.Cos(turn) * far, 1.15f * (1f - e) + Mathf.Sin(turn) * far, Mathf.Lerp(h * 0.98f, 1.3f, e), Mathf.Lerp(2.9f, 2.4f, e), 0f, 0.72f, Mathf.Lerp(42f, 36f, e), false);
-                        if (e > 0.62f && p.Puff < 1f) { p.Puff = 1f; p.Hop(0.3f); Audio.Sfx.Play(Audio.SfxKind.Pop); }
-                        yield return null;
-                    }
-                    if (fog != null) Destroy(fog.gameObject);
-                    yield return new WaitForSeconds(0.4f);
-                    break;
+                    if (x.Verb == "wait") yield return new WaitForSeconds(x.F(0));
+                    else if (x.Verb == "said") yield return Said();
+                    else if (x.Verb == "until") { yield return null; var k = x.F(0, 1f); while (StoryPlayer.Playing && StoryPlayer.Progress < k) yield return null; }
+                    else Act(s, x);
+                    if (_set != s) yield break;
                 }
-                case 1:   // Okti el sallar: kamera Pus'un omzundan
-                    p.Yaw = toOkti;
-                    p.Show(false);
-                    Shot(3.0f, 1.35f, 1.1f, 0f, 0.1f, h * 0.62f, 34f);
-                    _world.Walker.React(Logic.Story.OktiReactions.Wave);
-                    yield return Said();
-                    break;
-                case 2:   // Pus yakalandı: büzülür, sağa sola bakar, sonra göğsünü kabartıp "Mee!"
-                    p.Show(true);
-                    Shot(0.45f, 1.15f, 1.0f, 2.9f, 0f, 0.62f, 36f);
-                    p.Puff = 0.8f; p.Lean = -8f; Audio.Sfx.Play(Audio.SfxKind.Pop);
-                    yield return new WaitForSeconds(0.45f);
-                    p.Yaw = toOkti + 55f; yield return new WaitForSeconds(0.5f);
-                    p.Yaw = toOkti - 55f; yield return new WaitForSeconds(0.5f);
-                    p.Yaw = toOkti;
-                    for (var t = 0f; t < 1.6f && !StoryPlayer.LineSaid; t += Time.deltaTime) yield return null;
-                    yield return new WaitForSeconds(0.25f);
-                    p.Puff = 1.2f; p.Lean = -4f; p.Hop(0.4f); Audio.Sfx.Play(Audio.SfxKind.Chime);
-                    yield return new WaitForSeconds(0.7f);
-                    yield return Said();
-                    p.Puff = 1f; p.Lean = 0f; p.Yaw = Mathf.LerpAngle(toOkti, toCam, 0.75f);   // sonraki geniş planda yandan ince görünmesin
-                    yield return new WaitForSeconds(0.5f);   // kısa sessizlik: şaka otursun
-                    break;
-                case 3:   // Kıskaç arkadan tıpış tıpış girer, araya sokulur
-                {
-                    Shot(2.9f, 4.9f, 1.25f, 2.75f, 0f, 0.68f, 40f);
-                    var a = new Vector2(k.At.x, k.At.z);
-                    k.Yaw = YawTo(a, s.Kiskac);
-                    for (var t = 0f; t < 1f; t += Time.deltaTime / 0.9f)
-                    {
-                        k.At = Local3(Vector2.Lerp(a, s.Kiskac, 1f - (1f - t) * (1f - t)));
-                        k.Lean = Mathf.Sin(t * 26f) * 7f;
-                        yield return null;
-                    }
-                    k.Lean = 0f; k.Yaw = YawTo(s.Kiskac, s.Pus); k.Hop(0.3f); Audio.Sfx.Play(Audio.SfxKind.Pop);
-                    p.Yaw = Mathf.LerpAngle(YawTo(s.Pus, s.Kiskac), toCam, 0.6f);
-                    yield return new WaitForSeconds(0.45f);
-                    k.Yaw = Mathf.LerpAngle(YawTo(s.Kiskac, s.Pus), toCam, 0.6f);   // inanan Kıskaç'ın kendi planı
-                    p.Show(false);
-                    Shot(3.75f, 2.15f, 0.95f, 4.6f, -0.35f, 0.62f, 36f);
-                    k.Hop(0.35f);
-                    yield return new WaitForSeconds(0.7f);
-                    k.Hop(0.25f);
-                    yield return Said();
-                    break;
-                }
-                case 4:   // gökkuşağına yakın plan; Pus onu saklamak için döner
-                    p.Show(true); p.Yaw = Mathf.LerpAngle(toOkti, toCam, 0.35f);
-                    Shot(2.0f, 3.1f, 1.45f, 3.0f, 0f, 0.8f, 34f);
-                    yield return new WaitForSeconds(0.7f);
-                    p.Yaw = YawTo(s.Pus, s.Pus + s.Side - s.Dir * 0.3f); p.Puff = 0.86f; p.Lean = -7f; Audio.Sfx.Play(Audio.SfxKind.Pop);   // gökkuşağını arkasına saklar
-                    yield return new WaitForSeconds(0.8f);
-                    p.Yaw = toOkti - 25f; Audio.Sfx.Play(Audio.SfxKind.Pop);   // öbür yana döner, gökkuşağı yine görünür
-                    yield return Said();
-                    p.Puff = 1f; p.Lean = 0f;
-                    break;
-                default:  // "Hapşu!": derin nefes, kabarma, patlama; herkes savrulur
-                {
-                    Shot(0.95f, 1.7f, 0.95f, 2.9f, 0f, 0.68f, 38f);
-                    p.Yaw = toOkti;
-                    yield return new WaitForSeconds(0.9f);
-                    p.Puff = 0.78f; p.Shiver = 0.4f;
-                    yield return new WaitForSeconds(0.35f);
-                    p.Puff = 1.35f; p.Lean = -14f; p.Shiver = 0.6f;
-                    yield return Said();
-                    p.Puff = 1.85f; p.Lean = -24f; p.Shiver = 1f;
-                    p.Yaw = Mathf.LerpAngle(toOkti, toCam, 0.3f);
-                    Shot(2.1f, 5.4f, 1.35f, 2.0f, 0f, 0.85f, 42f);
-                    yield return new WaitForSeconds(0.75f);
-                    p.Puff = 0.55f; p.Lean = 26f; p.Shiver = 0f;
-                    Audio.Sfx.Play(Audio.SfxKind.Whoosh); Audio.Haptics.Medium(); HitStop.Do();
-                    var c = _world.World(s.Pus.x, s.Pus.y);
-                    Ripple.Spawn(c + Vector3.up * 0.06f, 1.5f, 2, new Color(1f, 1f, 1f));
-                    StartCoroutine(SneezePuffs(s));
-                    var puff = FogBank.Spawn(_world.transform, Local3(s.Pus - s.Dir * 1.5f), 1.7f, 77, (x, z) => _terrain.Height(x, z));
-                    if (puff != null) s.Props.Add(puff.gameObject);
-                    k.Hop(0.7f); k.Lean = -22f;
-                    _world.Walker.React(Logic.Story.OktiReactions.Clap);
-                    _shake = 1f;
-                    for (var t = 0f; t < 1f; t += Time.deltaTime / 1.5f)
-                    {
-                        s.OktiBack = Mathf.Lerp(0f, 0.75f, 1f - Mathf.Pow(1f - Mathf.Clamp01(t * 3f), 3f));
-                        if (puff != null) puff.SetLift(Mathf.Clamp01(0.25f + t * 1.2f));
-                        if (t > 0.45f) { p.Puff = 0.8f; p.Yaw = Mathf.LerpAngle(toOkti, toCam, 0.6f); p.Lean = 0f; k.Lean = 0f; }
-                        yield return null;
-                    }
-                    if (puff != null) Destroy(puff.gameObject);
-                    p.Hop(0.25f); Audio.Sfx.Play(Audio.SfxKind.Chime);
-                    yield return new WaitForSeconds(0.9f);
-                    break;
-                }
-            }
             _filmHold = false;
         }
 
-        private static Material _puffMat;
-
-        /// <summary>Hapşırık: pamuk gibi beyaz topaklar Okti'ye doğru saçılır, zıplar, küçülüp kaybolur.</summary>
-        private IEnumerator SneezePuffs(FilmSet s)
+        private void Act(FilmSet s, FilmStep x)
         {
-            if (_puffMat == null) { _puffMat = new Material(Look.ToonShader) { name = "FilmPuff" }; }
-            const int N = 26;
-            var balls = new Transform[N]; var pos = new Vector3[N]; var vel = new Vector3[N]; var size = new float[N];
-            for (var i = 0; i < N; i++)
+            if (x.Who == null) { Direct(s, x); return; }
+            if (!s.Cast.TryGetValue(x.Who, out var a) || a == null) return;
+            switch (x.Verb)
             {
-                var g = GameObject.CreatePrimitive(PrimitiveType.Sphere); Destroy(g.GetComponent<Collider>()); s.Props.Add(g);
-                g.transform.SetParent(_world.transform, false); g.GetComponent<MeshRenderer>().sharedMaterial = _puffMat;
-                var fan = Random.Range(-0.75f, 0.75f); var dir = -s.Dir + s.Side * fan; var go = Random.Range(2.2f, 5.6f);
-                pos[i] = Local3(s.Pus - s.Dir * 0.55f) + Vector3.up * Random.Range(0.35f, 0.6f);
-                vel[i] = new Vector3(dir.x * go, Random.Range(1.2f, 4.2f), dir.y * go); size[i] = Random.Range(0.1f, 0.34f);
-                balls[i] = g.transform; g.transform.localPosition = pos[i]; g.transform.localScale = Vector3.zero;
+                case "hop": a.Hop(x.F(0, 0.35f)); Audio.Sfx.Play(Audio.SfxKind.Pop); break;
+                case "puff": a.Puff = x.F(0, 1f); break;
+                case "snap": a.Snap(x.F(0, 1f)); break;
+                case "lean": a.Lean = x.F(0); break;
+                case "shiver": a.Shiver = x.F(0); break;
+                case "float": a.Float = x.F(0); break;
+                case "mood": a.Mood(x.A(0)); break;
+                case "nod": a.Nod(false); break;
+                case "no": a.Nod(true); break;
+                case "spin": a.Spin(x.F(0, 1f)); break;
+                case "show": a.Hide(false); break;
+                case "hide": a.Hide(true); break;
+                case "look": a.Yaw = LookYaw(s, a, x.A(0)); break;
+                case "at": a.Place(Spot(x.F(0), x.F(1))); break;
+                case "go": { var to = Spot(x.F(0), x.F(1)); a.Go(to, x.F(2, Mathf.Max(0.3f, (to - a.At).magnitude / 1.7f))); break; }
+                case "arc": a.Go(Spot(x.F(0), x.F(1), x.F(2)), x.F(3), x.F(4)); Audio.Sfx.Play(Audio.SfxKind.Whoosh); break;
+                case "ride": if (s.Cast.TryGetValue(x.A(0), out var on)) { a.Float = 0f; a.Ride(on, x.F(1)); } break;
+                case "drop": { var p = a.At; a.Go(new Vector3(p.x, Floor(p.x, p.z), p.z), 0.35f, 0.05f); break; }
+                case "react": if (_world.Walker != null) { if (x.A(0) == "jump") a.Hop(0.45f); else _world.Walker.React(x.A(0)); } break;
+                case "clip": if (_world.Walker != null) _world.Walker.Trick(x.A(0), x.F(1, 1.4f)); break;
             }
-            for (var t = 0f; t < 1f; t += Time.deltaTime / 1.7f)
-            {
-                var dt = Mathf.Min(Time.deltaTime, 0.04f);
-                for (var i = 0; i < N; i++)
-                {
-                    if (balls[i] == null) yield break;
-                    vel[i].y -= 7f * dt; vel[i] *= 1f - 0.9f * dt; pos[i] += vel[i] * dt;
-                    var floor = _terrain.Height(pos[i].x, pos[i].z) + size[i] * 0.5f;
-                    if (pos[i].y < floor) { pos[i].y = floor; vel[i].y = Mathf.Abs(vel[i].y) * 0.45f; }
-                    balls[i].localPosition = pos[i];
-                    balls[i].localScale = Vector3.one * size[i] * Mathf.Clamp01(t * 14f) * Mathf.Clamp01((1f - t) * 3f);
-                }
-                yield return null;
-            }
-            foreach (var b in balls) if (b != null) Destroy(b.gameObject);
         }
 
-        /// <summary>Kamera kesmesi (yumuşatmasız) ve hapşırık sarsıntısı; her kare hedef kameradan sonra.</summary>
+        private float LookYaw(FilmSet s, FilmActor a, string at)
+        {
+            if (at == "cam") return YawOf(s.Side);
+            if (at == "back" || at == "away") return YawOf(-s.Side);
+            if (s.Cast.TryGetValue(at, out var b) && b != null) { var d = b.Flat - a.Flat; if (d.sqrMagnitude > 0.01f) return Cheat(YawOf(d), 0.28f); }
+            return YawOf(s.Dir) + new FilmStep { Args = new[] { at } }.F(0);
+        }
+
+        private void Direct(FilmSet s, FilmStep x)
+        {
+            FilmActor Who(int i) => s.Cast.TryGetValue(x.A(i, "okti"), out var a) ? a : s.Okti;
+            Vector3 Head(FilmActor a, float k = 0.6f) => a.At + Vector3.up * (a.Lift + a.Height * k);
+            var side3 = new Vector3(s.Side.x, 0f, s.Side.y);
+            switch (x.Verb)
+            {
+                case "cam": FilmShot(x); break;
+                case "move": s.Moves.Add(new CamMove { Kind = x.A(0), Who = x.A(0) == "follow" ? Who(1) : null, At = x.A(0) == "follow" ? Who(1).At : Vector3.zero, Amount = x.A(0) == "follow" ? 1f : x.F(1), Seconds = Mathf.Max(0.1f, x.F(2, x.A(0) == "follow" ? 60f : 3f)) }); break;
+                case "quake": _shake = Mathf.Max(_shake, x.F(0)); Audio.Haptics.Light(); break;
+                case "sfx": if (System.Enum.TryParse<Audio.SfxKind>(x.A(0), true, out var kind)) Audio.Sfx.Play(kind); break;
+                case "dusk": s.DuskTo = x.F(0); s.DuskSpeed = 1f / Mathf.Max(0.05f, x.F(1, 1.5f)); if (x.F(1, 1.5f) <= 0f) { s.Dusk = s.DuskTo; ApplyDusk(s, s.Dusk); } break;
+                case "fog":
+                    if (x.A(0) == "on")
+                    {
+                        if (s.Fog != null) Destroy(s.Fog.gameObject);
+                        s.Fog = FogBank.Spawn(s.Root, Spot(x.F(1), x.F(2)), x.F(3, 2.6f), 41, (a, b) => _terrain.Height(a, b)); s.FogLift = x.F(4); s.FogSpeed = 0f; if (s.Fog != null) s.Fog.SetLift(s.FogLift);
+                    }
+                    else if (x.A(0) == "lift") { s.FogSpeed = 1f / Mathf.Max(0.2f, x.F(1, 2f)); Audio.Sfx.Play(Audio.SfxKind.Whoosh); }
+                    break;
+                case "fx":
+                {
+                    var a = Who(1);
+                    switch (x.A(0))
+                    {
+                        case "puffs": { var d = s.Cast.TryGetValue(x.A(2), out var to) ? to.At - a.At : side3; d.y = 0f; d.Normalize(); s.Fx.Puffs(Head(a, 0.45f) + d * a.Height * 0.45f, d); break; }
+                        case "leaves": if (x.A(2) == "out") s.Fx.LeavesOut(Head(a), side3); else s.Fx.LeavesIn(() => Head(a), x.F(3, 2f)); Audio.Sfx.Play(Audio.SfxKind.Rustle); break;
+                        case "dust": s.Fx.Dust(a.At + Vector3.up * 0.1f); break;
+                        case "petals": s.Fx.Petals(Head(a)); break;
+                        case "confetti": s.Fx.Paperbits(Head(a, 1f)); Audio.Sfx.Play(Audio.SfxKind.Sparkle); break;
+                        case "ring": Ripple.Spawn(_world.transform.TransformPoint(a.At + Vector3.up * 0.05f), 2.2f, 2, new Color(1f, 1f, 1f, 0.8f)); break;
+                        case "rain": s.Fx.Rain(() => Head(a, 0.1f), x.F(2, 3f)); break;
+                        case "stars": s.Fx.Stars(() => a.At + Vector3.up * a.Lift, x.F(2, 2.5f), new Color(1f, 0.86f, 0.45f)); break;
+                        case "glow": s.Fx.Glow(() => Head(a), x.F(3, 2.4f), x.F(2, 2f), new Color(1f, 0.82f, 0.45f)); break;
+                        case "beams": s.Fx.Beams(() => a.At + Vector3.up * (a.Lift + 0.1f), x.F(2, 4f), Vector3.Cross(Vector3.up, (_world.transform.InverseTransformPoint(_cinePos) - a.At).normalized).normalized, x.F(3, 1f)); break;
+                        case "path": { var from = a.At; var to = s.Cast.TryGetValue(x.A(2), out var b) ? b.At : from - side3 * 26f; s.Fx.Path(from, to, x.F(3, 2.5f)); break; }
+                    }
+                    break;
+                }
+            }
+        }
+
+        // ------------------------------------------------------------------ kamera
+
+        /// <summary>
+        /// Plan: oyuncuların boyu ve ekranın oranından kadraj. Alt bant ve yazı görüntünün alt ~%17'sini kapatır; kadraj onun üstüne oturur.
+        /// Son sözcük "yumusak" ise kesme yerine kayar.
+        /// </summary>
+        private void FilmShot(FilmStep x)
+        {
+            var s = _set; var cam = App.Stage.Camera; var cut = !x.Args.Contains("yumusak"); var kind = x.A(0);
+            var u = new Vector3(s.Dir.x, 0f, s.Dir.y); var v = new Vector3(s.Side.x, 0f, s.Side.y); var up = Vector3.up;
+            FilmActor A(int i) => s.Cast.TryGetValue(x.A(i), out var a) && a != null ? a : s.Okti;
+            Vector3 pos, look; var fov = 40f; var named = new List<FilmActor>();
+            float Far(float half, float f) => half / Mathf.Tan(f * 0.5f * Mathf.Deg2Rad);
+            void Group(List<FilmActor> g, float pad, float turn, float rise, out Vector3 p, out Vector3 l)
+            {
+                float a0 = 1e9f, a1 = -1e9f, y1 = 0f, near = -1e9f; var c = Vector3.zero;
+                foreach (var a in g) { var r = a.At - Spot(0f, 0f); var al = Vector3.Dot(r, u); a0 = Mathf.Min(a0, al - a.Height * 0.4f); a1 = Mathf.Max(a1, al + a.Height * 0.4f); near = Mathf.Max(near, Vector3.Dot(r, v)); y1 = Mathf.Max(y1, a.Lift + a.Height); c += a.At; }
+                c /= g.Count; var mid = Spot(0f, 0f) + u * (a0 + a1) * 0.5f; mid.y = c.y; mid += v * Vector3.Dot(c - mid, v);
+                var tall = y1 * 0.5f / 0.72f + pad * 0.35f; var wide = ((a1 - a0) * 0.5f + pad) / Mathf.Max(0.8f, cam.aspect);
+                var dist = Far(Mathf.Max(tall, wide), fov) + (near - Vector3.Dot(c - Spot(0f, 0f), v)) * 0.6f;
+                var dir = Quaternion.AngleAxis(turn, up) * v; l = mid + up * (y1 * 0.5f - tall * 0.12f); p = mid + dir * dist + up * (y1 * 0.5f + rise);
+            }
+            switch (kind)
+            {
+                case "two": fov = 36f; named.Add(A(1)); named.Add(A(2)); Group(named, 0.35f, x.F(3, 0f), 0.35f, out pos, out look); break;
+                case "close": case "low":
+                {
+                    fov = kind == "low" ? 42f : 32f; var a = A(1); named.Add(a);
+                    var f = Quaternion.Euler(0f, a.Yaw, 0f) * Vector3.forward; var d = (f * 0.55f + v * 0.85f).normalized; if (Vector3.Dot(d, v) < 0.3f) d = (d + v).normalized;
+                    d = Quaternion.AngleAxis(x.F(2, 0f), up) * d; var h = a.Height * a.Puff; var half = Mathf.Max(h * 0.5f, h * 0.55f / cam.aspect) * (kind == "low" ? 0.95f : 0.82f) + 0.12f;
+                    var mid = a.At + up * (a.Float + h * (kind == "low" ? 0.5f : 0.56f)); look = mid - up * half * 0.16f; pos = mid + d * Far(half, fov) + up * (kind == "low" ? -h * 0.32f : h * 0.12f); break;
+                }
+                case "over":
+                {
+                    fov = 40f; var a = A(1); var b = A(2); named.Add(a); named.Add(b); var d = b.At - a.At; d.y = 0f; d.Normalize();
+                    pos = a.At - d * (a.Height * 1.15f) + v * (a.Height * 0.72f) + up * (a.Float + a.Height * 1.02f); look = b.At + up * (b.Float + b.Height * 0.42f) + v * 0.1f; break;
+                }
+                case "up":   // oyuncular önde, yüksekteki şey arkada: alttan bakılır
+                {
+                    fov = 58f; named.AddRange(s.Cast.Values.Where(a => !a.Off && !a.Prop)); var t = A(1); var c = Vector3.zero; foreach (var a in named) c += a.At; c /= Mathf.Max(1, named.Count);
+                    var d = c - t.At; d.y = 0f; d.Normalize(); pos = c + d * 4.6f + up * 0.7f; look = Vector3.Lerp(c + up * 0.9f, t.At, 0.5f); break;
+                }
+                case "high": fov = 42f; named.AddRange(s.Cast.Values.Where(a => !a.Off)); Group(named, 1.4f, x.F(1, 0f), 0f, out pos, out look); pos = look + (pos - look).magnitude * (Quaternion.AngleAxis(x.F(1, 0f), up) * v * 0.72f + up * 0.7f); break;
+                case "land": fov = 46f; { var m = Spot(0.5f, 0f); var k = x.F(1, 1f); pos = m + v * 8.5f * k + u * x.F(2, -1.5f) + up * 2.6f * k; look = m - v * 6f + up * 1.5f; } break;
+                case "at": fov = x.F(7, 40f); pos = Spot(x.F(1), x.F(2)); pos.y = Spot(0f, 0f).y + x.F(3, 1.2f); look = Spot(x.F(4), x.F(5)); look.y = Spot(0f, 0f).y + x.F(6, 0.8f); break;
+                default: fov = 40f; named.AddRange(s.Cast.Values.Where(a => !a.Off && (!a.Prop || a.Height > 0.6f && a.Height < 1.05f))); if (named.Count == 0) named.Add(s.Okti); Group(named, 0.75f * x.F(1, 1f), x.F(2, 0f), 0.55f, out pos, out look); break;
+            }
+            pos.y = Mathf.Max(pos.y, Floor(pos.x, pos.z) + 0.3f);
+            s.Moves.Clear();
+            _cinePos = _world.transform.TransformPoint(pos); _cineLook = _world.transform.TransformPoint(look); _cineFov = fov;
+            if (cut) { _cineCut = true; World.CameraClear.Cuts = 3; }
+            // kadrajın kenarında kesik duran ya da önü kapatan oyuncu bu planda çizilmez (kullanıcı, 23 Aralık: "kesilmemiş")
+            var fwd = (look - pos).normalized; var right = Vector3.Cross(up, fwd).normalized; var tan = Mathf.Tan(fov * 0.5f * Mathf.Deg2Rad) * cam.aspect; var subject = (named.Count > 0 ? named[0].At - pos : look - pos).magnitude;
+            foreach (var a in s.Cast.Values)
+            {
+                if (a == null) continue; if (kind == "wide" || kind == "land" || kind == "high" || kind == "up" || named.Contains(a)) { a.Solo(false); continue; }
+                var r = a.At + up * (a.Float + a.Height * 0.5f) - pos; var z = Vector3.Dot(r, fwd); if (z < 0.3f) { a.Solo(false); continue; }
+                var c = Vector3.Dot(r, right) / (z * tan); var half = a.Height * 0.5f / (z * tan);
+                a.Solo(Mathf.Abs(c) - half < 1f && Mathf.Abs(c) + half > 1f || !a.Prop && kind != "at" && z < subject * 0.8f && Mathf.Abs(c) < 1f);
+            }
+        }
+
+        /// <summary>Film karesi: sis, ışık, konuşan oyuncu ve kamera hareketi (dolly, yay, vinç, izleme).</summary>
+        private void FilmTick(float dt)
+        {
+            var s = _set; if (s == null) return;
+            if (s.Fog != null && s.FogSpeed > 0f) { s.FogLift = Mathf.Min(1f, s.FogLift + dt * s.FogSpeed); s.Fog.SetLift(s.FogLift); if (s.FogLift >= 1f) { Destroy(s.Fog.gameObject); s.Fog = null; } }
+            if (!Mathf.Approximately(s.Dusk, s.DuskTo)) { s.Dusk = Mathf.MoveTowards(s.Dusk, s.DuskTo, dt * s.DuskSpeed); ApplyDusk(s, s.Dusk); }
+            var who = StoryPlayer.Talker; foreach (var kv in s.Cast) if (kv.Value != null) kv.Value.Talking = kv.Key == who;
+            foreach (var m in s.Moves)
+            {
+                if (m.Kind == "follow") { if (m.Who == null) continue; var d = _world.transform.TransformVector(m.Who.At - m.At); m.At = m.Who.At; _cinePos += d; _cineLook += d; continue; }
+                if (m.T >= 1f) continue; m.T = Mathf.Min(1f, m.T + dt / m.Seconds); var e = Mathf.SmoothStep(0f, 1f, m.T); var step = (e - m.Done) * m.Amount; m.Done = e;
+                var view = _cineLook - _cinePos; var flat = Vector3.Cross(Vector3.up, view).normalized;
+                if (m.Kind == "push") _cinePos += view.normalized * step;
+                else if (m.Kind == "rise") _cinePos += Vector3.up * step;
+                else if (m.Kind == "slide") { _cinePos += flat * step; _cineLook += flat * step; }
+                else if (m.Kind == "orbit") _cinePos = _cineLook + Quaternion.AngleAxis(step, Vector3.up) * -view;
+            }
+            var at = _world.transform.InverseTransformPoint(_cinePos); var low = Floor(at.x, at.z) + 0.25f; if (at.y < low) _cinePos += Vector3.up * (low - at.y);
+        }
+
+        /// <summary>Akşam ışığı: 0 gündüz … 1 alacakaranlık (fener ve kristal ışığı görünsün; ekran karanlık olmaz).</summary>
+        private void ApplyDusk(FilmSet s, float k)
+        {
+            foreach (var l in s.Lights) if (l.L != null) { l.L.color = Color.Lerp(l.C, new Color(0.62f, 0.68f, 1f), k); l.L.intensity = l.I * Mathf.Lerp(1f, 0.42f, k); }
+            RenderSettings.ambientSkyColor = Color.Lerp(s.AmbSky, new Color(0.36f, 0.4f, 0.72f), k); RenderSettings.ambientEquatorColor = Color.Lerp(s.AmbEq, new Color(0.46f, 0.38f, 0.58f), k); RenderSettings.ambientGroundColor = Color.Lerp(s.AmbGround, new Color(0.24f, 0.26f, 0.44f), k);
+            if (k <= 0f) { App.Stage.SetSky(Th.Sky); return; }
+            App.Stage.SetSkyTones(Color.Lerp(new Color(0.23f, 0.56f, 0.94f), new Color(0.09f, 0.12f, 0.34f), k), Color.Lerp(new Color(0.43f, 0.74f, 0.99f), new Color(0.27f, 0.25f, 0.55f), k),
+                Color.Lerp(new Color(0.76f, 0.92f, 1f), new Color(0.98f, 0.6f, 0.46f), k), Color.Lerp(new Color(0.45f, 0.75f, 0.95f), new Color(0.2f, 0.24f, 0.46f), k), Mathf.Lerp(0.62f, 0.3f, k), 1f - k);
+        }
+
+        /// <summary>Kamera kesmesi (yumuşatmasız) ve sarsıntı; her kare hedef kameradan sonra.</summary>
         private void FilmCamera(ref Vector3 pos, float fov)
         {
             if (_shake > 0f)
