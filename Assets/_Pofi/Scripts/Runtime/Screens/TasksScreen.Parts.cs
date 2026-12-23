@@ -250,7 +250,7 @@ namespace Pofi.Screens
             var th = Mathf.Min(PrefH(txt, textW, q.Text), line * 2.05f);
             if (PrefH(txt, textW, q.Text) > th + 1f) Fit(txt, F(27));
             var goes = !done && prog < q.Target && Logic.Meta.QuestGo.For(q.Counter, App.Map.Regions).Kind != Logic.Meta.QuestGo.Kind.None;
-            var h = Mathf.Max(goes ? 112f : 96f, 14f + th + 10f + 16f + 18f);      // "Git" sağ altta kendi yerinde (yıldızın üstüne biniyordu)
+            var h = Mathf.Max(goes ? 112f : 96f, 14f + th + (goes ? 68f : 44f));      // "Git" ve n/hedef altta kendi yerinde (iki satırlık görevde yazıya biniyordu)
             rt.sizeDelta = new Vector2(0f, h);
 
             var bg = Ui.Fill(rt, "Bg"); Page.Note(bg, done ? Page.Done : Page.Plain); bg.SetAsFirstSibling();
@@ -260,7 +260,7 @@ namespace Pofi.Screens
 
             var xp = Ui.Label(rt, T("xp.star", Logic.App.Activity.QuestXp(App.State, App.Levels, q)), F(27), Theme.Hex("#B8751A"), new Vector2(1f, 1f), new Vector2(rightW, 38f), FontStyle.Bold, TextAnchor.MiddleRight, new Vector2(-16f, -12f));
             xp.rectTransform.pivot = new Vector2(1f, 1f);
-            var bar = Ui.Bar(rt, new Vector2(0f, 0f), new Vector2(textW, 16f), Theme.Hex("#D9E5F5"), Color.white, 8f);
+            var bar = Ui.Bar(rt, new Vector2(0f, 0f), new Vector2(goes ? textW - 20f : textW, 16f), Theme.Hex("#D9E5F5"), Color.white, 8f);
             var brt = (RectTransform)bar.transform.parent;
             brt.pivot = new Vector2(0f, 0f); brt.anchoredPosition = new Vector2(textX, 18f);
             var grad = bar.gameObject.AddComponent<VGradient>();
