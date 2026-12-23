@@ -133,16 +133,16 @@ namespace Pofi.World
         {
             c.With("#7A5636", Craft.Wood); foreach (var x in new[] { -0.5f, 0.5f }) c.Tube(V(x, 0f, 0f), V(x, 1.42f, 0f), 0.05f, 0.045f, 12);
             c.With("#C99A62", Craft.Wood).Push(V(0f, 1.08f, 0.05f), E(0f, 0f, -2.5f)).Box(V(1.5f, 0.56f, 0.07f), 0.025f).Pop();
-            c.With("#FFF4DC", Craft.Paint, 1f, 0.08f); c.Push(V(0f, 1.08f, 0.095f), E(0f, 0f, -2.5f));
+            c.With("#FFF4DC", Craft.Paint, 1f, 0.08f); c.Push(V(0f, 1.08f, 0.095f), E(0f, 180f, 2.5f));   // yazı +z yüzünden okunur (Unity sol elli: dönmezse ters yazılır)
             void T(float x0, float y0, float x1, float y1) => c.Tube(V(x0, y0, 0f), V(x1, y1, 0f), 0.028f, 0.028f, 8);
             // D
             T(-0.62f, -0.15f, -0.62f, 0.15f); var d = new Vector3[9]; for (var i = 0; i < 9; i++) { var a = Mathf.Lerp(Mathf.PI * 0.5f, -Mathf.PI * 0.5f, i / 8f); d[i] = V(-0.62f + 0.2f * Mathf.Cos(a), 0.15f * Mathf.Sin(a), 0f); } c.Tube(d, _ => 0.028f, 8);
             // Ü
             var u = new Vector3[11]; for (var i = 0; i < 11; i++) { var k = i / 10f; u[i] = k < 0.3f ? V(-0.27f, Mathf.Lerp(0.12f, -0.05f, k / 0.3f), 0f) : k > 0.7f ? V(-0.05f, Mathf.Lerp(-0.05f, 0.12f, (k - 0.7f) / 0.3f), 0f) : V(-0.16f - 0.11f * Mathf.Cos((k - 0.3f) / 0.4f * Mathf.PI), -0.05f - 0.1f * Mathf.Sin((k - 0.3f) / 0.4f * Mathf.PI), 0f); }
             c.Tube(u, _ => 0.028f, 8); foreach (var x in new[] { -0.22f, -0.1f }) c.Push(V(x, 0.2f, 0f)).Ball(V(0.032f, 0.032f, 0.02f), 12, 8).Pop();
-            // K ve yarım kalan boya damlası
+            // K
             T(0.1f, -0.15f, 0.1f, 0.15f); T(0.12f, 0f, 0.27f, 0.15f); T(0.15f, 0.03f, 0.28f, -0.15f);
-            c.Tube(V(0.42f, -0.12f, 0f), V(0.45f, -0.2f, 0f), 0.02f, 0.008f, 8); c.Pop();
+            c.Pop();
         }
 
         /// <summary>Geçici Nur: sarı yağmurluklu Akdeniz foku.</summary>

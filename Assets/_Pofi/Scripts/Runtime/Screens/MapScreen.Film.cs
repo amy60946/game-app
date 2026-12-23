@@ -153,11 +153,11 @@ namespace Pofi.Screens
                         if (toward) { var see = back - o; if (see.sqrMagnitude > 4f) score += 9f * Vector2.Dot(-s, see.normalized); }
                         if (score < bestScore - 9f) continue;
                         var h0 = _terrain.Height(o.x, o.y); var lo = 0f; var hi = 0f;
-                        var p0 = o + d * f.OktiAlong + s * f.OktiSide; if (!w.CanStand(p0.x, p0.y)) continue;
+                        var p0 = o + d * f.OktiAlong + s * f.OktiSide; if (!w.CanStand(p0.x, p0.y) || !Dry(p0)) continue;
                         foreach (var c in f.Cast)
                         {
                             if (c.Hidden && c.Kind != null || c.Kind == "boat" || c.Kind == "tower" || c.Kind == "mark") continue; var p = o + d * c.Along + s * c.Side; lo = Mathf.Min(lo, c.Along); hi = Mathf.Max(hi, c.Along);
-                            if (!w.CanStand(p.x, p.y)) score -= c.Up > 0.5f ? 1f : 6f;
+                            if (!w.CanStand(p.x, p.y) || !Dry(p)) score -= c.Up > 0.5f ? 1f : 6f;
                             score -= Mathf.Abs(_terrain.Height(p.x, p.y) - h0) * 4f;
                         }
                         var mid = o + d * (lo + hi) * 0.5f;
@@ -188,6 +188,9 @@ namespace Pofi.Screens
             }
             return list;
         }
+
+        /// <summary>Ayak kuruda mı: Okti yüzebildiği için sığ su da "durulur" sayılır, sahnede kimse suya batmasın.</summary>
+        private bool Dry(Vector2 p) => _terrain.Height(p.x, p.y) > Logic.Island.IslandTerrain.SeaLevel + 0.06f;
 
         /// <summary>Sahneye en yakın, önü açık deniz kıyısı.</summary>
         private bool Shore(FilmSet s)
