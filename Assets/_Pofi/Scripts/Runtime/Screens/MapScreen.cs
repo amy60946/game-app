@@ -1685,9 +1685,11 @@ namespace Pofi.Screens
             Toast.Cheered -= OnCheered;
             StoryPlayer.Speaker -= OnSpeaker;
             StoryPlayer.Stop();   // sahne yalnız adada oynar
+            StoryPlayer.LineStarted = null; StoryPlayer.Hold = null;
             if (_play != null) _play.Finish(false);
             if (App == null || _world == null || _world.Walker == null) return;
             var p = _world.Walker.Hop.Air ? _world.Walker.SafeSpot : _world.Walker.Position;      // havada kapanırsa son sağlam yer
+            if (_set != null) p = _set.Okti;   // film sırasında kapanırsa başladığı yer
             App.MapSpot = new Core.MapSpot(p.x, p.y, _world.Walker.Heading, _camYaw);
         }
 

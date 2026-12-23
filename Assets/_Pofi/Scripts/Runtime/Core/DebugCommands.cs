@@ -306,7 +306,7 @@ namespace Pofi.Core
             switch (a[0])
             {
                 case "scene":
-                    var s = a.Length > 1 ? book.Scene(a[1]) : null; if (s == null) return true;
+                    var s = a.Length > 1 ? book.Scene(a[1]) : null; if (s == null || UI.StoryPlayer.Playing) return true;
                     UI.StoryPlayer.Play(app.Overlay.transform, app.Theme, book, s, a.Length > 2 ? UI.StoryPlayer.Mode.Cinema : UI.StoryPlayer.Mode.Island, app.Theme.Band, app.State.PetName, app.State.PetId, app.Loc.Get("story.go"), app.Loc.Get("story.skip"), () => { }); return true;
                 case "film":   // sinematik anlatım örneği (yalnız ch3_sheep; Okti'nin durduğu yerde kurulur)
                     if (Object.FindAnyObjectByType<Screens.MapScreen>()?.DebugFilm(a.Length > 1 ? a[1] : "ch3_sheep") != true) Debug.Log("[story] film kurulamadı"); return true;

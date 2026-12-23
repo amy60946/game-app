@@ -34,9 +34,10 @@ namespace Pofi.Screens
         {
             var scene = App.Data.Story?.Scene(id);
             if (scene == null || id != "ch3_sheep" || _cine || StoryPlayer.Playing || _world?.Walker == null) return false;
-            var w = _world.Walker; w.Steer(Vector2.zero); w.Stop();
+            var w = _world.Walker;
             _set = BuildSet(w);
-            if (_set == null) return false;
+            if (_set == null) return false;   // yer yoksa çocuğun yürüyüşüne dokunulmaz
+            var yaw0 = w.Heading; w.Steer(Vector2.zero); w.Stop();
             _cine = true;
             _filmHold = false;
             var hidden = new List<GameObject>();
@@ -50,7 +51,7 @@ namespace Pofi.Screens
                 if (_filmLine != null) StopCoroutine(_filmLine);
                 foreach (var g in _set.Props) if (g != null) Destroy(g);
                 foreach (var g in hidden) if (g != null) g.SetActive(true);
-                if (_world != null && _world.Walker != null) _world.Walker.EndPerform();
+                if (_world != null && _world.Walker != null) { _world.Walker.EndPerform(); _world.Walker.Teleport(_set.Okti.x, _set.Okti.y, yaw0); }   // hapşırıkta gerilemişti: başladığı yere
                 _set = null; _cine = false; _cineFov = 48f; _shake = 0f; _cineCut = true;
             });
             return true;
