@@ -46,10 +46,10 @@ namespace Pofi.Tests.Logic
         }
 
         [Test]
-        public void Dar_gecitte_arkasina_konar()
+        public void Dar_gecitte_konacak_yer_bulur([Values(0f, 30f, 60f, 90f, 135f, 200f)] float yaw, [Values(0.3f, 0.5f)] float half)
         {
-            bool Lane(float x, float z) => Math.Abs(x) < 0.5f;      // iki yanı kapalı
-            var c = new Companion(); c.Place(0f, 0f, -3.5f, 0f, false); var l = new Companion.Leader();
+            bool Lane(float x, float z) => Math.Abs(x) < half;      // iki yanı kapalı
+            var c = new Companion(); c.Place(0f, 0f, -3.5f, 0f, false); var l = new Companion.Leader { Yaw = yaw };
             for (var i = 0; i < 900; i++) c.Tick(Dt, l, Flat, Lane);
             Assert.That(c.Flying, Is.False); Assert.That(c.Y, Is.EqualTo(0f)); Assert.That(Lane(c.X, c.Z), Is.True); Assert.That(Dist(c, l), Is.InRange(0.6f, 2f));
         }

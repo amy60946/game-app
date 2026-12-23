@@ -117,12 +117,14 @@ namespace Pofi.Logic.Island
 
         private static bool Behind(Leader l, float fx, float fz, float rx, float rz, Func<float, float, bool> walkable, ref float gx, ref float gz)
         {
-            for (var i = 0; i < 6; i++)
-            {
-                float back = i == 0 ? 1.2f : i < 3 ? 0.95f : i == 3 ? 1.8f : 0.8f, side = i == 1 ? 0.7f : i == 2 ? -0.7f : i == 4 ? 0.6f : i == 5 ? -0.6f : 0f; if (i > 3) back = -back;
-                float x = l.X + rx * side - fx * back, z = l.Z + rz * side - fz * back;
-                if (walkable == null || walkable(x, z)) { gx = x; gz = z; return true; }
-            }
+            // Okti'nin çevresi: önce tam arkası, sonra iki yana açılarak öne doğru; önce yakın, sonra uzak halka
+            for (var ring = 0; ring < 2; ring++)
+                for (var i = 0; i < 16; i++)
+                {
+                    float a = ((i & 1) == 0 ? -1f : 1f) * ((i + 1) / 2) * 22.5f * Deg, d = ring == 0 ? 1.0f : 1.7f, back = Cos(a) * d, side = Sin(a) * d;
+                    float x = l.X + rx * side - fx * back, z = l.Z + rz * side - fz * back;
+                    if (walkable == null || walkable(x, z)) { gx = x; gz = z; return true; }
+                }
             return false;
         }
 
