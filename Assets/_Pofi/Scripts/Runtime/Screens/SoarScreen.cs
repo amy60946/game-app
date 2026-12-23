@@ -62,7 +62,7 @@ namespace Pofi.Screens
                 // orman altı: koyu yosun, açıklıklarda ılık çimen, arada çiçek tarlası (benek benek) ve ince toprak izleri
                 var fine = Mathf.PerlinNoise(x * 0.9f + 3f, z * 0.9f); var wood = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.38f, 0.62f, Mathf.PerlinNoise(x * 0.045f + 21f, z * 0.045f)));
                 var c = Color.Lerp(Color.Lerp(Moss, GrassDark, n), Color.Lerp(GrassDark, Grass, 0.25f + 0.55f * n), wood) * (0.78f + 0.36f * fine);
-                var bed = Mathf.PerlinNoise(x * 0.075f + 50f, z * 0.075f + 12f); if (bed > 0.60f) c = Color.Lerp(c, bed > 0.70f ? Theme.Hex("#8E86D8") : n > 0.5f ? Theme.Hex("#F2CF5B") : Theme.Hex("#E7DFB8"), 0.42f * Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.60f, 0.70f, bed)) * (0.6f + 0.7f * fine));
+                var bed = Mathf.PerlinNoise(x * 0.075f + 50f, z * 0.075f + 12f); if (bed > 0.60f) c = Color.Lerp(c, Color.Lerp(Theme.Hex("#9CC24A"), Theme.Hex("#C9CF5C"), n), 0.46f * Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.60f, 0.70f, bed)) * (0.6f + 0.7f * fine));
                 c = Color.Lerp(c, Earth * 0.82f, 0.5f * Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.70f, 0.78f, Mathf.PerlinNoise(x * 0.23f + 8f, z * 0.23f)))); c.a = 0f; return c;
             }, -62f, 62f, -24f, len + 46f, 1.9f, 768);
             Bushes(len);
