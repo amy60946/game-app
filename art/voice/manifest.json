@@ -5619,7 +5619,7 @@
    "role": "adali",
    "src": "story:job_focus_4:3:a",
    "who": "hisir",
-   "sec": 3.23,
+   "sec": 3.09,
    "seed": "film",
    "cer": 0.105,
    "tts": "Hep birlikte! Hışş, hışş..."
@@ -8094,7 +8094,7 @@
    "role": "adali",
    "src": "tr:mavi.mail_many.say",
    "who": "mavi",
-   "sec": 2.37,
+   "sec": 2.64,
    "seed": "film",
    "cer": 0.034,
    "tts": "Mektupların var! Okumak için dokun."
