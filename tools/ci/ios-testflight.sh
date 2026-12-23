@@ -29,6 +29,9 @@ if [ -n "$missing" ]; then
 fi
 keydir="$RUNNER_TEMP/asc"; mkdir -p "$keydir"; chmod 700 "$keydir"
 key="$keydir/AuthKey_${ASC_KEY_ID}.p8"
+# İş nasıl biterse bitsin: bu işin açtığı sertifikalar ve profil iptal edilir, anahtar dosyası ve geçici anahtar zinciri silinir
+sign="$RUNNER_TEMP/sign"; kc="$RUNNER_TEMP/ci.keychain-db"; devcerts="$RUNNER_TEMP/dev-certs.json"
+trap 'python3 "$here/asc_sign.py" cleanup "$key" "$sign/info.json" || true; python3 "$here/asc_sign.py" dev_cleanup "$key" "$devcerts" || true; security delete-keychain "$kc" 2>/dev/null || true; rm -rf "$keydir" "$sign"' EXIT
 # p8 metni nasıl yapıştırılmış olursa olsun (BEGIN/END'li ya da yalnız gövde, \r, boşluk, tek satır, "\n" yazıları) geçerli PEM'e çevrilir
 body=$(printf '%s' "$ASC_KEY_P8" | sed 's/\\n/\n/g' | tr -d '\r' | sed -E 's/-----(BEGIN|END) [A-Z ]*KEY-----//g' | tr -d ' \t\n')
 [ -n "$body" ] || { echo "::error::ASC_KEY_P8 boş"; exit 1; }
@@ -47,12 +50,14 @@ done
 python3 -m pip install -q --disable-pip-version-check "pyjwt[crypto]" 2>/dev/null || python3 -m pip install -q --break-system-packages "pyjwt[crypto]"
 python3 "$here/asc_device.py" "$key"
 # Arşiv (otomatik geliştirme imzası). iOS 34 (Intel): "Apple Development certificate for this machine … private key is not
-# installed"; iOS 36: her seferinde iptal edince takım profili bozuldu ("data couldn't be read", "No profiles"). Sıra: önce iptal
-# etmeden dene; "anahtar yok" hatasında önceki CI geliştirme sertifikalarını iptal et; 30 sn bekleyip yeniden dene (en çok 3 deneme).
+# installed"; iOS 36: her seferinde iptal edince takım profili bozuldu ("data couldn't be read", "No profiles"). Bu yüzden
+# 30 sn arayla en çok 3 deneme. Yalnız bu işin açtığı geliştirme sertifikası, iş bitince iptal edilir; tanınmayan sertifikaya
+# dokunulmaz (asc_sign.py). Yarım kalmış bir işten "anahtarı olmayan" sertifika kaldıysa iş açık hatayla durur.
 archive="$RUNNER_TEMP/Pofi.xcarchive"
 cd "$proj"
 xcodebuild -version
 alog="$RUNNER_TEMP/archive.log"
+python3 "$here/asc_sign.py" dev_snapshot "$devcerts" || echo "::warning::Anahtar zinciri okunamadı; bu işin geliştirme sertifikası iptal edilmeyecek"
 for try in 1 2 3; do
   rm -rf "$archive"
   set +e
@@ -65,17 +70,21 @@ for try in 1 2 3; do
   if [ "$rc" -eq 0 ] && [ -d "$archive" ]; then break; fi
   echo "::warning::Arşiv denemesi $try başarısız (çıkış $rc)"
   if grep -q "private key is not installed" "$alog"; then
-    python3 "$here/asc_sign.py" devclean "$key" || echo "::warning::Eski geliştirme sertifikaları temizlenemedi"
+    echo "::error::Özel anahtarı bu makinede olmayan bir geliştirme sertifikası arşivi engelliyor. Hesabın sahibi developer.apple.com › Certificates sayfasından eski 'Created via API' geliştirme sertifikalarını kaldırmalı."
+    exit 1
+  fi
+  if grep -qi "maximum number of.*certificates" "$alog"; then
+    echo "::error::Geliştirme sertifikası sınırı dolu. Kullanılmayan 'Created via API' sertifikalarını hesabın sahibi developer.apple.com › Certificates sayfasından kaldırmalı."
+    exit 1
   fi
   if [ "$try" -lt 3 ]; then sleep 30; fi
 done
-[ -d "$archive" ] || { echo "::error::Arşiv oluşmadı"; exit 1; }
+[ "$rc" -eq 0 ] && [ -d "$archive" ] || { echo "::error::Arşiv oluşmadı"; exit 1; }
 codesign -dvv "$(ls -d "$archive"/Products/Applications/*.app | head -1)" 2>&1 | grep -E "Authority|TeamIdentifier" || true
 
 # Dışa aktarma: elle App Store dağıtım imzası (asc_sign.py → geçici sertifika + profil, geçici yerel anahtar zinciri;
 # iş bitince sertifika/profil iptal edilir, anahtar zinciri silinir). Kullanıcı onayı: 19 Ekim 2026.
-sign="$RUNNER_TEMP/sign"; kc="$RUNNER_TEMP/ci.keychain-db"; kcpw=$(openssl rand -hex 16)
-trap 'python3 "$here/asc_sign.py" cleanup "$key" "$sign/info.json" || true; security delete-keychain "$kc" 2>/dev/null || true; rm -rf "$key" "$sign"' EXIT
+kcpw=$(openssl rand -hex 16)
 python3 "$here/asc_sign.py" create "$key" "$BUNDLE_ID" "$sign"
 openssl x509 -inform DER -in "$sign/cert.der" -out "$sign/cert.pem"
 p12pw=$(openssl rand -hex 12)
