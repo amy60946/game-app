@@ -1,7 +1,8 @@
 """AAB'yi Google Play'in DAHİLİ TEST kanalına yükler (Play Developer API). Başka kanala yüklemez; mağaza yayını Play
 Console'da elle yapılır (canlıya alma elle, kullanıcı kararı 2 Kasım 2026).
 Sürüm testçilere hemen açılır. Uygulama Play'de henüz "taslak" ise Google buna izin vermez: o zaman taslak yüklenir, uyarı yazılır.
-Kullanım: python3 play_upload.py <hizmet-hesabı.json> <paket adı> <aab> [internal]
+Kimlik: PLAY_ACCESS_TOKEN ortam değişkeni (kısa ömürlü erişim jetonu; anahtar dosyası yok, docs/android/README.md 6).
+Kullanım: PLAY_ACCESS_TOKEN=… python3 play_upload.py <paket adı> <aab> [internal]
 Paketler: play-requirements.txt. Moyo, Moyo Mercek ve Moyo Oyun aynı betiği kullanır.
 """
 import os
@@ -10,7 +11,6 @@ import sys
 # Dahili testin API'deki adı: Google belgesinde "qa" (https://developers.google.com/android-publisher/tracks), yanıtlarda
 # "internal" da görülüyor. Hangisi geçerliyse uygulamanın kanal listesinden seçilir.
 DAHILI = ("internal", "qa")
-SCOPE = "https://www.googleapis.com/auth/androidpublisher"
 
 
 class Dur(Exception):
@@ -69,38 +69,38 @@ def upload(edits, package: str, aab: str, media) -> tuple:
                 pass
 
 
-def connect(key: str):
-    from google.oauth2 import service_account
+def connect(token: str):
+    from google.oauth2.credentials import Credentials
     from googleapiclient.discovery import build
     from googleapiclient.http import MediaFileUpload
-    try:
-        creds = service_account.Credentials.from_service_account_file(key, scopes=[SCOPE])
-    except Exception as error:  # ayrıntı yazılmaz: anahtar dosyasının içeriği loga düşmesin
-        raise Dur(f"Hizmet hesabı dosyası okunamadı ({type(error).__name__}). PLAY_SERVICE_ACCOUNT_JSON'a JSON dosyasının tamamı yapıştırılmalı.") from None
-    api = build("androidpublisher", "v3", credentials=creds, cache_discovery=False)
+    api = build("androidpublisher", "v3", credentials=Credentials(token=token), cache_discovery=False)
     return api.edits(), lambda path: MediaFileUpload(path, mimetype="application/octet-stream", resumable=True)
 
 
-def one_line(text: object) -> str:
-    return " ".join(str(text).split())
+def one_line(text: object, token: str = "") -> str:
+    line = " ".join(str(text).split())
+    return line.replace(token, "***") if token else line   # jeton loga düşmesin
 
 
 def main(argv: list) -> int:
-    if len(argv) not in (3, 4):
-        print("::error::Kullanım: play_upload.py <hizmet-hesabı.json> <paket adı> <aab> [internal]")
+    if len(argv) not in (2, 3):
+        print("::error::Kullanım: play_upload.py <paket adı> <aab> [internal]")
         return 2
-    key, package, aab = argv[:3]
+    package, aab = argv[:2]
+    token = os.environ.get("PLAY_ACCESS_TOKEN", "").strip()
     try:
-        check_track(argv[3] if len(argv) == 4 else DAHILI[0])
+        check_track(argv[2] if len(argv) == 3 else DAHILI[0])
         if not os.path.isfile(aab):
             raise Dur(f"AAB yok: {aab}")
-        edits, media = connect(key)
+        if not token:
+            raise Dur("PLAY_ACCESS_TOKEN boş: Google girişi yapılmamış.")
+        edits, media = connect(token)
         track, version, status = upload(edits, package, aab, media)
     except Dur as error:
-        print(f"::error::{one_line(error)}")
+        print(f"::error::{one_line(error, token)}")
         return 1
     except Exception as error:
-        print(f"::error::Google Play yüklemesi başarısız: {one_line(error)}")
+        print(f"::error::Google Play yüklemesi başarısız: {one_line(error, token)}")
         return 1
     if status == "draft":
         print(f"::warning::{package} {version} dahili teste TASLAK yüklendi: uygulama Play'de henüz taslak. "

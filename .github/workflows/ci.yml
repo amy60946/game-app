@@ -152,8 +152,12 @@ jobs:
       - name: Play yüklemesi hazır mı? (derlemeden önce, yarım saat boşa gitmesin)
         if: inputs.play
         env:
-          READY: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON != '' && secrets.ANDROID_KEYSTORE_B64 != '' }}
-        run: '[ "$READY" = true ] || { echo "::error::PLAY_SERVICE_ACCOUNT_JSON ya da ANDROID_KEYSTORE_B64 secret yok (docs/android/README.md)"; exit 1; }'
+          PLAY_WIF_PROVIDER: ${{ vars.PLAY_WIF_PROVIDER }}
+          PLAY_SERVICE_ACCOUNT: ${{ vars.PLAY_SERVICE_ACCOUNT }}
+          IMZA_VAR: ${{ secrets.ANDROID_KEYSTORE_B64 != '' }}
+        run: |
+          [ -n "$PLAY_WIF_PROVIDER" ] && [ -n "$PLAY_SERVICE_ACCOUNT" ] || { echo "::error::Depo değişkeni eksik: PLAY_WIF_PROVIDER ya da PLAY_SERVICE_ACCOUNT (docs/android/README.md)"; exit 1; }
+          [ "$IMZA_VAR" = true ] || { echo "::error::ANDROID_KEYSTORE_B64 yok: Play'e yüklenecek imzalı AAB üretilemez"; exit 1; }
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4
         with:
           lfs: true
@@ -227,13 +231,17 @@ jobs:
           path: build/Android
 
   # Google Play dahili testi (kullanıcı isteği, 24 Aralık 2026). Yalnız elle başlatılan ve "play" işaretli çalışmada;
-  # push ile Play'e hiçbir şey gitmez, mağaza yayını Play Console'da elle yapılır. Ayrı iş: hizmet hesabı anahtarını
-  # Unity derlemesi görmez, yükleme takılırsa yeniden derlemeden yalnız bu iş yeniden başlatılır.
+  # push ile Play'e hiçbir şey gitmez, mağaza yayını Play Console'da elle yapılır. Google'a
+  # anahtarsız girilir (Workload Identity Federation, kısa ömürlü jeton); giriş izni (id-token) yalnız bu işte, derlemede
+  # yok. Yükleme takılırsa yeniden derlemeden yalnız bu iş yeniden başlatılır.
   play-internal:
     needs: [build-android]
     if: github.event_name == 'workflow_dispatch' && inputs.play
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    permissions:
+      contents: read
+      id-token: write
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093   # v4
@@ -247,11 +255,22 @@ jobs:
         run: |
           pip install --quiet --require-hashes --only-binary=:all: -r tools/android/play-requirements.txt
           python3 tools/android/test_play_upload.py
-      - name: İmzayı denetle, dahili teste yükle
-        env:
-          PLAY_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+      - name: AAB yükleme anahtarıyla mı imzalı? (indirilen dosyada yeniden)
+        id: aab
         run: |
           aab=$(bash tools/ci/android-signature.sh build/Android)
-          key="$RUNNER_TEMP/play.json"; trap 'rm -f "$key"' EXIT
-          (umask 077; printf '%s' "$PLAY_JSON" > "$key"); unset PLAY_JSON
-          python3 tools/android/play_upload.py "$key" com.gameapp.oyun "$aab" internal
+          echo "path=$aab" >> "$GITHUB_OUTPUT"
+      - name: Google girişi (anahtarsız)
+        id: google
+        uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77   # v3.1.0
+        with:
+          workload_identity_provider: ${{ vars.PLAY_WIF_PROVIDER }}
+          service_account: ${{ vars.PLAY_SERVICE_ACCOUNT }}
+          token_format: access_token
+          access_token_scopes: https://www.googleapis.com/auth/androidpublisher
+          create_credentials_file: false
+      - name: Dahili teste yükle
+        env:
+          PLAY_ACCESS_TOKEN: ${{ steps.google.outputs.access_token }}
+          AAB: ${{ steps.aab.outputs.path }}
+        run: python3 tools/android/play_upload.py com.gameapp.oyun "$AAB" internal

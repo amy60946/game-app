@@ -3,7 +3,6 @@ import contextlib
 import io
 import os
 import sys
-import tempfile
 import unittest
 from unittest import mock
 
@@ -69,23 +68,24 @@ class Kurallar(unittest.TestCase):
         with self.assertRaises(RuntimeError): yukle(play)
         self.assertEqual((play.statuses(), len(play.did("delete"))), (["completed"], 1))
 
-    def calistir(self, *args, **patches):
+    def calistir(self, *args, jeton="t", **patches):
         out = io.StringIO()
-        with contextlib.redirect_stdout(out), mock.patch.multiple(p, **patches) if patches else contextlib.nullcontext():
+        with contextlib.redirect_stdout(out), mock.patch.multiple(p, **patches), \
+                mock.patch.dict(os.environ, {"PLAY_ACCESS_TOKEN": jeton}):
             code = p.main(list(args))
         return code, out.getvalue()
 
     def test_baska_kanal_reddedilir(self):
         for kanal in ("production", "beta", "alpha", "wear:qa", "Internal", ""):
             baglan = mock.Mock()
-            code, out = self.calistir("k.json", "com.ornek", __file__, kanal, connect=baglan)
+            code, out = self.calistir("com.ornek", __file__, kanal, connect=baglan)
             self.assertEqual(code, 1, kanal)
             self.assertIn("::error::", out)
             baglan.assert_not_called()
 
     def test_taslak_uyarisi_ve_basari_bildirimi(self):
         for errors, beklenen in (([TASLAK], "::warning::"), ([], "::notice::")):
-            code, out = self.calistir("k.json", "com.ornek", __file__, connect=lambda key: (Play(commit_errors=errors), str))
+            code, out = self.calistir("com.ornek", __file__, connect=lambda token: (Play(commit_errors=errors), str))
             self.assertEqual(code, 0)
             self.assertTrue(out.startswith(beklenen), out)
 
@@ -97,22 +97,22 @@ class Kurallar(unittest.TestCase):
 
     def test_google_paketi_kullanilan_cagrilari_tanir(self):
         self.google()
-        from google.auth.credentials import AnonymousCredentials
-        from googleapiclient.discovery import build
-        edits = build("androidpublisher", "v3", credentials=AnonymousCredentials(), cache_discovery=False).edits()
+        edits, _ = p.connect("jeton")
         uri = edits.commit(packageName="com.ornek", editId="e1", changesInReviewBehavior="ERROR_IF_IN_REVIEW").uri
         self.assertIn("changesInReviewBehavior=ERROR_IF_IN_REVIEW", uri)
         edits.tracks().list(packageName="com.ornek", editId="e1")
         edits.delete(packageName="com.ornek", editId="e1")
 
-    def test_bozuk_anahtar_loga_yazilmaz(self):
-        self.google()
-        with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as f:
-            f.write('{"private_key": "GIZLI-DEGER", ')
-        try:
-            code, out = self.calistir(f.name, "com.ornek", __file__)
-        finally:
-            os.unlink(f.name)
+    def test_jeton_yoksa_baglanmadan_durur(self):
+        baglan = mock.Mock()
+        code, out = self.calistir("com.ornek", __file__, jeton="", connect=baglan)
+        self.assertEqual(code, 1)
+        self.assertIn("PLAY_ACCESS_TOKEN", out)
+        baglan.assert_not_called()
+
+    def test_jeton_loga_yazilmaz(self):
+        play = Play(commit_errors=["401 Bearer GIZLI-JETON reddedildi"])
+        code, out = self.calistir("com.ornek", __file__, jeton="GIZLI-JETON", connect=lambda token: (play, str))
         self.assertEqual(code, 1)
         self.assertNotIn("GIZLI", out)
 
