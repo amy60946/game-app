@@ -998,6 +998,7 @@ namespace Pofi.Core
                         case AppPage.Map: _screen = root.gameObject.AddComponent<MapScreen>(); break;
                         case AppPage.MiniGame:   // Oyun Kulübesi koşusu kendi 3B ekranında (25 Ekim 2026)
                             if (MiniGameId == Logic.Runner.RunnerTheme.Id) _screen = root.gameObject.AddComponent<RunnerScreen>();
+                            else if (MiniGameId == "coconut") _screen = root.gameObject.AddComponent<CoconutScreen>();   // 23 Aralık 2026: sipariş oyunu
                             else if (MiniGameId == "cave") _screen = root.gameObject.AddComponent<CrystalScreen>();   // 22 Aralık 2026: yerlerin kendi 3B oyunları
                             else if (MiniGameId == "swim") _screen = root.gameObject.AddComponent<ReefScreen>();
                             else if (MiniGameId == "dive" || MiniGameId == "dive_lake") _screen = root.gameObject.AddComponent<DiveScreen>();      // kıyıdan ya da gölden serbest dalış
