@@ -214,6 +214,14 @@ namespace Pofi.Core
             catch (Exception e) { Debug.LogException(e); }
         }
 
+        /// <summary>Yeni eşyalar sunucu kataloğuna girince rafa çıkar; katalog oturumda bir kez okunur, ağ yoksa yeni eşya görünmez.</summary>
+        private async System.Threading.Tasks.Task RefreshShelf()
+        {
+            if (!(_remote is Logic.Shop.IShelfService svc)) { Logic.Shop.Shelf.Known = null; return; } if (Logic.Shop.Shelf.Known != null && Logic.Shop.Shelf.Known.Count > 0) return; Logic.Shop.Shelf.Known = new System.Collections.Generic.HashSet<string>(); var epoch = _sessionEpoch;
+            try { var ids = await svc.ShelfAsync(_sessionCts.Token); if (epoch == _sessionEpoch && ids != null) Logic.Shop.Shelf.Known = new System.Collections.Generic.HashSet<string>(ids); }
+            catch (OperationCanceledException) { } catch (Exception e) { Debug.LogException(e); }
+        }
+
         /// <summary>Posta kutusunda açılmayı bekleyen ebeveyn hediyeleri (adadaki kutunun bayrağı da kalkar). <see cref="RefreshGifts"/> günceller.</summary>
         public System.Collections.Generic.List<Logic.Mail.ParentGift> PendingGifts { get; private set; } = new System.Collections.Generic.List<Logic.Mail.ParentGift>();
 
@@ -641,6 +649,7 @@ namespace Pofi.Core
             if (Session != null && Backend != null) Store.Set(ServerKey(Session.ChildId), Backend.Export());
             Save();
             _ = RefreshMail();   // posta kutusu bayrağı (H2)
+            _ = RefreshShelf();
             _ = RefreshGifts();  // ebeveyn hediyeleri (ParentApp, 27 Ekim 2026)
             if (!report.Offline) _ = RefreshChildPush();   // çocuğa bildirim: ebeveynin anahtarı + cihaz anahtarı (K7 B)
             if (report.CoinsEarned > 0 && !OysterMoment.Play(Overlay.transform, Loc.Get("tasks.earned", report.CoinsEarned), report.CoinsEarned, () => { if (this != null) ShowDeferredLevelUp(); })) CoinBurst.Play(Overlay.transform, Theme, Loc.Get("tasks.earned", report.CoinsEarned), report.CoinsEarned);
@@ -967,7 +976,7 @@ namespace Pofi.Core
             Stage.SetAmbient(false);
             Stage.SetSleeping(false);
             Stage.SetBackdrop(null);
-            Stage.SetRoom(false);
+            Stage.SetRoom(false); Stage.SetScene(null);
             Stage.SetBeach(false);             // kumsal görseli yalnız giriş ve tanışma ekranında (ekran kendisi açar)
             Stage.Swiped = null;
             Stage.StrokePet = false; Stage.Petted = null;   // okşama yalnız evde (K2 B; ada kendi girişini kullanır)

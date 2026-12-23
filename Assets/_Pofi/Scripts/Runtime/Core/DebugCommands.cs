@@ -166,6 +166,9 @@ namespace Pofi.Core
                     case "tidy":        // evi topla: tidy (başlat) | tidy step (sıradaki şeyi yerine koy)
                         Debug.Log("[PofiDebug] tidy " + (Object.FindAnyObjectByType<Screens.HomeScreen>()?.DebugTidy(arg) ?? "ev açık değil"));
                         break;
+                    case "garden":      // bahçe: garden seeds|sow|water|half|grow|rain|state (bahçe açıkken)
+                        Debug.Log("[PofiDebug] garden " + (Object.FindAnyObjectByType<Screens.GardenScreen>()?.DebugStep(arg) ?? "bahçe açık değil"));
+                        break;
                     case "toy":         // "Oyna" oyunları: toy ball|bubble|hide|act|state|close (boş: seçim)
                         Debug.Log("[PofiDebug] toy " + (Object.FindAnyObjectByType<Screens.MapScreen>()?.DebugToy(arg) ?? UI.PlaySession.Current?.Debug(arg) ?? Object.FindAnyObjectByType<Screens.HomeScreen>()?.DebugPlay() ?? "yok"));
                         break;

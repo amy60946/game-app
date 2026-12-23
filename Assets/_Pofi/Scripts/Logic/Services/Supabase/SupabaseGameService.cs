@@ -15,7 +15,7 @@ namespace Pofi.Logic.Services.Supabase
     /// fonksiyonlarını çağırır (child_me, child_tasks, child_set_status, spend_coins, game_save_get/put).
     /// Ağ yoksa <see cref="OperationCanceledException"/> (SyncCoordinator bunu "çevrimdışı" sayar) ya da ServiceError.Network.
     /// </summary>
-    public sealed class SupabaseGameService : ISaveServerClock, IWalletService, IWelcomeService, ITaskService, ISaveService, Rewards.IRewardService, App.IChildPushService, IGoalService, Mail.IMailService, Mail.IGiftService, Analytics.ITelemetrySink
+    public sealed class SupabaseGameService : ISaveServerClock, IWalletService, IWelcomeService, ITaskService, ISaveService, Rewards.IRewardService, App.IChildPushService, IGoalService, Mail.IMailService, Mail.IGiftService, Analytics.ITelemetrySink, Shop.IShelfService
     {
         public const string LocalSaveKey = "pofi.save.local";
 
@@ -274,6 +274,14 @@ namespace Pofi.Logic.Services.Supabase
             var t = _token();
             if (!string.IsNullOrEmpty(t)) h["Authorization"] = "Bearer " + t;
             return _http.SendAsync("GET", _url + "/rest/v1/" + pathAndQuery, h, null, ct);
+        }
+
+        /// <summary>Katalogdaki eşya kimlikleri (yeni eşyaların rafa çıkıp çıkmayacağı).</summary>
+        public async Task<List<string>> ShelfAsync(CancellationToken ct = default)
+        {
+            var r = await Get("game_items?select=item_id", ct); Need(r); var list = new List<string>();
+            try { foreach (var o in JArray.Parse(r.Body)) { var id = (string)o["item_id"]; if (!string.IsNullOrEmpty(id)) list.Add(id); } } catch (Newtonsoft.Json.JsonException) { return new List<string>(); }
+            return list;
         }
 
         private static void Need(HttpReply r)

@@ -275,7 +275,7 @@ namespace Pofi.Screens
         private System.Collections.Generic.List<ShopView> Views()
         {
             var pet = App.Data.Pet(App.State.PetId);
-            return App.Data.Items.Where(i => InTab(i.Category, _tab) && !i.Premium).OrderBy(i => i.Level).ThenBy(i => i.Price)
+            return App.Data.Items.Where(i => InTab(i.Category, _tab) && Shelf.OnSale(i)).OrderBy(i => i.Level).ThenBy(i => i.Price)
                 .Select(i => ShopRules.View(i, App.Level, App.State.Wallet, App.State.Inventory, pet)).ToList();
         }
 

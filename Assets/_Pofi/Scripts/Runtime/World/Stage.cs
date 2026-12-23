@@ -274,6 +274,16 @@ namespace Pofi.World
             if (_island != null) _island.SetActive(!on && _picture == null);
         }
 
+        private Transform _set;
+        /// <summary>Ekrana özel üç boyutlu sahne (bahçe, dükkânın içi, koy). Kum adacığı, deniz ve süsler gizlenir; null: kaldırır.</summary>
+        public Transform SetScene(Func<Transform, Transform> build)
+        {
+            if (_set != null) { Destroy(_set.gameObject); _set = null; }
+            if (build != null) _set = build(transform);
+            var on = _set != null || _room != null; if (_scenery != null) _scenery.gameObject.SetActive(!on && _picture == null && _backdrop == null); if (_water != null) _water.SetActive(!on && _picture == null); if (_island != null) _island.SetActive(!on && _picture == null);
+            return _set;
+        }
+
         private Vector3 _camFrom, _camTo; private float _pitchFrom, _pitchTo, _fovFrom, _fovTo, _glide = 1f, _glideSec = 0.6f;
         /// <summary>Kamera yumuşakça yeni yerine süzülür (evde toplama ve süsleme).</summary>
         public void Glide(Vector3 to, float pitch, float fov, float sec = 0.6f)

@@ -92,7 +92,7 @@ namespace Pofi.Logic.Meta
             List<ItemDef> Pick(Func<ItemDef, bool> f) => data.Items.Where(i => f(i) && i.Level <= level).OrderBy(i => i.Id, StringComparer.Ordinal).ToList();
             if (kind == ChestPrize.Surprise)
             {
-                var pool = Pick(i => (i.Category == ItemCategory.Accessory || i.Category == ItemCategory.Decor) && !i.Premium && i.Price > 0 && !inv.Owns(i.Id));
+                var pool = Pick(i => (i.Category == ItemCategory.Accessory || i.Category == ItemCategory.Decor) && Shop.Shelf.OnSale(i) && i.Price > 0 && !inv.Owns(i.Id));
                 if (pool.Count > 0) return new ChestPrize { Kind = kind, ItemId = pool[rng.Next(pool.Count)].Id, Quantity = 1 };
                 kind = ChestPrize.Food;
             }

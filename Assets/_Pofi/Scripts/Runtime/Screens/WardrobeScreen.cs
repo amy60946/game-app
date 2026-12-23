@@ -143,7 +143,7 @@ namespace Pofi.Screens
             var owned = inv.Owned.Select(App.Data.Item).Where(i => i != null && i.IsWearable && i.Slot == _slot).ToList();
             // sahip olunmayanlar soluk ve fiyatlı: dokununca dükkân
             // düşük seviyede de dolap boş görünmesin: seviyesi gelmeyenler kilitli gösterilir (önce açık olanlar)
-            var more = App.Data.Items.Where(i => i.IsWearable && i.Slot == _slot && !i.Premium && !inv.Owns(i.Id))
+            var more = App.Data.Items.Where(i => i.IsWearable && i.Slot == _slot && Logic.Shop.Shelf.OnSale(i) && !inv.Owns(i.Id))
                 .OrderBy(i => i.Level > App.Level ? 1 : 0).ThenBy(i => i.Price).Take(Mathf.Max(0, 6 - owned.Count)).ToList();
             var all = owned.Concat(more).Take(6).ToList();
             for (var n = 0; n < all.Count; n++)

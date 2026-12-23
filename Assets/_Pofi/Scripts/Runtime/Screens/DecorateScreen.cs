@@ -62,7 +62,7 @@ namespace Pofi.Screens
                 var label = Ui.Label(r, it.Name, Th.Font(22), InfoBar.Ink, new Vector2(0.5f, 0.09f), new Vector2(164f, 34f), FontStyle.Bold); label.resizeTextForBestFit = true; label.resizeTextMinSize = 14; label.resizeTextMaxSize = Th.Font(22); label.raycastTarget = false;
                 var d = r.gameObject.AddComponent<DragItem>(); d.Layer = Root; d.Dragging = pos => { if (_held != it.Id) Grab(it.Id, true); Carry(pos); }; d.Dropped = pos => { if (_held == it.Id) Release(pos); return true; }; d.Tapped = () => _bubble.Say(T("decor.drag_it"), 4f); if (i == 0) _firstItem = r;
             }
-            if (pages > 1) { if (_page > 0) Candy.Round(_tray, Candy.Blue, "arrow_left", 86f, new Vector2(0f, 0.5f), new Vector2(56f, 0f), () => { _page--; Fill(); }); if (_page < pages - 1) Candy.Round(_tray, Candy.Blue, "arrow_right", 86f, new Vector2(1f, 0.5f), new Vector2(-56f, 0f), () => { _page++; Fill(); }); }
+            if (pages > 1) { if (_page > 0) Candy.Round(_tray, Candy.Blue, "ui_next", 86f, new Vector2(0f, 0.5f), new Vector2(56f, 0f), () => { _page--; Fill(); }).transform.localRotation = Quaternion.Euler(0f, 0f, 180f); if (_page < pages - 1) Candy.Round(_tray, Candy.Blue, "ui_next", 86f, new Vector2(1f, 0.5f), new Vector2(-56f, 0f), () => { _page++; Fill(); }); }
             Tour();
         }
 

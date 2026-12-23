@@ -299,6 +299,21 @@ def ui_plus():
     kakma(lambda x, y: yum(sd_kutu(x, y, 0.95, 0.34, 0.14), sd_kutu(x, y, 0.34, 0.95, 0.14), 0.07), 'yesil', pay=0.115, r=0.18); bak(8, -12)
 
 @simge
+def ui_next():
+    y = yumusat([(-0.46, 0.92), (-0.10, 0.92), (0.74, 0.0), (-0.10, -0.92), (-0.46, -0.92), (-0.62, -0.62), (-0.06, 0.0), (-0.62, 0.62)], [.12, .16, .16, .16, .12, .12, .10, .12], 7); kakma(lambda a, b: sd_cokgen(a, b, y), 'yesil', pay=0.10, r=0.16); bak(8, -10)
+
+@simge
+def ui_drop():
+    damla(0, -0.12, 0, 0.62, 'mavi'); damla(0.60, 0.52, 0.10, 0.20, 'turkuaz', -10); damla(-0.62, 0.34, 0.05, 0.15, 'turkuaz', 10); bak(6, -10)
+
+@simge
+def ui_clock():      # kum saati: ahşap tablalar, cam karın, içinde akan altın kum
+    for y in (-0.92, 0.92): donel([(0.001, y - 0.09), (0.60, y - 0.09), (0.66, y), (0.60, y + 0.09), (0.001, y + 0.09)], ahsap('bal', olcek=1.2), 48)
+    for i in range(3): a = i * 2.094 + 0.5; boru([(0.54 * math.cos(a), -0.86, 0.54 * math.sin(a)), (0.54 * math.cos(a), 0.86, 0.54 * math.sin(a))], 0.055, ahsap('koyu', olcek=1.4, tohum=i), n=20)
+    donel(prof_yumusat([(0.001, -0.80), (0.42, -0.78), (0.47, -0.50), (0.26, -0.14), (0.07, 0.0), (0.26, 0.14), (0.47, 0.50), (0.42, 0.78), (0.001, 0.80)], 0.10, 6), cam('turkuaz', isik=0.45, olcek=0.7), 48)
+    donel([(0.001, -0.77), (0.43, -0.76), (0.485, -0.52), (0.36, -0.34), (0.001, -0.20)], cam('bal', isik=0.55, olcek=0.8), 40); donel([(0.001, 0.02), (0.20, 0.16), (0.40, 0.34), (0.001, 0.36)], cam('bal', isik=0.55, olcek=0.8), 40); bak(9, -14)
+
+@simge
 def ui_garden():
     m = duz('#1fa596', 0.35, 0.5); pr = pirinc(); donel(prof_yumusat([(0.001, 0.34), (0.44, 0.34), (0.47, 0.38), (0.50, 0.34), (0.56, -0.62), (0.58, -0.70), (0.001, -0.70)], 0.04), m, 80)
     for y, r in ((0.35, 0.48), (-0.62, 0.575), (-0.14, 0.53)): boru([(r * math.cos(a), y, r * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 40, endpoint=False)], 0.032, pr, n=110, kapali=True)
