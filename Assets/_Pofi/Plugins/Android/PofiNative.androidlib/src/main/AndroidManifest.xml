@@ -10,7 +10,10 @@
     <uses-feature android:name="android.hardware.camera" android:required="false" />
     <uses-feature android:name="android.hardware.camera.any" android:required="false" />
 
-    <application>
+    <!-- Telefon yedeği kapalı (Moyo ve Moyo Mercek gibi); Android 12+ aktarım kuralı ayrı dosyada -->
+    <application
+        android:allowBackup="false"
+        android:dataExtractionRules="@xml/pofi_data_extraction_rules">
         <!-- Unity açılışta manifestteki izinleri kendiliğinden sormasın: kamera yalnız ebeveyn kapısından sonra okuyucuda,
              bildirim yalnız veli izniyle (PushBridge) istenir -->
         <meta-data android:name="unityplayer.SkipPermissionsDialog" android:value="true" />

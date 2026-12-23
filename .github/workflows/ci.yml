@@ -12,6 +12,10 @@ on:
         description: "Android'i derle ve Google Play dahili testine yükle (testçilere hemen açılır)"
         type: boolean
         default: false
+      store:
+        description: "Mağaza sürümü: deneme kodları ve deneme paneli kapalı (Play'de üretime yalnız bununla derlenen çıkar)"
+        type: boolean
+        default: false
 
 # Play'e yükleyen çalışma ayrı sırada: aynı dala gelen push yüklemeyi yarıda kesmesin
 concurrency:
@@ -148,7 +152,7 @@ jobs:
 
   build-android:
     needs: [unity-tests]
-    if: github.event_name == 'workflow_dispatch' && (inputs.android || inputs.play)
+    if: github.event_name == 'workflow_dispatch' && (inputs.android || inputs.play || inputs.store)
     runs-on: ubuntu-latest
     steps:
       - name: Play yüklemesi hazır mı? (derlemeden önce, yarım saat boşa gitmesin)
@@ -178,6 +182,7 @@ jobs:
       - name: Sunucu ayarını yaz (SUPABASE_PUBLISHABLE_KEY varsa gerçek sunucu açılır)
         env:
           SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
+          STORE_BUILD: ${{ inputs.store && 'true' || 'false' }}
           PUSH_BUILD: 'true'   # Android'de çocuğa bildirim: Firebase ayarı yoksa oyun kendisi kapalı tutar (PushBridge.Native)
         run: bash tools/ci/server-config.sh
       - name: Firebase ayarı (çocuğa bildirim; secret ANDROID_GOOGLE_SERVICES_JSON, Firebase'de com.gameapp.oyun)
@@ -216,6 +221,8 @@ jobs:
           ks="$RUNNER_TEMP/upload.jks"; printf '%s' "$KS_B64" | base64 -d > "$ks"
           curl -sSL -o "$RUNNER_TEMP/bundletool.jar" https://github.com/google/bundletool/releases/download/1.17.2/bundletool-all-1.17.2.jar
           printf '%s' "$KS_PASS" > "$RUNNER_TEMP/ks.pass"; printf '%s' "${KEY_PASS:-$KS_PASS}" > "$RUNNER_TEMP/key.pass"
+          yedek=$(java -jar "$RUNNER_TEMP/bundletool.jar" dump manifest --bundle="$aab" --xpath=/manifest/application/@android:allowBackup)
+          [ "$yedek" = false ] || { echo "::error::Android telefon yedeği kapalı değil (allowBackup=${yedek:-yok}); PofiNative.androidlib manifesti birleşmemiş"; exit 1; }
           java -jar "$RUNNER_TEMP/bundletool.jar" build-apks --bundle="$aab" --output="$RUNNER_TEMP/out.apks" --mode=universal \
             --ks="$ks" --ks-key-alias="$KEY_ALIAS" --ks-pass="file:$RUNNER_TEMP/ks.pass" --key-pass="file:$RUNNER_TEMP/key.pass"
           unzip -o -q "$RUNNER_TEMP/out.apks" universal.apk -d "$RUNNER_TEMP"
@@ -275,4 +282,6 @@ jobs:
         env:
           PLAY_ACCESS_TOKEN: ${{ steps.google.outputs.access_token }}
           AAB: ${{ steps.aab.outputs.path }}
+          # Play Console'da görünen ad: üretime çıkarırken hangisinin mağaza sürümü olduğu buradan anlaşılır
+          PLAY_RELEASE_NAME: ${{ inputs.store && format('Mağaza sürümü {0}', github.run_number) || format('Yalnız test {0} (deneme kodları açık)', github.run_number) }}
         run: python3 tools/android/play_upload.py com.gameapp.oyun "$AAB" internal
