@@ -2495,9 +2495,9 @@
    "role": "okti",
    "src": "story:ex_soar:0:text",
    "who": "okti",
-   "sec": 5.12,
+   "sec": 5.02,
    "seed": "marketing",
-   "cer": 0.0161,
+   "cer": 0.0,
    "tts": "Yukarıdan gördüm! Sis tek parça değil, küçük küçük bulutlar gibi."
   },
   {
@@ -2506,7 +2506,7 @@
    "role": "okti",
    "src": "story:ex_soar:0:a",
    "who": "okti",
-   "sec": 1.97,
+   "sec": 2.0,
    "seed": "marketing",
    "cer": 0.0435,
    "tts": "Sis küçük bulutlar gibi!"
@@ -2759,9 +2759,9 @@
    "role": "adali",
    "src": "story:ex_peak:1:text",
    "who": "pus",
-   "sec": 5.41,
+   "sec": 5.32,
    "seed": "marketing",
-   "cer": 0.0145,
+   "cer": 0.0,
    "tts": "Fırtına gelince çok korktum. Parçalara ayrılıp adaya düştüm. Sis... bendim."
   },
   {
@@ -2770,7 +2770,7 @@
    "role": "adali",
    "src": "story:ex_peak:1:a",
    "who": "pus",
-   "sec": 2.98,
+   "sec": 3.14,
    "seed": "marketing",
    "cer": 0.0333,
    "tts": "Korktum, parçalandım. Sis bendim."
