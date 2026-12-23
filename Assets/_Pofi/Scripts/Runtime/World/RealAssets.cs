@@ -240,7 +240,7 @@ namespace Pofi.World
                 gl.name = "glass";
                 if (!Materials.TryGetValue($"Items/{id}/{id}_glass", out var gm))
                 {
-                    gm = new Material(InkHeart.SpriteMat(Resources.Load<Texture2D>($"Items/{id}/{id}_glass_basecolor"))) { name = id + "_glass" };
+                    gm = InkHeart.SpriteMat(Resources.Load<Texture2D>($"Items/{id}/{id}_glass_basecolor")); gm.name = id + "_glass";
                     Materials[$"Items/{id}/{id}_glass"] = gm;
                 }
                 foreach (var r in gl.GetComponentsInChildren<Renderer>())
