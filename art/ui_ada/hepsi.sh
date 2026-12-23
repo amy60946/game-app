@@ -6,6 +6,7 @@ cd "$(dirname "$0")/../.."
 PY="${PY:-python3.11}"
 "$PY" art/ui_ada/parcalar.py --kur
 "$PY" art/ui_ada/simgeler.py --kur
+"$PY" art/ui_ada/masa.py hepsi --kur
 # deliği olmayan simgenin maskesini icon_holes.py siler; yalnız delikliler verilir
 "$PY" art/scripts/icon_holes.py ui_bag ui_board ui_garden ui_lock ui_shop ui_trophy
 "$PY" art/ui_ada/denetim.py parca
