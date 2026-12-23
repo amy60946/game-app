@@ -89,7 +89,7 @@ class Iskelet:
                 g = 'bas'
                 for n, (ana, pts) in q['zincir'].items():
                     if ana == 'bas' and min(np.linalg.norm(son - w) for w in [np.array(x) for x in pts[1:]]) < .16: g = n
-            elif 'kuyruk' in q['zincir'] and son[1] > .30: g = 'kuyruk'
+            elif 'kuyruk' in q['zincir'] and (son[1] if p.tip == 'e' else max(x[1] for x in p.pts)) > .30: g = 'kuyruk'
             elif c[2] > .30 and min(np.linalg.norm(son - np.array(x) * [1 if Y == 'L' else -1, 1, 1]) for x in q['kol'][1:]) < .13 or (p.tip == 't' and c[2] > .75 and abs(son[0]) > .25): g = 'kol' + Y
             elif c[2] < q['kalca'] + .02 and abs(c[0]) > .08: g = 'bac' + Y
             d, _ = p.d(v[:, 0] * sd, v[:, 1], v[:, 2]); ds.append(d); gr.append(g); s.rapor.append((g, tuple(np.round(son, 2))))

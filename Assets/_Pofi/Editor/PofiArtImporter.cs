@@ -13,7 +13,7 @@ namespace Pofi.EditorTools
     public sealed class PofiArtImporter : AssetPostprocessor
     {
         // Ayar değişince artırılır: CI'daki önbellekli Library varlıkları yeni ayarlarla yeniden içe aktarır.
-        public override uint GetVersion() => 18;   // 17: WebGL ASTC   // 16: normal haritaları en çok 512   // 15: uzay kıyafetleri 1024   // 14: koşu oyunu Env/rs_* dokuları 1024, Ay arazisi/krater 2048   // 13: eşyalar okunabilir (gövde giysisi vücuda deri olarak bağlanır)   // 12: evre petleri okunabilir (eşya yerleşimi gerçek ağı ölçer)   // 11: evre klasörleri (Okti) kırpılmaz   // 9: idle 2–98, 10: Resources/UI (v3 arayüz parçaları)
+        public override uint GetVersion() => 19;   // 19: beş karakter (yüz biçimleri, 2048 doku)   // 18: kıyafetler   // 17: WebGL ASTC   // 16: normal haritaları en çok 512   // 15: uzay kıyafetleri 1024   // 14: koşu oyunu Env/rs_* dokuları 1024, Ay arazisi/krater 2048   // 13: eşyalar okunabilir (gövde giysisi vücuda deri olarak bağlanır)   // 12: evre petleri okunabilir (eşya yerleşimi gerçek ağı ölçer)   // 11: evre klasörleri (Okti) kırpılmaz   // 9: idle 2–98, 10: Resources/UI (v3 arayüz parçaları)
 
         private static readonly string[] Loops = { "idle", "walk", "run", "sleep", "swim" };
 
@@ -33,7 +33,18 @@ namespace Pofi.EditorTools
             get
             {
                 var dir = Path.GetFileName(Path.GetDirectoryName(assetPath) ?? "");
-                return dir.EndsWith("_yavru") || dir.EndsWith("_genc") || dir.EndsWith("_yetiskin");
+                return dir.EndsWith("_yavru") || dir.EndsWith("_genc") || dir.EndsWith("_yetiskin") || IsFriend;
+            }
+        }
+
+        /// <summary>Kodla çizilen beş karakter (art/arkadas): yanında yüz eğrisi (&lt;ad&gt;_yuz.json) olan pet klasörü.</summary>
+        private bool IsFriend
+        {
+            get
+            {
+                if (!IsPet) return false;
+                var dir = Path.GetDirectoryName(assetPath) ?? "";
+                return File.Exists(Path.Combine(dir, Path.GetFileName(dir) + "_yuz.json"));
             }
         }
 
@@ -53,7 +64,7 @@ namespace Pofi.EditorTools
             var moonGround = assetPath.Replace('\\', '/').Contains("/Resources/Env/rs_ground") || assetPath.Replace('\\', '/').Contains("/Resources/Env/rs_crater");
             m.isReadable = IsStagePet || assetPath.Replace('\\', '/').Contains("/Resources/Items/") || moonGround;
             // çevre modellerinde normal haritası var: yüksek sıkıştırma UV/teğetleri kaydırıp pişmiş dikişleri belli ediyordu
-            m.meshCompression = assetPath.Replace('\\', '/').Contains("/Resources/Env/") ? ModelImporterMeshCompression.Low : ModelImporterMeshCompression.High;
+            m.meshCompression = assetPath.Replace('\\', '/').Contains("/Resources/Env/") || IsFriend ? ModelImporterMeshCompression.Low : ModelImporterMeshCompression.High;
             var isAnim = Path.GetFileNameWithoutExtension(assetPath).Contains("@");
             // uzay takımlarının evre derileri (Items/<id>/skin_<evre>.fbx): vücudun kemik ağırlıklarıyla gelir; temel giysi gibi Legacy
             // iskelet (deri ağı ve kemikler korunsun, animasyon yok)
@@ -77,6 +88,7 @@ namespace Pofi.EditorTools
             {
                 m.animationType = ModelImporterAnimationType.Legacy;
                 m.importAnimation = isAnim;
+                m.importBlendShapes = !isAnim;   // göz kapağı, kaş, ağız (World/PetFace)
                 // Model ve animasyon dosyalarında kök düğüm aynı kalsın: aksi halde Unity boş kökü modelde siler ama
                 // animasyonlu kökü korur → kemik yolları uyuşmaz, hiçbir animasyon oynamaz (14 Ekim 2026 önizlemesi).
                 m.preserveHierarchy = true;
@@ -243,10 +255,10 @@ namespace Pofi.EditorTools
             // uzay kıyafetleri (26 Ekim 2026; art/code3d/space_wear): kask, takım dikişleri, rozetler 512'de siliniyordu; kask camı saydam (RGBA)
             var space = System.Text.RegularExpressions.Regex.IsMatch(assetPath.Replace('\\', '/'),
                 "/Resources/Items/(outfit_(astro|pilot|star)|hat_(astro_helmet|pilot_goggles|star_antenna)|back_(astro_pack|pilot_jetpack|star_cape))/");
-            t.maxTextureSize = hero || runnerGround ? 2048 : (IsPet && !normal) || building || tree || resident || runnerPath || space ? 1024 : 512;
+            t.maxTextureSize = hero || runnerGround || (IsFriend && !normal) ? 2048 : (IsPet && !normal) || building || tree || resident || runnerPath || space ? 1024 : 512;
             // normal haritaları en çok 512 (26 Ekim 2026: veri 172 MB, önizleme iPhone'da belleğe sığmadı; 1024'lük 40 normal = 53 MB,
             // telefonda kabartma farkı görünmüyor)
-            if (normal) t.maxTextureSize = Mathf.Min(t.maxTextureSize, 512);
+            if (normal) t.maxTextureSize = Mathf.Min(t.maxTextureSize, IsFriend ? 1024 : 512);
             t.mipmapEnabled = true;
             t.textureCompression = TextureImporterCompression.Compressed;
             t.crunchedCompression = false;

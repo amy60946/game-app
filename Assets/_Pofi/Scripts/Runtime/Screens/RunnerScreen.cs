@@ -40,7 +40,7 @@ namespace Pofi.Screens
         private float _petScale = 1f, _camX, _shake, _lastHeight;
         private bool _playing, _wasJumping, _wasSliding, _ending;
         private int _lastLane = 1;
-        private float _hop, _stumble;
+        private float _hop, _stumble, _slide;
         private Animation _anim;
         private float _countdown, _endTimer;
         private int _seed, _spawnObs, _spawnPick, _spawnTile, _spawnDecor, _spawnGround, _spawnRocks;
@@ -188,7 +188,7 @@ namespace Pofi.Screens
             if (_field != null) { _field.Clear(_course.Config.Goal); _field.CraterFrom = _craterFrom; _field.CraterTo = _craterTo; }
             for (var i = 0; i < _puffs.Length; i++) if (_puffs[i] != null) _puffs[i].gameObject.SetActive(false);
             _decorRng = new System.Random(seed ^ 0x5f3759);
-            _camX = 0f; _wasJumping = false; _wasSliding = false; _lastLane = 1; _hop = 0f; _stumble = 0f; _teach = null; _teachBlock = false;
+            _camX = 0f; _wasJumping = false; _wasSliding = false; _lastLane = 1; _hop = 0f; _stumble = 0f; _slide = 0f; _teach = null; _teachBlock = false;
             Stream();
             for (var i = 0; i < 4 && _field != null; i++) _field.Tick(_run.Z);   // açılışta önü dolu olsun
             PlacePet(0f);
@@ -291,7 +291,7 @@ namespace Pofi.Screens
             }
             else
             {
-                if (!PlayFrom("tumble", 0f, 1.2f, 0.1f)) RealAssets.Play(_pet, "idle", false);   // yetişkin: yuvarlanıp oturur
+                RealAssets.Play(_pet, "idle", false);
                 _bubble.Say(T("runner.out_bubble"), 2f);
             }
         }
@@ -743,13 +743,12 @@ namespace Pofi.Screens
         /// <summary>Koşuda Okti her zaman yetişkin evresiyle (kullanıcı, 25 Ekim 2026); adadaki evresi değişmez.</summary>
         private const GrowthStage RunStage = GrowthStage.Yetiskin;
         /// <summary>
-        /// Yetişkin modeli 1,75 m (adadaki 1,17 büyütmesi yok): ayakta kirişe çarpar (1,15 m), çömelince altından geçer
-        /// (squat klibinin dibinde baş boyun %65'i ≈ 1,14 m, ölçü 25 Ekim: Blender, klip başı 1,17 → dip 0,76).
+        /// Karakter 1,75 m (adadaki 1,17 büyütmesi yok): ayakta kirişe çarpar (1,15 m). Kayarken çömelip topukları üstünde geriye yatar;
+        /// başın tepesi ≈ 1,05 m'ye iner (24 Aralık 2026, beş karakterin çömelme klibinin dibi boyun %78–82'si).
         /// </summary>
         private const float RunScale = 1f;
-        // klip zamanları (yetişkin dosyaları, 24 kare/sn; ölçü 25 Ekim): zıplama 0,42 sn'de kalkışa başlar, 1,25 sn'de iner;
-        // çömelme 0,83 sn'de en dipte
-        private const float JumpFrom = 0.42f, JumpTo = 1.25f, SquatFrom = 0.45f, SquatLow = 0.83f;
+        // zıplama klibinde havada geçen bölüm karakterin kendi dosyasından (PetFace.Track.Jump); çömelme 1,0 sn'de en dipte
+        private float _jumpFrom = 0.4f, _jumpTo = 0.8f; private const float SquatFrom = 0.45f, SquatLow = 1f, SlideLean = 58f;
 
         private void BuildPet()
         {
@@ -760,19 +759,18 @@ namespace Pofi.Screens
             if (def != null)
             {
                 _pet = PetModels.Build(def, _holder, RunStage);
+                var track = PetFace.Track(RealAssets.StageModel(def.Id, RunStage));
+                if (track?.Jump != null && track.Jump.Length > 1 && track.Jump[1] > track.Jump[0]) { _jumpFrom = track.Jump[0]; _jumpTo = track.Jump[1]; }
                 WearSuit();   // koşuda seçili uzay takımı
             }
             _holder.localScale = Vector3.one * _petScale;
             _holder.localRotation = Quaternion.Euler(0f, 180f, 0f);   // model kameraya (−Z) bakar; koşu +Z
             _petRenderers = _holder.GetComponentsInChildren<Renderer>();
-            // adadaki yürüyüş yumuşatması (GaitCalm) kapalı: koşuda kollar ve bacaklar klipteki gibi tam sallansın (kullanıcı: hareket hissedilsin)
-            foreach (var g in _holder.GetComponentsInChildren<GaitCalm>()) g.enabled = false;
             _anim = _pet != null ? _pet.GetComponentInChildren<Animation>() : null;
             if (_anim != null)
             {
                 if (_anim.GetClip("jump") != null) _anim["jump"].wrapMode = WrapMode.ClampForever;
                 if (_anim.GetClip("squat") != null) _anim["squat"].wrapMode = WrapMode.ClampForever;
-                if (_anim.GetClip("tumble") != null) _anim["tumble"].wrapMode = WrapMode.ClampForever;
             }
         }
 
@@ -806,17 +804,18 @@ namespace Pofi.Screens
             var hopY = _hop > 0f ? Mathf.Sin((1f - _hop / 0.24f) * Mathf.PI) * 0.22f : 0f;
             if (_stumble > 0f) _stumble = Mathf.Max(0f, _stumble - dt);
             var lean = (_run.TargetLane - _run.LaneX) * 26f;
-            // kayma: çömelme klibi + belirgin öne eğilme ve biraz alçalma (çekim denetimi 25 Ekim: yalnız çömelme az seçiliyordu)
-            var pitch = _run.Sliding ? -26f : _stumble > 0f ? Mathf.Sin(_stumble / 0.45f * Mathf.PI) * 14f : -4f;   // koşarken hafif öne eğik
-            _holder.localPosition = new Vector3(x, _run.Height + (_run.Jumping ? 0f : hopY) - (_run.Sliding ? 0.12f : 0f), _run.Z);
+            // kayma: çömelir, geriye yatıp topukları üstünde kayar (baş kirişin altına iner)
+            _slide = Mathf.MoveTowards(_slide, _run.Sliding ? 1f : 0f, dt * 7f);
+            var pitch = _slide > 0f ? Mathf.SmoothStep(-4f, SlideLean, _slide) : _stumble > 0f ? Mathf.Sin(_stumble / 0.45f * Mathf.PI) * 14f : -4f;   // koşarken hafif öne eğik
+            _holder.localPosition = new Vector3(x, _run.Height + (_run.Jumping ? 0f : hopY) , _run.Z + 0.45f * _slide);
             _holder.localRotation = Quaternion.Euler(pitch, 180f + lean, lean * 0.6f);   // gittiği yöne döner ve yatar
-            var sq = _run.Jumping ? new Vector3(0.97f, 1.04f, 0.97f) : _run.Sliding ? new Vector3(1.06f, 0.9f, 1.06f) : Vector3.one;
+            var sq = _run.Jumping ? new Vector3(0.97f, 1.04f, 0.97f) : _run.Sliding ? new Vector3(1.03f, 0.94f, 1.03f) : Vector3.one;
             _holder.localScale = Vector3.Lerp(_holder.localScale, sq * _petScale, dt <= 0f ? 1f : Mathf.Min(1f, dt * 14f));
             // klipler: zıplama / çömelme / koşu
             if (!_run.Over)
             {
-                if (_run.Jumping && !_wasJumping && !PlayFrom("jump", JumpFrom, (JumpTo - JumpFrom) / RunnerRun.JumpTime)) RunClip();
-                if (_run.Sliding && !_wasSliding) PlayFrom("squat", SquatFrom, 1.7f);
+                if (_run.Jumping && !_wasJumping && !PlayFrom("jump", _jumpFrom, (_jumpTo - _jumpFrom) / RunnerRun.JumpTime)) RunClip();
+                if (_run.Sliding && !_wasSliding) PlayFrom("squat", SquatFrom, 2.6f);
                 if ((!_run.Jumping && _wasJumping && !_run.Sliding) || (!_run.Sliding && _wasSliding && !_run.Jumping)) RunClip();
             }
             if (_anim != null && _run.Sliding && _anim.GetClip("squat") != null && _anim["squat"].time >= SquatLow) _anim["squat"].speed = 0f;   // dipte dur

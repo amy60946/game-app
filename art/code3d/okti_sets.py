@@ -7,6 +7,7 @@ Resources/Items/<id>/skin_<evre>.fbx + _basecolor.png; dükkân/dolap ağı <id>
 """
 import math, os, random, subprocess, sys
 
+VUCUT = {"yavru": "pet_13_yavru", "genc": "pet_13_genc", "pet_14": "pet_14", "pet_15": "pet_15", "pet_16": "pet_16", "pet_17": "pet_17"}      # skin_<ad> → Pets klasörü (24 Aralık 2026: beş karakter)
 HERE = os.path.dirname(os.path.abspath(__file__)); RES = os.path.normpath(os.path.join(HERE, "../../Assets/_Pofi/Resources"))
 T, SQ, PAD = 1024, 488, 4          # doku; dört kare: üst giysi ön/arka, alt giysi ön/arka; altta renk şeridi (biye, düğme)
 SETS = {                            # kol boyu, paça, şerit renkleri: biye üst, biye alt, düğme, vurgu
@@ -211,7 +212,7 @@ def sadele(out, sid):
     """Aynı resim iki kez pakete girmez: <id>_basecolor ile bire bir olan evre dokusu silinir (oyunda CosmeticModels.SkinTexture eşya dokusuna düşer)."""
     base = os.path.join(out, sid + "_basecolor.png")
     if not os.path.exists(base): return
-    for st in ("yavru", "genc", "yetiskin"):
+    for st in VUCUT:
         q = os.path.join(out, "skin_" + st + "_basecolor.png")
         if os.path.exists(q) and open(q, "rb").read() == open(base, "rb").read():
             os.remove(q); n = q.replace("_basecolor", "_normal")
@@ -223,13 +224,13 @@ if __name__ == "__main__":
     if "--preview" in a: i = a.index("--preview"); prev = a[i + 1]; del a[i:i + 2]
     for sid in a or SETS:
         sl, leg, _ = SETS[sid]; out = os.path.join(RES, "Items", sid)
-        for st in ("yavru", "genc", "yetiskin"):
+        for st in VUCUT:
             env = dict(os.environ, WEAR_SET=sid, WEAR_SLEEVE=sl, WEAR_OUT=out, WEAR_SHOTS="walk:6,happy:25,run:8")
             env.pop("WEAR_LEG", None)
             if leg: env["WEAR_LEG"] = leg
-            cmd = [sys.executable, "-I", os.path.join(HERE, "../meshy/scripts/base_wear.py"), "--", os.path.join(RES, "Pets", "pet_13_" + st)]
+            cmd = [sys.executable, "-I", os.path.join(HERE, "../meshy/scripts/base_wear.py"), "--", os.path.join(RES, "Pets", VUCUT[st])]
             if prev: cmd.append(os.path.join(prev, sid + "_" + st + ".png"))
-            if os.environ.get("EVRE") and st not in os.environ["EVRE"]: continue
+            if os.environ.get("EVRE") and st not in os.environ["EVRE"].split(","): continue
             r = subprocess.run(cmd, env=env, capture_output=True, text=True)
             print("\n".join(l for l in (r.stdout + r.stderr).splitlines() if l.startswith("TAKIM") or "Error" in l or "line " in l), flush=True)
         sadele(out, sid)

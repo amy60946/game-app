@@ -23,10 +23,10 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.normpath(os.path.join(HERE, '..', '..', '..'))
 RES = os.path.join(ROOT, 'Assets', '_Pofi', 'Resources')
 CODE3D = os.path.normpath(os.path.join(HERE, '..'))
-STAGES = ('yavru', 'genc', 'yetiskin')
+STAGES = ('yavru', 'genc', 'pet_14', 'pet_15', 'pet_16', 'pet_17')      # 24 Aralık 2026: beş karakter, altı beden
 
 
-def model_name(stage): return 'pet_13_' + stage
+def model_name(stage): return stage if stage.startswith('pet_') else 'pet_13_' + stage
 def stage_dir(stage): return os.path.join(RES, 'Pets', model_name(stage))
 def short(n): return n.split(':')[-1]
 
@@ -205,7 +205,7 @@ class Body:
         self.head_shell = np.zeros(n, bool)
         for r in np.unique(root):
             m = root == r
-            if self.W[m, CI['head']].mean() > 0.5: self.head_shell |= m
+            if self.W[m, CI['head']].mean() > 0.5 and self.W[m, CI['torso']].max() < 0.9: self.head_shell |= m
         self._gcat = {g.index: bcat.get(g.name) for g in self.body.vertex_groups}
         self._kd = None; self._bm_dl = None
 
@@ -471,9 +471,15 @@ def _cut_torso(B, spec):
                 for g in e.link_faces:
                     if g in faces: faces.discard(g); comp.add(g); st.append(g)
         hv = {v for f in comp for v in f.verts}
-        if np.mean([W[v][CI['head']] for v in hv]) > 0.5: delete_faces(bm, comp)
+        # gövdesi başıyla tek parça olan karakter (Seki) silinmez
+        if np.mean([W[v][CI['head']] for v in hv]) > 0.5 and max(W[v][CI['torso']] for v in hv) < 0.9: delete_faces(bm, comp)
     W = vert_cats(bm, B)
     delete_faces(bm, [f for f in bm.faces if sum(W[v][CI['head']] for v in f.verts) / len(f.verts) > 0.5])
+    # kuyruk (ek_ kemikleri) kıyafetin dışında kalır
+    dl = bm.verts.layers.deform.active; ek = {g.index for g in B.body.vertex_groups if g.name.split(':')[-1].startswith('ek_')}
+    if ek:
+        kw = {v: sum(x for g, x in v[dl].items() if g in ek) for v in bm.verts}
+        delete_faces(bm, [f for f in bm.faces if sum(kw[v] for v in f.verts) / len(f.verts) > 0.3])
     # yaka: her yönde başın eteğinin alt kenarının biraz üstünde (boyun görünmez; eteğin içindeki katlanmış alt yüzey alınmaz)
     z_neck = min(B.rim_bottom_max + spec.collar * H, B.bones['Head'][0].z - 0.005 * H)
     bisect(bm, list(bm.faces), V((0, 0, z_neck)), V((0, 0, 1)))
@@ -532,7 +538,7 @@ def build_torso(B, spec):
         for gi, vs in vg.items():
             kd = _weights_kd(B, (g5[:, gi] > 0.5) & ~B.head_shell)
             assign_weights(bm, B, kd, verts=vs)
-    clearance(bm, B, spec.gap * H * 0.5, iters=2)
+    clearance(bm, B, spec.gap * H * (0.5 if B.stage in ("yavru", "genc") else 1.3), iters=3)
     smooth_ring(bm, iters=8)
     bm.normal_update()
     lay = bm.faces.layers.int.get('piece') or bm.faces.layers.int.new('piece')

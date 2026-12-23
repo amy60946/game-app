@@ -1116,7 +1116,7 @@ namespace Pofi.Screens
             }
             if (_hudGroup != null) _hudGroup.alpha = 0f;
             // eski Okti döner, altında altın ışık büyür
-            if (!w.Show("spin")) w.Cheer();
+            if (!w.Show("dance2")) w.Cheer();
             Audio.Sfx.Play(Audio.SfxKind.Chime);
             var glow = GainFx.Glow(_world.transform, GainFx.StoneColor, 1f, false);
             glow.position = p + Vector3.up * hgt * 0.5f;
