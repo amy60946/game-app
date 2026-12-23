@@ -185,6 +185,7 @@ namespace Pofi.Screens
                 var open = c.Number <= chapter;
                 Page.Head(_list, "Ch" + c.Number, open ? T(book.ChapterDone(st, c.Number) ? "story.chapter_done" : "story.chapter", c.Number, c.Title) : T("story.chapter_locked", c.Number, c.Hint), Th, open);
                 if (!open) continue;
+                if (!string.IsNullOrEmpty(c.Job)) Note(T(book.ChapterDone(st, c.Number) ? "story.job_done" : "story.job", c.Job));
                 SceneRows(book.Scenes.Where(s => s.Chapter == c.Number && !s.Side));
             }
             // Yarım İşler: her adalının bitiremediği iş, evde yapılan maceraların becerisiyle ilerler (yalnız tanışılan adalılar)

@@ -882,10 +882,11 @@ namespace Pofi.Screens
         /// Sırası gelen sahneyi oynatır (seviye, onarım noktası, olay). Bölüm açılışı sinema (S1), diğerleri ada üstü (S2) sunuşla;
         /// hikâye kapalıysa yalnız tek satırlık özet. Başka bir kutlama ekrandayken bekler. Ardışık en çok iki sahne.
         /// </summary>
+        private bool _storyAgain;
         private System.Collections.IEnumerator StoryCheck()
         {
             _storyBusy = true;
-            yield return StoryCheckRun();
+            do { _storyAgain = false; yield return StoryCheckRun(); } while (_storyAgain);
             _storyBusy = false;
         }
 
@@ -906,7 +907,7 @@ namespace Pofi.Screens
                 Logic.Story.StoryDirector.MarkSeen(st, book, scene, StoryCount, Day);
                 finished &= scene.Chapter >= 2 && book.ChapterDone(st, scene.Chapter);
                 App.Save();
-                if (!App.State.Settings.StoryOn) { _toast.Say(scene.Summary); SpawnStoryResidents(); yield break; }
+                if (!App.State.Settings.StoryOn) { _toast.Say(scene.Summary); SpawnStoryResidents(); StartRain(); yield break; }
                 var done = false;
                 if (_world.Walker != null) _world.Walker.Steer(Vector2.zero);
                 // bölüm açılışı (seviye, giriş ya da olayla gelen "_open") sinema; diğerleri adada konuşma
@@ -915,7 +916,7 @@ namespace Pofi.Screens
                 StoryPlayer.Play(App.Overlay.transform, Th, book, scene, mode, Th.Band, App.State.PetName, App.State.PetId, T("story.go"), T("story.skip"), () => done = true);
                 while (!done) yield return null;
                 SpawnStoryResidents(); StartRain();   // Moyo Oyun 1 (1 Aralık): Tosbi sahneden hemen sonra köprünün yanında
-                if (finished) Toast.Cheer(App.Overlay.transform, Th, T("story.listed", scene.Chapter, book.Chapters.Count), true);   // Okti'nin listesinden bir iş silindi
+                if (finished) Toast.Cheer(App.Overlay.transform, Th, T("story.listed", book.Chapters.Count(c => book.ChapterDone(st, c.Number)), book.Chapters.Count), true);   // Okti'nin listesinden bir iş silindi
                 yield return new WaitForSeconds(0.6f);
             }
         }

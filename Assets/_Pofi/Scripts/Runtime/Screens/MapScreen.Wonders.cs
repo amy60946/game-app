@@ -39,15 +39,17 @@ namespace Pofi.Screens
 
         // ---- Pus hikâyeye göre (yeni hikâye, 23 Aralık 2026): koydan "koyun" olarak çıkar, fener yanınca kaçar, her gün başka yerde saklanır,
         // şenlikten sonra meydandadır, sonunda her gün adanın başka bir köşesini sular
-        private Logic.Story.PusMood _pusMood; private Transform _pusProp; private float _pusTold = -1f;
+        private Logic.Story.PusMood _pusMood; private Transform _pusProp; private int _pusDayBuilt; private float _pusTold = -1f;
         private static readonly string[] PusProps = { "p_rock", "p_stump_v6", "p_bush", "p_starfish" };
-        private int PusDisguise { get { var n = App.State.Counters.Total("pus_found") - (App.State.Story.PusDay == Day ? 1 : 0); return ((n % PusProps.Length) + PusProps.Length) % PusProps.Length; } }
+        private int PusDisguise { get { var n = App.State.Counters.Total("pus_found") - (PusFoundToday ? 1 : 0); return ((n % PusProps.Length) + PusProps.Length) % PusProps.Length; } }
+
+        private bool PusFoundToday => !Logic.Story.StoryDirector.NewDay(Day, App.State.Story.PusDay);
 
         private void UpdatePus()
         {
             if (_terrain == null || _world == null) return;
-            var mood = Logic.Story.StoryDirector.Pus(App.State.Story); if (mood == _pusMood) return;
-            _pusMood = mood; if (_pus != null) { Destroy(_pus.gameObject); _pus = null; } if (_pusProp != null) { Destroy(_pusProp.gameObject); _pusProp = null; }
+            var mood = Logic.Story.StoryDirector.Pus(App.State.Story); if (mood == _pusMood && (mood != Logic.Story.PusMood.Hiding || _pusDayBuilt == Day)) return;
+            _pusMood = mood; _pusDayBuilt = Day; if (_pus != null) { Destroy(_pus.gameObject); _pus = null; } if (_pusProp != null) { Destroy(_pusProp.gameObject); _pusProp = null; }
             if (mood == Logic.Story.PusMood.Absent) return;
             var hiding = mood == Logic.Story.PusMood.Hiding; var rain = mood == Logic.Story.PusMood.Rain && _terrain.Baked != null;
             var at = hiding || rain ? PusRain.Today(_terrain, Day) : new Vector2(_terrain.PlazaX + 7f, _terrain.PlazaZ + 5f);
@@ -63,7 +65,7 @@ namespace Pofi.Screens
         {
             if (_pusMood != Logic.Story.PusMood.Hiding || _pus == null || _world.Walker == null) return false;
             var at = new Vector2(_pus.transform.localPosition.x, _pus.transform.localPosition.z);
-            if (App.State.Story.PusDay == Day) { if (tapped) _toast.Say(T("pus.hide." + PusDisguise), 4f, "pus"); return tapped; }
+            if (PusFoundToday) { if (tapped) _toast.Say(T("pus.hide." + PusDisguise), 4f, "pus"); return tapped; }
             if (Vector2.Distance(_world.Walker.Position, at) > 3.2f) { if (tapped) GoTo(at.x, at.y, null); return tapped; }
             App.SaveTogether(() => { App.State.Story.PusDay = Day; App.RecordActivity("pus_found"); });
             _pus.React(); if (!_world.Walker.Moving) _world.Walker.Cheer();
@@ -75,7 +77,8 @@ namespace Pofi.Screens
         private void UpdatePusSeek(float dt)
         {
             if (_pusMood != Logic.Story.PusMood.Hiding || _pus == null) return;
-            SeekPus(false); if (_pusTold < 0f || App.State.Story.PusDay == Day || _storyBusy || (_pusTold -= dt) > 0f) return;
+            if (_pusDayBuilt != Day) { UpdatePus(); return; }   // gece yarısı: yeni yer, yeni kılık
+            SeekPus(false); if (_pusTold < 0f || PusFoundToday || _storyBusy || (_pusTold -= dt) > 0f) return;
             var p = _pus.transform.localPosition; var near = _views.OrderBy(v => (v.Region.X - p.x) * (v.Region.X - p.x) + (v.Region.Z - p.z) * (v.Region.Z - p.z)).FirstOrDefault();
             if (near != null) MaviNews(T("pus.seek", near.Region.Name), () => { });
         }

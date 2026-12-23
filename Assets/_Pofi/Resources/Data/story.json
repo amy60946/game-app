@@ -4,42 +4,50 @@
   {
    "n": 1,
    "title": "Hapşıran sis",
-   "hint": "Kumsalda başlar"
+   "hint": "Kumsalda başlar",
+   "job": "Kıskaç'a iki Hindistan cevizi getir"
   },
   {
    "n": 2,
    "title": "Yarım kulübe",
-   "hint": "Kıskaç'a yardım edince açılır"
+   "hint": "Kıskaç'a yardım edince açılır",
+   "job": "Mavi'nin kulübesini bitir"
   },
   {
    "n": 3,
    "title": "Ben koyunum",
-   "hint": "Koydaki sis kalkınca açılır"
+   "hint": "Koydaki sis kalkınca açılır",
+   "job": "Koydaki sisi kaldır"
   },
   {
    "n": 4,
    "title": "Tosbi Dede'nin köprüsü",
-   "hint": "Pus'la tanışınca açılır"
+   "hint": "Pus'la tanışınca açılır",
+   "job": "Köprüyü onar"
   },
   {
    "n": 5,
    "title": "Mağaranın yankısı",
-   "hint": "Köprü bitince açılır"
+   "hint": "Köprü bitince açılır",
+   "job": "Mağaranın yolunu aydınlat"
   },
   {
    "n": 6,
    "title": "Bağıran fener",
-   "hint": "Mağaranın yolu aydınlanınca açılır"
+   "hint": "Mağaranın yolu aydınlanınca açılır",
+   "job": "Feneri yak"
   },
   {
    "n": 7,
    "title": "Saklambaç",
-   "hint": "Fener yanınca açılır"
+   "hint": "Fener yanınca açılır",
+   "job": "Pus'u bul, şenliğe çağır"
   },
   {
    "n": 8,
    "title": "Fısıldayan ışık",
-   "hint": "Ada şenliğinden sonra açılır"
+   "hint": "Ada şenliğinden sonra açılır",
+   "job": "Fenere fısıldamayı öğret"
   }
  ],
  "jobs": [
@@ -147,22 +155,22 @@
     {
      "who": "narrator",
      "text": "Bir gece gök gürledi ve fener söndü. Neden? Kimse bilmiyordu.",
-     "a": "Bir gece fener söndü. Neden?"
+     "a": "Bir gece fener söndü. Neden acaba?"
     },
     {
      "who": "narrator",
-     "text": "Sabah ada bembeyazdı. Herkes işini yarım bıraktı. Sis ise... hapşırdı!",
-     "a": "Sabah her yer sisliydi. Sonra sis hapşırdı!"
+     "text": "Sabah sis, adadaki bütün yarım işlerin üstünü örtmüştü. Sonra da... hapşırdı!",
+     "a": "Sabah sis yarım işleri örttü. Sonra hapşırdı!"
     },
     {
      "who": "narrator",
-     "text": "O sabah kumsala küçük bir ahtapot geldi. Aklında tam sekiz iş vardı.",
-     "a": "Kumsala küçük bir ahtapot geldi."
+     "text": "O sabah kumsala Okti geldi. Sekiz işe birden başladı bile!",
+     "a": "Kumsala Okti geldi. Sekiz işe birden başladı!"
     },
     {
      "who": "narrator",
-     "text": "Sen evde bir işi bitirince, adada bir taş ışıldar. Haydi!",
-     "a": "Evde bir iş bitir, adada taş ışıldasın!"
+     "text": "Evde bir iş bitir. Ailen onaylayınca adada bir Güneş Taşı ışıldar!",
+     "a": "Evde iş bitir. Ailen onaylayınca taşın ışıldar!"
     }
    ]
   },
@@ -198,12 +206,12 @@
     {
      "who": "okti",
      "text": "Benim tam sekiz işim var! Birincisi yüzmek, ikincisi... neydi?",
-     "a": "Benim sekiz işim var! Neydi?"
+     "a": "Benim sekiz işim var! Birincisi... neydi?"
     },
     {
      "who": "kiskac",
      "text": "Önce karnını doyur. Yedisi beklesin, biri bitsin!",
-     "a": "Önce karnını doyur. Biri bitsin!"
+     "a": "Önce karnını doyur. Yedisi beklesin!"
     }
    ]
   },
@@ -214,7 +222,7 @@
    "arg": "kiskac_met",
    "after": "ch1_open",
    "art": "load_shop",
-   "summary": "Kıskaç çorbası için 2 hindistan cevizi istiyor.",
+   "summary": "Kıskaç çorbası için 2 Hindistan cevizi istiyor.",
    "lines": [
     {
      "who": "kiskac",
@@ -234,8 +242,8 @@
     },
     {
      "who": "kiskac",
-     "text": "Çorbama iki hindistan cevizi lazım. Bulur musun?",
-     "a": "Bana 2 hindistan cevizi bulur musun?"
+     "text": "Çorbam için iki Hindistan cevizi bulabilir misin?",
+     "a": "İki Hindistan cevizi bulur musun?"
     },
     {
      "who": "okti",
@@ -244,8 +252,8 @@
     },
     {
      "who": "kiskac",
-     "text": "Yok yok, yalnız hindistan cevizi! Kumsala ya da bahçeye bak.",
-     "a": "Yalnız ceviz! Kumsala ya da bahçeye bak!"
+     "text": "Yok yok, yalnız Hindistan cevizi! Kumsala ya da bahçeye bak.",
+     "a": "Yalnız Hindistan cevizi! Kumsala bak."
     }
    ]
   },
@@ -260,8 +268,8 @@
    "lines": [
     {
      "who": "okti",
-     "text": "İki hindistan cevizi! Başka hiçbir şeye bakmadım. Neredeyse.",
-     "a": "İki hindistan cevizi getirdim!"
+     "text": "İki Hindistan cevizi! Başka hiçbir şeye bakmadım. Neredeyse.",
+     "a": "İki Hindistan cevizi getirdim!"
     },
     {
      "who": "kiskac",
@@ -277,7 +285,7 @@
      "who": "kiskac",
      "text": "Çorba da bitti ama buhar hâlâ burada. Tuhaf...",
      "a": "Çorba bitti, buhar gitmedi. Tuhaf!",
-     "c": "Ocağı kapattım, buhar hâlâ burada. Çorbam emekli olmak istemiyor."
+     "c": "Ocağı kapattım. Buhar hâlâ burada. Galiba dükkâna ortak oldu."
     },
     {
      "who": "narrator",
@@ -327,8 +335,8 @@
     },
     {
      "who": "mavi",
-     "text": "Panoya sana bir macera bıraktım. İlk taşın oradan gelecek!",
-     "a": "Panoya sana bir macera bıraktım!"
+     "text": "Panoya senin için küçük bir sürpriz astım. İlk taşın orada!",
+     "a": "Panoda sana bir sürpriz var!"
     }
    ]
   },
@@ -338,12 +346,12 @@
    "trigger": "event",
    "arg": "board_guided",
    "after": "ch2_open",
-   "summary": "Evde bir iş bitince burada bir taş ısınır. Ailen görünce ışıldar!",
+   "summary": "Evde bir iş bitince adada bir taş ısınır. Ailen onaylayınca ışıldar!",
    "lines": [
     {
      "who": "kiskac",
-     "text": "Evdeki büyüklerin bu panoya macera bırakır.",
-     "a": "Evdekiler buraya macera bırakır."
+     "text": "Ailen, evde yapabileceğin işleri bu panoya asar. Biz onlara macera deriz.",
+     "a": "Ailen evdeki işleri buraya asar."
     },
     {
      "who": "kiskac",
@@ -357,13 +365,13 @@
     },
     {
      "who": "kiskac",
-     "text": "Ailen \"Gördüm, bitmiş!\" deyince. İşte Güneş Taşı!",
-     "a": "Ailen onaylayınca!"
+     "text": "Ailen onaylayınca. İşte o zaman bir Güneş Taşı olur!",
+     "a": "Ailen onaylayınca. Olur sana Güneş Taşı!"
     },
     {
      "who": "kiskac",
-     "text": "Mavi'ninki hoş geldin hediyesi. Yaptım'a bas, taş senin!",
-     "a": "Yaptım'a bas, ilk taş senin!"
+     "text": "İlk taş Mavi'nin hediyesi. Bu kez yalnız Yaptım'a basman yeter.",
+     "a": "İlk taş hediye! Bu kez Yaptım'a bas."
     }
    ]
   },
@@ -388,8 +396,8 @@
     },
     {
      "who": "okti",
-     "text": "Önce çatı! Yok, önce zil! Yok, önce boya!",
-     "a": "Önce çatı! Yok, önce zil!"
+     "text": "Ya akşama yetişmezse? Önce çatı! Yok, zil! Yok, boya!",
+     "a": "Ya yetişmezse? Önce çatı! Yok, zil!"
     },
     {
      "who": "mavi",
@@ -399,7 +407,7 @@
     {
      "who": "okti",
      "text": "Tamam. Yedisi beklesin, biri bitsin.",
-     "a": "Tamam. Biri bitsin!"
+     "a": "Tamam. Yedisi beklesin!"
     }
    ]
   },
@@ -410,7 +418,7 @@
    "arg": "hut_built",
    "after": "ch2_fog",
    "art": "load_mavi",
-   "summary": "Kulübe bitti! Okti kendine yeni bir liste yaptı: adadaki sekiz yarım iş.",
+   "summary": "Kulübe bitti! Okti'nin listesinde sekiz iş var, bitenlerin yanında birer yıldız.",
    "lines": [
     {
      "who": "mavi",
@@ -419,13 +427,13 @@
     },
     {
      "who": "okti",
-     "text": "Baştan sona bitirdim. Hayatımda ilk kez!",
-     "a": "Bir işi sonuna kadar yaptım!"
+     "text": "İkinci işim de bitti! Üstelik bu seferki kulübe kadar büyük!",
+     "a": "İkinci işim bitti! Kocaman bir iş!"
     },
     {
      "who": "okti",
-     "text": "Yeni bir liste yaptım: adada sekiz yarım iş var. İkisi tamam!",
-     "a": "Adada sekiz iş var. İkisi tamam!"
+     "text": "Bir liste yaptım: sekiz iş. Bitenlerin yanına yıldız koyuyorum!",
+     "a": "Listemde sekiz iş var. Bitene yıldız koyuyorum!"
     },
     {
      "who": "mavi",
@@ -444,7 +452,7 @@
    "chapter": 3,
    "trigger": "spot",
    "arg": "spot_fog_cove",
-   "after": "ch2_fog",
+   "after": "ch2_close",
    "art": "load_beach",
    "summary": "Sisin içinden pofuduk biri çıktı: \"Ben koyunum. Mee!\"",
    "lines": [
@@ -489,14 +497,14 @@
    "summary": "Pus dünden biraz daha büyük. Palmiyeler bir şey biliyor ama kimse dinlemiyor.",
    "lines": [
     {
+     "who": "okti",
+     "text": "Koy açıldı! Listemde üçüncü işin de yanına yıldız koydum.",
+     "a": "Koy açıldı! Üçüncü iş de tamam!"
+    },
+    {
      "who": "kiskac",
      "text": "Bizim koyun dün daha küçük değil miydi?",
      "a": "Bu koyun büyümüş mü?"
-    },
-    {
-     "who": "pus",
-     "text": "Çok ot yedim. Mee.",
-     "a": "Çok ot yedim. Mee!"
     },
     {
      "who": "pitir",
@@ -505,11 +513,11 @@
     },
     {
      "who": "hisir",
-     "text": "...saklambaç oynuyor."
+     "text": "...bulutlar saklambaç bilir mi?"
     },
     {
      "who": "okti",
-     "text": "Hem bu koyunun ayakları nerede?",
+     "text": "Peki bu koyunun ayakları nerede?",
      "a": "Koyunun ayakları nerede?"
     },
     {
@@ -633,8 +641,8 @@
     },
     {
      "who": "okti",
-     "text": "Yola altı ışık lazım. Teker teker!",
-     "a": "Altı taş lazım. Teker teker!"
+     "text": "Altı Güneş Taşı, yolda altı ışık demek. Teker teker!",
+     "a": "Altı taş, altı ışık demek. Teker teker!"
     }
    ]
   },
@@ -764,7 +772,7 @@
    "arg": "lighthouse_lit",
    "after": "ch6_close",
    "art": "load_lighthouse",
-   "summary": "Bekçi Nur döndü ve yarım cümlesini tamamladı: \"Feneri ben söndürdüm.\"",
+   "summary": "Bekçi Nur döndü ve yarım cümlesini söyledi: \"Feneri ben söndürdüm.\"",
    "lines": [
     {
      "who": "nur",
@@ -788,13 +796,13 @@
     },
     {
      "who": "nur",
-     "text": "Söylemeye utandım, denize açıldım. Cümlem de yarım kaldı.",
-     "a": "Söylemeye utandım, gittim."
+     "text": "Söylemeye utandım, gittim. Şimdi döndüm. Birlikte daha iyi bir ışık bulacağız.",
+     "a": "Utandım, gittim. Döndüm. Şimdi yardım edeceğim."
     },
     {
      "who": "okti",
-     "text": "Yarım cümle küsmez, bekler. Şimdi Pus'u bulalım!",
-     "a": "Şimdi Pus'u bulalım!"
+     "text": "Yarım cümle küsmez, bekler. Önce Pus'u bulalım!",
+     "a": "İyi ki döndün. Önce Pus'u bulalım!"
     }
    ]
   },
@@ -805,21 +813,22 @@
    "after": "ch6_nur",
    "nextDay": true,
    "art": "load_residents",
-   "summary": "Pus koyun değil, bulutmuş! Her gün başka bir yerde saklanıyor.",
+   "summary": "Pus her gün başka bir yerde saklanıyor. Onu sessizce arayalım.",
    "lines": [
     {
      "who": "pitir",
-     "text": "Ben demiştim! Bulut saklambaç oynuyor!",
-     "a": "Bulut saklambaç oynuyor!"
+     "text": "Saklambaç mı? En sevdiğim! Ama ben saklanamıyorum, uzunum.",
+     "a": "Saklambaç mı? Ama ben çok uzunum!"
     },
     {
      "who": "hisir",
-     "text": "...ben demiştim."
+     "text": "...ben de saklandım. Kimse aramadı, güzel uyudum.",
+     "a": "...ben saklanınca uyuyorum."
     },
     {
      "who": "kiskac",
-     "text": "Koyun değil miymiş? Ben ona iki kova ot verdim!",
-     "a": "Koyun değil miymiş?"
+     "text": "Bizim koyun bulut olabilir mi? Ben ona iki kova ot verdim!",
+     "a": "Bizim koyun bulut olabilir mi?"
     },
     {
      "who": "okti",
@@ -853,8 +862,8 @@
     },
     {
      "who": "pus",
-     "text": "Evet. Kayayım. Kayalar konuşmaz.",
-     "a": "Evet, ben kayayım."
+     "text": "Evet, kayayım. Şimdi susmam lazım. Kayalar konuşmaz.",
+     "a": "Ben kayayım. Kayalar konuşmaz."
     },
     {
      "who": "okti",
@@ -868,8 +877,8 @@
     },
     {
      "who": "pus",
-     "text": "Yarın yine gel. Yarın mantar olacağım.",
-     "a": "Yarın yine gel!"
+     "text": "Yarın yine gelir misin? Yarın mantar olacağım.",
+     "a": "Yarın yine gel. Mantar olacağım!"
     }
    ]
   },
@@ -888,28 +897,28 @@
     },
     {
      "who": "okti",
-     "text": "Kaya? Mantar? ...Bulut?",
-     "a": "Kaya mı? Bulut mu?"
+     "text": "Kaya mı? Mantar mı? ...Bulut mu?",
+     "a": "Kaya mı? Yoksa bulut mu?"
     },
     {
      "who": "pus",
-     "text": "Sonuncusu. Sis de bendim. Bana kızdın mı?",
-     "a": "Bulutum. Bana kızdın mı?"
+     "text": "Evet, bulutum. O sabah adayı kaplayan sis de bendim. Bana kızdın mı?",
+     "a": "Bulutum. Sis de bendim. Kızdın mı?"
     },
     {
      "who": "okti",
-     "text": "Hayır. Koyunken de arkadaşımdın.",
-     "a": "Hayır! Sen arkadaşımsın."
+     "text": "Hayır. İyi ki söyledin. Koyunken de arkadaşımdın.",
+     "a": "Hayır! İyi ki söyledin. Arkadaşımsın."
     },
     {
      "who": "pus",
      "text": "Herkes sise söyleniyordu. Ben de susup koyun oldum.",
-     "a": "Söylemekten çekindim."
+     "a": "Söylemeye çekindim. Ben de koyun oldum."
     },
     {
      "who": "okti",
-     "text": "Yarım söz de küsmez, bekler.",
-     "a": "Olsun. Şimdi söyledin!"
+     "text": "Çok iyi bir koyundun. Kıskaç sana ot bile verdi!",
+     "a": "Çok iyi bir koyundun!"
     }
    ]
   },
@@ -948,7 +957,7 @@
     },
     {
      "who": "hisir",
-     "text": "...bağırdı."
+     "text": "...ben fısıldayarak bağırırım."
     }
    ]
   },
@@ -979,18 +988,18 @@
     },
     {
      "who": "pus",
-     "text": "Benim yüzümden yolunuzu kaybettiniz. Özür dilerim.",
-     "a": "Sizi şaşırttım. Özür dilerim."
+     "text": "Çok korkmuştum. Söylemek istedim ama nasıl başlayacağımı bilemedim.",
+     "a": "Korkmuştum. Size söylemek çok zordu."
     },
     {
      "who": "tosbi",
-     "text": "Ben o sırada uyuyordum evlat. Çok da güzel uyudum!",
-     "a": "Ben uyuyordum evlat!"
+     "text": "Ben o sırada uyuyordum evlat. Sis yorgan gibiydi, sağ ol!",
+     "a": "Sis yorgan gibiydi evlat, sağ ol!"
     },
     {
      "who": "narrator",
-     "text": "Herkes güldü. Pus'un gökkuşağı biraz daha parladı.",
-     "a": "Herkes güldü!"
+     "text": "Önce Pus güldü, sonra herkes. Gökkuşağı biraz daha parladı.",
+     "a": "Önce Pus güldü. Sonra hepsi güldü."
     }
    ]
   },
@@ -1027,8 +1036,8 @@
     },
     {
      "who": "okti",
-     "text": "Yedisi beklesin. Geliyorum!",
-     "a": "Geliyorum!"
+     "text": "Gelirim tabii. İstersen kolumu tut.",
+     "a": "Gelirim! Kolumu tutmak ister misin?"
     }
    ]
   },
@@ -1048,8 +1057,8 @@
     },
     {
      "who": "okti",
-     "text": "Ben de korkunca sekiz işe birden başlarım.",
-     "a": "Ben de korkunca çok hızlanırım."
+     "text": "Ben de yetişemem diye korkunca sekiz işe birden başlarım.",
+     "a": "Ben de korkunca sekiz işe birden başlarım."
     },
     {
      "who": "pus",
@@ -1058,12 +1067,13 @@
     },
     {
      "who": "okti",
-     "text": "Yanında biri olunca küçülür."
+     "text": "Benimki bazen küçülür. Küçülmezse de yanımda biri olsun isterim.",
+     "a": "Bazen küçülür. İstersen yanında kalırım."
     },
     {
      "who": "narrator",
-     "text": "Aşağıda fener yandı. Pus titredi ama bu kez kaçmadı.",
-     "a": "Fener yandı. Pus kaçmadı!"
+     "text": "Aşağıda fener yandı. Pus ürktü ve {pet}'ye biraz daha yaklaştı.",
+     "a": "Fener yandı. Pus {pet}'ye yaklaştı."
     },
     {
      "who": "pus",
@@ -1094,8 +1104,8 @@
     },
     {
      "who": "mavi",
-     "text": "Bütün tekneler yolunu buldu! Hiçbiri gözünü kısmadı!",
-     "a": "Tekneler yolunu buldu!"
+     "text": "Tekneler yolu görüyor! Ben de iki gözüm açık uçabiliyorum!",
+     "a": "Tekneler yolu görüyor! Gözlerimi kısmıyorum!"
     },
     {
      "who": "pus",
@@ -1104,8 +1114,8 @@
     },
     {
      "who": "nur",
-     "text": "Cümlemi bitirdim: \"Feneri ben söndürdüm, birlikte yaktık.\"",
-     "a": "\"Feneri birlikte yaktık.\""
+     "text": "Defterime yazdım: \"Feneri ben söndürdüm. Yeniden birlikte yaktık.\"",
+     "a": "\"Feneri ben söndürdüm. Birlikte yaktık.\""
     }
    ]
   },
@@ -1116,7 +1126,7 @@
    "after": "ch8_light",
    "nextDay": true,
    "art": "load_lighthouse",
-   "summary": "Listedeki sekiz iş bitti. Nöbet listesinde artık senin adın da var.",
+   "summary": "Listedeki sekiz işin hepsinin yanında bir yıldız var. Ada güzel kokuyor.",
    "lines": [
     {
      "who": "pus",
@@ -1125,8 +1135,8 @@
     },
     {
      "who": "narrator",
-     "text": "Pus incecik bir yağmur bıraktı. Toprak mis gibi koktu.",
-     "a": "Pus yağmur oldu. Çiçekler açtı!"
+     "text": "Pus usulca yağmur yağdırdı. Ada mis gibi toprak koktu.",
+     "a": "Pus yağmur yağdırdı. Toprak mis gibi koktu!"
     },
     {
      "who": "okti",
@@ -1135,8 +1145,8 @@
     },
     {
      "who": "nur",
-     "text": "İşte yeni nöbet listesi: Kıskaç, Mavi, Tosbi, Pus... En altta sen!",
-     "a": "Nöbet listesinde sen de varsın!"
+     "text": "Nöbet listesi: Kıskaç, Mavi, Tosbi, Pus. İstersen sana da yer var!",
+     "a": "İstersen nöbet listesinde sana da yer var!"
     },
     {
      "who": "tosbi",
@@ -1155,7 +1165,7 @@
    "chapter": 0,
    "trigger": "event",
    "arg": "sand_played",
-   "after": "ch1_thanks",
+   "after": "ch1_open",
    "side": true,
    "art": "load_beach",
    "summary": "Kumdan kale bitti. Bitti demek de bir işmiş!",
@@ -1187,7 +1197,7 @@
    "chapter": 0,
    "trigger": "event",
    "arg": "soar_played",
-   "after": "ch1_thanks",
+   "after": "ch1_open",
    "until": "ch6_close",
    "side": true,
    "art": "load_ski",
@@ -1345,8 +1355,8 @@
     },
     {
      "who": "mavi",
-     "text": "Olsun. Yarım adres de küsmez, bekler.",
-     "a": "Olsun. Yine yollarım!"
+     "text": "Bir dahakine uzatırım: \"Nur, denizde, dalganın hemen solunda!\"",
+     "a": "Buldum: \"Dalganın hemen solu!\""
     }
    ]
   },
@@ -1386,7 +1396,7 @@
    "after": "ch4_open",
    "side": true,
    "art": "load_pier",
-   "summary": "Tosbi Dede hatırasını anlatırken yine uyuyakaldı.",
+   "summary": "Tosbi Dede uyumuyor. Gençliğine bakıyor!",
    "lines": [
     {
      "who": "tosbi",
@@ -1395,12 +1405,16 @@
     },
     {
      "who": "narrator",
-     "text": "Tosbi Dede uyuyakaldı."
+     "text": "Tosbi Dede gözlerini kapattı."
     },
     {
      "who": "okti",
-     "text": "Uyandırmayalım. Yarım hatıra da bekler.",
-     "a": "Uyandırmayalım. Hatıra bekler."
+     "text": "Yine uyudu!"
+    },
+    {
+     "who": "tosbi",
+     "text": "Uyumuyorum evlat. Gençliğimi gözüm kapalı daha iyi görüyorum.",
+     "a": "Uyumuyorum. Gençliğimi böyle daha iyi görüyorum!"
     }
    ]
   },
@@ -1431,8 +1445,7 @@
     },
     {
      "who": "okti",
-     "text": "Yedisi beklesin, birine sarılayım!",
-     "a": "Önce birine sarılayım!"
+     "text": "Yedisi beklesin, birine sarılayım!"
     }
    ]
   },
@@ -1448,13 +1461,13 @@
    "lines": [
     {
      "who": "narrator",
-     "text": "{pet}'nin çevresinde bir ışık sarmalı döndü.",
-     "a": "Işık sarmalı döndü!"
+     "text": "{pet} ışıl ışıl parladı. Işıklar çevresinde döndü!",
+     "a": "{pet} parladı! Işıklar çevresinde döndü!"
     },
     {
      "who": "okti",
      "text": "Bakın, kollarım uzadı! Artık iki işe birden yetişirim!",
-     "a": "Bakın, büyüdüm!"
+     "a": "Bakın, büyüdüm! İki işe birden yetişirim!"
     },
     {
      "who": "pitir",
@@ -1463,8 +1476,8 @@
     },
     {
      "who": "hisir",
-     "text": "...bizden bile uzun.",
-     "a": "...çok büyümüş."
+     "text": "...benden uzun olmasın, yeter.",
+     "a": "...benden uzun olmasın!"
     },
     {
      "who": "okti",
@@ -1494,8 +1507,8 @@
     },
     {
      "who": "tosbi",
-     "text": "Ben yüz yaşındayım evlat. Listem hâlâ uzun.",
-     "a": "Yüz yaşındayım, benimki bitmedi."
+     "text": "Yüz yaşındayım evlat. Yapacak işlerim hâlâ bitmedi.",
+     "a": "Yüz yaşındayım. İşlerim hâlâ bitmedi!"
     },
     {
      "who": "okti",
@@ -1551,8 +1564,8 @@
     },
     {
      "who": "okti",
-     "text": "Dükk! Çok daha açıklayıcı oldu.",
-     "a": "Dükk! Daha güzel oldu!"
+     "text": "Dükk! Tabelan az önce kapıyı mı çaldı?",
+     "a": "Dükk! Kim kapıyı çaldı?"
     }
    ]
   },
@@ -1749,7 +1762,7 @@
     },
     {
      "who": "mavi",
-     "text": "Posta! İmza gerekmez, sarılmak yeter.",
+     "text": "Posta! Pul bile yapıştırdım. Çünkü bu mektup sana!",
      "a": "Posta! Bu mektup sana!"
     },
     {
@@ -1886,7 +1899,7 @@
    "chapter": 0,
    "trigger": "event",
    "arg": "star_strength:1",
-   "after": "ch1_thanks",
+   "after": "ch1_open",
    "side": true,
    "job": "strength",
    "art": "load_palms",
@@ -1998,7 +2011,7 @@
    "chapter": 0,
    "trigger": "event",
    "arg": "star_focus:1",
-   "after": "ch1_thanks",
+   "after": "ch1_open",
    "side": true,
    "job": "focus",
    "art": "load_palms",
@@ -2258,7 +2271,7 @@
   {
    "id": "page_6",
    "n": 6,
-   "text": "Sabah her yer bembeyazdı. Bulut hiçbir yerde yoktu. Ya da her yerdeydi.",
+   "text": "Sabah zirveye baktım. Küçük bulutu göremedim. Her yer bembeyazdı.",
    "where": "sparkle",
    "chapter": 6
   },
@@ -2279,7 +2292,7 @@
   {
    "id": "page_9",
    "n": 9,
-   "text": "Bu defterin son sayfasını boş bırakıyorum. Onu sen yazacaksın.",
+   "text": "Son sayfayı boş bıraktım. İstersen buraya kendi ada hikâyeni yazabilirsin.",
    "where": "lighthouse",
    "chapter": 1
   }
@@ -2521,7 +2534,7 @@
   {
    "id": "load_okti",
    "chapter": 0,
-   "tip": "Evde bir iş bitirince adada bir taş ışıldar."
+   "tip": "Evdeki işin onaylanınca adada bir taş ışıldar."
   },
   {
    "id": "load_lighthouse",

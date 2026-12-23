@@ -117,6 +117,40 @@ namespace Pofi.Tests.Logic
         }
 
         [Test]
+        public void Rehberi_atlayan_ve_eski_kayitli_oyuncu_takilmaz()
+        {
+            var s = new GameState { ChildId = "c" }; Assert.AreEqual(0, StoryDirector.Count(s, "board_guided")); Assert.AreEqual(0, StoryDirector.Count(s, "lighthouse_lit"));
+            s.Counters.Totals["mavi_arrived"] = 1; s.SunStones.Placed["spot_hut_fog"] = 1; s.Gather.HutBuilt = true; s.Events.FinalCelebrated = true;
+            foreach (var n in new[] { "kiskac_met", "coconut_delivered", "board_guided", "hut_built", "lighthouse_lit" }) Assert.AreEqual(1, StoryDirector.Count(s, n), n);
+        }
+
+        [Test]
+        public void Saat_geri_alininca_gun_yeniden_sayilmaz()
+        {
+            Assert.IsTrue(StoryDirector.NewDay(101, 100)); Assert.IsFalse(StoryDirector.NewDay(100, 100)); Assert.IsFalse(StoryDirector.NewDay(99, 100));
+            Assert.IsTrue(StoryDirector.NewDay(60, 100), "çok ileri kalmış saat düzeltildi");
+        }
+
+        [Test]
+        public void Pus_yokken_onunla_konusulmaz()
+        {
+            var i = Fresh(); foreach (var e in new[] { "kiskac_met", "coconut_delivered", "mavi_arrived", "hut_built", Pofi.Logic.App.Guide.BoardCounter }) i.Did(e);
+            foreach (var x in new[] { "spot_hut_fog", "spot_fog_cove", "spot_pier_bridge", "spot_cave_path", "spot_lighthouse" }) i.Spots.Add(x);
+            i.Play(); Assert.IsTrue(i.St.Seen.Contains("ch6_close")); i.Did("star_kindness", 5); i.Day++;
+            CollectionAssert.DoesNotContain(i.Play(), "job_kindness_1"); i.Did("lighthouse_lit"); i.Did("beam_played"); i.Play(); i.Day++;
+            i.Play(); i.Did("pus_found"); CollectionAssert.AreEqual(new[] { "ch7_found", "job_kindness_1" }, i.Play().Where(x => !x.StartsWith("ex_")), "bulununca atkı sürer");
+        }
+
+        [Test]
+        public void Eski_surume_donup_gelen_kayit_ve_sisli_yer()
+        {
+            var i = Fresh(); i.Play(); i.St.Seen.Add("ch7_open"); i.St.Seen.Add("ch7_close"); i.St.Seen.Add("ch8_close");
+            Assert.IsFalse(StoryDirector.Init(i.St, Book, true, 14, i.Spots, i.Count, i.Day)); Assert.AreEqual(PusMood.Absent, StoryDirector.Pus(i.St)); Assert.AreEqual(1, Book.ChapterFor(i.St)); Assert.IsTrue(i.St.Seen.Contains("ch1_open"));
+            var m = new Island { Level = 15 }; m.Spots.Add("spot_hut_fog"); m.Spots.Add("spot_fog_cove"); foreach (var e in new[] { "kiskac_met", "coconut_delivered", "mavi_arrived", "hut_built", "lighthouse_lit" }) m.Did(e);
+            StoryDirector.Init(m.St, Book, true, 15, m.Spots, m.Count, m.Day); m.Play(); Assert.IsFalse(m.St.Seen.Contains("ch4_close"), "köprü hâlâ sisli"); Assert.AreEqual(PusMood.Sheep, StoryDirector.Pus(m.St));
+        }
+
+        [Test]
         public void Onculu_yasanmamis_yan_sahne_izlenmis_sayilmaz()
         {
             var st = new StoryState(); StoryDirector.Init(st, Book, true, 4, None, e => e == "leaves_danced" || e == "pus_rained" || e == "reef_played" ? 1 : 0, 5);

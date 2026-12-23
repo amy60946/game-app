@@ -43,6 +43,7 @@ namespace Pofi.Logic.Story
         [JsonProperty("n")] public int Number;
         [JsonProperty("title")] public string Title;
         [JsonProperty("hint")] public string Hint;         // kapalıyken: nasıl açılır (kısa, çocuğa)
+        [JsonProperty("job")] public string Job;           // Okti'nin listesindeki iş (sekiz iş = sekiz bölüm)
     }
 
     /// <summary>
@@ -241,7 +242,7 @@ namespace Pofi.Logic.Story
         /// <summary>Fener yandı, Pus kaçtı.</summary>
         public const string PusFled = "ch6_close";
         /// <summary>Saklambaç: Pus her gün başka bir yerde saklanır; şenlikte aramıza döner.</summary>
-        public const string HideStart = "ch7_open", HideEnd = "ch7_close";
+        public const string HideStart = "ch7_open", PusFound = "ch7_found", HideEnd = "ch7_close";
         /// <summary>Son: Pus adanın yağmur bulutu.</summary>
         public const string Rain = "ch8_close";
     }
@@ -262,7 +263,20 @@ namespace Pofi.Logic.Story
 
         /// <summary>Olay sayaçları oyun kaydından; beceri yıldızları da sayaç gibi okunur.</summary>
         public static int Count(State.GameState s, string name) =>
-            s == null || string.IsNullOrEmpty(name) ? 0 : name.StartsWith(StarPrefix, StringComparison.Ordinal) ? s.Skills.StarsOf(name.Substring(StarPrefix.Length)) : s.Counters.Total(name);
+            s == null || string.IsNullOrEmpty(name) ? 0 : name.StartsWith(StarPrefix, StringComparison.Ordinal) ? s.Skills.StarsOf(name.Substring(StarPrefix.Length)) : Math.Max(s.Counters.Total(name), Known(s, name) ? 1 : 0);
+
+        /// <summary>Sayacı olmayan ama oyunun başka yerinden yaşandığı belli olan anlar: rehberi atlayan oyuncu ve eski kayıtlar hikâyede takılmaz.</summary>
+        private static bool Known(State.GameState s, string name)
+        {
+            switch (name)
+            {
+                case "kiskac_met": case "coconut_delivered": return s.Counters.Total("mavi_arrived") > 0;   // Mavi, ceviz teslim edildikten sonra gelir
+                case "board_guided": return s.SunStones != null && Island.SunStoneBook.PlacedTotal(s.SunStones) > 0;   // ilk taş panodan alınır
+                case "hut_built": return s.Gather != null && s.Gather.HutBuilt;
+                case "lighthouse_lit": return s.Events != null && s.Events.FinalCelebrated;
+                default: return false;
+            }
+        }
 
         /// <summary>"ad:kaç" → (ad, kaç); sayı yoksa 1.</summary>
         public static (string name, int need) Parse(string arg)
@@ -295,7 +309,13 @@ namespace Pofi.Logic.Story
         /// </summary>
         public static bool Init(StoryState st, StoryBook book, bool existingPlayer, int level, ICollection<string> spots, Func<string, int> count, int day)
         {
-            if (st.Initialized && st.Version >= book.Version) return false;
+            if (st.Initialized && st.Version >= book.Version)
+            {
+                // eski uygulamaya dönülüp gelindiyse o sürüm aynı kimlikleri kendi hikâyesiyle yazmış olabilir: öncülü yaşanmamış ana sahne yaşanmamıştır
+                foreach (var s in book.Scenes)
+                    if (!s.Side && !string.IsNullOrEmpty(s.After) && !st.Seen.Contains(s.After)) { st.Seen.Remove(s.Id); st.Marks.Remove(s.Id); }
+                return false;
+            }
             var renewed = st.Initialized;
             st.Initialized = true; st.Version = book.Version;
             if (renewed)
@@ -314,6 +334,9 @@ namespace Pofi.Logic.Story
             // Seviye tek başına bölüm atlatmaz: şenlik ve zirve sahnelerinin öncülü fenerdir.
             var last = main.FindLastIndex(s => (s.Trigger == Spot || s.Trigger == Event) && !s.Fresh && Due(s, st, level, spots, count));
             var first = main.FindIndex(s => s.Id == StoryScenes.PusFled);
+            // sayaç ileri olsa da yeri hâlâ sisli olan sahnenin ötesi yaşanmış sayılmaz
+            var foggy = main.FindIndex(s => s.Trigger == Spot && !Due(s, st, level, spots, count));
+            if (foggy >= 0) last = Math.Min(last, main.FindLastIndex(foggy, foggy + 1, s => (s.Trigger == Spot || s.Trigger == Event) && !s.Fresh && Due(s, st, level, spots, count)));
             if (last < 0) last = main.FindLastIndex(s => s.Trigger == Level && string.IsNullOrEmpty(s.After) && Due(s, st, level, spots, count));
             if (first >= 0) last = Math.Min(last, first);
             for (var i = 0; i < last; i++) MarkSeen(st, book, main[i], count, 0);
@@ -337,11 +360,12 @@ namespace Pofi.Logic.Story
             // sıradaki yer sahnesinden önce onarıldıysa o yeri tanıtan sahne artık doğru değil: oynamadan geçilir
             foreach (var s in book.Scenes)
                 if (!s.Side && !string.IsNullOrEmpty(s.Before) && Ready(s) && spots != null && spots.Contains(s.Before)) st.Seen.Add(s.Id);
+            var pusHere = PusHere(st);   // Pus kaçmış ya da henüz bulunmamışken onunla konuşulan yan sahne bekler
             var hurry = book.Scenes.Any(s => !s.Side && s.Trigger == Spot && !st.Seen.Contains(s.Id) && Due(s, st, level, spots, count));
             foreach (var s in book.Scenes)
-                if (!s.Side && Ready(s) && (!s.NextDay || hurry || day != st.MainDay)) return s;
+                if (!s.Side && Ready(s) && (!s.NextDay || hurry || NewDay(day, st.MainDay))) return s;
             foreach (var s in book.Scenes)
-                if (s.Side && Ready(s) && (string.IsNullOrEmpty(s.Job) || day != st.JobDay)) return s;
+                if (s.Side && Ready(s) && (string.IsNullOrEmpty(s.Job) || NewDay(day, st.JobDay)) && (pusHere || !s.Lines.Any(l => l.Who == "pus"))) return s;
             return null;
         }
 
@@ -356,6 +380,15 @@ namespace Pofi.Logic.Story
             if (!string.IsNullOrEmpty(s.Page)) st.Pages.Add(s.Page);
             if (book == null || count == null) return;
             foreach (var n in book.Scenes) if (n.Fresh && n.After == s.Id && !st.Seen.Contains(n.Id)) st.Marks[n.Id] = count(Parse(n.Arg).name);
+        }
+
+        /// <summary>Yeni gün mü: saat birkaç gün geri alınınca aynı gün ikinci kez sayılmaz; bir haftadan uzun geri dönüş düzeltilmiş saattir.</summary>
+        public static bool NewDay(int day, int last) => day > last || last - day > 7;
+
+        private static bool PusHere(StoryState st)
+        {
+            var mood = Pus(st);
+            return mood != PusMood.Absent && (mood != PusMood.Hiding || st.Seen.Contains(StoryScenes.PusFound));
         }
 
         /// <summary>Pus şimdi nerede: koydan çıkana dek yok, sonra "koyun", fener yanınca kaçar, saklambaçta her gün başka yerde, şenlikten sonra arkadaş, en son yağmur.</summary>
