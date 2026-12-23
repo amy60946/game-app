@@ -16,7 +16,7 @@ namespace Pofi.Audio
 
         private static void Party(string key, float len, float vol, Func<float, float> wave)
         {
-            if (Volume <= 0.001f) return; EnsureSource();
+            if (Volume <= 0.001f && !_warming) return; EnsureSource();
             if (!PartyClips.TryGetValue(key, out var clip))
             {
                 var n = (int)(Rate * len); var d = new float[n];
@@ -65,8 +65,8 @@ namespace Pofi.Audio
         }
 
         private static bool _warming;
-        private static readonly Action[] Warm = { () => Knock(2), () => Knock(0), Swell, () => Harp(0), () => Harp(2), () => Harp(3), Stamp, () => Harp(5), () => Harp(7), Chord };
-        /// <summary>Sesleri kare kare önceden üretir (ilk kutlamada takılma olmasın). Bitince false.</summary>
+        private static readonly Action[] Warm = { () => Knock(2), () => Knock(0), Swell, () => Harp(0), () => Harp(2), () => Harp(3), Stamp, () => Harp(5), () => Harp(7), Chord, () => Knock(1), () => Harp(4), () => Harp(6), Pearl, () => ShipBell(0), () => ShipBell(1) };
+        /// <summary>Sesleri açılışta kare kare önceden üretir (ilk kutlamada takılma olmasın). Bitince false.</summary>
         public static bool WarmParty(int i) { if (i < 0 || i >= Warm.Length) return false; _warming = true; try { Warm[i](); } finally { _warming = false; } return true; }
 
         private static float _lastTick;

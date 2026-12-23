@@ -18,16 +18,16 @@ namespace Pofi.UI
         private Sprite _prize;
         private string _label;
         private Action _done;
-        private float _t, _fill, _tick, _last, _open = -1f;
+        private float _t, _fill, _tick, _last, _shake, _open = -1f;
         private bool _held;
         private Coach _coach;
-        private const float HoldFor = 1.1f, AutoAfter = 9f;
+        private const float HoldFor = 1.1f, AutoAfter = 5f;
         public const string TipId = "chest_hold";
         private static int _alive;
         private void OnEnable() => _alive++;
         private void OnDisable() => _alive--;
         /// <summary>Bir ödül anı ekranda: arkadaki ipuçları görünmez olur, bitince geri gelir.</summary>
-        public static bool AnyMoment => _alive > 0 || OysterMoment.Showing || Screens.LevelUpCelebration.Showing;
+        public static bool AnyMoment => _alive > 0 || OysterMoment.Showing || GrowUpCard.Showing || Screens.LevelUpCelebration.Showing;
 
         /// <summary>Günlük sandık: basılı tut, sarsılsın, patlasın; içinden ödül kartı çıkar.</summary>
         public static void Play(Core.GameBootstrap app, Sprite prize, string label, Action done)
@@ -70,9 +70,9 @@ namespace Pofi.UI
                 if (_t > AutoAfter) _held = true;
                 _fill = Mathf.Clamp01(_fill + (_held ? dt / HoldFor : -dt * 0.12f));
                 _ring.fillAmount = _fill;
-                var calm = Theme.ReduceMotion ? 0.25f : 1f;
-                _chest.localRotation = Quaternion.Euler(0f, 0f, Mathf.Sin(_t * (18f + 26f * _fill)) * (1f + 8f * _fill) * (_held || _fill > 0.02f ? 1f : 0.15f) * calm);
-                var s = 1f + 0.14f * _fill + (_held ? Mathf.Sin(_t * 30f) * 0.02f * calm : Mathf.Sin(_t * 3f) * 0.015f);
+                var calm = Theme.ReduceMotion ? 0f : 1f; _shake += dt * Mathf.Lerp(12f, 26f, _fill);      // faz birikir: salınım dolumla hızlanır ama saniyede 4'ü geçmez
+                _chest.localRotation = Quaternion.Euler(0f, 0f, Mathf.Sin(_shake) * (1f + 6f * _fill) * (_held || _fill > 0.02f ? 1f : 0.15f) * calm);
+                var s = 1f + 0.14f * _fill + (_held ? Mathf.Sin(_shake * 0.5f) * 0.02f * calm : Mathf.Sin(_t * 3f) * 0.015f);
                 _chest.localScale = new Vector3(s * (1f + _fill * 0.05f), s * (1f - _fill * 0.05f), 1f);
                 if (_held && (_tick -= dt) <= 0f) { _tick = Mathf.Lerp(0.2f, 0.07f, _fill); Audio.Haptics.Light(); if (_fill < 0.95f) Audio.Sfx.Play(Audio.SfxKind.Rustle); }
                 if (_fill >= 1f) Burst();
@@ -93,7 +93,7 @@ namespace Pofi.UI
                 var turn = Theme.ReduceMotion ? 1f : Mathf.Cos((1f - e) * Mathf.PI * 2f);
                 _card.localScale = new Vector3(turn, 1f, 1f) * Mathf.Lerp(0.2f, 1f, e);
             }
-            if ((_open > 3f && _open - _last > 1.8f) || _open > 14f) Finish();
+            if ((_open > 3f && _open - _last > 1.8f) || _open > 9f) Finish();
         }
 
         private void Burst()

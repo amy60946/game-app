@@ -28,10 +28,9 @@ namespace Pofi.Screens
         private Image _veil;
         private Porthole _port;
         private Party.Unroll _title;
-        private readonly List<(RectTransform Cell, Color Ring, int Count, Text Num)> _shelf = new List<(RectTransform, Color, int, Text)>();
+        private readonly List<(RectTransform Cell, Color Ring)> _shelf = new List<(RectTransform, Color)>();
         private CanvasGroup _panel;
-        private float _t, _was, _speed, _rush = 1f, _life;
-        private int _warm;
+        private float _t, _was, _speed, _rush = 1f, _life, _rolled;
         private bool _shownGo, _closing;
         private static readonly List<LevelUpCelebration> Open = new List<LevelUpCelebration>();
         private const float Size = 560f, TShelf = 2.35f;
@@ -49,8 +48,8 @@ namespace Pofi.Screens
         public static void Show(GameBootstrap app, LevelUp up)
         {
             World.HitStop.Do();   // A4: büyük an
-            var gifts = LevelGifts.Claim(app.State, app.Data, up);   // bir kez; kutlama yarıda kalsa da eşya kayıtlı
-            app.Save();
+            var gifts = up.Gifts;      // XP ile aynı kayıtta verildi (GameBootstrap.GrantXp); burada yalnız gösterilir
+            if (gifts == null) { gifts = LevelGifts.Claim(app.State, app.Data, up); app.Save(); }
             var root = Ui.Fill(app.Overlay.transform, "LevelUp");
             var c = root.gameObject.AddComponent<LevelUpCelebration>();
             c._app = app; c._up = up; c._gifts = gifts; c._root = root;
@@ -77,10 +76,9 @@ namespace Pofi.Screens
         /// <summary>Kazanılanlar rafı: seviye hediyesi, açılan yerler ve özellikler (en çok dört göz).</summary>
         private void BuildShelf(Localization loc)
         {
-            var items = new List<(Sprite Pic, string Text, Color Ring, int Count)>(); var gift = _gifts.FirstOrDefault();
-            if (gift != null) items.Add((Ui.Icon(gift.Id) ?? Ui.Icon("ui_gift"), gift.Name, new Color(1f, 0.78f, 0.3f), Mathf.Max(1, _gifts.Count)));
+            var items = new List<(Sprite Pic, string Text, Color Ring)>(); foreach (var gift in _gifts.Take(3)) items.Add((Ui.Icon(gift.Id) ?? Ui.Icon("ui_gift"), gift.Name, new Color(1f, 0.78f, 0.3f)));
             var place = _up.Unlocked.Any(id => id.StartsWith("region_"));      // yer açıldıysa içindeki oyunu ayrıca yazmaz
-            foreach (var id in _up.Unlocked.Where(id => !id.StartsWith("growth_") && !(place && id.StartsWith("minigame_")) && loc.Has("unlock." + id)).OrderBy(id => PlaceMoment.IconFor(id) == null).Take(4 - items.Count)) items.Add((PlaceMoment.IconFor(id) ?? Ui.Icon("ui_star"), loc.Get("unlock." + id), new Color(0.35f, 0.85f, 0.8f), 0));
+            foreach (var id in _up.Unlocked.Where(id => !id.StartsWith("growth_") && !(place && id.StartsWith("minigame_")) && loc.Has("unlock." + id)).OrderBy(id => PlaceMoment.IconFor(id) == null).Take(4 - items.Count)) items.Add((PlaceMoment.IconFor(id) ?? Ui.Icon("ui_star"), loc.Get("unlock." + id), new Color(0.35f, 0.85f, 0.8f)));
             if (items.Count == 0) return;
             const float cw = 250f; var w = items.Count * cw + 70f; var rt = Ui.Rect(_content, "Shelf", new Vector2(0.5f, 0f), new Vector2(w, 236f), new Vector2(0f, 292f));
             var bg = rt.gameObject.AddComponent<Image>(); bg.raycastTarget = false; if (Skin.Card != null) { Skin.Apply(bg, Skin.Card, 170f); bg.color = Color.white; } else { bg.sprite = Ui.Rounded; bg.type = Image.Type.Sliced; bg.color = new Color(1f, 0.96f, 0.86f); }
@@ -90,8 +88,8 @@ namespace Pofi.Screens
                 var it = items[i]; var cell = Ui.Rect(rt, "Cell", new Vector2(0.5f, 0.5f), new Vector2(cw, 210f), new Vector2((i - (items.Count - 1) * 0.5f) * cw, 0f));
                 var pic = Ui.Rect(cell, "Pic", new Vector2(0.5f, 0.62f), new Vector2(124f, 124f)); var im = pic.gameObject.AddComponent<Image>(); im.sprite = it.Pic; im.preserveAspect = true; im.raycastTarget = false;
                 var tx = Ui.Label(cell, it.Text, 27, Page.InkSoft, new Vector2(0.5f, 0.17f), new Vector2(cw - 18f, 58f), FontStyle.Bold); tx.raycastTarget = false; tx.resizeTextForBestFit = true; tx.resizeTextMinSize = 18; tx.resizeTextMaxSize = 27;
-                Text num = null; if (it.Count > 0) { num = Candy.Caption(cell, "+" + it.Count, 40, new Vector2(0.78f, 0.42f), new Vector2(110f, 56f)); if (_reward == null) _reward = pic; }
-                cell.localScale = Vector3.zero; _shelf.Add((cell, it.Ring, it.Count, num));
+                if (i == 0 && _gifts.Count > 0) _reward = pic;
+                cell.localScale = Vector3.zero; _shelf.Add((cell, it.Ring));
             }
         }
 
@@ -101,8 +99,8 @@ namespace Pofi.Screens
 
         private void Update()
         {
-            var dt = Mathf.Min(0.05f, Time.unscaledDeltaTime); _life += dt; if (Audio.Sfx.WarmParty(_warm)) _warm++;
-            _was = _t; _t += dt * (_shownGo ? 1f : _speed * _rush); var t = _t; if (_closing) return;
+            var dt = Mathf.Min(0.05f, Time.unscaledDeltaTime); _life += dt;
+            _was = _t; _t += dt * (_shownGo ? 1f : Mathf.Min(3.6f, _speed * _rush)); if (_t >= 2.1f) _rolled += dt; var t = _t; if (_closing) return;
             _veil.color = new Color(0.02f, 0.10f, 0.20f, Mathf.Clamp01(t / 0.25f) * 0.56f);
             _rays.localRotation = Quaternion.Euler(0f, 0f, Theme.ReduceMotion ? 0f : -_life * 7f); var lit = Party.K(t, 0.5f, 0.6f);
             _ray.color = new Color(1f, 0.93f, 0.72f, 0.30f * lit); _rays.localScale = Vector3.one * Mathf.Lerp(0.5f, 1f, Party.Out(lit)); _port.Glow.color = new Color(1f, 0.9f, 0.62f, 0.55f * Party.K(t, 0.1f, 0.4f) * (1f - 0.35f * Party.K(t, 1.2f, 0.6f)));
@@ -128,10 +126,10 @@ namespace Pofi.Screens
             for (var i = 0; i < _shelf.Count; i++)
             {
                 var c = _shelf[i]; var from = TShelf + 0.12f + i * 0.17f; c.Cell.localScale = Vector3.one * Party.Spring(Party.K(t, from, 0.36f), 0.14f);
-                if (!At(from + 0.12f)) continue; Party.Ring(c.Cell.GetChild(0), c.Ring, 170f); Audio.Sfx.Harp(i + 3); if (c.Num != null && c.Count > 1) { var n = c.Num; Party.CountUp(c.Cell, c.Count, 0.4f, v => { if (n != null) n.text = "+" + v; }); }
+                if (!At(from + 0.12f)) continue; Party.Ring(c.Cell.GetChild(0), c.Ring, 170f); Audio.Sfx.Harp(i + 3);
             }
             // 6 · düğme, ışık geçişi
-            var end = TShelf + 0.3f + _shelf.Count * 0.17f; if (!_shownGo && t > end) ShowGo(); if (At(end + 0.7f)) _port.Sweep();
+            var end = TShelf + 0.3f + _shelf.Count * 0.17f; if (!_shownGo && t > end && _rolled > 0.6f) ShowGo();      // yeni seviye yazısı yerine oturmadan düğme gelmez if (At(end + 0.7f)) _port.Sweep();
             if (_shownGo && !Theme.ReduceMotion && Mathf.FloorToInt((_life - dt) / 1.9f) != Mathf.FloorToInt(_life / 1.9f)) { var at = Screen(_port.Root) + UnityEngine.Random.insideUnitCircle.normalized * (UnityEngine.Screen.height * 0.25f); PartyBits.Burst(_root, at, PartyBits.Joy, 2, new Vector2(0f, 160f), 160f, 3.2f); }
         }
 
@@ -158,6 +156,7 @@ namespace Pofi.Screens
         {
             if (_closing) return;
             _closing = true;
+            if (_app.State == null) { Destroy(gameObject); return; }      // oturum kutlama sürerken kapandı
             Progress.MarkCelebrated(_app.State, _up);
             _app.Save();
             var gift = _gifts.FirstOrDefault();

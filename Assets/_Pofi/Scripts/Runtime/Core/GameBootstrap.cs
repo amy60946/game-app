@@ -746,6 +746,7 @@ namespace Pofi.Core
         public XpResult GrantXp(int amount, XpSource source)
         {
             var r = Progress.Grant(State, Levels, Session.AgeBand, amount, source, LocalNow);
+            if (r.LevelUp != null) r.LevelUp.Gifts = LevelGifts.Claim(State, Data, r.LevelUp);   // hediye XP ile aynı kayıtta: kutlama ertelenip oyun kapansa da kaybolmaz
             Save();
             if (r.Grant.Granted > 0) XpGained?.Invoke(r.Grant.Granted);
             Data.SunBook.FilterLevelUp(r.LevelUp);   // Güneş Taşı ile açılan içerik seviye kutlamasında yer almaz
@@ -754,7 +755,7 @@ namespace Pofi.Core
             {
                 Telemetry.Track("level.up", new System.Collections.Generic.Dictionary<string, object> { ["level"] = r.LevelUp.To });
                 // mini oyun / kart oyunu sonucu ekrandayken kutlama üst üste binmesin (kullanıcı GB17-7): adaya dönünce açılır
-                if (DefersLevelUp(Page) || OysterMoment.Showing || StoryPlayer.Playing) _deferredUp = r.LevelUp;
+                if (DefersLevelUp(Page) || OysterMoment.Showing || StoryPlayer.Playing || LevelUpCelebration.Showing) _deferredUp = LevelUp.Merge(_deferredUp, r.LevelUp);
                 else LevelUpCelebration.Show(this, r.LevelUp);
             }
             return r;
@@ -766,7 +767,7 @@ namespace Pofi.Core
         /// <summary>Ertelenmiş seviye kutlaması (oyundan dönüşte).</summary>
         private void ShowDeferredLevelUp()
         {
-            if (_deferredUp == null || DefersLevelUp(Page) || OysterMoment.Showing || StoryPlayer.Playing || State == null) return;
+            if (_deferredUp == null || LevelUpCelebration.Showing || GrowUpCard.Showing || DefersLevelUp(Page) || OysterMoment.Showing || StoryPlayer.Playing || State == null) return;
             var up = _deferredUp; _deferredUp = null;
             LevelUpCelebration.Show(this, up);
         }
@@ -910,6 +911,7 @@ namespace Pofi.Core
             // Çıkışta bu çocuğun sunucu yedek zamanı da unutulur (yeniden girişte sunucu ile baştan karşılaştırılır)
             if (Session?.ChildId != null) Store.Delete(SupabaseGameService.SeenKeyPrefix + Session.ChildId);
             NewSessionScope();
+            _deferredUp = null; PartyQueue.CancelAll(Overlay != null ? Overlay.transform : null);      // önceki çocuğun kutlaması sonrakine geçmez
             Session = null;
             State = null;
             MapSpot = null;
@@ -1026,8 +1028,11 @@ namespace Pofi.Core
             ShowDeferredLevelUp();
         }
 
+        private int _warmSound;
         private void Update()
         {
+            if (_warmSound >= 0 && Time.frameCount % 4 == 0 && !Audio.Sfx.WarmParty(_warmSound++)) _warmSound = -1;      // kutlama sesleri açılışta, karelere yayılarak hazırlanır
+            if (_deferredUp != null) ShowDeferredLevelUp();      // önceki kutlama, istiridye ya da hikâye bitince
             if (!_firstTouch && (Input.touchCount > 0 || Input.GetMouseButtonDown(0)))
             {
                 _firstTouch = true;

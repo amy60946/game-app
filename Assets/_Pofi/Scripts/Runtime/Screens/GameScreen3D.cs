@@ -375,7 +375,7 @@ namespace Pofi.Screens
                 Ui.IconImage(cell, row[i].Icon, new Vector2(0.5f, 0.5f), 76f, new Vector2(-62f, 0f));
                 Ui.Label(cell, row[i].Text, Th.Font(42), Th.Text, new Vector2(0.5f, 0.5f), new Vector2(150f, 80f), FontStyle.Bold, TextAnchor.MiddleLeft, new Vector2(58f, 0f));
             }
-            var gain = Ui.Label(line, T("xp.gain", xp.Grant.Granted), Th.Font(50), Th.Primary, new Vector2((n - 0.5f) / n, 0.5f), new Vector2(260f, 84f), FontStyle.Bold); gain.rectTransform.localScale = Vector3.zero;
+            var gain = Ui.Label(line, T("xp.gain", 0), Th.Font(50), Th.Primary, new Vector2((n - 0.5f) / n, 0.5f), new Vector2(260f, 84f), FontStyle.Bold); gain.rectTransform.localScale = Vector3.zero;
             // kutlama (23 Aralık 2026): solda halatla inen gemi çanı çalar, sağda Okti sevinir; dar ekranda ikisi de kenara sığacak boydadır
             var side = (((RectTransform)Root).rect.width - 960f) * 0.5f; LivePortrait pet = null;
             if (side > 150f)
@@ -423,10 +423,10 @@ namespace Pofi.Screens
             for (var i = 0; i <= cells.Count; i++)
             {
                 var c = i < cells.Count ? cells[i] : gain != null ? gain.rectTransform : null; if (c == null) yield break; Audio.Sfx.Knock(i % 3);
+                if (i == cells.Count) { Party.Ring(c, new Color(0.45f, 0.75f, 1f), 180f); Party.CountUp(c, xp, 0.6f, v => { if (gain != null) gain.text = T("xp.gain", v); }); }
                 for (var t = 0f; t < 1f; t += Time.unscaledDeltaTime / 0.24f) { if (c == null) yield break; c.localScale = Vector3.one * Party.Spring(t, 0.14f); yield return null; }
                 if (c == null) yield break; c.localScale = Vector3.one;
             }
-            if (gain != null) { Party.Ring(gain.transform, new Color(0.45f, 0.75f, 1f), 180f); Party.CountUp(gain.transform, xp, 0.45f, v => { if (gain != null) gain.text = T("xp.gain", v); }); }
             yield return new WaitForSecondsRealtime(0.5f);
             if (card == null) yield break;
             Audio.Sfx.Play(Audio.SfxKind.Chime);

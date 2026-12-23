@@ -65,6 +65,12 @@ namespace Pofi.UI
             if (_go != null && !_go.gameObject.activeSelf && _t > 2.9f) { _go.gameObject.SetActive(true); _go.gameObject.AddComponent<PopIn>(); }
         }
 
+        private static int _alive;
+        /// <summary>Büyüme kartı ekranda: kısa kutlamalar ve ertelenmiş seviye bekler.</summary>
+        public static bool Showing => _alive > 0;
+        private void OnEnable() => _alive++;
+        private void OnDisable() => _alive--;
+
         private void Close()
         {
             Destroy(gameObject);

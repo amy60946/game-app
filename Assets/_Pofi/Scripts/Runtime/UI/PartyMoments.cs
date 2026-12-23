@@ -55,7 +55,15 @@ namespace Pofi.UI
     /// </summary>
     public sealed class PartyQueue : MonoBehaviour
     {
-        private static PartyQueue _me; private readonly Queue<Action<RectTransform>> _wait = new Queue<Action<RectTransform>>(); private GameObject _now; private float _gap;
+        private static PartyQueue _me; private readonly Queue<Action<RectTransform>> _wait = new Queue<Action<RectTransform>>(); private GameObject _now; private float _gap; private Screens.MapScreen _map;
+
+        /// <summary>Oturum kapanınca: ekrandaki ve sıradaki bütün kutlamalar kalkar (kayıt zaten yapılmıştır).</summary>
+        public static void CancelAll(Transform overlay)
+        {
+            if (_me != null) Destroy(_me.gameObject); _me = null; if (overlay == null) return;
+            foreach (var name in new[] { "LevelUp", "GrowUp", "ChestMoment", "OysterMoment" })
+                for (var i = overlay.childCount - 1; i >= 0; i--) if (overlay.GetChild(i).name == name) Destroy(overlay.GetChild(i).gameObject);
+        }
 
         public static void Add(Transform overlay, Action<RectTransform> play)
         {
@@ -66,7 +74,7 @@ namespace Pofi.UI
         private void Update()
         {
             if (_now != null) { _gap = 0.35f; return; } if (_gap > 0f) { _gap -= Time.unscaledDeltaTime; return; }
-            if (_wait.Count == 0 || ChestMoment.AnyMoment || StoryPlayer.Playing || FilmPlayer.Playing) return;
+            if (_wait.Count == 0 || ChestMoment.AnyMoment || StoryPlayer.Playing || FilmPlayer.Playing) return; if (_map == null) _map = FindAnyObjectByType<Screens.MapScreen>(); if (_map != null && _map.InScene) return;
             var r = Ui.Fill(transform, "Party"); _now = r.gameObject; transform.SetAsLastSibling(); _wait.Dequeue()(r);
         }
     }
@@ -74,7 +82,7 @@ namespace Pofi.UI
     /// <summary>Yeni yer açıldı: pirinç pusulanın kapağı kalkar, iğne dönüp yeni yeri bulur, yer ortasından yükselir, altındaki tabelada adı belirir.</summary>
     public sealed class PlaceMoment : MonoBehaviour
     {
-        private RectTransform _root, _all, _body, _lid, _needle, _pic; private Party.Unroll _name; private float _t, _speed = 1f, _was; private const float Size = 330f;
+        private RectTransform _root, _all, _body, _lid, _needle, _pic; private Party.Unroll _name; private float _t, _speed = 1f, _was, _read; private const float Size = 330f;
 
         private static readonly Dictionary<string, string> Icons = new Dictionary<string, string>
         {
@@ -99,7 +107,7 @@ namespace Pofi.UI
         private bool At(float s) => _was < s && _t >= s;
         private void Update()
         {
-            if (_root == null) return; _was = _t; _t += Mathf.Min(0.05f, Time.unscaledDeltaTime) * _speed; var t = _t; var outK = Party.K(t, 3.9f, 0.4f);
+            if (_root == null) return; _was = _t; var dt = Mathf.Min(0.05f, Time.unscaledDeltaTime); _t += dt * _speed; if (_t >= 2.4f) _read += dt; if (_read < 1.7f) _t = Mathf.Min(_t, 3.9f); var t = _t; var outK = Party.K(t, 3.9f, 0.4f);      // ad en az 1,7 sn okunur (hızlansa da)
             _all.anchoredPosition = new Vector2(0f, Mathf.LerpUnclamped(260f, -250f, Party.Spring(Party.K(t, 0f, 0.5f), 0.06f)) + 560f * outK * outK);
             var open = Party.K(t, 0.5f, 0.32f); _lid.localScale = new Vector3(1f, Mathf.Cos(open * open * (3f - 2f * open) * Mathf.PI * 0.5f), 1f); _lid.gameObject.SetActive(open < 1f);
             // iğne iki tur döner, 8° aşıp yeni yerin yönünde durur
@@ -114,7 +122,7 @@ namespace Pofi.UI
     /// <summary>Rozet: ağaç diliminden madalyon halatla iner ve salınır, üstüne deniz yıldızı damga gibi basılır, tabelada adı açılır, halat yukarı çeker.</summary>
     public sealed class BadgeMoment : MonoBehaviour
     {
-        private RectTransform _root, _swing, _disc, _star; private Party.Unroll _name; private float _t, _was, _speed; private const float Size = 270f, Rope = 420f;
+        private RectTransform _root, _swing, _disc, _star; private Party.Unroll _name; private float _t, _was, _speed, _read; private const float Size = 270f, Rope = 420f;
 
         public static void Show(Transform overlay, string name) => PartyQueue.Add(overlay, r => r.gameObject.AddComponent<BadgeMoment>().Build(r, name));
 
@@ -129,7 +137,7 @@ namespace Pofi.UI
         private bool At(float s) => _was < s && _t >= s;
         private void Update()
         {
-            if (_root == null) return; _was = _t; _t += Mathf.Min(0.05f, Time.unscaledDeltaTime) * _speed; var t = _t; var outK = Party.K(t, 3.3f, 0.42f);
+            if (_root == null) return; _was = _t; var dt = Mathf.Min(0.05f, Time.unscaledDeltaTime); _t += dt * _speed; if (_t >= 1.52f) _read += dt; if (_read < 1.7f) _t = Mathf.Min(_t, 3.3f); var t = _t; var outK = Party.K(t, 3.3f, 0.42f);
             _swing.anchoredPosition = new Vector2(0f, Mathf.LerpUnclamped(460f, -110f, Party.Spring(Party.K(t, 0f, 0.5f), 0.05f)) + 600f * outK * outK);
             _swing.localRotation = Quaternion.Euler(0f, 0f, Theme.ReduceMotion ? 0f : 7f * Mathf.Exp(-1.3f * t) * Mathf.Sin(t * 5.2f)); var hit = t - 0.92f;
             var st = Party.K(t, 0.68f, 0.24f); _star.localScale = Vector3.one * (st <= 0f ? 0f : Mathf.Lerp(2.5f, 1f, st * st)) * (hit > 0f ? Party.Punch(hit, -0.12f) : 1f); _star.GetComponent<Image>().color = new Color(1f, 1f, 1f, Mathf.Clamp01(st * 3f)); _star.localRotation = Quaternion.Euler(0f, 0f, -70f * (1f - st)); _disc.localScale = Vector3.one * Party.Punch(hit, 0.09f); _name.Set(Party.K(t, 1.1f, 0.42f));

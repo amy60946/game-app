@@ -1057,6 +1057,9 @@ namespace Pofi.Screens
         // Çocuk → ergen (Sv 5) → yetişkin (Sv 10). Arayüz çekilir, bantlar iner, kamera Okti'nin önüne geçer; eski Okti döner,
         // altın ışık büyür, beyaz parlama anında yeni evrenin modeli gelir ve dans eder; konfeti + bilgi kartı (GrowUpCard).
         /// <summary>Adadaysa büyüme sahnesini oynatır; değilse false (çağıran sayfayı yeniler).</summary>
+        /// <summary>Sis kalkışı ya da büyüme sahnesi sürüyor: kısa kutlamalar bekler.</summary>
+        public bool InScene => _cine;
+
         public bool PlayGrowUp(Logic.Progression.GrowthStage stage, System.Action done)
         {
             if (!_built || _world == null || _world.Walker == null || !gameObject.activeInHierarchy) return false;
