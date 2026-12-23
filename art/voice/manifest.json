@@ -2385,7 +2385,7 @@
    "role": "adali",
    "src": "story:ex_sand:2:text",
    "who": "kiskac",
-   "sec": 4.24,
+   "sec": 4.06,
    "seed": "marketing",
    "cer": 0.0,
    "tts": "Kum gider, yine gelir. Birlikte yaptın mı hep daha güzel olur."
@@ -2660,7 +2660,7 @@
    "role": "okti",
    "src": "story:ex_whale:3:a",
    "who": "okti",
-   "sec": 1.38,
+   "sec": 1.45,
    "seed": "marketing",
    "cer": 0.0,
    "tts": "Pus'a söylemiş!"
@@ -2671,7 +2671,7 @@
    "role": "adali",
    "src": "story:ex_leaf:0:text",
    "who": "tosbi",
-   "sec": 4.34,
+   "sec": 3.98,
    "seed": "marketing",
    "cer": 0.0,
    "tts": "Tapınağın avlusunda rüzgâr eskiden her sabah dans ederdi."
@@ -2847,7 +2847,7 @@
    "role": "adali",
    "src": "story:ex_rain:1:text",
    "who": "nur",
-   "sec": 2.83,
+   "sec": 2.69,
    "seed": "marketing",
    "cer": 0.0,
    "tts": "Eskiden yolumuzu yalnız ışıkla bulurduk."
@@ -5773,7 +5773,7 @@
    "role": "adali",
    "src": "tr:climb.pus",
    "who": "pus",
-   "sec": 1.65,
+   "sec": 1.79,
    "seed": "marketing",
    "cer": 0.0,
    "tts": "Hop, tuttum seni!"
@@ -6081,7 +6081,7 @@
    "role": "adali",
    "src": "tr:sail.thanks.mavi",
    "who": "mavi",
-   "sec": 3.04,
+   "sec": 2.97,
    "seed": "marketing",
    "cer": 0.0,
    "tts": "Postacıya mektup! Bu ilk kez oluyor!"
@@ -6499,7 +6499,7 @@
    "role": "anlatici",
    "src": "tr:leaves.shape.1",
    "who": "narrator",
-   "sec": 3.04,
+   "sec": 2.8,
    "seed": "marketing",
    "cer": 0.0,
    "tts": "Yapraklar gökte yüzen bir balina oldu!"
