@@ -37,8 +37,8 @@ namespace Pofi.World
                 case "flower": return RealAssets.Env("p_flowers", parent, 0.4f);
                 case "stone":
                 {
-                    var t = Craft.Put(parent, "film_stone", c => c.With("#FFB347", Craft.Shine, 1f, 0.55f).Push(V(0f, 0.15f, 0f), E(0f, 0f, 14f)).Ball(V(0.2f, 0.145f, 0.13f), 28, 16, d => 1f + 0.06f * Mathf.Sin(d.x * 5f + 1f) * Mathf.Cos(d.y * 4f)).Pop());
-                    Halo(t, new Color(1f, 0.72f, 0.3f), 0.8f, 0.15f); return t;
+                    var t = Craft.Put(parent, "film_stone", c => c.With("#F2921E", Craft.Shine, 1f, 0.18f).Push(V(0f, 0.08f, 0f), E(0f, 0f, 14f)).Ball(V(0.105f, 0.078f, 0.07f), 28, 16, d => 1f + 0.06f * Mathf.Sin(d.x * 5f + 1f) * Mathf.Cos(d.y * 4f)).Pop());
+                    Halo(t, new Color(1f, 0.72f, 0.3f), 0.5f, 0.08f); return t;
                 }
                 case "lantern":
                 {
@@ -126,7 +126,16 @@ namespace Pofi.World
                 }
                 case "sign": return Craft.Put(parent, "film_sign", Duk);
                 case "bridge": case "bridge1": return Craft.Put(parent, "film_" + kind, c => Bridge(c, kind == "bridge" ? 4 : 1));
-                case "ceiling": return Craft.Put(parent, "film_ceiling", Ceiling);
+                case "ceiling":
+                {
+                    var t = Craft.Put(parent, "film_ceiling", Ceiling);
+                    for (var i = 0; i < 7; i++)   // ters duran kristal kümeleri: dipleri kayanın içinde, uçları aşağıda
+                    {
+                        var k = new GameObject("k").transform; k.SetParent(t, false); k.localPosition = V((i - 3f) * 0.78f + 0.12f * Mathf.Sin(i * 2.9f), 2.72f + 0.1f * Mathf.Cos(i * 2.1f), 0.12f); k.localRotation = E(0f, i * 57f, 180f + 9f * Mathf.Sin(i * 1.7f));
+                        var m = RealAssets.Env(i % 3 == 1 ? "kr_prism" : "kr_cluster_a", k, 0.62f + 0.2f * Mathf.Abs(Mathf.Sin(i * 1.9f))); if (m != null) Halo(k, i % 2 == 0 ? new Color(0.6f, 0.95f, 1f) : new Color(0.85f, 0.7f, 1f), 0.9f, 0.4f);
+                    }
+                    return t;
+                }
                 case "leaf": return Craft.Put(parent, "film_leaf", c => c.With("#6FB04A", Craft.Paint).Leaf(V(0f, 0.05f, -0.16f), Vector3.forward, Vector3.up, 0.34f, 0.15f, 0.4f, 6));
             }
             return null;
@@ -150,12 +159,6 @@ namespace Pofi.World
             float Rough(Vector3 d) => 1f + 0.07f * Mathf.Sin(d.x * 9f + d.y * 4f) * Mathf.Cos(d.y * 7f - d.z * 5f) + 0.035f * Mathf.Sin(d.x * 21f - d.y * 17f);
             c.With("#5B5670", Craft.Stone); c.Push(V(0f, 1.3f, -1.25f)).Ball(V(4.6f, 2.6f, 0.7f), 56, 34, Rough).Pop();
             c.With("#6B6480", Craft.Stone); for (var i = 0; i < 9; i++) { var x = (i - 4f) * 0.92f; c.Push(V(x, 2.95f + 0.16f * Mathf.Cos(i * 2.1f), -0.35f), E(0f, i * 40f, 0f)).Ball(V(0.78f, 0.5f + 0.12f * Mathf.Sin(i * 1.7f), 0.6f), 22, 14, Rough).Pop(); }
-            var tint = new[] { "#8FE6FF", "#C9A8FF", "#9CF0DC", "#FFC6E8" };
-            for (var i = 0; i < 17; i++)
-            {
-                var x = (i - 8f) * 0.46f; var len = 0.34f + 0.34f * Mathf.Abs(Mathf.Sin(i * 2.3f)); var r = 0.075f + 0.035f * Mathf.Abs(Mathf.Cos(i * 1.3f));
-                c.With(tint[i % 4], Craft.Shine, 1f, 0.32f).Push(V(x, 2.62f, -0.12f + 0.16f * Mathf.Sin(i * 3.7f)), E(180f + 9f * Mathf.Sin(i * 1.9f), 0f, 12f * Mathf.Sin(i * 2.7f))).Lathe(new[] { Q(r * 0.8f, 0f), Q(r, len * 0.35f), Q(r * 0.8f, len * 0.7f), Q(0.001f, len) }, 6).Pop();
-            }
         }
 
         /// <summary>Kıskaç'ın yarım tabelası: DÜK.</summary>
