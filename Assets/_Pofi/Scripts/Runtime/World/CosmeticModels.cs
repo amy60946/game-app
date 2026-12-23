@@ -137,9 +137,12 @@ namespace Pofi.World
             smr.rootBone = body.rootBone;
             smr.updateWhenOffscreen = true;
             smr.shadowCastingMode = body.shadowCastingMode;
-            smr.sharedMaterial = RealAssets.SharedMaterial(path, 0.3f);
+            smr.sharedMaterial = RealAssets.SharedMaterial(SkinTexture(id, path), 0.3f);
             return true;
         }
+
+        /// <summary>Evreye özel doku yoksa eşyanın kendi dokusu (art/code3d/okti_sets.py sadele: aynı resim pakete bir kez girer).</summary>
+        private static string SkinTexture(string id, string path) => Resources.Load<Texture2D>(path + "_basecolor") != null ? path : "Items/" + id + "/" + id;
 
         private static bool BuildSkinWear(Transform pet, string part)
         {

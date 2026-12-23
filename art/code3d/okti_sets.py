@@ -207,6 +207,17 @@ def paint(sid, frames, z, path):
     im.resize((T, T), Image.LANCZOS).save(path)
 
 
+def sadele(out, sid):
+    """Aynı resim iki kez pakete girmez: <id>_basecolor ile bire bir olan evre dokusu silinir (oyunda CosmeticModels.SkinTexture eşya dokusuna düşer)."""
+    base = os.path.join(out, sid + "_basecolor.png")
+    if not os.path.exists(base): return
+    for st in ("yavru", "genc", "yetiskin"):
+        q = os.path.join(out, "skin_" + st + "_basecolor.png")
+        if os.path.exists(q) and open(q, "rb").read() == open(base, "rb").read():
+            os.remove(q); n = q.replace("_basecolor", "_normal")
+            if os.path.exists(n): os.remove(n)
+
+
 if __name__ == "__main__":
     a = sys.argv[1:]; prev = None
     if "--preview" in a: i = a.index("--preview"); prev = a[i + 1]; del a[i:i + 2]
@@ -221,3 +232,4 @@ if __name__ == "__main__":
             if os.environ.get("EVRE") and st not in os.environ["EVRE"]: continue
             r = subprocess.run(cmd, env=env, capture_output=True, text=True)
             print("\n".join(l for l in (r.stdout + r.stderr).splitlines() if l.startswith("TAKIM") or "Error" in l or "line " in l), flush=True)
+        sadele(out, sid)
