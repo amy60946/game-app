@@ -87,7 +87,7 @@ namespace Pofi.Screens
         protected virtual void OnDestroy()
         {
             if (Current == this) Current = null;
-            if (Root3 != null) Destroy(Root3.gameObject);
+            if (Root3 != null) { PetModels.Release(Root3); Destroy(Root3.gameObject); }
             foreach (var o in _owned) if (o != null) Destroy(o);
             foreach (var o in _run) if (o != null) Destroy(o);
         }

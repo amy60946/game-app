@@ -774,6 +774,7 @@ namespace Pofi.World
 
         private void OnDestroy()
         {
+            if (Walker != null) PetModels.Release(Walker.transform);
             foreach (var o in _owned) if (o != null) Destroy(o);
         }
     }

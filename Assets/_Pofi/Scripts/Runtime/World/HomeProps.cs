@@ -29,13 +29,7 @@ namespace Pofi.World
 
         public static void Apply(Transform parent, IEnumerable<Placement> placements, bool expanded)
         {
-            var old = parent.Find(RootName);
-            if (old != null)
-            {
-                foreach (var r in old.GetComponentsInChildren<Renderer>())
-                    foreach (var m in r.sharedMaterials) if (m != null && !RealAssets.IsShared(m)) Object.Destroy(m);
-                Object.Destroy(old.gameObject);
-            }
+            PetModels.Retire(parent, RootName);
             var root = new GameObject(RootName).transform;
             root.SetParent(parent, false);
             foreach (var p in placements)
@@ -52,7 +46,7 @@ namespace Pofi.World
             foreach (var c in root.GetComponentsInChildren<Collider>()) Object.Destroy(c);
         }
 
-        private static Material M(Color c, float s = 0.4f) => PetModels.NewMaterial(c, s);
+        private static Material M(Color c, float s = 0.4f) => PetModels.OwnMaterial(c, s);
         private static Color H(string h) => ColorUtility.TryParseHtmlString(h, out var c) ? c : Color.magenta;
 
         private static void Build(Transform t, string id)

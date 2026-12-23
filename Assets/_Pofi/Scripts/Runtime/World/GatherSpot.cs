@@ -23,7 +23,7 @@ namespace Pofi.World
         private bool _hideAtEnd;
         private Color _chip;
 
-        private static Material _chipWood, _chipLeaf, _chipStone, _dust;
+        private static Material _chipWood, _chipLeaf, _chipStone, _dust, _husk, _flesh;
 
         public static GatherSpot Create(Transform parent, GatherNode n, Vector3 local)
         {
@@ -87,8 +87,9 @@ namespace Pofi.World
             var root = new GameObject("nuts").transform;
             root.SetParent(parent, false);
             root.localRotation = Quaternion.Euler(0f, yaw, 0f);
-            var husk = PetModels.NewMaterial(new Color(0.48f, 0.3f, 0.16f), 0.25f);
-            var flesh = PetModels.NewMaterial(new Color(0.97f, 0.95f, 0.88f), 0.3f);
+            if (_husk == null) _husk = PetModels.NewMaterial(new Color(0.48f, 0.3f, 0.16f), 0.25f);
+            if (_flesh == null) _flesh = PetModels.NewMaterial(new Color(0.97f, 0.95f, 0.88f), 0.3f);
+            Material husk = _husk, flesh = _flesh;
             void Ball(Vector3 at, float r, Material m, Vector3 squash)
             {
                 var go = GameObject.CreatePrimitive(PrimitiveType.Sphere);
