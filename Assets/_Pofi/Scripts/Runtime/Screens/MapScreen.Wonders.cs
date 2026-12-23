@@ -79,7 +79,7 @@ namespace Pofi.Screens
         /// <summary>Bugün henüz bulunmadıysa Mavi nereye bakılacağını söyler (adaya her gelişte bir kez, sakin anda).</summary>
         private void UpdatePusSeek(float dt)
         {
-            if (_pusDayBuilt != Day && PusMoves(_pusMood) && !_storyBusy) { UpdatePus(); StartRain(); return; }   // gece yarısı: yeni yer, yeni kılık
+            if (_pusDayBuilt != Day && PusMoves(_pusMood)) { if (!_storyBusy) { UpdatePus(); StartRain(); } return; }   // gece yarısı: yeni yer, yeni kılık
             if (_pusMood != Logic.Story.PusMood.Hiding || _pus == null) return;
             SeekPus(false); if (_pusTold < 0f || PusFoundToday || _storyBusy || (_pusTold -= dt) > 0f) return;
             var p = _pus.transform.localPosition; var near = _views.OrderBy(v => (v.Region.X - p.x) * (v.Region.X - p.x) + (v.Region.Z - p.z) * (v.Region.Z - p.z)).FirstOrDefault();

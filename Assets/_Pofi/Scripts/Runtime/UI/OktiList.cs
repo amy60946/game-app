@@ -22,7 +22,7 @@ namespace Pofi.UI
         }
 
         /// <summary>
-        /// Listeyi sıraya koyar ve kapanana kadar bekler (sonraki sahne üstüne açılmaz). Sıra doluyken istek düşerse yeniden ister;
+        /// Listeyi sıraya koyar ve kapanana kadar bekler (sonraki sahne üstüne açılmaz). Sıra doluyken istek düşerse bir kez daha ister;
         /// önceki istek de sonradan gelirse ikincisi hemen kalkar. En çok bir dakika bekler: hikâye hiçbir zaman burada takılmaz.
         /// </summary>
         public static System.Collections.IEnumerator ShowAndWait(Transform overlay, Theme th, StoryBook book, StoryState st, int justDone, string title, string say)
@@ -35,9 +35,10 @@ namespace Pofi.UI
                 started = true; list = r.gameObject.AddComponent<OktiList>(); list.Build(r, th, book, done, justDone, title, say);
             });
             Ask();
-            for (float t = 0f, again = 0f; !started && t < 60f; t += Time.unscaledDeltaTime)
+            var asked = false;
+            for (var t = 0f; !started && t < 60f; t += Time.unscaledDeltaTime)
             {
-                again += Time.unscaledDeltaTime; if (again > 15f) { again = 0f; Ask(); }
+                if (!asked && t > 20f) { asked = true; Ask(); }   // yalnız bir kez: bekleyen istekler sırayı doldurmasın
                 yield return null;
             }
             while (list != null) yield return null;
