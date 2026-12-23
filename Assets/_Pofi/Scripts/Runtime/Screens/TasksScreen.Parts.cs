@@ -260,14 +260,14 @@ namespace Pofi.Screens
 
             var xp = Ui.Label(rt, T("xp.star", Logic.App.Activity.QuestXp(App.State, App.Levels, q)), F(27), Theme.Hex("#B8751A"), new Vector2(1f, 1f), new Vector2(rightW, 38f), FontStyle.Bold, TextAnchor.MiddleRight, new Vector2(-16f, -12f));
             xp.rectTransform.pivot = new Vector2(1f, 1f);
-            var bar = Ui.Bar(rt, new Vector2(0f, 0f), new Vector2(goes ? textW - 20f : textW, 16f), Theme.Hex("#D9E5F5"), Color.white, 8f);
+            var ready = !done && prog >= q.Target;
+            var bar = Ui.Bar(rt, new Vector2(0f, 0f), new Vector2(ready ? textW - 32f : goes ? textW - 20f : textW, 16f), Theme.Hex("#D9E5F5"), Color.white, 8f);
             var brt = (RectTransform)bar.transform.parent;
             brt.pivot = new Vector2(0f, 0f); brt.anchoredPosition = new Vector2(textX, 18f);
             var grad = bar.gameObject.AddComponent<VGradient>();
             grad.Top = done ? Theme.Hex("#A6EB8E") : Theme.Hex("#8CC2FF");
             grad.Bottom = done ? Theme.Hex("#3BB55B") : Theme.Hex("#2F7BE8");
             Ui.SetBar(bar, (float)prog / Mathf.Max(1, q.Target));
-            var ready = !done && prog >= q.Target;
             var p = Ui.Label(rt, done ? T("home.daily_done") : prog + "/" + q.Target, F(22), done ? InkGreen : InkBlueSoft, new Vector2(1f, 0f), new Vector2(rightW + 6f, 34f), FontStyle.Bold, TextAnchor.MiddleRight, new Vector2(-16f, 9f));
             p.rectTransform.pivot = new Vector2(1f, 0f);
             if (goes) { p.rectTransform.anchorMin = p.rectTransform.anchorMax = new Vector2(0f, 0f); p.rectTransform.pivot = new Vector2(0f, 0f); p.rectTransform.anchoredPosition = new Vector2(textX + 8f, 34f); p.alignment = TextAnchor.MiddleLeft; }

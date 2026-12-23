@@ -424,6 +424,7 @@ namespace Pofi.UI
 
         private void Awake() => _hover = GetComponent<Hover>();
         public void Attach(Hover h) => _hover = h;
+        private void OnDisable() { _down = false; _sq = _v = 0f; }   // basılıyken gizlenen düğme bırakma haberini almaz, yeniden açılınca ezik kalıyordu
 
         public void OnPointerDown(PointerEventData e)
         {
