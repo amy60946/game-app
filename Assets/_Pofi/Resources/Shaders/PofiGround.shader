@@ -158,6 +158,35 @@ Shader "Pofi/Ground"
                 return lerp(albedo, col, keep);
             }
 
+            // karlı tepe (23 Aralık 2026, kullanıcı: "kar detayı, toprak zemindeki detaylar gibi"): rüzgârın yonttuğu uzun dalgalar, ince kırışık,
+            // yer yer sert kabuk, tavşan ve kuş izleri. x yükseklik (m), y çukur payı 0..1, z iz
+            float3 SnowForm(float2 p, float nearK)
+            {
+                float2 w = float2(p.x * 0.88 + p.y * 0.47, p.y * 0.88 - p.x * 0.47);                       // esme yönü boyunca
+                float3 a = SAMPLE_TEXTURE2D(_PofiNoise, sampler_PofiNoise, float2(w.x, w.y * 2.4) / 26.0).rgb;
+                float3 b = SAMPLE_TEXTURE2D(_PofiNoise, sampler_PofiNoise, float2(w.x * 1.0 + a.r * 1.5, w.y * 3.4) / 7.5 + 0.37).rgb;
+                float crest = 1.0 - abs(a.g * 2.0 - 1.0); crest *= crest;                                 // sırtı keskin, yamacı uzun
+                float h = a.r * 0.30 + crest * 0.085 + b.g * 0.030 + (1.0 - abs(b.r * 2.0 - 1.0)) * 0.045 + b.b * 0.007 * nearK;
+                float hollow = saturate(1.15 - (a.r * 0.9 + crest * 0.55 + b.r * 0.25));
+                // izler: kıvrılan şeritler boyunca sıçrama sıçrama; bir şerit tavşan, öteki kuş
+                float2 d = float2(0.80, -0.60), q = float2(dot(p, d), dot(p, float2(-d.y, d.x)));
+                float lane = floor(q.y / 4.8), hs = hash12(float2(lane, 3.7));
+                q.y -= (lane + 0.5) * 4.8 + sin(q.x * 0.33 + lane * 2.1) * 0.95 + sin(q.x * 0.12 + lane * 5.0) * 0.75;
+                float st = hs > 0.45 ? 0.95 : 0.34, c = floor(q.x / st), f = q.x - (c + 0.5) * st, sd = frac(c * 0.5) < 0.25 ? -1.0 : 1.0, tr;
+                if (hs > 0.45)      // tavşan: arkada yan yana iki uzun, önde art arda iki küçük
+                {
+                    float2 e = float2((f - 0.12) / 0.120, (abs(q.y) - 0.100) / 0.050), g = float2((f + 0.15 + sd * sign(q.y) * 0.060) / 0.058, (abs(q.y) - 0.040) / 0.044);
+                    tr = max(1.0 - dot(e, e), 1.0 - dot(g, g));
+                }
+                else                // kuş: üç ince parmak
+                {
+                    float2 t = float2(f, q.y - sd * 0.075); float ang = abs(t.y) - (t.x + 0.060) * 0.55;
+                    tr = (1.0 - smoothstep(0.007, 0.019, min(abs(t.y), abs(ang)))) * step(-0.060, t.x) * step(t.x, 0.080) * 0.8;
+                }
+                tr = saturate(tr * 1.6) * step(0.15, hs) * nearK * smoothstep(0.28, 0.50, b.g + a.g * 0.4);      // yer yer rüzgâr silmiş
+                return float3(h * (1.0 - tr * 0.6) - tr * 0.045, hollow, tr);
+            }
+
             half4 frag(Varyings i) : SV_Target
             {
                 float4 tex = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv);
@@ -211,6 +240,22 @@ Shader "Pofi/Ground"
                     albedo = lerp(albedo, cb * lerp(0.9, 1.1, tex.g), cob * 0.95);
                     n = normalize(n + float3(0, -0.25, 0) * edge * cob);
                 }
+                // kar: pişmiş dokunun beyazı; kenarı gürültüyle kırılır (düz geçiş değil, erimiş öbekler)
+                float snowK = 0.0, snowH = 0.0, snowN = saturate(1.6 - camd / 22.0);
+                [branch] if (i.positionWS.y > 8.0 && min(albedo.r, albedo.b) > 0.06)
+                {
+                    float3 wide = SAMPLE_TEXTURE2D_LOD(_BaseMap, sampler_BaseMap, i.uv, 5.0).rgb;      // 3 m çevrede kar var mı: çıplak gri kaya etkilenmez
+                    snowK = smoothstep(0.40, 0.56, min(albedo.r, albedo.b) + (nz.g - 0.5) * 0.34 + (nz.b - 0.5) * 0.14) * (1.0 - sand);
+                    float3 sf = SnowForm(p, snowN); snowH = sf.x * snowK;
+                    float3 powder = lerp(float3(0.90, 0.935, 0.98), float3(0.60, 0.72, 0.90), sf.y * 0.50 + sf.z * 0.75);
+                    powder *= lerp(0.955, 1.03, nz.b) * lerp(0.94, 1.02, big);
+                    // karın eridiği kenar: donmuş toprak ve ezilmiş kuru ot
+                    float3 thaw = lerp(Lin(float3(0.42, 0.36, 0.27)), Lin(float3(0.66, 0.60, 0.42)), nz.g) * lerp(0.75, 1.1, nz.b);
+                    float edge = smoothstep(0.07, 0.15, min(albedo.r, albedo.b) + (nz.g - 0.5) * 0.10) * smoothstep(0.22, 0.42, min(wide.r, wide.b)) * (1.0 - steep);
+                    albedo = lerp(lerp(albedo, thaw, edge), powder, snowK);
+                }
+                float3 sx = ddx(i.positionWS), sy = ddy(i.positionWS), s1 = cross(sy, n), s2 = cross(n, sx); float sdet = dot(sx, s1);
+                if (snowK > 0.01) n = normalize(abs(sdet) * n - sign(sdet) * lerp(0.70, 1.10, snowN) * (ddx(snowH) * s1 + ddy(snowH) * s2) + n * 1e-9);
                 // ıslak kum: suya yakın alçak kum koyulaşır
                 float wet = saturate((_WetLevel - i.positionWS.y) / _WetLevel) * sand;
                 albedo *= lerp(1.0, 0.72, wet);
@@ -229,18 +274,19 @@ Shader "Pofi/Ground"
                 float3 ambient = SampleSH(n);
                 // gölgede renk ölmesin: güneş almayan yer gökyüzünden serin dolgu ışığı alır (parlaklık tavanı değişmez)
                 ambient += float3(0.10, 0.135, 0.19) * (1.0 - lit) * saturate(0.45 + 0.55 * n.y);
+                ambient += float3(0.02, 0.055, 0.13) * snowK * (1.0 - lit);            // karın gölgesi mavidir
                 float3 col = albedo * (ambient + diffuse);
                 // kar ve açık kum yanmasın: parlak uç yumuşak basılır
                 col = lerp(col, 0.72 + 0.24 * (1.0 - exp(-(col - 0.72) / 0.24)), step(0.72, col));
                 // kum taneleri: bakış açısı değiştikçe tek tek göz kırpan incecik parıltı; yalnız yakında, kuru ve güneşli kumda
-                float glit = sand * (1.0 - wet) * lit * smoothstep(11.0, 4.0, camd) * (1.0 - steep);
+                float glit = max(sand * (1.0 - wet), snowK * 1.25) * lit * smoothstep(lerp(11.0, 17.0, snowK), 4.0, camd) * (1.0 - steep);
                 if (glit > 0.02)
                 {
                     float2 g = p * 26.0; float2 gc = floor(g); float2 gr = hash22(gc);
                     float dotm = smoothstep(0.30, 0.08, length(frac(g) - 0.3 - 0.4 * gr));
                     float3 vd = normalize(GetCameraPositionWS() - i.positionWS);
                     float tw = smoothstep(0.86, 1.0, sin(gr.x * 6.2832 + dot(vd, float3(23.0, 17.0, 29.0)) + dot(gc, float2(0.7, 1.3))));
-                    col = min(col + light.color * float3(1.0, 0.95, 0.82) * dotm * tw * step(0.62, gr.y) * glit * 0.7, 0.97);
+                    col = min(col + light.color * lerp(float3(1.0, 0.95, 0.82), float3(0.86, 0.95, 1.0), snowK) * dotm * tw * step(lerp(0.62, 0.40, snowK), gr.y) * glit * 0.7, lerp(0.97, 1.0, snowK));
                 }
                 return half4(PofiHaze(col, i.positionWS), 1);
             }

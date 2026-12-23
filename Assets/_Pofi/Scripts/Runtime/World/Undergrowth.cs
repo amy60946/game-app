@@ -139,10 +139,12 @@ namespace Pofi.World
                 PlantMeshes.Palette(pl.Kind, pl.Tone, _slots);
                 var at = new Vector3(pl.X - mid.x, _world.Terrain.Height(pl.X, pl.Z) - y0 - 0.02f, pl.Z - mid.y);
                 float cs = Mathf.Cos(pl.Yaw * Mathf.Deg2Rad), sn = Mathf.Sin(pl.Yaw * Mathf.Deg2Rad); var b = _v.Count;
+                // kar yastığı ve dalgası yamaca yatar: düz levha gibi havada kalmaz
+                float gx = 0f, gz = 0f; if (pl.Kind >= PlantKind.SnowTuft) { gx = (_world.Terrain.Height(pl.X + 0.35f, pl.Z) - _world.Terrain.Height(pl.X - 0.35f, pl.Z)) / 0.7f; gz = (_world.Terrain.Height(pl.X, pl.Z + 0.35f) - _world.Terrain.Height(pl.X, pl.Z - 0.35f)) / 0.7f; }
                 for (var i = 0; i < m.V.Count; i++)
                 {
                     var q = m.V[i]; var nn = m.N[i]; var s = m.S[i]; var col = _slots[(int)s.x];
-                    _v.Add(at + new Vector3(q.x * cs + q.z * sn, q.y, -q.x * sn + q.z * cs) * pl.Scale);
+                    float ox = (q.x * cs + q.z * sn) * pl.Scale, oz = (-q.x * sn + q.z * cs) * pl.Scale; _v.Add(at + new Vector3(ox, q.y * pl.Scale + ox * gx + oz * gz, oz));
                     _n.Add(new Vector3(nn.x * cs + nn.z * sn, nn.y, -nn.x * sn + nn.z * cs));
                     _u.Add(m.U[i]);
                     _c.Add(new Color(col.r, col.g, col.b, s.y));

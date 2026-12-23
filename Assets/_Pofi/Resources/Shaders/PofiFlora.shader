@@ -94,7 +94,8 @@ Shader "Pofi/Flora"
                 half3 amb = SampleSH(n * 0.6 + float3(0, 0.4, 0)) + half3(0.08, 0.115, 0.16) * (1.0 - lit);
                 half3 col = albedo * (amb * ao + light.color * 0.80 * lit * lerp(0.75, 1.0, ao));
                 col += albedo * half3(0.75, 0.80, 0.25) * thru * ao;
-                return half4(PofiHaze(min(col, 0.98), i.positionWS), 1);
+                col = lerp(col, 0.72 + 0.24 * (1.0 - exp(-(col - 0.72) / 0.24)), step(0.72, col));      // kar yanmasın (Pofi/Ground ile aynı)
+                return half4(PofiHaze(col, i.positionWS), 1);
             }
             ENDHLSL
         }

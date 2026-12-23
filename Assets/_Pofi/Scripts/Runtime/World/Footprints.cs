@@ -20,6 +20,7 @@ namespace Pofi.World
         private Texture2D _tex;
         private readonly Vector3[] _v = new Vector3[Max * 4];
         private readonly Color[] _c = new Color[Max * 4];
+        private readonly bool[] _snow = new bool[Max];
 
         public void Init(MapWorld world)
         {
@@ -54,13 +55,14 @@ namespace Pofi.World
         {
             if (_mesh == null) return;
             var mix = _world.Terrain.MixAt(x, z);
-            if (Mathf.Max(mix.Path, mix.Sand) < 0.45f || mix.Water > 0.2f) return;   // yalnız toprak patika ve kumda
+            var snow = mix.Snow > 0.45f;
+            if (!snow && Mathf.Max(mix.Path, mix.Sand) < 0.45f || mix.Water > 0.2f) return;   // yalnız toprak patika, kum ve karda
             var r = yaw * Mathf.Deg2Rad;
             var right = new Vector2(Mathf.Cos(r), -Mathf.Sin(r));   // bakış (sin, cos) yönünün sağı
             var off = right * (left ? -Side : Side);
             _pos[_next] = new Vector3(x + off.x, 0f, z + off.y);
             _yaw[_next] = yaw;
-            _born[_next] = Time.time;
+            _born[_next] = Time.time; _snow[_next] = snow;
             _next = (_next + 1) % Max;
         }
 
@@ -81,7 +83,7 @@ namespace Pofi.World
                 Corner(i * 4 + 1, p + fwd - side, t, toLocal);
                 Corner(i * 4 + 2, p + fwd + side, t, toLocal);
                 Corner(i * 4 + 3, p - fwd + side, t, toLocal);
-                var col = new Color(0.32f, 0.22f, 0.14f, 0.42f * a);
+                var col = _snow[i] ? new Color(0.45f, 0.60f, 0.84f, 0.62f * a) : new Color(0.32f, 0.22f, 0.14f, 0.42f * a);      // karda iz mavi gölgeli çukur
                 for (var k = 0; k < 4; k++) _c[i * 4 + k] = col;
             }
             _mesh.vertices = _v;
