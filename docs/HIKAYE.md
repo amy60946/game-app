@@ -55,7 +55,7 @@ Ana hikâyenin 25 sahnesi film gibi oynar (kullanıcı, 23 Aralık 2026: "2. ile
 - **Yer:** `yer: <yer> back:<arkada görünecek yer | sea>`. Köşeyi oyun seçer (`MapScreen.FindSet`); uygun yer yoksa sahne konuşma kutusuyla oynar.
 - **Oyuncu:** `ad[@eşya] ileri yan yukarı [gizli]`, metre. `yan` artı ise kameraya yakın. `mark` görünmez hedef, `tower` fenerin ışık odası.
 - **Zamanlama:** `wait 1.2` saniye, `until 0.6` cümlenin %60'ı söylenince (sesi varsa sese, yoksa yazıya göre), `said` cümle bitince. Sesler değişince sahneleniş kendiliğinden uyar.
-- **Planlar:** `wide`, `two A B`, `close A`, `low A`, `over A B`, `up kule`, `land`, `high`, `at`. Oyuncuların boyundan ve ekran oranından hesaplanır: model ya da ekran değişince elle ayar gerekmez. Sona `yumusak` yazılırsa kesme yerine kayar.
+- **Planlar:** `wide`, `two A B`, `close A`, `low A`, `over A B`, `up kule`, `land`, `high`, `at`, `sea` (açık denize bakış; `fx path sea` altın yol, `sail` gelen tekne). Oyuncuların boyundan ve ekran oranından hesaplanır: model ya da ekran değişince elle ayar gerekmez. Sona `yumusak` yazılırsa kesme yerine kayar.
 - **Kural:** cümle başına bekleme en çok 7 sn, sahnede yanıp sönen beyaz ışık yok, akşam ışığı ekranı karartmaz, her sahne "Atla" ile geçilir.
 - Deneme: `PofiDebug story film <sahne>` · `story filmtext <metin>` (satır sonu `\n`; sahnelenişi yeniden derlemeden değiştirir).
 
