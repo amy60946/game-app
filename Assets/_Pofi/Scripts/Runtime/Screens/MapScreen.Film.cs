@@ -117,7 +117,7 @@ namespace Pofi.Screens
             var w = _world != null ? _world.Walker : null;
             if (w != null) { w.EndPerform(); w.Teleport(s.Start.x, s.Start.y, s.StartYaw); }
             if (_set == s) _set = null;
-            _cine = false; _cineFov = 48f; _shake = 0f; _cineCut = true; World.CameraClear.Cuts = 3;
+            World.CameraClear.Focus = null; _cine = false; _cineFov = 48f; _shake = 0f; _cineCut = true; World.CameraClear.Cuts = 3;
         }
 
         // ------------------------------------------------------------------ yer
@@ -243,6 +243,9 @@ namespace Pofi.Screens
             var o3 = _world.transform.TransformPoint(Spot(1.5f, 0f)); Shader.SetGlobalVector("_PofiStage", new Vector4(o3.x, o3.y, o3.z, 10f)); Shader.SetGlobalVector("_PofiStageDir", new Vector4(s.Side.x, s.Side.y, 0f, 0f));
             foreach (var r in new[] { _pus, _kiskac, _mavi, _tosbi, _pitir, _hisir })
                 if (r != null && r.gameObject.activeSelf) { r.gameObject.SetActive(false); s.Hidden.Add(r.gameObject); }
+            // adanın kendi canlıları (martı, kelebek, yengeç) filmde oyuncuların önünden geçmesin
+            foreach (var m in _world.GetComponentsInChildren<MonoBehaviour>())
+                if ((m is Delights || m is Butterflies || m is CrabCaravan || m is CrabFlee) && m.gameObject.activeSelf) { m.gameObject.SetActive(false); s.Hidden.Add(m.gameObject); }
             foreach (var l in App.Stage.GetComponentsInChildren<Light>()) s.Lights.Add((l, l.color, l.intensity));
             s.AmbSky = RenderSettings.ambientSkyColor; s.AmbEq = RenderSettings.ambientEquatorColor; s.AmbGround = RenderSettings.ambientGroundColor;
             FilmShot(new FilmStep { Verb = "cam", Args = new[] { "wide" } });
@@ -438,7 +441,7 @@ namespace Pofi.Screens
             }
             pos.y = Mathf.Max(pos.y, Floor(pos.x, pos.z) + 0.3f);
             s.Moves.Clear();
-            _cinePos = _world.transform.TransformPoint(pos); _cineLook = _world.transform.TransformPoint(look); _cineFov = fov;
+            _cinePos = _world.transform.TransformPoint(pos); _cineLook = _world.transform.TransformPoint(look); _cineFov = fov; World.CameraClear.Focus = _cineLook;
             if (cut) { _cineCut = true; World.CameraClear.Cuts = 3; s.CutFrame = Time.frameCount; foreach (var a in s.Cast.Values) if (a != null && a.TurnFrame == s.CutFrame) a.SnapYaw(); }
             // kadrajın kenarında kesik duran ya da önü kapatan oyuncu bu planda çizilmez (kullanıcı, 23 Aralık: "kesilmemiş")
             var fwd = (look - pos).normalized; var right = Vector3.Cross(up, fwd).normalized; var tan = Mathf.Tan(fov * 0.5f * Mathf.Deg2Rad) * cam.aspect; var subject = (named.Count > 0 ? named[0].At - pos : look - pos).magnitude;

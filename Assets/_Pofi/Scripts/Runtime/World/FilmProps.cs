@@ -21,7 +21,7 @@ namespace Pofi.World
             return m != null || who != "nur" ? m : Seal(parent);
         }
 
-        public static float Height(string kind) => kind == "boat" ? 1.1f : kind == "ceiling" ? 3f : kind == "bridge" || kind == "bridge1" ? 0.5f : kind == "pot" ? 0.7f : kind == "sign" ? 1.5f : kind == "lantern" ? 0.55f : kind == "crystal" ? 0.9f : kind == "rock" ? 0.9f : kind == "plank" ? 0.12f : kind == "butterfly" ? 0.2f : 0.4f;
+        public static float Height(string kind) => kind == "boat" ? 1.1f : kind == "ceiling" ? 3.9f : kind == "bridge" || kind == "bridge1" ? 0.5f : kind == "pot" ? 0.7f : kind == "sign" ? 1.5f : kind == "lantern" ? 0.55f : kind == "crystal" ? 0.9f : kind == "rock" ? 0.9f : kind == "plank" ? 0.12f : kind == "butterfly" ? 0.2f : 0.4f;
 
         public static Transform Build(string kind, Transform parent)
         {
