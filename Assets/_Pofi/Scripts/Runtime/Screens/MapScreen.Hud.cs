@@ -1026,6 +1026,7 @@ namespace Pofi.Screens
 
         private void UpdateAction()
         {
+            UpdateDive();
             var p = _world.Walker.Position;
             _actionRegion = null;
             string key = "hud.jump", icon = "act_jump";
@@ -1056,6 +1057,7 @@ namespace Pofi.Screens
                     break;
                 }
             }
+            if (key == "hud.jump" && _world.Walker.Swimming) { key = "hud.dive"; icon = "act_dive"; act = Dive; }      // suda tuş "Dalış" (23 Aralık 2026)
             if (key == "hud.jump" && SiteFogAction(p, out var hact)) { key = "hud.place"; icon = "ui_sunstone"; act = hact; }   // GB19 kulübe sisi
             if (key == "hud.jump" && SpotAction(p, out var sact)) { key = "hud.place"; icon = "ui_sunstone"; act = sact; }
             if (key == "hud.jump" && SandAction(p, out var sand)) { key = "hud.sand"; icon = "tool_bucket"; act = sand; }      // kumsaldaki kova

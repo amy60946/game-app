@@ -70,7 +70,8 @@ namespace Pofi.Screens
             }
             var def = App.Data.Pet(App.State.PetId);
             var items = App.State.Inventory.Equipped.Values.Select(App.Data.Item).Where(i => i != null).ToList();
-            if (def != null) { _world.PlacePet(def, App.Growth, items, sx, sz); _world.Walker.Teleport(sx, sz, heading); _camYaw = camYaw; }
+            if (def != null) { _world.PlacePet(def, App.Growth, items, sx, sz); _world.Walker.Teleport(sx, sz, heading); _camYaw = camYaw; if (DiveScreen.CameUp) _world.Walker.Emerge(); }
+            DiveScreen.CameUp = false;
 
             if (App.Levels.IsUnlocked(Sparkles.UnlockId, App.Level))
             {
@@ -1526,6 +1527,19 @@ namespace Pofi.Screens
             if (!App.State.SeenTips.Add("swim_first")) return;
             App.Save();
             _toast.Say(T("swim.first"));
+        }
+
+        /// <summary>"Dalış" (23 Aralık 2026): Okti sudan yay çizip dalar, su ekranı kaplar, altında serbest yüzme açılır; göl ve deniz ayrıdır. Dönüşte aynı yerden çıkar.</summary>
+        private void Dive()
+        {
+            var w = _world.Walker; if (WaterCover.Busy || w == null || !w.Swimming || w.Hop.Air) return; var lake = _terrain.InLake(w.Position.x, w.Position.y); w.Jump(); _diveT = 1.35f; _diveLake = lake;
+        }
+
+        private float _diveT; private bool _diveLake;
+        private void UpdateDive()
+        {
+            if (_diveT <= 0f) return; _diveT -= Time.deltaTime; if (_diveT > 0f && !_world.Walker.Under) return; _diveT = 0f; if (!_world.Walker.Swimming && !_world.Walker.Under) return;
+            var id = _diveLake ? "dive_lake" : "dive"; var app = App; WaterCover.Play(app.Overlay.transform, Theme.Hex(_diveLake ? "#2C7A5E" : "#1F7F93"), false, () => app.OpenMiniGame(id));
         }
 
         public string DebugWind(string arg)

@@ -990,6 +990,7 @@ namespace Pofi.Core
                             if (MiniGameId == Logic.Runner.RunnerTheme.Id) _screen = root.gameObject.AddComponent<RunnerScreen>();
                             else if (MiniGameId == "cave") _screen = root.gameObject.AddComponent<CrystalScreen>();   // 22 Aralık 2026: yerlerin kendi 3B oyunları
                             else if (MiniGameId == "swim") _screen = root.gameObject.AddComponent<ReefScreen>();
+                            else if (MiniGameId == "dive" || MiniGameId == "dive_lake") _screen = root.gameObject.AddComponent<DiveScreen>();      // kıyıdan ya da gölden serbest dalış
                             else if (MiniGameId == "hike") _screen = root.gameObject.AddComponent<ClimbScreen>();     // 23 Aralık 2026: dağ, tepe, sahil, iskele
                             else if (MiniGameId == "ski") _screen = root.gameObject.AddComponent<SoarScreen>();
                             else if (MiniGameId == "surf") _screen = root.gameObject.AddComponent<SailScreen>();

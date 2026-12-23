@@ -115,6 +115,15 @@ def act_surface():
     damla(-0.58, 0.06, 0.1, 0.075, 'deniz', 18); damla(0.60, 0.12, 0.1, 0.085, 'deniz', -18); damla(0.76, -0.16, 0.1, 0.055, 'deniz', -28); bak(6, -8)
 
 @simge
+def act_bell():      # tapınak çanı: pirinç çan, halat askı, yanında iki ses yayı
+    pr = pirinc(); donel([(0.001, 0.80), (0.16, 0.79), (0.33, 0.70), (0.42, 0.48), (0.46, 0.12), (0.55, -0.22), (0.72, -0.44), (0.74, -0.54), (0.62, -0.55), (0.50, -0.30)], pr, 90)
+    for y, r in ((-0.30, 0.605), (0.52, 0.415), (0.44, 0.44)): boru([(r * math.cos(a), y, r * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 40, endpoint=False)], 0.026, pr, n=120, kapali=True)
+    kure((0.05, -0.60, 0.05), 0.17, ahsap('koyu', olcek=1.4)); boru([(0.15 * math.cos(a), 0.93 + 0.15 * math.sin(a), 0) for a in np.linspace(0, 2 * math.pi, 28, endpoint=False)], 0.050, pr, n=90, kapali=True)
+    for s in (-1, 1):
+        for i, r in enumerate((0.86, 1.06)): boru([(s * r * math.cos(a), -0.05 + r * math.sin(a), 0.0) for a in np.linspace(-0.42, 0.42, 16)], 0.058 - 0.008 * i, cam('turkuaz', isik=0.42, olcek=0.8, tohum=i + s))
+    bak(9, -14)
+
+@simge
 def act_talk():
     def sd(x, y): b = sd_kutu(x, y - 0.16, 0.94, 0.62, 0.40); k = sd_cokgen(x, y, [(-0.66, -0.20), (-0.60, -0.92), (0.16, -0.30)]) - 0.03; return yum(b, k, 0.08)
     yukselti(sd, lambda x, y, d: 0.15 * np.minimum(yuv(d, 0.06) / 0.06, yuv(np.maximum(0.125 - d, 0), 0.04) / 0.04 + 0.1), (-1, -1, 1, 1), 0.0115, ahsap('bal', olcek=1.1), {'aydin': lambda x, y, d: 0.28 * np.exp(-(d / 0.04) ** 2) - 0.7 * np.exp(-((d - 0.115) / 0.02) ** 2)}, etek=0.18)

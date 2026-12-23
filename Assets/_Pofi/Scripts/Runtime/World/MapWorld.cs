@@ -1034,6 +1034,9 @@ namespace Pofi.World
             Audio.Sfx.Play(Audio.SfxKind.Tap);
         }
 
+        /// <summary>Dalıştan dönüş: suyun altından başlar, baloncuklarla yükselip sıçrayarak yüzeye çıkar.</summary>
+        public void Emerge() { if (_swimK < 0.5f) return; _under = _underFor = 1.05f; _bubbleT = 0f; _out = false; }
+
         /// <summary>Ada kökünün dünya yüksekliği (Hop.Y ada koordinatındadır).</summary>
         public float Floor => _world.transform.position.y;
 

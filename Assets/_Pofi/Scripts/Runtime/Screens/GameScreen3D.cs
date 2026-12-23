@@ -294,7 +294,8 @@ namespace Pofi.Screens
         /// <summary>Yıldızsız sonucun ortasındaki hatıra resmi (0,5 · 0,83 yöresinde).</summary>
         protected virtual RectTransform Memory(RectTransform box) => Ui.IconImage(box, "ui_heart", new Vector2(0.5f, 0.83f), 132f) as RectTransform;
 
-        protected void Intro()
+        /// <summary>Giriş kartı; doğrudan başlayan ekran (serbest dalış) bunu değiştirir.</summary>
+        protected virtual void Intro()
         {
             Playing = false;
             Ui.Clear(Root);
