@@ -33,10 +33,13 @@ Taş ücret değil, bitmiş işin ışığıdır. Hikâyenin kötüsü yok: herk
 | 7 Saklambaç | her gün Pus'u bulmak, Ada Şenliği (Sv 12) | sürer (yarım işler) | Pus "ben bulutum" der |
 | 8 Fısıldayan ışık | zirve (Sv 13), yumuşak fener | sürer | Pus yağmur bulutu, nöbet listesinde çocuk |
 
+Bölüm bitince **Okti'nin listesi** iner ve biten işin yanına yıldız basılır (`UI/OktiList`); gelecek işler listede yalnız çizgidir.
+
 ## Kurallar
 
 - Ana sahneler **tek zincir** (`after`): fener yanmadan sonrası, sonrası olmadan öncesi oynamaz. Testler baştan sona oynatır (`StoryTests`).
-- Sonraki bölümün açılışı ertesi gün (`nextDay`); taş hikâyeyi geçtiyse beklemez. Yapılmış işi "yapalım" diyen sahne atlanır (`before`).
+- Sonraki bölümün açılışı ertesi gün (`nextDay`); taş hikâyeyi geçtiyse beklemez. Yapılmış işi "yapalım" diyen sahne atlanır (`before`). Pus kayıpken onunla konuşulan yan sahne bekler.
+- Rehberi atlayan ve eski kayıtlı oyuncu takılmaz: sayacı olmayan anlar oyunun durumundan anlaşılır (`StoryDirector.Known`). Saat geri alınınca gün yeniden sayılmaz.
 - Onay gelmezse hikâye suçlamaz, geri sayım yapmaz: oyunlar, saklambaç, adalı istekleri sürer. Sis geri gelmez, çocuğun yokluğuna bağlanmaz.
 - "Yaptım" → o becerinin adalısı sevinir, taş ısınır (`spark.*`). Onay → taş ışıldar, yarım iş ilerler (1, 5, 15, 30 yıldız; günde bir sahne). "Tekrar dene" → "taşın hâlâ sıcak".
 - Yarım işler oyun içi dildir; beceri puanı, tanı ya da ölçü değildir. Hiçbir yıldız geri alınmaz.
