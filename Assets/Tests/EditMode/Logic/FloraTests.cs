@@ -53,6 +53,20 @@ namespace Pofi.Tests.Logic
         }
 
         [Test]
+        public void Karda_yalniz_kar_bitkileri_kar_bitkileri_yalniz_karda()
+        {
+            var t = TestData.Terrain(); var snowy = 0;
+            foreach (var p in All())
+            {
+                var snow = t.MixAt(p.X, p.Z).Snow; var kind = p.Kind >= PlantKind.SnowTuft; if (kind) snowy++;
+                if (snow > 0.3f && t.Height(p.X, p.Z) > 10f) Assert.IsTrue(kind, "karda " + p.Kind + " " + p.X + ";" + p.Z);
+                if (snow <= 0.3f) Assert.IsFalse(kind, "karsız yerde " + p.Kind + " " + p.X + ";" + p.Z);
+            }
+            TestContext.WriteLine("KAR " + string.Join(", ", All().Where(p => p.Kind >= PlantKind.SnowTuft).GroupBy(p => p.Kind).Select(g => g.Key + " " + g.Count())));
+            Assert.That(snowy, Is.InRange(120, 1600));      // tepe boş durmaz ama bembeyaz açıklık da kalır
+        }
+
+        [Test]
         public void Yedi_tur_da_var_orman_ve_cayir_farkli()
         {
             var all = All(); var f = new Flora(TestData.Terrain());

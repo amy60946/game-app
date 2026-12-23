@@ -38,7 +38,7 @@ namespace Pofi.World
         public static Mesh Get(string key, System.Func<TreeMesh> make)
         {
             if (Meshes.TryGetValue(key, out var m) && m != null) return m;
-            return Meshes[key] = ToMesh(make(), key);
+            return Meshes[key] = ToMesh(make(), key, key.EndsWith("far"));      // uzak hâli okunur kalır (FarCell)
         }
 
         public static MeshRenderer Put(Transform parent, string name, Mesh mesh, Material mat = null)

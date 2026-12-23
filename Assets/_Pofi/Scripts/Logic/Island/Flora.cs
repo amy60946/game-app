@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace Pofi.Logic.Island
 {
-    public enum PlantKind { Fern, TallGrass, Lupin, Daisy, Poppy, Broadleaf, Reed, Shrub, Clover, Clod }
+    public enum PlantKind { Fern, TallGrass, Lupin, Daisy, Poppy, Broadleaf, Reed, Shrub, Clover, Clod, SnowTuft, SnowStone, SnowSprig, SnowDrift }
 
     /// <summary>Tek bitki öbeği: yer (ada metresi), yön (derece), boy çarpanı, ton (0..1; renk çeşidi).</summary>
     public struct Plant
@@ -101,6 +101,7 @@ namespace Pofi.Logic.Island
             var path = _t.PathDistance(x, z);
             if (path < PathClear) return Clod(gx, gz, x, z, path, out plant);
 
+            if (h > 10f && _t.MixAt(x, z).Snow > 0.3f) return Snowy(gx, gz, x, z, roll, path, out plant);
             var lake = LakeEdge(x, z);                                   // kıyıdan karaya uzaklık (m), göl yoksa sonsuz
             if (lake < 0.15f) return false;
             var shade = Shade(x, z);
@@ -126,7 +127,7 @@ namespace Pofi.Logic.Island
             var pick = Hash(gx - 31, gz + 47);
             var kind = Pick(x, z, pick, shade, edge, shore);
             if (carpet) kind = PlantKind.Clover;
-            if (kind == PlantKind.Shrub && (path < 1.9f || TooClose(gx, gz))) kind = PlantKind.TallGrass;
+            if (kind == PlantKind.Shrub && (path < 1.9f || Hash(gx - 31, gz + 47) < 0.90f && TooClose(gx, gz))) kind = PlantKind.TallGrass;
             if ((kind == PlantKind.Lupin || kind == PlantKind.Reed || kind == PlantKind.Fern) && path < PathClearTall) kind = PlantKind.Daisy;
             var size = Hash(gx + 5, gz - 13);
             plant = new Plant
@@ -148,6 +149,22 @@ namespace Pofi.Logic.Island
             foreach (var (kx, kz, kr) in _keep) { float dx = x - kx, dz = z - kz; if (dx * dx + dz * dz < kr * kr) return false; }
             var mix = _t.MixAt(x, z); if (mix.Path < 0.35f || mix.Water > 0.02f || mix.Snow > 0.3f || _t.OnPlatform(x, z) || _t.BuildingAt(x, z) != null) return false;
             plant = new Plant { Kind = PlantKind.Clod, X = x, Z = z, Yaw = Hash(gx - 7, gz - 7) * 360f, Scale = 0.6f + 0.7f * Hash(gx + 5, gz - 13), Tone = Hash(gx + 97, gz + 3) };
+            return true;
+        }
+
+        /// <summary>Karlı tepe (23 Aralık 2026, kullanıcı: "kar bazında detaylara sahip olsun"): karın içinden çıkan kuru ot, kar başlıklı taş, kırmızı
+        /// meyveli dal, rüzgârın yığdığı kar dalgası. Öbek öbek ve seyrek: bembeyaz açıklık kalır, yürünen yer boş.</summary>
+        private bool Snowy(int gx, int gz, float x, float z, float roll, float path, out Plant plant)
+        {
+            plant = default;
+            var clump = Smooth(0.34f, 0.72f, Noise(x * 0.31f + 21f, z * 0.31f + 5f));
+            if (roll > (0.16f + 0.62f * clump) * (0.4f + 0.6f * Village(x, z))) return false;
+            foreach (var (kx, kz, kr) in _keep) { float dx = x - kx, dz = z - kz; if (dx * dx + dz * dz < kr * kr) return false; }
+            var mix = _t.MixAt(x, z); if (mix.Path > 0.12f || mix.Rock > 0.55f || mix.Water > 0.02f || _t.OnPlatform(x, z) || _t.BuildingAt(x, z) != null) return false;
+            var pick = Hash(gx - 31, gz + 47); var kind = pick < 0.40f ? PlantKind.SnowTuft : pick < 0.62f ? PlantKind.SnowDrift : PlantKind.SnowStone;
+            if (path > 1.6f && pick > 0.82f && ((gx + gz) & 1) == 0) kind = PlantKind.SnowSprig;      // iri dal: yan yana iki tane olmaz
+            var size = Hash(gx + 5, gz - 13);
+            plant = new Plant { Kind = kind, X = x, Z = z, Yaw = kind == PlantKind.SnowDrift ? 28f + 26f * Hash(gx - 7, gz - 7) : Hash(gx - 7, gz - 7) * 360f, Scale = 0.70f + 0.75f * size * size, Tone = Hash(gx + 97, gz + 3) };
             return true;
         }
 

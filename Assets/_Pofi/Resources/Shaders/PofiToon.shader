@@ -86,24 +86,20 @@ Shader "Pofi/Toon"
 
             TEXTURE2D(_PofiNoise); SAMPLER(sampler_PofiNoise);      // ortak gürültü (World/NoiseMap): r 8, g 28, b 80 göz / karo
 
-            // oluk derinliği: 1 sırt, 0 çatlak. x gövde çevresi, y boyu (m); w çatlakları dalgalandırır
-            float Ridge(float2 p, float w)
-            {
-                float a = abs(SAMPLE_TEXTURE2D(_PofiNoise, sampler_PofiNoise, float2(p.x * 9.0 + w, p.y * 1.5) / 8.0).r * 2.0 - 1.0);
-                float b = abs(SAMPLE_TEXTURE2D(_PofiNoise, sampler_PofiNoise, float2(p.x * 21.0 - w, p.y * 4.2 + 7.0) / 8.0).r * 2.0 - 1.0);
-                return saturate(sqrt(a) * 0.72 + b * 0.38);
-            }
+            #include "PofiBark.hlsl"
             half3 Bark(half3 albedo, float3 ws, float3 n, float rootH, float nearK, half wood, out float height)
             {
                 float3 k = abs(n); k = k * k * k; k /= k.x + k.y + k.z + 1e-4;
                 float3 q = SAMPLE_TEXTURE2D(_PofiNoise, sampler_PofiNoise, (ws.xz * 0.7 + ws.y * float2(0.35, 0.52)) / 8.0).rgb;      // r iri ton, g yosun öbeği, b ince tane
-                float r = Ridge(ws.zy, q.g * 1.6) * k.x + Ridge(ws.xy + 31.0, q.g * 1.6) * k.z + (q.b * 0.6 + 0.3) * k.y;
-                half3 c = albedo * lerp(0.38, 1.34, r) * lerp(0.82, 1.16, q.r);
-                c = lerp(c, c.ggg * half3(1.25, 1.05, 0.88), 0.35);                     // kızıl kahve biraz griye: eski ağaç
-                float moss = smoothstep(0.42, 0.66, q.g + 0.24 * saturate(n.y) + 0.16 * saturate(-n.x)) * smoothstep(2.2, 0.1, rootH);
-                c = lerp(c, half3(0.105, 0.19, 0.035) * lerp(0.6, 1.35, q.b), moss * 0.85);
+                float px = distance(_WorldSpaceCameraPos.xyz, ws) * 0.0014;
+                float3 r = BarkPlates(ws.zy, q.g, px) * k.x + BarkPlates(ws.xy + 31.0, q.g, px) * k.z + float3(q.b * 0.6 + 0.3, 0.0, 0.0) * k.y;
+                half3 c = albedo * lerp(0.32, 1.36, r.x) * lerp(0.82, 1.16, q.r);
+                c = lerp(c, c.ggg * half3(1.30, 1.06, 0.86), 0.20 + 0.25 * q.b);        // sırtlar güneşte ağarmış, gri kahve
+                c = lerp(c, half3(0.40, 0.235, 0.125) * lerp(1.0, 0.45, r.z) * lerp(0.45, 1.0, r.x * 1.6), r.y * 0.9);      // budak: halkalı çıplak odun
+                float moss = BarkMoss(q.g, q.b, r.x, 0.14 * saturate(n.y) + 0.12 * saturate(-n.x), smoothstep(2.2, 0.1, rootH));
+                c = lerp(c, lerp(half3(0.055, 0.115, 0.018), half3(0.20, 0.30, 0.055), saturate(q.b * 1.5 - 0.2)), moss * 0.88);
                 c *= lerp(0.62, 1.0, smoothstep(-0.05, 0.55, rootH));                    // dip gölgesi: gövde toprağa oturur
-                height = r * 0.020 * nearK * wood * (1.0 - moss * 0.6);
+                height = (r.x * 0.024 + moss * q.b * 0.012) * nearK * wood;
                 return lerp(albedo, c, wood * saturate(nearK * 1.3 + 0.35));
             }
 

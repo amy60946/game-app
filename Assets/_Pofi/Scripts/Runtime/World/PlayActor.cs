@@ -17,22 +17,9 @@ namespace Pofi.World
         /// <summary>Okti'yi yerleştirir. <paramref name="face"/>: baktığı dünya yönü; <paramref name="clip"/> null ise sürer.</summary>
         void Place(float side, float depth, Vector3 face, string clip, float up, float squash);
         bool Trick(string clip, float seconds);
-        /// <summary>Saklanma nesnesi (adada çalı, evde kasa).</summary>
-        /// <summary>Saklambaç yeri: her sırada başka nesne (çalı, kaya, sandık, mantar), verilen boy ve genişliğe sığdırılır.</summary>
-        Transform Hideout(int i, float height, float width);
+        /// <summary>Oyun nesnelerinin takılacağı sahne.</summary>
+        Transform Root { get; }
         void End();
-    }
-
-    internal static class HideoutProp
-    {
-        public static Transform Make(Transform parent, string model, float height, float width)
-        {
-            var t = RealAssets.EnvFootprint(model, parent, width) ?? RealAssets.EnvFootprint("t_bush", parent, width);
-            if (t == null) return null;
-            var top = 0f; foreach (var r in t.GetComponentsInChildren<Renderer>()) top = Mathf.Max(top, r.bounds.max.y - t.position.y);
-            if (top > 0.05f) { var s = t.localScale; s.y *= Mathf.Clamp(height / top, 0.6f, 2f); t.localScale = s; }   // Okti arkasında görünmesin
-            return t;
-        }
     }
 
     /// <summary>Adadaki Okti.</summary>
@@ -59,19 +46,20 @@ namespace Pofi.World
             var w = world.Walker; at = w.Position;
             var rad = camYaw * Mathf.Deg2Rad;
             var f = new Vector2(Mathf.Sin(rad), Mathf.Cos(rad)); var r = new Vector2(f.y, -f.x);
-            if (Clear(at)) return false;
-            for (var d = 1.5f; d <= 7f; d += 1.1f)
+            // önce önü de arkası da açık yer (kamera ile oyun arasına ev, kaya girmesin); yoksa yalnız kendi yeri açık olan
+            for (var pass = 0; pass < 2; pass++) { if (Clear(at, pass == 0)) return false;
+            for (var d = 1.5f; d <= 8f; d += 1.1f)
                 for (var k = 0; k < 12; k++)
                 {
                     var a = k * Mathf.PI / 6f; var p = w.Position + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * d;
-                    if (Clear(p) && world.Terrain.FindPath(w.Position.x, w.Position.y, p.x, p.y).Count > 0) { at = p; return true; }
-                }
+                    if (Clear(p, pass == 0) && world.Terrain.FindPath(w.Position.x, w.Position.y, p.x, p.y).Count > 0) { at = p; return true; }
+                } }
             return false;
 
-            bool Clear(Vector2 c)
+            bool Clear(Vector2 c, bool wide)
             {
                 for (var x = -2f; x <= 2f; x += 0.5f)
-                    for (var y = -0.5f; y <= 1f; y += 0.5f)
+                    for (var y = wide ? -3.5f : -0.5f; y <= (wide ? 2.5f : 1f); y += 0.5f)
                     {
                         var q = c + r * x + f * y;
                         if (!w.CanStand(q.x, q.y)) return false;
@@ -113,8 +101,7 @@ namespace Pofi.World
         }
 
         public bool Trick(string clip, float seconds) => _w.Trick(clip, seconds);
-        public Transform Hideout(int i, float height, float width) => HideoutProp.Make(_world.transform, Props[i % Props.Length], height, width);
-        private static readonly string[] Props = { "t_bush", "r_boulder", "p_crates", "kr_shroom", "r_boulder_b" };
+        public Transform Root => _world.transform;
         public void End() { if (_w != null) { _w.PerformSquash(0f); _w.EndPerform(); } }
     }
 
@@ -147,8 +134,7 @@ namespace Pofi.World
             _trick = Time.time + seconds; _clip = null; return true;
         }
 
-        public Transform Hideout(int i, float height, float width) => HideoutProp.Make(_s.transform, Props[i % Props.Length], height, width);
-        private static readonly string[] Props = { "p_crates", "t_bush", "kr_shroom", "p_crates", "t_bush" };
+        public Transform Root => _s.transform;
         public void End() { if (_s != null) { _s.EndPerform(); RealAssets.Play(_s.Pet, "idle", false); } }
     }
 }

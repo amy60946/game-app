@@ -36,7 +36,7 @@ namespace Pofi.Screens
         {
             // çerçevesiz 3B simge (kullanıcı, 24 Ekim 2026: Çanta, Görev, Harita çerçevede durmasın)
             var wrap = Shrinkable(hud, new Vector2(0f, 0.5f), new Vector2((34f + 42f) * G, -30f), 84f * G);
-            var (b, _, lab) = GoldKit.Icon3D(wrap, "backpack_small", 84f * G, new Vector2(0.5f, 0.5f), Vector2.zero, Theme.Hex("#3E5A1E"), ToggleBag, T("bag.title"), GoldKit.Tone.Blue, 0.5f);
+            var (b, _, lab) = GoldKit.Icon3D(wrap, "ui_bag", 84f * G, new Vector2(0.5f, 0.5f), Vector2.zero, Theme.Hex("#3E5A1E"), ToggleBag, T("bag.title"), GoldKit.Tone.Blue, 0.5f);
             Label(lab);
             _bag = (RectTransform)b.transform;
             _bagNum = GoldKit.Gem(b.transform);
@@ -467,27 +467,6 @@ namespace Pofi.Screens
             if (r != null) r.React();
         }
 
-        private OverHead _hi;
-        private SpeechBubble _hiBubble;
-
-        /// <summary>Dünyadaki bir hedefin başının üstünde duran arayüz parçası; ekranın dışına taşmaz.</summary>
-        private sealed class OverHead : MonoBehaviour
-        {
-            private Camera _cam; private Transform _target; private float _up;
-            public void Set(Camera cam, Transform target, float up) { _cam = cam; _target = target; _up = up; LateUpdate(); }
-
-            private void LateUpdate()
-            {
-                if (_cam == null || _target == null) return;
-                var sp = _cam.WorldToScreenPoint(_target.position + Vector3.up * _up);
-                if (sp.z < 0f) return;
-                var rt = (RectTransform)transform; var pr = (RectTransform)rt.parent;
-                RectTransformUtility.ScreenPointToLocalPointInRectangle(pr, sp, null, out var l);
-                var r = pr.rect;
-                rt.anchoredPosition = new Vector2(Mathf.Clamp(l.x - r.xMin, 520f, Mathf.Max(520f, r.width - 520f)), Mathf.Clamp(l.y - r.yMin, 220f, Mathf.Max(220f, r.height - 220f)));
-            }
-        }
-
         /// <summary>Adalıya dokununca: tepki + kısa selam; açık isteği varsa yanına gidip kartı aç.</summary>
         private void TapResident(GameObject go)
         {
@@ -505,61 +484,32 @@ namespace Pofi.Screens
             }
             var hi = "res.hi_" + r.Who;   // res.hi_kiskac, _mavi, _pus, _tosbi, _pitir, _hisir
             if (r.Who == "mavi" && App.MailUnread > 0) hi = "res.hi_mavi_mail";   // GB20: okunmamış mektup varsa kutuyu gösterir
-            // selam adalının başının üstünde: kimin konuştuğu belli olur, onunla birlikte kayar
-            if (_hi == null)
-            {
-                var holder = Ui.Rect(Root, "ResidentHi", new Vector2(0f, 0f), new Vector2(10f, 10f));
-                holder.SetSiblingIndex(0);
-                _hi = holder.gameObject.AddComponent<OverHead>();
-                _hiBubble = SpeechBubble.Create(holder, Th, new Vector2(0.5f, 0.5f));
-            }
-            var top = 1.4f;
-            foreach (var rd in go.GetComponentsInChildren<Renderer>()) top = Mathf.Max(top, rd.bounds.max.y - go.transform.position.y);
-            _hi.Set(App.Stage.Camera, go.transform, top + 0.25f);
-            _hiBubble.Say(T(hi, App.State.PetName));
+            _toast.Say(T(hi, App.State.PetName), 4f, r.Who);   // selam alt kenarda, adalının canlı portresiyle
         }
 
         // ------------------------------------------------------------------ Mavi'nin haberi (Ev Görevleri B, kullanıcı 24 Ekim 2026)
         // Ailenden yeni görev gelince postacı Mavi Okti'nin yanına uçar, krem haber kartı açılır ("Ailenden 2 yeni görev!");
         // karta dokununca Görevler penceresi. Kart 7 sn sonra söner; Mavi konup biraz bekler, yerine döner.
-        private RectTransform _news;
-        private float _newsT, _maviNewsT;
+        private InfoBar _news;
+        private float _maviNewsT;
 
         /// <summary>Haberi Mavi verir (adadaysa ve sakin bir andaysa). Olmazsa false: çağıran düz bildirim gösterir.
-        /// Karta dokununca <paramref name="onTap"/> (mektup / hediye: Posta), yoksa Görevler penceresi.</summary>
+        /// Şeride dokununca <paramref name="onTap"/> (mektup / hediye: Posta), yoksa Görevler penceresi.</summary>
         public bool MaviNews(string text, System.Action onTap = null)
         {
             if (!_built || _world == null || _world.Walker == null || _cine || _overview || StoryPlayer.Playing || !gameObject.activeInHierarchy) return false;
-            if (_news != null) Destroy(_news.gameObject);
-            _news = Ui.Rect(Root, "MaviNews", new Vector2(1f, 1f), new Vector2(560f, 150f));
-            _news.pivot = new Vector2(1f, 1f);
-            var below = _mailWrap != null && _mailWrap.gameObject.activeSelf ? 116f : 0f;   // Moyo Oyun 5: Harita'nın altındaki martı açıkken onun altına
-            _news.anchoredPosition = new Vector2(-40f, -(146f + 60f + below) * GoldKit.K);
-            var inner = GoldKit.RimCapsule(_news, Theme.Hex("#FFF8E4"), Theme.Hex("#F3DDA6"), 6f);
-            // Mavi hikâyede henüz gelmediyse (ilk oyun, GB17) haberi pano simgesi verir; geldiyse Mavi'nin yüzü
-            var face = _mavi != null ? StoryPlayer.ResidentPortrait("mavi") ?? Ui.Icon("res_seagull") : Ui.Icon("ui_board");
-            var pic = Ui.Rect(_news, "Mavi", new Vector2(0f, 0f), new Vector2(170f, 170f), new Vector2(70f, 78f));
-            var pi = pic.gameObject.AddComponent<Image>(); pi.sprite = face; pi.preserveAspect = true; pi.raycastTarget = false;
-            pic.gameObject.AddComponent<Hover3D>().Amp = 8f;
-            var t = Ui.Label(inner, text, 34, Theme.Hex("#5A3000"), new Vector2(0f, 0.5f), new Vector2(380f, 120f), FontStyle.Bold, TextAnchor.MiddleLeft, new Vector2(150f + 190f, 0f));
-            t.raycastTarget = false;
-            var hit = _news.gameObject.AddComponent<Image>(); hit.color = new Color(1f, 1f, 1f, 0f);
-            var b = _news.gameObject.AddComponent<Button>(); b.targetGraphic = hit; b.transition = Selectable.Transition.None;
-            b.onClick.AddListener(() => { Audio.Sfx.Play(Audio.SfxKind.Tap); if (_news != null) Destroy(_news.gameObject); if (onTap != null) onTap(); else QuestPanel(); });
-            _news.gameObject.AddComponent<PressBounce>();
-            _news.gameObject.AddComponent<PopIn>();
-            VoiceButton.Attach(inner, new Vector2(-24f, -24f)).SetText(text);
-            if (Audio.Voice.Say(text)) _newsT = 8.5f;   // Mavi'nin haberi sesli (GB20: değişen görev adı genel eşiyle okunur)
-            else _newsT = 7f;
+            if (_news == null) _news = InfoBar.Create(Root, Th);
+            // Mavi hikâyede henüz gelmediyse (ilk oyun, GB17) haberi pano simgesi verir; geldiyse Mavi'nin canlı portresi
+            _news.Show(text, 7.5f, _mavi != null ? "mavi" : null, Ui.Icon("ui_board"), onTap ?? (() => QuestPanel()));
             if (_mavi != null) _maviNewsT = 1.8f;   // Mavi Okti'ye uçar
             Audio.Sfx.Play(Audio.SfxKind.Chime);
             Audio.Haptics.Light();
             return true;
         }
 
-        private void UpdateMaviNews(float dt)
+        private void UpdateMaviNews()
         {
-            if (_news != null && ((_newsT -= dt) <= 0f || _overview)) { Destroy(_news.gameObject); _news = null; }   // haritada yer adlarını örtmesin
+            if (_news != null && _news.Showing && _overview) _news.Hide();   // haritada yer adlarını örtmesin
         }
 
         /// <summary>N2: rehber okları açıkken Mavi hedefe önden uçar; oklar sönünce kona kona yerine döner.</summary>

@@ -166,6 +166,7 @@ namespace Pofi.World
         /// <summary>Kamerayı konuma koyar ve petin göğüs hizasına baktırır.</summary>
         public void SetCamera(Vector3 position, float pitch, float fov = 34f)
         {
+            _glide = 1f;
             Camera.transform.SetPositionAndRotation(position, Quaternion.Euler(pitch, 0f, 0f));
             Camera.fieldOfView = fov;
         }
@@ -231,7 +232,7 @@ namespace Pofi.World
             SetCosmetics(equipped);
             _baseScale = PetModels.StageScale(stage);
             _appear = 0f;
-            if (resetYaw) { _yaw = -18f; _yawVelocity = 0f; }
+            if (resetYaw) { _yaw = -18f; _yawVelocity = 0f; _face = null; }
         }
 
         /// <summary>Giyilenleri yeniler (pet yeniden kurulmaz, dönüş korunur).</summary>
@@ -257,6 +258,37 @@ namespace Pofi.World
             _backdrop.SetParent(transform, false);
             var m = RealAssets.EnvFootprint(asset, _backdrop, footprint, 180f);
             if (m != null) m.localPosition = new Vector3(0f, -0.1f, z);
+        }
+
+        private Transform _room;
+        public Transform Room => _room;
+
+        /// <summary>Okti'nin evinin içi (<see cref="HomeSet"/>): Evim, Evi süsle ve dolap ekranlarında. Kum adacığı, deniz ve süsler gizlenir.</summary>
+        public void SetRoom(bool on, int paint = 0)
+        {
+            if (!on) { if (_room != null) { Destroy(_room.gameObject); _room = null; } }
+            else if (_room == null) _room = HomeSet.Build(transform, paint);
+            else HomeSet.Paint(_room, paint);
+            if (_scenery != null) _scenery.gameObject.SetActive(!on && _picture == null && _backdrop == null);
+            if (_water != null) _water.SetActive(!on && _picture == null);
+            if (_island != null) _island.SetActive(!on && _picture == null);
+        }
+
+        private Transform _set;
+        /// <summary>Ekrana özel üç boyutlu sahne (bahçe, dükkânın içi, koy). Kum adacığı, deniz ve süsler gizlenir; null: kaldırır.</summary>
+        public Transform SetScene(Func<Transform, Transform> build)
+        {
+            if (_set != null) { Destroy(_set.gameObject); _set = null; }
+            if (build != null) _set = build(transform);
+            var on = _set != null || _room != null; if (_scenery != null) _scenery.gameObject.SetActive(!on && _picture == null && _backdrop == null); if (_water != null) _water.SetActive(!on && _picture == null); if (_island != null) _island.SetActive(!on && _picture == null);
+            return _set;
+        }
+
+        private Vector3 _camFrom, _camTo; private float _pitchFrom, _pitchTo, _fovFrom, _fovTo, _glide = 1f, _glideSec = 0.6f;
+        /// <summary>Kamera yumuşakça yeni yerine süzülür (evde toplama ve süsleme).</summary>
+        public void Glide(Vector3 to, float pitch, float fov, float sec = 0.6f)
+        {
+            _camFrom = Camera.transform.position; _camTo = to; _pitchFrom = Mathf.DeltaAngle(0f, Camera.transform.eulerAngles.x); _pitchTo = pitch; _fovFrom = Camera.fieldOfView; _fovTo = fov; _glide = 0f; _glideSec = Mathf.Max(0.01f, sec);
         }
 
         private Transform _picture, _contact;
@@ -333,6 +365,9 @@ namespace Pofi.World
 
         private Transform _props;
 
+        /// <summary>Yerleşmiş ev eşyalarının kökü (toplama sırasında ön sıralar çekilir).</summary>
+        public Transform HomeItems => _props;
+
         /// <summary>Ev eşyalarını adacığa yerleştirir (boş liste: temizler).</summary>
         public void SetHomeItems(IEnumerable<Logic.State.Placement> placements, bool expanded)
         {
@@ -355,7 +390,6 @@ namespace Pofi.World
 
         private PetLife _life;
         private bool _sleeping;
-        private Ambient _ambient;
 
         /// <summary>Gece: pet uyur (gözler kapalı, yavaş nefes).</summary>
         public void SetSleeping(bool sleeping)
@@ -363,13 +397,6 @@ namespace Pofi.World
             _sleeping = sleeping;
             if (_life != null) _life.Sleeping = sleeping;
             RealAssets.Play(Pet, sleeping ? "sleep" : "idle", false);
-        }
-
-        /// <summary>Ada sakinleri (yengeç, martı): yalnızca ev ekranında.</summary>
-        public void SetAmbient(bool on)
-        {
-            if (on && _ambient == null) _ambient = Ambient.Create(transform);
-            else if (!on && _ambient != null) { Destroy(_ambient.gameObject); _ambient = null; }
         }
 
         public void Hop()
@@ -432,6 +459,10 @@ namespace Pofi.World
             return screen.y > feet.y - h * 0.1f && screen.y < head.y + h * 0.15f && Mathf.Abs(screen.x - feet.x) < h * 0.55f;
         }
 
+        private float? _face;
+        /// <summary>Pet verilen açıya yumuşakça döner (0: yüzü kameraya, 150: sırtı görünür). Çocuk elle çevirince bırakır.</summary>
+        public void Face(float yaw) => _face = yaw;
+
         /// <summary>Petin kafa üstünün ekran konumu (konuşma balonu için).</summary>
         public Vector2 PetHeadScreenPoint()
         {
@@ -443,8 +474,14 @@ namespace Pofi.World
         {
             var dt = Time.deltaTime;
             if (_picture != null) FitPicture();   // ekran döndü / kamera görüş açısı değişti
+            if (_glide < 1f)
+            {
+                _glide = Mathf.Min(1f, _glide + dt / _glideSec); var g = Mathf.SmoothStep(0f, 1f, _glide);
+                Camera.transform.SetPositionAndRotation(Vector3.Lerp(_camFrom, _camTo, g), Quaternion.Euler(Mathf.Lerp(_pitchFrom, _pitchTo, g), 0f, 0f)); Camera.fieldOfView = Mathf.Lerp(_fovFrom, _fovTo, g);
+            }
             HandleDrag(dt);
 
+            if (_dragging) _face = null; else if (_face.HasValue) { _yaw = Mathf.LerpAngle(_yaw, _face.Value, 1f - Mathf.Exp(-6f * dt)); _yawVelocity = 0f; if (Mathf.Abs(Mathf.DeltaAngle(_yaw, _face.Value)) < 0.5f) _face = null; }
             if (!_dragging)
             {
                 _yaw += _yawVelocity * dt;

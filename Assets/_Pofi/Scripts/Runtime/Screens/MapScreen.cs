@@ -70,7 +70,8 @@ namespace Pofi.Screens
             }
             var def = App.Data.Pet(App.State.PetId);
             var items = App.State.Inventory.Equipped.Values.Select(App.Data.Item).Where(i => i != null).ToList();
-            if (def != null) { _world.PlacePet(def, App.Growth, items, sx, sz); _world.Walker.Teleport(sx, sz, heading); _camYaw = camYaw; }
+            if (def != null) { _world.PlacePet(def, App.Growth, items, sx, sz); _world.Walker.Teleport(sx, sz, heading); _camYaw = camYaw; if (DiveScreen.CameUp) _world.Walker.Emerge(); }
+            DiveScreen.CameUp = false;
 
             if (App.Levels.IsUnlocked(Sparkles.UnlockId, App.Level))
             {
@@ -126,7 +127,7 @@ namespace Pofi.Screens
             BuildCampfire(); // kamp ateşinin coşkusu kayıttan (GB18)
 
             BuildHud();
-            _toast = Bubble(new Vector2(0.5f, 0.66f));   // petin başının üstünde
+            _toast = Bubble();
 
             SnapCamera();
             _toast.Say(T("map.hint_walk"));
@@ -528,7 +529,9 @@ namespace Pofi.Screens
                 if (!_overview) lh = Mathf.Min(lh, 3.4f);   // yakın kamerada etiket kadrajda kalsın (kapı üstü)
                 var sp = cam.WorldToScreenPoint(t.position + Vector3.up * lh);
                 kv.Value.gameObject.SetActive(near && sp.z > 0f);
-                kv.Value.anchoredPosition = new Vector2(sp.x * scale, sp.y * scale);
+                // üst şeritteki göstergelerin altında kalmaz: ad (ve üstündeki "Oyna!", "Yeni!") şeridin altına iner
+                var room = 218f + 64f + (kv.Value.Find("New") != null ? 154f : kv.Value.Find("Play") != null ? 100f : 0f);
+                kv.Value.anchoredPosition = new Vector2(sp.x * scale, _overview ? sp.y * scale : Mathf.Min(sp.y * scale, Root.rect.height - room));
             }
             foreach (var (rt, at) in _places)
             {
@@ -540,7 +543,7 @@ namespace Pofi.Screens
             UpdateMapPin(cam, scale);
             UpdateStoneBeacon(cam, scale, Time.deltaTime);
             UpdateBoardBalloon(cam, scale, petPos);
-            UpdateMaviNews(Time.deltaTime);
+            UpdateMaviNews();
             UpdatePushOffer(Time.deltaTime);   // çocuğa bildirim daveti (K7 B)
             if (_world.Gate != null && _world.Gate.Approached == null) _world.Gate.Approached = OnGateNear;
             if (!_spotHooked) { _spotHooked = true; var me = this; Spotlight.Suppress = () => me != null && me._world != null && me._world.Walker != null && (me._world.Walker.Moving || me._world.Walker.Steering || me._cine || StoryPlayer.Playing || ChestMoment.AnyMoment); }
@@ -864,7 +867,8 @@ namespace Pofi.Screens
                 Audio.Sfx.Play(Audio.SfxKind.Success);
                 _world.Walker?.Cheer();
                 var reward = string.IsNullOrEmpty(done.RewardItem) ? null : App.Data.Item(done.RewardItem);
-                Toast.Post(App.Overlay.transform, Th, reward != null ? T("resident.thanks_item", who, reward.Name) : T("resident.thanks", who));
+                _toast.Say(reward != null ? T("resident.thanks_item", who, reward.Name) : T("resident.thanks", who), 4.5f, d.Who);
+                if (_world.Walker != null) Whirl.Play(_world.Walker.transform, 1.6f);
                 App.RecordActivity("resident_helped");
                 App.Save();
                 if (done.Xp > 0) App.GrantXp(done.Xp, Logic.Economy.XpSource.Achievement);
@@ -1053,6 +1057,9 @@ namespace Pofi.Screens
         // Çocuk → ergen (Sv 5) → yetişkin (Sv 10). Arayüz çekilir, bantlar iner, kamera Okti'nin önüne geçer; eski Okti döner,
         // altın ışık büyür, beyaz parlama anında yeni evrenin modeli gelir ve dans eder; konfeti + bilgi kartı (GrowUpCard).
         /// <summary>Adadaysa büyüme sahnesini oynatır; değilse false (çağıran sayfayı yeniler).</summary>
+        /// <summary>Sis kalkışı ya da büyüme sahnesi sürüyor: kısa kutlamalar bekler.</summary>
+        public bool InScene => _cine;
+
         public bool PlayGrowUp(Logic.Progression.GrowthStage stage, System.Action done)
         {
             if (!_built || _world == null || _world.Walker == null || !gameObject.activeInHierarchy) return false;
@@ -1154,16 +1161,16 @@ namespace Pofi.Screens
             if (_careBubbles.Count == 0)
             {
                 // K2 B (3 Kasım 2026): dördüncü baloncuk "Oyna" (plaj topu); dördü başın çevresinde yay çizer
-                Add("food_apple", T("hud.feed"), "#7A1E14", new Vector2(-250f, 20f), () => { HideCare(); OnFeed(); });   // besleme ipucu beslenince biter (sürükleme eli gösterilsin)
-                Add("clean_soap", T("hud.wash"), "#A04C6A", new Vector2(-88f, 125f), () => { HideCare(); OnWash(); });
-                Add("hoodie_soft", T("hud.dress"), "#27467E", new Vector2(88f, 125f), () =>
+                Add("care_feed", T("hud.feed"), "#7A1E14", new Vector2(-250f, 20f), () => { HideCare(); OnFeed(); });   // besleme ipucu beslenince biter (sürükleme eli gösterilsin)
+                Add("care_wash", T("hud.wash"), "#A04C6A", new Vector2(-88f, 125f), () => { HideCare(); OnWash(); });
+                Add("care_dress", T("hud.dress"), "#27467E", new Vector2(88f, 125f), () =>
                 {
                     HideCare();
                     TipDone(Onboarding.Wardrobe);
                     App.Stage.SetPetVisible(true);
                     App.Open(AppPage.Wardrobe);
                 });
-                Add("ui_heart", T("hud.play_ball"), "#9E1B3C", new Vector2(250f, 20f), () => { HideCare(); OnPlayBall(); });
+                Add("care_play", T("hud.play_ball"), "#9E1B3C", new Vector2(250f, 20f), () => { HideCare(); OnPlayBall(); });
             }
             _careFor = 4f;
             TipDone(Onboarding.Wardrobe);   // "Okti'ye dokun" öğrenildi
@@ -1177,7 +1184,7 @@ namespace Pofi.Screens
             // + seçili gösterge çerçevesi (GoldKit.Icon3D), yeşil kurdele etiket — HUD düğmeleriyle aynı dil
             void Add(string icon, string label, string extrude, Vector2 off, System.Action act)
             {
-                var (b, _, _) = GoldKit.Icon3D(_gLayer, icon, 124f, Vector2.zero, Vector2.zero, Theme.Hex(extrude), () => act(), label, GoldKit.Tone.Green, _careBubbles.Count * 0.4f);
+                var (b, _, _) = GoldKit.Icon3D(_gLayer, icon, 138f, Vector2.zero, Vector2.zero, Theme.Hex(extrude), () => act(), label, GoldKit.Tone.Green, _careBubbles.Count * 0.4f, "round");
                 _careBubbles.Add((b, off));
             }
         }
@@ -1324,7 +1331,8 @@ namespace Pofi.Screens
             var sp = App.Stage.Camera.WorldToScreenPoint(PetHeadWorld);
             if (sp.z <= 0f) return;
             var k = Root.rect.width / Mathf.Max(1f, Screen.width);
-            foreach (var (b, off) in _careBubbles) ((RectTransform)b.transform).anchoredPosition = new Vector2(sp.x * k, sp.y * k) + off;
+            var low = Mathf.Min(sp.y * k, Root.rect.height - 125f - 330f);      // yamaçta Okti yukarıdayken baloncuklar üst göstergelerin altına girmesin
+            foreach (var (b, off) in _careBubbles) ((RectTransform)b.transform).anchoredPosition = new Vector2(Mathf.Clamp(sp.x * k, 330f, Root.rect.width - 330f), low) + off;
         }
 
         /// <summary>G1: en düşük bakım göstergesi (tokluk, temizlik) eşiğin altındaysa başının üstünde düşünce baloncuğu.</summary>
@@ -1526,6 +1534,19 @@ namespace Pofi.Screens
             _toast.Say(T("swim.first"));
         }
 
+        /// <summary>"Dalış" (23 Aralık 2026): Okti sudan yay çizip dalar, su ekranı kaplar, altında serbest yüzme açılır; göl ve deniz ayrıdır. Dönüşte aynı yerden çıkar.</summary>
+        private void Dive()
+        {
+            var w = _world.Walker; if (WaterCover.Busy || w == null || !w.Swimming || w.Hop.Air) return; var lake = _terrain.InLake(w.Position.x, w.Position.y); w.Jump(); _diveT = 1.35f; _diveLake = lake;
+        }
+
+        private float _diveT; private bool _diveLake;
+        private void UpdateDive()
+        {
+            if (_diveT <= 0f) return; _diveT -= Time.deltaTime; if (_diveT > 0f && !_world.Walker.Under) return; _diveT = 0f; if (!_world.Walker.Swimming && !_world.Walker.Under) return;
+            var id = _diveLake ? "dive_lake" : "dive"; var app = App; WaterCover.Play(app.Overlay.transform, Theme.Hex(_diveLake ? "#2C7A5E" : "#1F7F93"), false, () => app.OpenMiniGame(id));
+        }
+
         public string DebugWind(string arg)
         {
             var w = _world.Walker; var ci = System.Globalization.CultureInfo.InvariantCulture;
@@ -1645,7 +1666,10 @@ namespace Pofi.Screens
 
         private void OnDisable()
         {
-            _haze = 0f; Shader.SetGlobalVector(HazeId, Vector4.zero);
+            // ortak sahnenin ayarları burada geri verilir: OnDestroy yeni ekran kurulduktan SONRA çalışır ve onun ayarını ezer
+            Spotlight.Suppress = () => false; if (App != null && App.Stage != null) App.Stage.AllowDrag = true;
+            _haze = 0f; Shader.SetGlobalVector(HazeId, Vector4.zero); World.PropCuller.Radius = 95f; QualitySettings.lodBias = 1f;      // haritadan çıkılırsa da
+            Toast.Cheered -= OnCheered;
             StoryPlayer.Speaker -= OnSpeaker;
             StoryPlayer.Stop();   // sahne yalnız adada oynar
             if (_play != null) _play.Finish(false);
@@ -1656,11 +1680,9 @@ namespace Pofi.Screens
 
         private void OnDestroy()
         {
-            Spotlight.Suppress = () => false;
             HudDestroy();
             if (_pickMat != null) Destroy(_pickMat);
             if (_world != null) Destroy(_world.gameObject);
-            if (App != null && App.Stage != null) App.Stage.AllowDrag = true;
         }
     }
 

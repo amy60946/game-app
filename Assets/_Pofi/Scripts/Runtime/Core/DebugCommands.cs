@@ -100,6 +100,9 @@ namespace Pofi.Core
                     case "xp":
                         app.GrantXp(int.Parse(arg), XpSource.Achievement);
                         break;
+                    case "coins":       // görsel deneme: "coins N" — sahte arka uca N inci, eşitlenir
+                        if (app.Backend != null) { app.Backend.TestGrantCoins(int.Parse(arg)); await app.SyncNow(); app.Route(); }
+                        break;
                     case "stones":      // görsel deneme: "stones N" — sahte arka uca N Güneş Taşı (onaylı görev gibi), eşitlenir
                         if (app.Backend != null) { app.Backend.TestGrantStones(int.Parse(arg)); await app.SyncNow(); }
                         else app.State.SunStones.Earned += int.Parse(arg);
@@ -162,6 +165,12 @@ namespace Pofi.Core
                         break;
                     case "moment":      // ödül anları: moment chest|oyster|path [0-4]|level
                         Moment(arg);
+                        break;
+                    case "tidy":        // evi topla: tidy (başlat) | tidy step (sıradaki şeyi yerine koy)
+                        Debug.Log("[PofiDebug] tidy " + (Object.FindAnyObjectByType<Screens.HomeScreen>()?.DebugTidy(arg) ?? "ev açık değil"));
+                        break;
+                    case "garden":      // bahçe: garden seeds|sow|water|half|grow|rain|state (bahçe açıkken)
+                        Debug.Log("[PofiDebug] garden " + (Object.FindAnyObjectByType<Screens.GardenScreen>()?.DebugStep(arg) ?? "bahçe açık değil"));
                         break;
                     case "toy":         // "Oyna" oyunları: toy ball|bubble|hide|act|state|close (boş: seçim)
                         Debug.Log("[PofiDebug] toy " + (Object.FindAnyObjectByType<Screens.MapScreen>()?.DebugToy(arg) ?? UI.PlaySession.Current?.Debug(arg) ?? Object.FindAnyObjectByType<Screens.HomeScreen>()?.DebugPlay() ?? "yok"));
@@ -296,7 +305,15 @@ namespace Pofi.Core
             var a = (arg ?? "").Split(' ');
             if (a[0] == "chest") UI.ChestMoment.Play(app, UI.Ui.Icon("hat_banana"), null, null);
             else if (a[0] == "oyster") UI.OysterMoment.Play(app.Overlay.transform, app.Loc.Get("tasks.earned", 10), 10);
-            else if (a[0] == "level") Screens.LevelUpCelebration.Show(app, new Logic.Progression.LevelUp { From = app.Level, To = app.Level });
+            else if (a[0] == "level")
+            {
+                // level [n]: n. seviyenin açılanlarıyla (kayda dokunmaz: seviye zaten değişmez)
+                var to = a.Length > 1 && int.TryParse(a[1], out var lv) ? lv : app.Level; var up = new Logic.Progression.LevelUp { From = to - 1, To = to }; up.Unlocked.AddRange(app.Levels.UnlocksAt(to)); Logic.Island.GameHold.FilterLevelUp(up, app.Map);
+                Screens.LevelUpCelebration.Show(app, up);
+            }
+            else if (a[0] == "place") UI.PlaceMoment.Show(app.Overlay.transform, a.Length > 1 ? a[1] : "region_cave", System.Linq.Enumerable.FirstOrDefault(app.Map.Regions, r => r.Id == (a.Length > 1 ? a[1] : "region_cave"))?.Name ?? "Yeni yer");
+            else if (a[0] == "badge") UI.BadgeMoment.Show(app.Overlay.transform, a.Length > 1 ? string.Join(" ", a, 1, a.Length - 1) : "Kaşif");
+            else if (a[0] == "grow") UI.GrowUpCard.Show(app, Logic.Progression.GrowthStage.Genc, null);
             else
             {
                 var n = a.Length > 1 && int.TryParse(a[1], out var v) ? Mathf.Clamp(v, 0, 4) : 2;

@@ -28,8 +28,16 @@ namespace Pofi.Logic.Island
         private static readonly float[][] Down =
         {
             new[] { -20.4f, -41.9f, 0.98f, 1.5f, 0.34f }, new[] { -20.2f, -44.0f, 0.94f, 1.6f, 0.30f }, new[] { -19.0f, -46.6f, 0.84f, 0.95f, 0.18f }, new[] { -16.6f, -49.2f, 0.72f, 0.85f, 0.16f },
-            new[] { -15.6f, -52.0f, 0.54f, 1.0f, 0.15f }, new[] { -16.8f, -55.0f, 0.26f, 1.2f, 0.12f }, new[] { -17.4f, -58.0f, 0.06f, 1.7f, 0.08f }, new[] { -17.2f, -60.2f, -0.02f, 2.3f, 0.06f },
+            new[] { -15.6f, -52.0f, 0.54f, 1.0f, 0.15f }, new[] { -16.8f, -55.0f, 0.28f, 1.2f, 0.14f }, new[] { -17.4f, -58.0f, 0.10f, 1.7f, 0.16f },
+            // ağız: kıyı çizgisini geçer, yelpaze gibi açılıp denizin içinde söner
+            new[] { -17.1f, -60.6f, 0.02f, 2.5f, 0.20f }, new[] { -16.7f, -63.2f, -0.02f, 3.6f, 0.24f }, new[] { -16.4f, -66.0f, -0.02f, 4.8f, 0.26f },
         };
+
+        /// <summary>Kum payı: yarın dibindeki gölcükten sonra yatak çakıldan kuma döner (0 çakıl, 1 kum).</summary>
+        public static float Sandy(float y) => Smooth(0.95f, 0.72f, y);
+        /// <summary>Denize karışma: ağızda 1'den 0'a iner; şerit denizin üstünde kesik kenar bırakmaz.</summary>
+        public static float Mouth(float z) => Smooth(-65.6f, -60.8f, z);
+        private static float Smooth(float a, float b, float v) { var t = Math.Max(0f, Math.Min(1f, (v - a) / (b - a))); return t * t * (3f - 2f * t); }
 
         /// <summary>Şelalenin döküldüğü dudak ve düştüğü yer.</summary>
         public Sample Lip => Upper[Upper.Count - 1];

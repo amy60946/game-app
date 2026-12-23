@@ -97,7 +97,7 @@ TOSBI = ("bridge.tour_place", "bridge.tour_need.say", "bridge.tour_first.say")
 
 
 # GB20: sabit (değişen bilgisi olmayan) konuşma ve yönlendirme cümleleri — kim söylüyorsa onun sesiyle
-GB20_OKTI = ("glide.first", "play.ball_tip", "play.bubble_tip", "play.hide_tip", "care.clean", "care.ok.feed", "care.ok.wash", "care.ok.play", "care.ok.tidy", "care.full", "care.no_item", "care.sad.fullness",
+GB20_OKTI = ("glide.first", "play.ball_tip", "play.bubble_tip", "play.hide_tip", "play.ball_hold", "play.bubble_order", "play.hide_prints", "play.hide_basket", "care.clean", "care.ok.feed", "care.ok.wash", "care.ok.play", "care.ok.tidy", "care.full", "care.no_item", "care.sad.fullness",
              "care.sad.cleanliness", "care.sad.happiness", "care.sad.home", "care.sleeping", "pet.welcome", "wardrobe.looks_good",
              "runner.out_bubble", "runner.oops",
              "care.resting", "care.petted")   # K2 B (3 Kasım 2026): top oyunu arası, okşama
@@ -200,6 +200,12 @@ def catalog():
             add(fill_pet(v), "adali", "tr:" + k, who)
         elif re.match(r"(climb|soar|sail|whale|sand)\.(?!done$|fact_title$).+", k) or re.match(r"mg\.(climb|soar|sail|whale|sand)\.howto$|leaves\.|beam\.guest\.|pus\.rained$|reef\.(whale|school)$", k):
             add(fill_pet(v), "anlatici", "tr:" + k, "narrator")
+    # 23 Aralık 2026 (görsel yenileme): festival davulu, dalış, evi topla, ceviz siparişi, tapınak çanı, dükkânda inciyle ödeme, gardırop
+    for k, v in tr.items():
+        if re.match(r"fest\.(go|second|own|echo|finale|done|fact\.\d)$|dive\.(first|help|all|clam|find\.\w+)$|bell\.first$|decor\.drag_it$|tidy\.(tip|tip_book|wrong_home|gap_short|gap_tall)$"
+                    r"|garden\.(hole_left|water_tip|weeded)$|nut\.(go|order2|order3|wrong|golden|shower|done|fact\.\d)$|mg\.(coconut|festival)\.howto$|shop\.pay_tip$|occ\.(\w+\.(ask|yes)|done)$", k):
+            add(fill_pet(v), "anlatici", "tr:" + k, "narrator")
+    for n in range(1, 10): add(tr["shop.pay_change_say"].replace("{0}", str(n)), "anlatici", "tr:shop.pay_change_say:%d" % n, "narrator")      # para üstü en büyük inciden (10) küçüktür
     for c in story.get("curios", []):
         add(c["fact"], "anlatici", "curio:" + c["id"], "narrator")
     for keys, role, who in ((GB20_OKTI, "okti", "okti"), (GB20_MAVI, "adali", "mavi"), (GB20_NARR, "anlatici", "narrator")):

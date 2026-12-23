@@ -37,6 +37,10 @@ for o in glass:
         b.inputs['Roughness'].default_value = 0.05
         if hasattr(m, 'surface_render_method'): m.surface_render_method = 'BLENDED'
 objs += glass
+if os.environ.get('YARIM'):   # çift eşyanın (bileklik) yalnız bir tanesi çizilir
+    import bmesh
+    for o in objs:
+        if o.type == 'MESH': bm = bmesh.new(); bm.from_mesh(o.data); bmesh.ops.delete(bm, geom=[v for v in bm.verts if (o.matrix_world @ v.co).x < 0], context='VERTS'); bm.to_mesh(o.data); bm.free()
 bpy.context.view_layer.update()
 pts = [o.matrix_world @ V(c) for o in objs if o.type == 'MESH' for c in o.bound_box]
 mn = V([min(p[i] for p in pts) for i in range(3)]); mx = V([max(p[i] for p in pts) for i in range(3)])
@@ -66,6 +70,7 @@ wx = max(q.x for q in cp) - min(q.x for q in cp); wy = max(q.y for q in cp) - mi
 cd.ortho_scale = max(wx, wy) / 0.92
 co.location += co.matrix_world.to_3x3() @ V(((max(q.x for q in cp) + min(q.x for q in cp)) / 2, (max(q.y for q in cp) + min(q.y for q in cp)) / 2, 0))
 tmp = out + '.big.png'; sc.render.filepath = tmp; bpy.ops.render.render(write_still=True)
-import subprocess
-subprocess.run(['/usr/bin/python3', '-c', 'import sys\nfrom PIL import Image\nImage.open(sys.argv[1]).resize((256,256), Image.LANCZOS).save(sys.argv[2])', tmp, out], check=True)
+K = 'import sys\nfrom PIL import Image\nImage.open(sys.argv[1]).resize((256,256), Image.LANCZOS).save(sys.argv[2])'
+try: from PIL import Image; Image.open(tmp).resize((256, 256), Image.LANCZOS).save(out)
+except ImportError: import subprocess; subprocess.run(['/usr/bin/python3', '-c', K, tmp, out], check=True)
 os.remove(tmp); print('SIMGE', out)

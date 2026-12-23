@@ -17,6 +17,8 @@ namespace Pofi.UI
         /// <summary>Sürüklerken her konumda (ör. bahçede tohumu tarlaların üstünden geçirince ekim, D2).</summary>
         public Action<Vector2> Dragging;
         public Action Tapped;
+        /// <summary>Sürüklenirken öğe kapandı (sayfa değişti, ekran kapandı): elde kalan bırakılmadan geri konur.</summary>
+        public Action Cancelled;
         private RectTransform _ghost;
         private bool _dragging;
 
@@ -43,6 +45,11 @@ namespace Pofi.UI
             transform.localScale = Vector3.one;
             if (_ghost != null) Destroy(_ghost.gameObject);
             Dropped?.Invoke(e.position);
+        }
+
+        private void OnDisable()
+        {
+            if (!_dragging) return; _dragging = false; transform.localScale = Vector3.one; if (_ghost != null) Destroy(_ghost.gameObject); Cancelled?.Invoke();
         }
 
         public void OnPointerClick(PointerEventData e)

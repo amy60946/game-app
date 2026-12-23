@@ -15,11 +15,12 @@ namespace Pofi.Screens
     public sealed class SoarScreen : OutdoorGame
     {
         protected override string Id => "soar";
+        protected override void IntroArt(RectTransform box) => GestureDemo.Show(box, GestureDemo.Move.Sweep, Ui.Icon("gd_glider"), (Ui.Icon("gd_ring"), Color.white), (Ui.Icon("gd_ring"), Color.white), (Ui.Icon("gd_ring"), Color.white));
         protected override Vector3 Origin => new Vector3(-2400f, 0f, 0f);
 
         private SoarRun _run; private readonly List<SoarEvent> _ev = new List<SoarEvent>(); private readonly List<LightRing> _rings = new List<LightRing>();
         private readonly List<(Vector3 P, Color C)> _path = new List<(Vector3, Color)>(); private readonly TrailRenderer[] _trails = new TrailRenderer[2]; private readonly List<Transform> _dolphins = new List<Transform>();
-        private Transform _okti, _pet, _mavi, _ribbon; private GlidePose _glide; private Text _count; private HandHint _hand; private Vector3 _cam; private float _roll, _pitch, _end, _maviK, _ribbonK, _log; private bool _moved, _photo; private int _shown = -1; private Color _tint = Color.white;
+        private Transform _okti, _pet, _mavi, _ribbon, _rider; private GliderProp _craft; private readonly List<Transform> _dots = new List<Transform>(); private Vector2 _hold0, _aim0, _aim; private Text _count; private HandHint _hand; private Vector3 _cam; private float _roll, _pitch, _end, _maviK, _ribbonK, _log; private bool _moved, _photo; private int _shown = -1; private Color _tint = Color.white;
 
         private float Ground(float x, float z)
         {
@@ -96,10 +97,12 @@ namespace Pofi.Screens
             // deniz: üç yunus ve uzakta balina; kumsal: palmiyeler, şemsiye yerine çiçekli çalılar
             for (var i = 0; i < 3; i++) _dolphins.Add(Model("sf_dolphin", Set, new Vector3(0f, -4f, len * 0.8f), 1.5f, 0f, false, Theme.Hex("#5B8FC9"), 1f));
             for (var i = 0; i < 16; i++) { var x = (i - 7.5f) * 3.6f + R(-1.2f, 1.2f); var z = len + R(13f, 24f); Model("palm", Set, new Vector3(x, Ground(x, z) - 0.1f, z), R(1.1f, 1.7f), R(0f, 360f), true, Grass, 5f); }
+            Harbour(len);
             var green = new List<Plant>(); for (var i = 0; i < 60; i++) { float x = R(-26f, 26f), z = len + R(13f, 30f); green.Add(new Plant { Kind = i % 5 == 0 ? PlantKind.Shrub : i % 5 == 1 ? PlantKind.Lupin : i % 5 == 2 ? PlantKind.Daisy : PlantKind.TallGrass, X = x, Z = z, Yaw = R(0f, 360f), Scale = R(0.9f, 1.4f), Tone = R(0f, 1f) }); } Plants(green, Ground);
 
-            _okti = Okti(Set, out _pet); if (_pet != null) { RealAssets.Play(_pet, "idle", false); _glide = GlidePose.Add(_pet); _glide.Open = true; }
-            for (var i = 0; i < 2; i++) _trails[i] = Trail(_okti, new Vector3(i == 0 ? -0.85f : 0.85f, 1.25f, -0.15f), 0.34f, 1.5f, Color.white); _mavi = Model("res_mavi", Set, new Vector3(0f, -60f, 0f), 0.8f, 0f, false, Color.white, 0.5f);
+            _okti = new GameObject("Ride").transform; _okti.SetParent(Set, false); _craft = GliderProp.Make(_okti, true); _rider = Okti(_craft.Seat, out _pet); if (_pet != null) RealAssets.Play(_pet, "idle", false);
+            _dots.Clear(); for (var i = 0; i < 6; i++) { var g = GainFx.Glow(Set, Theme.Hex("#FFF6C8"), 0.9f, false); g.localScale = Vector3.zero; _dots.Add(g); } _aim = new Vector2(_run.X, _run.Y);
+            for (var i = 0; i < 2; i++) _trails[i] = Trail(_okti, new Vector3(i == 0 ? -2.45f : 2.45f, 2.1f, -0.7f), 0.30f, 1.5f, Color.white); _mavi = Model("res_mavi", Set, new Vector3(0f, -60f, 0f), 0.8f, 0f, false, Color.white, 0.5f);
             _roll = _pitch = 0f; _cam = new Vector3(_run.X, _run.Y, 0f); Draw(0f); PlaceCamera(1f);
         }
 
@@ -110,13 +113,26 @@ namespace Pofi.Screens
             if (Playing && !_run.Done)
             {
                 float? tx = null, ty = null; if (DebugAuto) { var b = _run.Bot(); tx = b.X; ty = b.Y; _moved = true; }
-                else if (Pointer(out var pos, out _)) { var ray = Cam.ScreenPointToRay(pos); var o = ray.origin - Root3.position; var k = (_run.Z + 9f - o.z) / Mathf.Max(0.05f, ray.direction.z); tx = o.x + ray.direction.x * k; ty = o.y + ray.direction.y * k - 0.4f; _moved = true; }
+                else if (Pointer(out var pos, out var began)) Steer(pos, began, out tx, out ty); else _aim = new Vector2(_run.X, _run.Y);
                 if (_moved && _hand != null && _run.Passed > 0) { Destroy(_hand.gameObject); _hand = null; }
                 _ev.Clear(); _run.Step(dt, tx, ty, _ev); foreach (var e in _ev) On(e); if (_shown != _run.Passed && _count != null) { _shown = _run.Passed; _count.text = _shown.ToString(); }
                 if ((_log -= dt) <= 0f) { _log = 0.12f; _path.Add((new Vector3(_run.X, _run.Y + 1f, _run.Z), _tint)); }
             }
             else if (Playing) End(dt);
             Draw(dt); PlaceCamera(1f - Mathf.Exp(-dt * 5f));
+        }
+
+        /// <summary>
+        /// Göreli sürüş (23 Aralık 2026, kullanıcı: "yönlendirmeyi optimize et"): parmak nereye değerse değsin taşıt sıçramaz; parmağın KAYDIĞI kadar kayar. Hedef yakındaki
+        /// halkanın ortasına hafifçe çekilir: yön çocuğun, ince ayar oyunun.
+        /// </summary>
+        private void Steer(Vector2 pos, bool began, out float? tx, out float? ty)
+        {
+            if (began) { _hold0 = pos; _aim0 = new Vector2(_run.X, _run.Y); }
+            var unit = 2f * 9.5f * Mathf.Tan(Cam.fieldOfView * 0.5f * Mathf.Deg2Rad) / Mathf.Max(1, Screen.height); _aim = _aim0 + (pos - _hold0) * unit * 1.45f;
+            var mid = SoarRun.PathX(_run.Z / _run.Length, _run.Phase); var lim = SoarRun.HalfW + 1f; if (Mathf.Abs(_aim.x - mid) > lim) { var c = mid + Mathf.Sign(_aim.x - mid) * lim; _aim0.x += c - _aim.x; _aim.x = c; }      // sınırda parmak geri dönünce taşıt da hemen döner
+            var n = NextRing(); var a = _aim; if (n >= 0) { var g = _run.Rings[n]; var d = new Vector2(g.X, g.Y) - a; var dz = g.Z - _run.Z; if (dz < 26f && d.magnitude < g.R * 1.9f) a += d * 0.55f * Mathf.InverseLerp(26f, 8f, dz); }
+            tx = a.x; ty = a.y; if (((pos - _hold0) / Mathf.Max(1, Screen.height)).sqrMagnitude > 0.0009f) _moved = true;
         }
 
         private void On(SoarEvent e)
@@ -128,9 +144,26 @@ namespace Pofi.Screens
                 case SoarEvent.Chain: Audio.Sfx.Play(Audio.SfxKind.Whoosh); Audio.Haptics.Medium(); if (_maviK <= 0f) { _maviK = 0.01f; Say.Say(T("soar.mavi"), 2.4f); } break;
                 case SoarEvent.Bump: Audio.Sfx.Play(Audio.SfxKind.Rustle); Audio.Haptics.Light(); for (var i = 0; i < 6; i++) Puff.Pop(at + Random.insideUnitSphere * 0.6f, 0.2f, new Color(0.75f, 0.92f, 0.55f)); break;
                 case SoarEvent.Zone: if (_run.Zone > 0) Say.Say(T("soar.zone." + _run.Zone), 2.4f); break;
-                case SoarEvent.Land: Audio.Sfx.Play(Audio.SfxKind.Success); Audio.Haptics.Medium(); Puff.Dust(Root3.position + _okti.localPosition, 1.4f, true); if (_glide != null) _glide.Open = false; RealAssets.Play(_pet, "happy", false); Confetti.Burst(App.Overlay.transform, 50, 2.4f); Say.Say(T("soar.land"), 3.4f); Earn(-1, 22); Ribbon(); break;
+                case SoarEvent.Land: Audio.Sfx.Play(Audio.SfxKind.Success); Audio.Haptics.Medium(); Puff.Dust(Root3.position + _okti.localPosition, 1.4f, true); RealAssets.Play(_pet, "happy", false); Welcome(); Confetti.Burst(App.Overlay.transform, 50, 2.4f); Say.Say(T("soar.land"), 3.4f); Earn(-1, 22); Ribbon(); break;
             }
         }
+
+        private readonly List<Transform> _hosts = new List<Transform>();
+        /// <summary>Varış adası: iniş dairesi, fener ipleri, karşılayan adalılar, kulübe, tekne ve deniz kıyısı süsleri.</summary>
+        private void Harbour(float len)
+        {
+            _hosts.Clear(); Vector3 G(float x, float z) => new Vector3(x, Ground(x, z), z); var c = G(0f, len + 6f); var sq = new GameObject("harbour").transform; sq.SetParent(Set, false); sq.localPosition = Vector3.zero;
+            for (var i = 0; i < 18; i++) { var a = i / 18f * Mathf.PI * 2f; Rock(RockKind.Boulder, i % 5, G(Mathf.Cos(a) * 5.4f, c.z + Mathf.Sin(a) * 5.4f) - Vector3.up * 0.1f, R(0.22f, 0.36f), R(0f, 360f)); }
+            var top = new Vector3[4]; for (var i = 0; i < 4; i++) { var at = G((i % 2 == 0 ? -1f : 1f) * 6.4f, c.z + (i < 2 ? 1.5f : 8.5f)); FestivalProps.Pole(sq, 3.8f).localPosition = at; top[i] = at + Vector3.up * 3.7f; }
+            FestivalProps.Garland(sq, top[0], top[2], 0.5f, 7, 0); FestivalProps.Garland(sq, top[1], top[3], 0.5f, 7, 0); FestivalProps.Garland(sq, top[2], top[3], 0.9f, 0, 6);
+            var arch = FestivalProps.Arch(sq); arch.localPosition = G(0f, c.z + 9.5f); var stall = FestivalProps.Stall(sq, 1); stall.localPosition = G(-9.5f, c.z + 7f); stall.localRotation = Quaternion.Euler(0f, 140f, 0f); var stall2 = FestivalProps.Stall(sq, 2); stall2.localPosition = G(9.5f, c.z + 7.5f); stall2.localRotation = Quaternion.Euler(0f, -140f, 0f);
+            Model("b_hut", Set, G(-15f, c.z + 13f), 1f, 160f, true, Earth, 4f); Model("fn_boat_b", Set, new Vector3(13f, 0.05f, len - 11f), 1.4f, 60f, true, Earth, 2f); Model("p_starfish", Set, G(3.2f, c.z - 6.5f) + Vector3.up * 0.03f, 1.2f, 40f, false, Hue(0), 0.4f); var castle = RealAssets.ItemFootprint("decor_sandcastle", Set, 1.8f); if (castle != null) castle.localPosition = G(-6f, c.z - 6f);
+            for (var i = 0; i < 14; i++) { var s = i % 2 == 0 ? -1f : 1f; var x = s * R(12f, 34f); var z = c.z + R(2f, 22f); Rock(i % 3 == 0 ? RockKind.Slab : RockKind.Boulder, i % 5, G(x, z) - Vector3.up * 0.3f, R(0.6f, 1.6f), R(0f, 360f)); }
+            foreach (var (id, x, z, h) in new[] { ("res_kiskac", -3.4f, 7.2f, 1.3f), ("res_pitir", 3.2f, 7.6f, 1.4f), ("res_tosbi", 6.8f, 5.0f, 1.3f) }) { var t = RealAssets.Env(id, Set, h); if (t == null) continue; t.localPosition = G(x, c.z + z - 3f); t.localRotation = Quaternion.LookRotation(new Vector3(-x, 0f, -z)); _hosts.Add(t); }
+        }
+
+        /// <summary>Konunca karşılayanlar zıplar.</summary>
+        private void Welcome() { foreach (var h in _hosts) if (h != null) h.gameObject.AddComponent<HopFor>().Init(5f, 0.35f); Whirl.Play(_okti, 2.4f, Whirl.Petals, 70); }
 
         /// <summary>Konunca gökte kalan kuşak: uçuşun son bölümünün yolu, geçilen halkaların renkleriyle.</summary>
         private void Ribbon()
@@ -148,8 +181,10 @@ namespace Pofi.Screens
 
         private void Draw(float dt)
         {
-            var t = Time.time; var air = !_run.Done; _roll = Mathf.Lerp(_roll, air ? -_run.VX * 4.2f : 0f, 1f - Mathf.Exp(-dt * 7f)); _pitch = Mathf.Lerp(_pitch, air ? 34f - _run.VY * 4f : 0f, 1f - Mathf.Exp(-dt * 6f));
+            var t = Time.time; var air = !_run.Done; _roll = Mathf.Lerp(_roll, air ? -_run.VX * 4.2f : 0f, 1f - Mathf.Exp(-dt * 7f)); _pitch = Mathf.Lerp(_pitch, air ? 5f - _run.VY * 3.2f : 0f, 1f - Mathf.Exp(-dt * 6f));
             var y = air ? _run.Y + Mathf.Sin(t * 2.1f) * 0.10f : Ground(_run.X, _run.Z); _okti.localPosition = air ? new Vector3(_run.X, y, _run.Z) : Vector3.Lerp(_okti.localPosition, new Vector3(_run.X, y, _run.Z), 1f - Mathf.Exp(-dt * 6f)); _okti.localRotation = Quaternion.Euler(_pitch, air ? _run.VX * 1.6f : Mathf.MoveTowardsAngle(_okti.localEulerAngles.y, 0f, dt * 260f), _roll);
+            _craft.Flap = air ? Mathf.Clamp01(0.25f + _run.VY * 0.10f + _run.Boost * 0.5f) : 0f; _craft.Bank = Mathf.Clamp(_run.VX * 0.16f, -1f, 1f); _rider.localRotation = Quaternion.Euler(0f, 0f, -_roll * 0.45f);      // Okti dönüşte içe yatar
+            var nr = air ? NextRing() : -1; for (var i = 0; i < _dots.Count; i++) { if (nr < 0) { _dots[i].localScale = Vector3.zero; continue; } var g = _run.Rings[nr]; var f = Mathf.Repeat(t * 0.55f + i / (float)_dots.Count, 1f); var a = _okti.localPosition + Vector3.up * 1.2f; var b = new Vector3(g.X, g.Y, g.Z); var far = Mathf.Clamp01((b.z - a.z - 6f) / 8f) * Mathf.Clamp01((60f - b.z + a.z) / 10f); _dots[i].localPosition = Vector3.Lerp(a + Vector3.forward * 3f, b, f) + Vector3.up * (0.5f * Mathf.Sin(f * Mathf.PI)); _dots[i].localScale = Vector3.one * Mathf.Sin(f * Mathf.PI) * 0.42f * far; }
             for (var i = 0; i < _rings.Count; i++) { var g = _run.Rings[i]; var r = _rings[i]; var dz = g.Z - _run.Z; var show = Mathf.Clamp01((95f - dz) / 25f) * (g.Gone ? Mathf.Clamp01(1f + dz * 0.25f) : 1f); if (g.Passed) r.Gone = Mathf.Min(1f, r.Gone + dt * 1.9f); var next = i == NextRing(); r.Tint(r.Gone, show * (next ? 1f : 0.78f)); r.T.gameObject.SetActive(show > 0.01f && r.Gone < 1f); }
             if (_maviK > 0f && air) { _maviK = Mathf.MoveTowards(_maviK, 1f, dt * 0.7f); var side = new Vector3(2.7f + Mathf.Sin(t * 0.9f) * 0.5f, 1.3f + Mathf.Sin(t * 1.7f) * 0.3f, 1.2f); _mavi.localPosition = _okti.localPosition + Vector3.Lerp(new Vector3(14f, 6f, -4f), side, Mathf.SmoothStep(0f, 1f, _maviK)); _mavi.localRotation = Quaternion.Euler(0f, 0f, _roll * 0.7f); }
             for (var i = 0; i < _dolphins.Count; i++)      // denizde Okti'nin iki yanında sıçrayan yunuslar
@@ -172,6 +207,18 @@ namespace Pofi.Screens
         {
             if (arg == "finish" || (arg != null && arg.StartsWith("at "))) { var to = arg == "finish" ? 2f : float.Parse(arg.Substring(3), System.Globalization.CultureInfo.InvariantCulture); _ev.Clear(); for (var i = 0; i < 9000 && !_run.Done && _run.Z / _run.Length < to; i++) { var b = _run.Bot(); _run.Step(1f / 60f, b.X, b.Y, _ev); if (i % 7 == 0) _path.Add((new Vector3(_run.X, _run.Y + 1f, _run.Z), _run.LastRing >= 0 ? Hue(_run.Rings[_run.LastRing].Tint) : Color.white)); } _okti.localPosition = new Vector3(_run.X, _run.Y, _run.Z); if (_run.Done && Playing) On(SoarEvent.Land); return "z " + _run.Z; }
             if (arg == "state") return "z " + (_run.Z / _run.Length).ToString("0.00") + " halka " + _run.Passed + "/" + _run.Rings.Count; return base.Debug(arg);
+        }
+    }
+
+    /// <summary>Karşılama sevinci: verilen süre boyunca olduğu yerde zıplar, sonra kendini kaldırır.</summary>
+    public sealed class HopFor : MonoBehaviour
+    {
+        private float _left, _height, _t; private Vector3 _base;
+        public void Init(float seconds, float height) { _left = seconds; _height = height; _base = transform.localPosition; }
+        private void Update()
+        {
+            _t += Time.deltaTime; var done = _t >= _left; var y = done ? 0f : Mathf.Abs(Mathf.Sin(_t * 5.2f)) * _height * Mathf.Clamp01((_left - _t) * 1.5f);
+            transform.localPosition = _base + Vector3.up * y; if (done) Destroy(this);
         }
     }
 }

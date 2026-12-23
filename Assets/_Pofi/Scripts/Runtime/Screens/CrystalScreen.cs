@@ -127,7 +127,7 @@ namespace Pofi.Screens
             // 4:3 ekranda yana sığmaz: görünen sol kenarın içinde, tahtanın ön köşesinde durur
             var edge = -tan * Aspect * (dist - 1.6f) + 0.75f;
             if (_okti.localPosition.x < edge) _okti.localPosition = new Vector3(edge, -0.35f, -_room.H * 0.5f - 0.55f);
-            _okti.localScale = Vector3.one * 0.8f; _okti.localRotation = Quaternion.Euler(0f, -38f, 0f);
+            _okti.localScale = Vector3.one * 0.8f; _okti.localRotation = Quaternion.Euler(0f, 142f, 0f);
         }
 
         protected override void BuildHud()

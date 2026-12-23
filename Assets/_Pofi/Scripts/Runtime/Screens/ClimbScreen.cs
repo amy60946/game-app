@@ -15,10 +15,11 @@ namespace Pofi.Screens
     public sealed class ClimbScreen : OutdoorGame
     {
         protected override string Id => "climb";
+        protected override void IntroArt(RectTransform box) => GestureDemo.Show(box, GestureDemo.Move.Hold, Ui.Portrait(App.State.PetId), (Ui.Icon("mat_stone"), Color.white), (Ui.Icon("mat_stone"), Color.white), (Ui.Icon("mat_stone"), Color.white));
         protected override Vector3 Origin => new Vector3(-1500f, 0f, 700f);
 
         private ClimbRun _run; private readonly List<ClimbEvent> _ev = new List<ClimbEvent>();
-        private Transform _okti, _pet, _cloud, _gust; private GlidePose _glide; private LightRing _charge; private HandHint _hand; private Text _seedText;
+        private Transform _okti, _pet, _cloud, _gust, _shade; private GlidePose _glide; private LightRing _charge; private HandHint _hand; private Text _seedText;
         private readonly List<LightRing> _marks = new List<LightRing>(); private readonly Dictionary<int, Transform> _seeds = new Dictionary<int, Transform>();
         private readonly List<Transform> _blooms = new List<Transform>(); private readonly List<Transform> _shake = new List<Transform>();
         private float _face = 1f, _squash = 1f, _spin, _end, _light, _sway, _look; private bool _held, _photo, _told; private Vector3 _cam; private int _shown = -1;
@@ -66,13 +67,15 @@ namespace Pofi.Screens
             for (var i = 0; i < path.Count; i++)
             {
                 var l = path[i]; var at = new Vector3(l.X, l.Y, l.Z);
-                if (l.Kind == LedgeKind.Cloud) { var c = Clouds.Spawn(Set, at + new Vector3(0f, -0.62f, 0f), 0f, 1, 0f, 0f, 1.25f, 40 + i); if (c != null) _shake.Add(c); }
-                else if (l.Kind == LedgeKind.Top) Summit(at);
+                if (l.Kind == LedgeKind.Top) Summit(at);
                 else
                 {
-                    var v = i % 5; var r = l.Kind == LedgeKind.Bridge || l.Kind == LedgeKind.Gust ? 1.7f : R(1.05f, 1.35f); var body = NatureShape.Shape(RockKind.Slab, v); var flat = r > 1.5f ? 0.55f : 0.8f; var rock = Rock(RockKind.Slab, v, new Vector3(l.X, l.Y - body.Top * r * flat, l.Z + 0.55f), r, R(0f, 360f)); rock.localScale = new Vector3(rock.localScale.x, rock.localScale.y * flat, rock.localScale.z);      // yassı: alttaki basamakta duran Okti'nin başını örtmesin
+                    var sky = l.Kind == LedgeKind.Cloud; var v = i % 5; var r = l.Kind == LedgeKind.Bridge || l.Kind == LedgeKind.Gust ? 1.7f : sky ? R(1.25f, 1.45f) : R(1.05f, 1.35f); var body = NatureShape.Shape(RockKind.Slab, v); var flat = r > 1.5f ? 0.55f : 0.8f; var rock = Rock(RockKind.Slab, v, new Vector3(l.X, l.Y - body.Top * r * flat, l.Z + 0.55f), r, R(0f, 360f)); rock.localScale = new Vector3(rock.localScale.x, rock.localScale.y * flat, rock.localScale.z);      // yassı: alttaki basamakta duran Okti'nin başını örtmesin
                     _shake.Add(rock);
-                    for (var q = 0; q < 6; q++) { var a = R(0f, 6.28f); var d = r * R(0.45f, 0.80f); green.Add(new Plant { Kind = l.Zone == ClimbZone.Cave ? (q % 2 == 0 ? PlantKind.Clover : PlantKind.Fern) : q % 3 == 0 ? PlantKind.Daisy : q % 3 == 1 ? PlantKind.TallGrass : PlantKind.Clover, X = l.X + Mathf.Cos(a) * d, Z = l.Z + 0.75f + Mathf.Abs(Mathf.Sin(a)) * d * 0.7f, Yaw = R(0f, 360f), Scale = R(0.5f, 0.85f), Tone = R(0f, 1f) }); tops[green.Count - 1] = l.Y - 0.05f; }
+                    // bulutların üstünde: basılan yer çimenli kaya, bulut yalnız altında ve arkasında (üstünde durulan taş hep görünür); yarda: kaya duvara bir kökle bağlanır
+                    if (sky) { Clouds.Spawn(Set, at + new Vector3(0f, -1.25f, 1.7f), 0.6f, 2, -0.15f, 0.1f, 1.5f, 40 + i); Rock(RockKind.Boulder, (i + 2) % 5, new Vector3(l.X, l.Y - 1.35f, l.Z + 0.75f), r * 0.62f, i * 50f); }
+                    else if (l.Zone == ClimbZone.Cliff && l.Kind == LedgeKind.Rock) Rock(RockKind.Boulder, (i + 1) % 5, new Vector3(l.X + R(-0.3f, 0.3f), l.Y - 1.15f, l.Z + 1.75f), r * 0.95f, i * 63f);
+                    for (var q = 0; q < 6; q++) { var a = R(0f, 6.28f); var d = r * R(0.45f, 0.80f); green.Add(new Plant { Kind = l.Zone == ClimbZone.Cave ? (q % 2 == 0 ? PlantKind.Clover : PlantKind.Fern) : sky ? (q % 3 == 0 ? PlantKind.Daisy : PlantKind.Clover) : q % 3 == 0 ? PlantKind.Daisy : q % 3 == 1 ? PlantKind.TallGrass : PlantKind.Clover, X = l.X + Mathf.Cos(a) * d, Z = l.Z + 0.75f + Mathf.Abs(Mathf.Sin(a)) * d * 0.7f, Yaw = R(0f, 360f), Scale = R(0.5f, 0.85f), Tone = R(0f, 1f) }); tops[green.Count - 1] = l.Y - 0.05f; }
                     if (l.Zone == ClimbZone.Cliff && i % 2 == 0) { var s = l.X > 0f ? 1f : -1f; var px = l.X + s * R(1.6f, 2.6f); pines.Add((new Vector3(px, l.Y - 0.9f, 1.5f), R(2.6f, 4.4f), R(0f, 360f))); Rock(RockKind.Boulder, i % 5, new Vector3(px, l.Y - 1.5f, 1.8f), R(0.8f, 1.2f), R(0f, 360f)); }
                     if (l.Zone == ClimbZone.Cave)
                     {
@@ -100,7 +103,7 @@ namespace Pofi.Screens
 
             _okti = Okti(Set, out _pet); if (_pet != null) { RealAssets.Play(_pet, "idle", false); _glide = GlidePose.Add(_pet); }
             _cloud = Model("res_pus", Set, new Vector3(0f, -50f, 0f), 1.15f, 180f, false, Color.white, 0.8f);
-            _charge = Ring(Vector3.zero, 0.9f, Theme.Hex("#FFFFFF"), 0.2f); _charge.T.localRotation = Quaternion.Euler(90f, 0f, 0f); _charge.Tint(0f, 0f);
+            _shade = ContactShadow.Create(Set); _charge = Ring(Vector3.zero, 0.9f, Theme.Hex("#FFFFFF"), 0.2f); _charge.T.localRotation = Quaternion.Euler(90f, 0f, 0f); _charge.Tint(0f, 0f);
             var n = path.Count > 1 ? Mathf.Sign(path[1].X - path[0].X) : 1f; _face = n; _look = n; _cam = new Vector3(0f, 1.6f, 0f); Draw(0f); PlaceCamera(1f);
         }
 
@@ -186,13 +189,17 @@ namespace Pofi.Screens
 
         private void Draw(float dt)
         {
-            var t = Time.time; _run.Where(out var x, out var y, out var z); var st = _run.State; var next = _run.Next; if (next != null && st != ClimbState.Fall) { var s = Mathf.Sign(next.X - _run.Here.X); _face = Mathf.MoveTowards(_face, s, dt * 6f); } else if (_run.Done) _face = Mathf.MoveTowards(_face, 0f, dt * 3f);
+            var t = Time.time; _run.Where(out var x, out var y, out var z); var st = _run.State; var next = _run.Next; if (next != null && st != ClimbState.Fall) { var s = Mathf.Sign(next.X - _run.Here.X); _face = Mathf.MoveTowards(_face, s, dt * (st == ClimbState.Stand ? 7f : 14f)); }      // atlarken yüzü hep gideceği basamakta else if (_run.Done) _face = Mathf.MoveTowards(_face, 0f, dt * 3f);
             _sway = Mathf.Lerp(_sway, st == ClimbState.Walk ? 1f : 0f, 1f - Mathf.Exp(-dt * 6f));
             _okti.localPosition = new Vector3(x, y, z); _spin = Mathf.MoveTowards(_spin, 0f, dt / 0.80f); var yaw = Mathf.Lerp(180f, 105f, Mathf.Abs(_face)) * (_face < 0f ? -1f : 1f); if (_run.Done) yaw = 180f + 30f * Mathf.Sin(t * 0.8f) * 0.3f;
             var gust = st == ClimbState.Walk && _run.Here.Kind == LedgeKind.Gust; if (gust) yaw += _run.T * 540f; var flip = _spin > 0f ? 360f * (1f - Mathf.SmoothStep(0f, 1f, 1f - _spin)) : 0f;
-            _okti.localRotation = Quaternion.Euler(0f, yaw, 0f) * Quaternion.Euler(-flip, 0f, 0f); if (_spin > 0f) _okti.localPosition += Vector3.up * 0.8f - _okti.localRotation * Vector3.up * 0.8f;
+            _okti.localRotation = Quaternion.Euler(0f, yaw, 0f) * Quaternion.Euler(flip, 0f, 0f); if (_spin > 0f) _okti.localPosition += Vector3.up * 0.8f - _okti.localRotation * Vector3.up * 0.8f;
             _squash = Mathf.Lerp(_squash, st == ClimbState.Charge ? Mathf.Lerp(0.94f, 0.70f, _run.Charge) : 1f, 1f - Mathf.Exp(-dt * 11f)); var wide = 1f + (1f - _squash) * 0.55f; if (st == ClimbState.Charge && _run.Charge >= _run.Need) wide += 0.02f * Mathf.Sin(t * 42f); _okti.localScale = new Vector3(wide, _squash, wide);
             if (_glide != null) _glide.Open = gust || (st == ClimbState.Fall && _run.T > 0.12f);
+            {      // yumuşak gölge hep altındaki basamakta: atlarken önce küçülüp sonra varacağı yerde büyür
+                var a = _run.Here; var b = next ?? a; var over = st == ClimbState.Air && _run.T > 0.5f ? b : a; var hop = st == ClimbState.Air || st == ClimbState.Fall ? Mathf.Clamp01(Mathf.Abs(x - over.X) / 1.5f) : 0f; var on = _run.Here.Kind == LedgeKind.Bridge && st == ClimbState.Walk || gust;
+                _shade.gameObject.SetActive(!on && hop < 0.98f); _shade.localPosition = new Vector3(Mathf.Lerp(x, over.X, hop), over.Y + 0.05f, z + 0.05f); _shade.localScale = Vector3.one * (1.5f * (1f - hop) + 0.01f);
+            }
             // dolan halka: yetince altın olur
             var ck = st == ClimbState.Charge ? _run.Charge : 0f; _charge.T.localPosition = _okti.localPosition + Vector3.up * 0.09f; _charge.T.localScale = Vector3.one * Mathf.Lerp(0.55f, 1.35f, ck); _charge.M.SetColor("_Color", _run.Charge >= _run.Need ? Theme.Hex("#FFC23D") : Color.white); _charge.Tint(0f, Mathf.Clamp01(ck * 3f));
             for (var i = 0; i < _marks.Count; i++) { var on = i == _run.At + 1 && !_run.Done && st != ClimbState.Air ? 1f : 0f; var m = _marks[i]; m.Gone = Mathf.MoveTowards(m.Gone, on, dt * 3.5f); m.Tint(0f, m.Gone * 0.95f); if (m.Gone > 0f) m.T.localPosition = new Vector3(_run.Path[i].X, _run.Path[i].Y + 0.07f + 0.05f * Mathf.Sin(t * 3f), _run.Path[i].Z); }
@@ -206,7 +213,7 @@ namespace Pofi.Screens
         {
             var p = _okti.localPosition; _look = Mathf.Lerp(_look, _face, k * 0.4f); var end = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(_end / 3f)); var back = Mathf.Lerp(8.0f, 9.8f, Mathf.InverseLerp(1.9f, 1.33f, Aspect)) + end * 1.4f;
             var want = new Vector3(p.x * 0.9f + _look * 1.0f, p.y + 1.35f, 0f); _cam = Vector3.Lerp(_cam, want, k); var side = Mathf.Sin(Time.time * 0.21f) * 0.25f - _look * 1.5f * (1f - end) + end * 4.2f;
-            var eye = _cam + new Vector3(side, 1.7f + end * 0.9f, -back); var to = _cam + new Vector3(0f, 0.15f + end * 0.2f, 0.6f); Cam.transform.SetPositionAndRotation(Root3.position + eye, Quaternion.LookRotation(to - eye)); Cam.fieldOfView = 44f;
+            var eye = _cam + new Vector3(side, 2.5f + end * 0.3f, -back); var to = _cam + new Vector3(0f, 0.15f + end * 0.2f, 0.6f); Cam.transform.SetPositionAndRotation(Root3.position + eye, Quaternion.LookRotation(to - eye)); Cam.fieldOfView = 44f;
         }
 
         public override string Debug(string arg)

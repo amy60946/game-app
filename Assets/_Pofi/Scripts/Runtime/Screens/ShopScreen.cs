@@ -16,7 +16,7 @@ namespace Pofi.Screens
     /// Dükkan (FR-SHOP-1..3): kategori sekmeleri, eşya ızgarası. Kilitli eşya "Seviye N'de açılır!" (havuç etkisi),
     /// pete uymayan gri ve nedenli. Satın alma önce yerelde bekleyen harcama olur, senkronla sunucuya gider.
     /// </summary>
-    public sealed class ShopScreen : ScreenBase
+    public sealed partial class ShopScreen : ScreenBase
     {
         /// <summary>Gerçek ödüller sekmesi (Ö7): ebeveynin koyduğu ödüller coin'le istenir, ebeveyn verince coin düşer.</summary>
         private const string RealTab = "real";
@@ -40,15 +40,12 @@ namespace Pofi.Screens
 
         protected override void Build()
         {
-            // Sahne: pet dükkân tezgâhının önünde, ürünler tezgâhın üstünde süzülür (14 Ekim 2026 taslağı)
+            // Sahne (23 Aralık 2026): Kıskaç'ın dükkânının içi; Okti solda, seçilen ürün tezgâhtaki döner tablada, ürün listesi önde parşömende
             var def = App.Data.Pet(App.State.PetId);
             App.Stage.AllowDrag = false;
-            // E2a (23 Ekim 2026): Okti solda, tezgâh ortada görünür; ürünler tezgâhın altında çanta baloncuğunun ikizi küçük ızgarada
-            PetCamera(0.2f, 0.05f, 0.5f);
+            PetCamera(0.2f, 0.08f, 0.60f);
             App.Stage.ShowPet(def, App.Growth, App.State.Inventory.Equipped.Values);
-            App.Stage.SetBackdrop("b_shop", 6f, 3.4f);
-            if (App.Stage.Backdrop != null)   // K: dükkâncı Kıskaç tezgâhın yanında
-                World.Resident3D.Create(App.Stage.Backdrop, "kiskac", "res_kiskac", new Vector3(0.7f, 0.9f, 3.6f), 1.15f, 180f, null, null);   // tezgâhın arkasında, başı ve kabuğu tezgâhın üstünde
+            App.Stage.SetScene(t => { _set = World.ShopSet.Build(t, id => { var it = App.Data.Item(id); return it != null && Shelf.OnSale(it); }); return _set.transform; });
 
             Candy.Caption(Root, T("shop.title"), 64, new Vector2(0.5f, 1f), new Vector2(600f, 90f), new Vector2(0f, -66f));
             _coins = Candy.Badge(Root, "ui_coin", "", new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(CoinRight, -24f), 84f, 250f);
@@ -56,6 +53,8 @@ namespace Pofi.Screens
             var info = Candy.Round(Root, Candy.White, null, 72f, new Vector2(1f, 1f), new Vector2(CoinRight - 250f - 56f, -66f), CoinInfo);
             Candy.Caption(info.transform, "i", 48, new Vector2(0.5f, 0.52f), new Vector2(72f, 72f));
 
+            // sekmeler halatla asılı tahtanın üstünde
+            var board = Ui.Rect(Root, "Signs", new Vector2(0f, 1f), new Vector2(146f, Tabs.Length * 118f + 34f), new Vector2(96f, -96f - (Tabs.Length - 1) * 59f)); Ui.Panel(Ui.Rect(board, "Edge", new Vector2(0.5f, 0.5f), board.sizeDelta, new Vector2(0f, -5f)), new Color(0.42f, 0.25f, 0.11f, 0.95f), 46f).raycastTarget = false; Ui.Panel(Ui.Rect(board, "Wood", new Vector2(0.5f, 0.5f), board.sizeDelta - new Vector2(4f, 4f)), new Color(0.76f, 0.54f, 0.31f, 0.97f), 44f).raycastTarget = false; Ui.Panel(Ui.Rect(board, "Inner", new Vector2(0.5f, 0.5f), board.sizeDelta - new Vector2(20f, 20f)), new Color(0.66f, 0.44f, 0.23f, 0.95f), 38f).raycastTarget = false;
             _tabButtons = new Button[Tabs.Length];
             if (_tab == RealTab && !RewardsOpen) _tab = ItemCategory.Food;
             // özellik yeni açıldıysa dükkân doğrudan Gerçek ödüller sekmesiyle açılır (tanıtım kartı Fill'den sonra)
@@ -70,7 +69,7 @@ namespace Pofi.Screens
             // Gerçek ödüller birkaç seviye sonra açılır (kullanıcı GB17-13): kilitliyken sekme soluk, dokununca hangi seviyede açılacağı
             if (!RewardsOpen) foreach (var img in _tabButtons[Tabs.Length - 1].GetComponentsInChildren<Image>()) img.color *= new Color(1f, 1f, 1f, 0.45f);
             _shelf = Ui.Fill(Root, "Shelf");
-            _bubble = Bubble(new Vector2(0.5f, 0.9f));
+            _bubble = Bubble();
             NavBar(AppPage.Shop);
             App.Synced += OnSynced;
             Fill();
@@ -85,22 +84,23 @@ namespace Pofi.Screens
                 _coach = Coach.Show(Root, "rewards_tour_tab", say, TipGesture.Tap, () => ScreenOf(_realTabBtn), null, 99, null, null, say);
                 Spotlight.For(_coach, () => ScreenOf(_realTabBtn), 90f);
             }
-            else if (Onboarding.Pending(App.State, Onboarding.Shop))
+            else if (_tab != RealTab && Onboarding.Pending(App.State, Onboarding.Shop))
             {
-                _coach = Coach.Show(Root, Onboarding.Shop, T("tip.shop"), TipGesture.Tap, () => new Vector2(Screen.width * 0.42f, Screen.height * 0.26f));   // ızgaranın ilk ürünü
-                Spotlight.For(_coach, () => new Vector2(Screen.width * 0.42f, Screen.height * 0.26f), 150f);   // GB21-8
+                _coach = Coach.Show(Root, Onboarding.Shop, T("tip.shop"), TipGesture.Tap, () => ScreenOf(_firstCell));   // ızgaranın ilk ürünü
+                Spotlight.For(_coach, () => ScreenOf(_firstCell), 110f);   // GB21-8
             }
         }
 
-        private RectTransform _buyBtn;
+        private RectTransform _buyBtn, _firstCell;
 
         public const string RewardsUnlock = "real_rewards", RewardsIntroFlag = "rewards_intro";
         private bool RewardsOpen => App.Levels.IsUnlocked(RewardsUnlock, App.Level);
 
         private void OpenTab(string cat)
         {
+            if (_paid) return;
             if (cat == RealTab && !RewardsOpen) { _bubble.Say(T("rewards.locked", App.Levels.UnlockLevel(RewardsUnlock))); return; }
-            _tab = cat; _page = 0; _selected = 0; Fill();
+            _tray = null; _paying = null; _tab = cat; _page = 0; _selected = 0; Fill();
             if (cat == ItemCategory.Seed && SeedTourOn) { SeedTour(); return; }
             if (cat != RealTab) return;
             _ = RefreshRewards();
@@ -115,6 +115,7 @@ namespace Pofi.Screens
         /// </summary>
         private void RewardsIntro()
         {
+            if (_coach != null) { _coach.Done(); _coach = null; }      // pencere açıkken arkadaki ipucu susar
             var root = Modal(640f, out var box);
             ModalTitle(box, T("rewards.intro_title"));
             var rows = new[] { ("ui_board", "rewards.intro_1"), ("ui_gift", "rewards.intro_2"), ("ui_sunstone", "rewards.intro_3") };
@@ -252,7 +253,7 @@ namespace Pofi.Screens
 
         private void Update()
         {
-            if (_shelf != null && !Mathf.Approximately(_shelfWidth, Ui.CanvasWidth(_shelf))) Fill();
+            if (_shelf != null && !Mathf.Approximately(_shelfWidth, Ui.CanvasWidth(_shelf))) { if (_tray != null) DrawPay(-1); else Fill(); }
             if ((_guideT -= Time.deltaTime) > 0f) return;
             _guideT = 0.5f;
             // aksesuar alındı: sıradaki iş adada (Okti'ye dokun → Giydir ya da Kıskaç) — el çarpıyı gösterir
@@ -268,14 +269,14 @@ namespace Pofi.Screens
 
         private void OnSynced(Logic.State.SyncReport r)
         {
-            if (this == null) return;
+            if (this == null || _tray != null) return;   // ödeme sürerken liste yenilenmez
             Fill();
         }
 
         private System.Collections.Generic.List<ShopView> Views()
         {
             var pet = App.Data.Pet(App.State.PetId);
-            return App.Data.Items.Where(i => InTab(i.Category, _tab) && !i.Premium).OrderBy(i => i.Level).ThenBy(i => i.Price)
+            return App.Data.Items.Where(i => InTab(i.Category, _tab) && Shelf.OnSale(i)).OrderBy(i => i.Level).ThenBy(i => i.Price)
                 .Select(i => ShopRules.View(i, App.Level, App.State.Wallet, App.State.Inventory, pet)).ToList();
         }
 
@@ -304,10 +305,7 @@ namespace Pofi.Screens
             var fit = Ui.FitScale(w * 0.5f + 190f + 150f, sw - 64f - 0.58f * sw);   // 64: hap gölgesi + kenar payı (iPad'de kenara 4 px kalıyordu)
             var card = Ui.Rect(_shelf, "Counter", new Vector2(0.58f, 0f), new Vector2(w, h), new Vector2(0f, 60f + h * 0.5f * fit));
             card.localScale = new Vector3(fit, fit, 1f);
-            var cimg = card.gameObject.AddComponent<Image>();
-            if (Skin.Card != null) { Skin.Apply(cimg, Skin.Card, Mathf.Min(h, 360f)); cimg.color = Color.white; }
-            else { cimg.sprite = Ui.Rounded; cimg.type = Image.Type.Sliced; cimg.color = new Color(1f, 0.96f, 0.86f); }
-            card.gameObject.AddComponent<Shadow>().effectDistance = new Vector2(0f, -8f);
+            InfoBar.Paper(card.gameObject.AddComponent<Image>());
             for (var k = 0; k < count; k++)
             {
                 var v = views[start + k];
@@ -316,9 +314,11 @@ namespace Pofi.Screens
                 var pos = new Vector2(-w * 0.5f + 24f + c * (tile + gap) + tile * 0.5f, h * 0.5f - 24f - r * (tile + gap) - tile * 0.5f);
                 var idx = k;
                 var cell = Ui.Rect(card, "Item " + v.Item.Id, new Vector2(0.5f, 0.5f), new Vector2(tile, tile), pos);
-                var bg = cell.gameObject.AddComponent<Image>(); bg.sprite = Ui.Rounded; bg.type = Image.Type.Sliced;
-                bg.color = sel ? new Color(1f, 0.9f, 0.55f) : new Color(1f, 1f, 1f, 0.85f);
-                if (sel) { var o = cell.gameObject.AddComponent<Outline>(); o.effectColor = new Color(0.95f, 0.65f, 0.12f); o.effectDistance = new Vector2(4f, -4f); }
+                if (k == 0) _firstCell = cell;
+                // ahşap kenarlı kâğıt fiş; seçili olan bal rengi ve biraz iri
+                var bg = Ui.Panel(cell, sel ? new Color(0.90f, 0.58f, 0.14f) : new Color(0.72f, 0.51f, 0.29f), 30f);
+                Ui.Panel(Ui.Rect(cell, "Face", new Vector2(0.5f, 0.5f), new Vector2(tile - 9f, tile - 9f), new Vector2(0f, 1f)), sel ? new Color(1f, 0.91f, 0.62f) : new Color(0.995f, 0.965f, 0.875f), 26f).raycastTarget = false;
+                if (sel) cell.localScale = Vector3.one * 1.06f;
                 Ui.IconImage(cell, v.Item.Id, new Vector2(0.5f, 0.6f), 96f);
                 var dim = v.State == BuyCheck.LevelLocked || v.State == BuyCheck.DoesNotFitPet;
                 if (dim) foreach (var img in cell.GetComponentsInChildren<Image>()) img.color *= new Color(1f, 1f, 1f, 0.5f);
@@ -329,8 +329,11 @@ namespace Pofi.Screens
                     new Vector2(0.5f, 0f), new Vector2(0.5f, 0.5f), new Vector2(0f, 4f), 44f, 118f);
                 if (v.Item.IsConsumable && App.State.Inventory.CountOf(v.Item.Id) > 0)
                     Candy.Count(cell).text = App.State.Inventory.CountOf(v.Item.Id).ToString();
-                var btn = cell.gameObject.AddComponent<Button>(); btn.targetGraphic = bg;
-                btn.onClick.AddListener(() => { Audio.Sfx.Play(Audio.SfxKind.Tap); _selected = idx; ShopTipDone(); Fill(); });
+                // dokun: seç · Okti'nin üstüne sürükle: almaya başla
+                foreach (var g in cell.GetComponentsInChildren<Graphic>()) if (g != bg) g.raycastTarget = false;
+                var drag = cell.gameObject.AddComponent<DragItem>(); drag.IconId = v.Item.Id; drag.Layer = Root;
+                drag.Tapped = () => { Audio.Sfx.Play(Audio.SfxKind.Tap); _selected = idx; ShopTipDone(); Fill(); };
+                drag.Dropped = p => { if (!App.Stage.PetHit(p)) return false; _selected = idx; ShopTipDone(); Fill(); OnTap(v); return true; };
                 cell.gameObject.AddComponent<PressBounce>();
                 LongPressInfo.Add(cell.gameObject, v.Item.Name);
             }
@@ -354,6 +357,7 @@ namespace Pofi.Screens
         private void Preview(ShopView v)
         {
             var eq = App.State.Inventory.Equipped;
+            _set?.Show(v?.Item.Id);
             if (v == null || !v.Item.IsWearable || v.State == BuyCheck.DoesNotFitPet) { App.Stage.SetCosmetics(eq.Values); return; }
             var tryOn = eq.Where(kv => kv.Key != v.Item.Slot).Select(kv => kv.Value).Append(v.Item.Id).ToList();
             App.Stage.SetCosmetics(tryOn);
@@ -361,7 +365,6 @@ namespace Pofi.Screens
 
         private void OnTap(ShopView v)
         {
-            var pet = App.Data.Pet(App.State.PetId);
             switch (v.State)
             {
                 case BuyCheck.LevelLocked: _bubble.Say(T("shop.locked", TurkishSuffix.Locative(v.LockedUntilLevel))); return;
@@ -369,11 +372,18 @@ namespace Pofi.Screens
                 case BuyCheck.DoesNotFitPet: _bubble.Say(T(v.Fit.ReasonKey, TurkishSuffix.Genitive(App.State.PetName))); return;
                 case BuyCheck.NotEnoughCoins: NotEnough(); return;
             }
+            StartPay(v);
+        }
+
+        /// <summary>İnciler tamam: eşya alınır, tabladan Okti'ye uçar.</summary>
+        private void Purchase(ShopView v)
+        {
+            var pet = App.Data.Pet(App.State.PetId);
             var r = ShopRules.Buy(v.Item, 1, App.Level, App.State.Wallet, App.State.Inventory, pet, Guid.NewGuid().ToString("N"), App.UtcNow, out _);
             if (r == BuyCheck.Ok)
             {
                 App.Save();
-                App.Stage.Hop();
+                App.Stage.Hop(); _set?.Sold(new Vector3(0f, 0.95f, -0.1f));
                 Audio.Sfx.Play(Audio.SfxKind.Coin);
                 _bubble.Say(v.Item.IsWearable ? T("shop.bought_wear", v.Item.Name) : T("shop.bought", v.Item.Name));
                 if (v.Item.IsWearable)
@@ -388,8 +398,7 @@ namespace Pofi.Screens
                 if (v.Item.Category == ItemCategory.Seed) SeedTourBought();
                 _ = App.SyncNow();
             }
-            else if (r == BuyCheck.NotEnoughCoins) NotEnough();
-            else Fill();
+            else { Fill(); if (r == BuyCheck.NotEnoughCoins) NotEnough(); }   // ödeme sırasında bakiye değiştiyse tepsi kapanır
         }
 
         // ------------------------------------------------------------ gerçek ödüller (Güneş Taşı; ParentApp ile ortak sözleşme)
@@ -434,11 +443,7 @@ namespace Pofi.Screens
             var pw = Mathf.Min(1400f, _shelfWidth - 120f);
             const float ph = 700f, pcy = 80f;   // parşömen: ekranın ortasından 80 yukarıda, 700 yüksek (başlığın altı → alt kenarın üstü)
             var parch = Ui.Rect(_shelf, "Parchment", new Vector2(0.5f, 0.5f), new Vector2(pw, ph), new Vector2(0f, pcy));
-            PanelKit.GoldRim(parch, 44f);
-            var psh = parch.gameObject.AddComponent<Shadow>(); psh.effectColor = new Color(0.25f, 0.14f, 0.03f, 0.35f); psh.effectDistance = new Vector2(0f, -12f);
-            var paper = Ui.Fill(parch, "Paper");
-            paper.offsetMin = new Vector2(10f, 10f); paper.offsetMax = -paper.offsetMin;
-            PanelKit.Grad(paper, Theme.Hex("#FFF8E4"), Theme.Hex("#F1D9A2"), 36f);
+            InfoBar.Paper(parch.gameObject.AddComponent<Image>());
             Candy.Badge(_shelf, "ui_sunstone", T("rewards.stones", book.Spendable), new Vector2(0.5f, 0.5f), new Vector2(0f, 0.5f),
                 new Vector2(-pw * 0.5f + 70f, pcy + ph * 0.5f - 62f), 64f, 330f);
             if (App.Rewards == null || book.Rewards.Count == 0)
@@ -591,10 +596,17 @@ namespace Pofi.Screens
             Ui.Button(box, Th, T("common.ok"), new Vector2(0.5f, 0.2f), new Vector2(360f, 110f), () => Destroy(root.gameObject), false, default, 44);
         }
 
+        /// <summary>İnciler tamamken dükkândan çıkan çocuk eşyasını yine alır: parayı koydu, yalnız gösteri yarıda kaldı.</summary>
+        private void OnDisable()
+        {
+            if (!_paid || _paying == null || App == null || App.State == null) return; var v = _paying; _tray = null; _paying = null; _paid = false; var pet = App.Data.Pet(App.State.PetId);
+            if (ShopRules.Buy(v.Item, 1, App.Level, App.State.Wallet, App.State.Inventory, pet, Guid.NewGuid().ToString("N"), App.UtcNow, out _) != BuyCheck.Ok) return;
+            App.SaveTogether(() => { if (v.Item.IsWearable) { App.State.Inventory.TryEquip(pet, v.Item); App.RecordActivity("item_equipped"); App.RecordActivity("wear_bought"); } App.RecordActivity("item_bought"); }); _ = App.SyncNow();
+        }
+
         private void OnDestroy()
         {
             if (App != null) App.Synced -= OnSynced;
-            if (App != null && App.Stage != null) App.Stage.SetBackdrop(null);
         }
 
         /// <summary>Coin ve Güneş Taşı nedir (hukuk/50 §8, kosullar-gameapp): kısa, sesli; dışarı dokununca kapanır.</summary>

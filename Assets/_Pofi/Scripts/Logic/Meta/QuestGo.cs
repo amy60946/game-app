@@ -45,6 +45,7 @@ namespace Pofi.Logic.Meta
                     "crystal_played" => "minigame:cave",
                     "beam_played" => "page:lighthouse",
                     "whale_played" => "minigame:fishing",
+                    "festival_played" => "page:festival",
                     "climb_played" => "minigame:hike",
                     "soar_played" => "minigame:ski",
                     "sail_played" => "minigame:surf",

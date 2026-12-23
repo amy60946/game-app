@@ -19,8 +19,12 @@ namespace Pofi.World
 
         public static Vector3 CellToLocal(int x, int y, bool expanded)
         {
+            // 23 Aralık 2026: eşyalar odanın içine yayılır; ön sıra Okti'nin iki yanında, arka sıra duvar dibinde
             var (w, h) = HomeLayout.Size(expanded);
-            return new Vector3((x - (w - 1) / 2f) * 0.78f, 0f, (y - (h - 1) / 2f) * 0.72f + 0.7f);   // gerçek pet ~1,75 m
+            var i = x < w / 2 ? w / 2 - 1 - x : x - w / 2; var s = x < w / 2 ? -1f : 1f; var front = y < h - (expanded ? 2 : 1);
+            var col = expanded ? (front ? new[] { 0.80f, 1.55f, 2.35f } : new[] { 0.62f, 1.55f, 2.45f }) : front ? new[] { 0.80f, 1.75f } : new[] { 0.64f, 1.80f };
+            var row = expanded ? new[] { -1.25f, -0.50f, 0.25f, 1.30f, 2.25f } : new[] { -1.20f, 0.05f, 1.10f, 2.15f };
+            return new Vector3(s * col[i], 0f, row[y]);
         }
 
         public static void Apply(Transform parent, IEnumerable<Placement> placements, bool expanded)
@@ -40,6 +44,7 @@ namespace Pofi.World
                 t.SetParent(root, false);
                 t.localPosition = CellToLocal((int)p.X, (int)p.Y, expanded);
                 t.localRotation = Quaternion.Euler(0f, p.Rotation, 0f);
+                if (HomeCraft.Build(p.ItemId, t) != null) continue;
                 if (Footprints.TryGetValue(p.ItemId, out var fp) && RealAssets.ItemFootprint(p.ItemId, t, fp, 180f) != null) continue;   // önü kameraya
                 t.localScale = Vector3.one * 0.9f;
                 Build(t, p.ItemId);

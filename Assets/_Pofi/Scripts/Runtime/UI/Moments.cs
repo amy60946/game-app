@@ -18,16 +18,16 @@ namespace Pofi.UI
         private Sprite _prize;
         private string _label;
         private Action _done;
-        private float _t, _fill, _tick, _last, _open = -1f;
+        private float _t, _fill, _tick, _last, _shake, _open = -1f;
         private bool _held;
         private Coach _coach;
-        private const float HoldFor = 1.1f, AutoAfter = 9f;
+        private const float HoldFor = 1.1f, AutoAfter = 5f;
         public const string TipId = "chest_hold";
         private static int _alive;
         private void OnEnable() => _alive++;
         private void OnDisable() => _alive--;
         /// <summary>Bir ödül anı ekranda: arkadaki ipuçları görünmez olur, bitince geri gelir.</summary>
-        public static bool AnyMoment => _alive > 0 || OysterMoment.Showing || Screens.LevelUpCelebration.Showing;
+        public static bool AnyMoment => _alive > 0 || OysterMoment.Showing || GrowUpCard.Showing || Screens.LevelUpCelebration.Showing;
 
         /// <summary>Günlük sandık: basılı tut, sarsılsın, patlasın; içinden ödül kartı çıkar.</summary>
         public static void Play(Core.GameBootstrap app, Sprite prize, string label, Action done)
@@ -70,15 +70,17 @@ namespace Pofi.UI
                 if (_t > AutoAfter) _held = true;
                 _fill = Mathf.Clamp01(_fill + (_held ? dt / HoldFor : -dt * 0.12f));
                 _ring.fillAmount = _fill;
-                var calm = Theme.ReduceMotion ? 0.25f : 1f;
-                _chest.localRotation = Quaternion.Euler(0f, 0f, Mathf.Sin(_t * (18f + 26f * _fill)) * (1f + 8f * _fill) * (_held || _fill > 0.02f ? 1f : 0.15f) * calm);
-                var s = 1f + 0.14f * _fill + (_held ? Mathf.Sin(_t * 30f) * 0.02f * calm : Mathf.Sin(_t * 3f) * 0.015f);
+                var calm = Theme.ReduceMotion ? 0f : 1f; _shake += dt * Mathf.Lerp(12f, 26f, _fill);      // faz birikir: salınım dolumla hızlanır ama saniyede 4'ü geçmez
+                _chest.localRotation = Quaternion.Euler(0f, 0f, Mathf.Sin(_shake) * (1f + 6f * _fill) * (_held || _fill > 0.02f ? 1f : 0.15f) * calm);
+                var s = 1f + 0.14f * _fill + (_held ? Mathf.Sin(_shake * 0.5f) * 0.02f * calm : Mathf.Sin(_t * 3f) * 0.015f);
                 _chest.localScale = new Vector3(s * (1f + _fill * 0.05f), s * (1f - _fill * 0.05f), 1f);
                 if (_held && (_tick -= dt) <= 0f) { _tick = Mathf.Lerp(0.2f, 0.07f, _fill); Audio.Haptics.Light(); if (_fill < 0.95f) Audio.Sfx.Play(Audio.SfxKind.Rustle); }
                 if (_fill >= 1f) Burst();
                 return;
             }
-            _open += dt;
+            var before = _open; _open += dt;
+            for (var i = 0; i < 4; i++) if (before < 0.06f + i * 0.09f && _open >= 0.06f + i * 0.09f) Audio.Sfx.Harp(i == 3 ? 5 : i + (i > 1 ? 1 : 0));
+            if (_card != null && before < 0.78f && _open >= 0.78f) { Party.Ring(_card, new Color(1f, 0.82f, 0.4f), 380f); Audio.Sfx.Harp(7); }
             _rays.transform.localRotation = Quaternion.Euler(0f, 0f, -_t * 16f);
             _rays.color = new Color(1f, 0.85f, 0.45f, Mathf.Clamp01(_open / 0.3f) * 0.34f);
             _chest.localScale = Vector3.one * (1f + 0.25f * Mathf.Exp(-6f * _open) * Mathf.Cos(_open * 22f));
@@ -91,7 +93,7 @@ namespace Pofi.UI
                 var turn = Theme.ReduceMotion ? 1f : Mathf.Cos((1f - e) * Mathf.PI * 2f);
                 _card.localScale = new Vector3(turn, 1f, 1f) * Mathf.Lerp(0.2f, 1f, e);
             }
-            if ((_open > 3f && _open - _last > 1.8f) || _open > 14f) Finish();
+            if ((_open > 3f && _open - _last > 1.8f) || _open > 9f) Finish();
         }
 
         private void Burst()
@@ -100,8 +102,8 @@ namespace Pofi.UI
             if (_coach != null) { _coach.Done(); _coach = null; }
             _chest.localRotation = Quaternion.identity;
             var o = Ui.Icon("mo_chest_open"); if (o != null) _img.sprite = o;
-            Audio.Sfx.Play(Audio.SfxKind.Success); Audio.Haptics.Medium(); World.HitStop.Do();
-            ConfettiHand.Fire(_root, new Vector2(Screen.width * 0.5f, Screen.height * 0.55f), Vector2.up * 900f, 34);
+            Audio.Sfx.Knock(1); Audio.Haptics.Medium(); World.HitStop.Do(); var up = new Vector2(Screen.width * 0.5f, Screen.height * 0.55f);
+            PartyBits.Burst(_root, up, PartyBits.Joy, 18, new Vector2(-420f, 900f), 420f, 3f); PartyBits.Burst(_root, up, PartyBits.Joy, 18, new Vector2(420f, 900f), 420f, 3f);
             _root.gameObject.AddComponent<ConfettiHand>();   // açıldıktan sonra parmakla konfeti atılır
             if (_prize == null) return;
             _card = Ui.Rect(_chest.parent, "Card", new Vector2(0.5f, 0.52f), new Vector2(300f, 340f));
@@ -124,19 +126,20 @@ namespace Pofi.UI
     }
 
     /// <summary>
-    /// Ebeveyn onayı inci getirince: istiridye yükselir, dokununca (ya da az sonra kendiliğinden) açılır, inciler sayaca uçar.
+    /// Ebeveyn onayı inci getirince: istiridye alt kenardan yükselir, dokununca (ya da az sonra kendiliğinden) açılır, inciler sayaca uçar.
     /// Dokunmayı yalnız istiridyenin kendisi alır; ada yürümeye devam eder.
     /// </summary>
     public sealed class OysterMoment : MonoBehaviour, IPointerDownHandler
     {
         private RectTransform _shell;
         private Image _img;
-        private Text _label;
         private CanvasGroup _group;
+        private string _text;
         private Transform _overlay;
         private int _coins;
         private float _t, _open = -1f;
-        private bool _reserved;
+        private bool _reserved, _flown;
+        private RectTransform _pearl, _heart; private Image _halo; private Text _num;
 
         /// <summary>İstiridye ekranda: seviye kutlaması üstüne binmez, kapanınca açılır.</summary>
         public static bool Showing { get; private set; }
@@ -148,13 +151,12 @@ namespace Pofi.UI
             if (closed == null || coins <= 0) return false;
             var root = Ui.Fill(overlay, "OysterMoment");
             var layer = Ui.FitLayer(root, "Layer", 1300f);
-            var rt = Ui.Rect(layer, "Oyster", new Vector2(0.5f, 0.5f), new Vector2(380f, 380f));
+            var rt = Ui.Rect(layer, "Oyster", new Vector2(0.5f, 0f), new Vector2(300f, 300f));
             var m = rt.gameObject.AddComponent<OysterMoment>();
             m._shell = rt; m._overlay = overlay; m._coins = coins; m._root = root.gameObject;
             m._group = root.gameObject.AddComponent<CanvasGroup>();
             m._img = rt.gameObject.AddComponent<Image>(); m._img.sprite = closed; m._img.preserveAspect = true;
-            m._label = Candy.Caption(layer, text, 84, new Vector2(0.5f, 0.5f), new Vector2(1200f, 140f), new Vector2(0f, 250f));
-            m._label.gameObject.SetActive(false);
+            m._text = text;
             RewardFlight.Reserve("coin", coins); m._reserved = true; m._done = done; Showing = true;      // sayaç inciler uçana dek eski sayıyı gösterir
             Audio.Sfx.Play(Audio.SfxKind.Whoosh);
             return true;
@@ -166,20 +168,28 @@ namespace Pofi.UI
 
         private void Update()
         {
+            if (_open < 0f && StoryPlayer.Playing) { _group.alpha = 0f; return; }      // hikâye bitsin, istiridye sonra açılır
+            if (_open < 0f) _group.alpha = 1f;
             var dt = Time.unscaledDeltaTime; _t += dt;
             if (_open < 0f)
             {
                 var k = Mathf.Clamp01(_t / 0.45f); var e = 1f - Mathf.Pow(1f - k, 3f);
-                _shell.anchoredPosition = new Vector2(0f, Mathf.Lerp(-700f, 0f, e));
+                _shell.anchoredPosition = new Vector2(0f, Mathf.Lerp(-200f, 270f, e));
                 var beat = Mathf.Repeat(_t, 0.7f);
                 _shell.localRotation = Quaternion.Euler(0f, 0f, !Theme.ReduceMotion && _t > 0.5f && beat < 0.35f ? Mathf.Sin(beat * 50f) * 7f * (1f - beat / 0.35f) : 0f);
                 if (_t > 2.1f) Open();
                 return;
             }
-            _open += dt;
-            _shell.localScale = Vector3.one * (1f + 0.3f * Mathf.Exp(-7f * _open) * Mathf.Cos(_open * 20f));
-            _group.alpha = Mathf.Clamp01((2.4f - _open) / 0.4f);
-            if (_open > 2.4f) { Showing = false; var d = _done; _done = null; Destroy(_root); d?.Invoke(); }
+            var was = _open; _open += dt;
+            _shell.localScale = Vector3.one * (1f + (Theme.ReduceMotion ? 0.05f : 0.2f) * Mathf.Exp(-6f * _open) * Mathf.Cos(_open * 18f));
+            // sakin ve sıcak: inci yavaşça yükselir, arkasında kalp atar, sayı belirir; hızlı sayaç ve büyük patlama yok
+            var k2 = Party.K(_open, 0.12f, 0.75f); _pearl.localScale = Vector3.one * (Party.Spring(k2, 0.07f) * (1f - Party.K(_open, 1.75f, 0.2f))); _pearl.anchoredPosition = new Vector2(0f, Mathf.Lerp(-10f, 150f, Party.Out(k2)) + Mathf.Sin(_t * 2.2f) * 5f);
+            var beat2 = 1f + (Theme.ReduceMotion ? 0f : 0.07f * Mathf.Max(0f, Mathf.Sin(_open * 7.5f))); _heart.localScale = Vector3.one * (Party.Spring(Party.K(_open, 0.5f, 0.5f), 0.1f) * beat2 * (1f - Party.K(_open, 2.3f, 0.3f))); _heart.anchoredPosition = _pearl.anchoredPosition + new Vector2(0f, 6f);
+            _halo.color = new Color(1f, 0.86f, 0.72f, 0.75f * k2 * (1f - Party.K(_open, 1.9f, 0.7f))); _halo.rectTransform.anchoredPosition = _pearl.anchoredPosition; _num.color = new Color(1f, 1f, 1f, Party.K(_open, 0.75f, 0.25f) * (1f - Party.K(_open, 1.7f, 0.2f)));
+            if (was < 0.55f && _open >= 0.55f) Audio.Sfx.Harp(0, 0.8f); if (was < 0.78f && _open >= 0.78f) Audio.Sfx.Harp(2, 0.8f); if (was < 1.01f && _open >= 1.01f) Audio.Sfx.Harp(3, 0.8f);
+            if (!_flown && _open >= 1.75f) { _flown = true; Release(); RewardFlight.Fly(_overlay, "coin", "ui_coin", _coins, RectTransformUtility.WorldToScreenPoint(null, _pearl.position)); }
+            _group.alpha = Mathf.Clamp01((3.3f - _open) / 0.4f);
+            if (_open > 3.3f) { Showing = false; var d = _done; _done = null; Destroy(_root); d?.Invoke(); }
         }
 
         private void Open()
@@ -188,11 +198,13 @@ namespace Pofi.UI
             _shell.localRotation = Quaternion.identity;
             var o = Ui.Icon("mo_oyster_open"); if (o != null) _img.sprite = o;
             _img.raycastTarget = false;
-            _label.gameObject.SetActive(true); Bump.Play(_label.transform, 0.4f);
-            Audio.Haptics.Medium();
-            Release();
-            RewardFlight.Fly(_overlay, "coin", "ui_coin", _coins, RectTransformUtility.WorldToScreenPoint(null, _shell.position));
-            StarSparkles.Around(_root.transform, new Vector2(0.5f, 0.5f), new Vector2(0.15f, 0.2f), 10, _coins, 1.4f);
+            if (Core.GameBootstrap.Instance != null) Toast.Cheer(_overlay, Core.GameBootstrap.Instance.Theme, _text, true);   // yazı alt şeritte, yanında kutlayan Okti
+            Audio.Haptics.Medium(); Audio.Sfx.Knock(0); Audio.Sfx.Pearl();
+            _halo = Party.Soft(_shell, Color.clear, new Vector2(0.5f, 0.5f), 520f);
+            _heart = Ui.IconImage(_shell, "ui_heart", new Vector2(0.5f, 0.5f), 250f) ?? Ui.Rect(_shell, "Heart", new Vector2(0.5f, 0.5f), Vector2.zero); _heart.localScale = Vector3.zero;
+            _pearl = Ui.IconImage(_shell, "ui_coin", new Vector2(0.5f, 0.5f), 150f) ?? Ui.Rect(_shell, "Pearl", new Vector2(0.5f, 0.5f), Vector2.zero); _pearl.localScale = Vector3.zero;
+            _num = Candy.Caption(_shell, "+" + _coins, 62, new Vector2(0.5f, 0.5f), new Vector2(300f, 90f), new Vector2(150f, 150f)); _num.color = Color.clear;
+            PartyBits.Burst((RectTransform)_root.transform, RectTransformUtility.WorldToScreenPoint(null, _shell.position), PartyBits.Warm, 14, new Vector2(0f, 520f), 260f, 3f);
         }
 
         private void Release() { if (_reserved) { _reserved = false; RewardFlight.Reserve("coin", -_coins); } }
@@ -213,56 +225,7 @@ namespace Pofi.UI
             Fire((RectTransform)transform, e.position, Vector2.ClampMagnitude(e.delta * 40f, 1300f) + Vector2.up * 220f, 4);
         }
 
-        public static void Fire(RectTransform root, Vector2 screen, Vector2 v, int n)
-        {
-            if (Theme.ReduceMotion) n = Mathf.Min(n, 4);
-            if (Bits.Alive > 140) return;                 // sürekli savurmada kare hızı düşmesin
-            RectTransformUtility.ScreenPointToLocalPointInRectangle(root, screen, null, out var at);
-            var holder = Ui.Fill(root, "Bits");
-            holder.gameObject.AddComponent<Bits>().Spawn(at, v, n);
-            Audio.Haptics.Light();
-        }
-
-        private sealed class Bits : MonoBehaviour
-        {
-            public static int Alive;
-            private static readonly string[] Cols = { "#FF5D73", "#FFC93C", "#3FA9F5", "#7ED957", "#B57BFF", "#FF8A3D", "#FFFFFF" };
-            private readonly List<(RectTransform Rt, Image Img, float Spin, float Flip)> _b = new List<(RectTransform, Image, float, float)>();
-            private Vector2[] _p, _v;
-            private float _t;
-
-            public void Spawn(Vector2 at, Vector2 v, int n)
-            {
-                var cg = gameObject.AddComponent<CanvasGroup>(); cg.blocksRaycasts = false; cg.interactable = false;
-                _p = new Vector2[n]; _v = new Vector2[n]; Alive += n;
-                for (var i = 0; i < n; i++)
-                {
-                    var r = Ui.Rect(transform, "B", new Vector2(0.5f, 0.5f), new Vector2(UnityEngine.Random.Range(14f, 24f), UnityEngine.Random.Range(20f, 36f)));
-                    var im = r.gameObject.AddComponent<Image>(); im.raycastTarget = false; im.color = Theme.Hex(Cols[UnityEngine.Random.Range(0, Cols.Length)]);
-                    _p[i] = at; _v[i] = v * UnityEngine.Random.Range(0.45f, 1.15f) + UnityEngine.Random.insideUnitCircle * 420f;
-                    _b.Add((r, im, UnityEngine.Random.Range(-400f, 400f), UnityEngine.Random.Range(5f, 11f)));
-                }
-            }
-
-            private void Update()
-            {
-                var dt = Mathf.Min(0.05f, Time.unscaledDeltaTime); _t += dt;
-                for (var i = 0; i < _b.Count; i++)
-                {
-                    _v[i] = _v[i] * Mathf.Exp(-1.6f * dt) + Vector2.down * 1500f * dt;
-                    _v[i].y = Mathf.Max(_v[i].y, -620f);
-                    _p[i] += _v[i] * dt;
-                    var b = _b[i];
-                    b.Rt.anchoredPosition = _p[i];
-                    b.Rt.localRotation = Quaternion.Euler(0f, 0f, b.Spin * _t);
-                    b.Rt.localScale = new Vector3(Mathf.Cos(_t * b.Flip + i), 1f, 1f);
-                    var c = b.Img.color; c.a = Mathf.Clamp01((1.9f - _t) / 0.5f); b.Img.color = c;
-                }
-                if (_t > 1.9f) Destroy(gameObject);
-            }
-
-            private void OnDestroy() => Alive -= _b.Count;
-        }
+        public static void Fire(RectTransform root, Vector2 screen, Vector2 v, int n) { PartyBits.Burst(root, screen, PartyBits.Joy, n, v, 420f, 2.2f); Audio.Haptics.Light(); }
     }
 
     /// <summary>

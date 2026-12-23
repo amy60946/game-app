@@ -313,7 +313,9 @@ namespace Pofi.Logic.Island
             foreach (var (x, y, r) in new[] { (-6.5f, -3f, 1.0f), (-5.4f, -3.6f, 0.7f), (-7.4f, -4f, 0.6f), (6.5f, -4.5f, 0.9f), (3.5f, 9.6f, 1.0f),   // dikili taşlar
                          (-4.5f, 2.25f, 0.45f), (-1.5f, 2.25f, 0.45f), (1.5f, 2.25f, 0.45f), (4.5f, 2.25f, 0.45f),                                   // salon önü fenerleri
                          (9.5f, 1.3f, 0.45f), (13.5f, 1.3f, 0.45f), (-13.6f, 2.9f, 0.45f), (-7.4f, 2.9f, 0.45f),                                       // yan ve köşk fenerleri
-                         (-3.5f, -8f, 0.9f), (4.5f, -8.5f, 0.8f) })                                                                                   // çalılar
+                         (-3.5f, -8f, 0.9f), (4.5f, -8.5f, 0.8f),                                                                                     // çalılar
+                         (7.2f, -7.5f, 1.75f), (9.2f, -7.5f, 1.75f), (12.7f, -7.2f, 1.35f), (12.9f, -4.6f, 0.6f), (-11.6f, -4.6f, 1.0f), (-12.8f, -4.6f, 0.9f),   // havuz, çan, çiçekli ağaç, bambu oluk (World/TempleGarden)
+                         (-3.1f, -3.3f, 0.95f), (3.1f, -3.3f, 0.95f), (-3.4f, -9.3f, 0.4f), (3.4f, -9.3f, 0.4f) })                                       // taş kaplumbağalar, sancaklar
                 Disc(x, y, r);
         }
 

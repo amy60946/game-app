@@ -11,8 +11,7 @@ namespace Pofi.Screens
     /// <summary>
     /// Kodla giriş (FR-AUTH-1): ebeveynin ParentApp'te ürettiği 6 karakterlik kod. Hatalı denemede bekleme süresi artar.
     /// Görünüş oyunun içindeki pencere diliyle aynı (24 Ekim 2026, kullanıcı; "E · Altın Atölye"): krem kart, üst kenarında
-    /// mavi kurdele başlık, altın çerçeveli gömme kod kutusu (altında 6 harf yuvası), tek yeşil ana düğme, Baloo 2.
-    /// Arkada kumsal (<see cref="World.Stage.SetBeach"/>), solda Okti.
+    /// mavi kurdele başlık, altı harf yuvası, tek yeşil ana düğme, Baloo 2. Arkada canlı koy (<see cref="World.CoveSet"/>), solda Okti (dokununca dans eder).
     /// QR (26 Ekim 2026, ortak akislar §2.0): iOS uygulamasında "QR okut" düğmesi (kamera okur, kod kutuya yazılır ve giriş başlar);
     /// tarayıcı/bilgisayarda düğme yok, kod yazılır. Telefonun kendi kamerasıyla okutulan bağlantı (<see cref="DeepLink"/>) kodu yalnız
     /// kutuya yazar: çocuk "Adaya gir"e basar.
@@ -20,39 +19,38 @@ namespace Pofi.Screens
     public sealed class LoginScreen : ScreenBase
     {
         private static readonly Color Ink = new Color(0.42f, 0.25f, 0.06f), InkSoft = new Color(0.54f, 0.35f, 0.13f),
-            PipOff = new Color(0.89f, 0.8f, 0.57f), PipOn = new Color(0.96f, 0.68f, 0.12f), Error = new Color(0.78f, 0.16f, 0.16f);
+            Error = new Color(0.78f, 0.16f, 0.16f);
 
         private InputField _code;
         private Button _go;
         private Pulse _goPulse;
         private Text _error;
         private RectTransform _demoHint;
-        private Image[] _pips;
+        private readonly Image[] _tiles = new Image[ChildCode.Length]; private readonly Text[] _letters = new Text[ChildCode.Length];
         private bool _busy;
 
         protected override void Build()
         {
-            App.Stage.SetBeach(true);
-            App.Stage.AllowDrag = true;
+            App.Stage.SetScene(World.CoveSet.Build);   // canlı koy (23 Aralık 2026)
+            App.Stage.AllowDrag = true; App.Stage.Tapped = pos => { if (App.Stage.PetHit(pos)) App.Stage.Dance(); };
             // Yatay: solda pet (kumda), sağda kod kartı
             PetCamera(0.3f, 0.13f, 0.8f);
             App.Stage.ShowPet(App.Data.ActivePets[0], Logic.Progression.GrowthStage.Yavru);   // herkes çocuk Okti ile başlar
 
             var login = Ui.FitLayer(Root, "Login", 1920f);
             // oyun adı: oyun yazı tarzında (tanışma ekranı başlığıyla aynı), müzik düğmesinin altında kalır
-            Candy.Caption(login, T("auth.title"), 104, new Vector2(0.72f, 0.84f), new Vector2(1000f, 140f), Vector2.zero, Candy.Deep(Candy.Orange));
+            if (!Logo(login, new Vector2(0.72f, 0.84f), 270f)) Candy.Caption(login, T("auth.title"), 104, new Vector2(0.72f, 0.84f), new Vector2(1000f, 140f), Vector2.zero, Candy.Deep(Candy.Orange));
 
             // pencere: oyundaki pencerelerle aynı krem kart + mavi kurdele başlık
-            var card = Ui.Rect(login, "Card", new Vector2(0.72f, 0.41f), new Vector2(860f, 600f));
+            var card = Ui.Rect(login, "Card", new Vector2(0.72f, 0.40f), new Vector2(880f, 600f));
             Candy.Shell(card, new Color(1f, 0.99f, 0.96f));   // gövdenin görünmez dokunma yüzeyi: karta dokunuş peti çevirmez
             ModalTitle(card, T("auth.code_prompt"));
             Ui.Label(card, T("auth.code_hint"), 32, InkSoft, new Vector2(0.5f, 0.8f), new Vector2(760f, 56f), FontStyle.Bold);
 
-            _code = CodeField(card, new Vector2(0.5f, 0.62f), new Vector2(620f, 150f));
+            _code = CodeField(card, new Vector2(0.5f, 0.56f), new Vector2(790f, 158f));
             _code.onValueChanged.AddListener(OnTyped);
             _code.onEndEdit.AddListener(_ => { if (ChildCode.IsWellFormed(ChildCode.Normalize(_code.text))) Submit(); });
-            _pips = Pips(card, new Vector2(0.5f, 0.44f));
-            _error = Ui.Label(card, "", 32, Error, new Vector2(0.5f, 0.33f), new Vector2(780f, 90f), FontStyle.Bold);
+            _error = Ui.Label(card, "", 32, Error, new Vector2(0.5f, 0.345f), new Vector2(780f, 90f), FontStyle.Bold);
 
             var qr = QrScanner.Available;
             _go = Candy.Pill(card, Candy.Green, T("auth.button"), new Vector2(0.5f, 0.14f), new Vector2(qr ? 460f : 560f, 128f), new Vector2(qr ? 150f : 0f, 0f), Submit, null, 54);
@@ -78,62 +76,36 @@ namespace Pofi.Screens
                 _demoHint.anchoredPosition = Ui.CanvasWidth(Root) < 1920f ? new Vector2(-32f, 0f) : Vector2.zero;
         }
 
+        /// <summary>Oyunun logosu (Resources/Art/logo); dosya yoksa yazı kalır.</summary>
+        public static bool Logo(RectTransform parent, Vector2 anchor, float height)
+        {
+            var tex = Resources.Load<Texture2D>("Art/logo"); if (tex == null) return false; var rt = Ui.Rect(parent, "Logo", anchor, new Vector2(height * tex.width / tex.height, height)); var im = rt.gameObject.AddComponent<RawImage>(); im.texture = tex; im.raycastTarget = false; return true;
+        }
+
         /// <summary>
-        /// Kod kutusu (E dili): altın kenarlı, içi gömme krem yüz (üst kenarı gölgeli), kalın kahve harfler. Tek satır, 6 karakter.
+        /// Altı harf yuvası (23 Aralık 2026): ahşaba oyulmuş altı kâğıt fiş; yazılan harf fişine sekerek düşer, sıradaki yuva parlar. Asıl yazı kutusu
+        /// görünmezdir ve bütün sırayı kaplar: nereye dokunulursa dokunulsun klavye açılır.
         /// </summary>
         private InputField CodeField(RectTransform parent, Vector2 anchor, Vector2 size)
         {
-            var rt = Ui.Rect(parent, "Code", anchor, size);
-            var r = size.y * 0.32f;
-            Ui.Panel(Ui.Rect(rt, "GoldShade", new Vector2(0.5f, 0.5f), size + new Vector2(16f, 16f), new Vector2(0f, -3f)), new Color(0.6f, 0.38f, 0.08f), r + 8f).raycastTarget = false;
-            Ui.Panel(Ui.Rect(rt, "Gold", new Vector2(0.5f, 0.5f), size + new Vector2(14f, 14f)), new Color(0.95f, 0.72f, 0.2f), r + 7f).raycastTarget = false;
-            Ui.Panel(Ui.Rect(rt, "GoldLight", new Vector2(0.5f, 0.5f), size + new Vector2(8f, 6f), new Vector2(0f, 2f)), new Color(1f, 0.9f, 0.55f), r + 4f).raycastTarget = false;
-            Ui.Panel(Ui.Rect(rt, "Well", new Vector2(0.5f, 0.5f), size), new Color(0.88f, 0.77f, 0.56f), r).raycastTarget = false;
-            var face = Ui.Panel(Ui.Rect(rt, "Face", new Vector2(0.5f, 0.5f), size - new Vector2(8f, 12f), new Vector2(0f, -4f)), new Color(1f, 0.985f, 0.94f), r - 3f);
-
-            var field = rt.gameObject.AddComponent<InputField>();
-            field.targetGraphic = face;
-            var cols = field.colors; cols.highlightedColor = Color.white; cols.pressedColor = new Color(0.97f, 0.95f, 0.9f); field.colors = cols;
-            var inner = Ui.Fill(rt, "Area");
-            inner.offsetMin = new Vector2(30f, 6f); inner.offsetMax = new Vector2(-30f, -10f);
-            var ph = Ui.Label(inner, T("auth.placeholder"), 80, new Color(Ink.r, Ink.g, Ink.b, 0.28f), new Vector2(0.5f, 0.5f), Vector2.zero, FontStyle.Bold);
-            Ui.Stretch(ph.rectTransform);
-            var txt = Ui.Label(inner, "", 80, Ink, new Vector2(0.5f, 0.5f), Vector2.zero, FontStyle.Bold);
-            Ui.Stretch(txt.rectTransform);
-            txt.supportRichText = false;
-            txt.horizontalOverflow = HorizontalWrapMode.Overflow;
-            field.textComponent = txt;
-            field.placeholder = ph;
-            field.characterLimit = ChildCode.Length;
-            field.contentType = InputField.ContentType.Alphanumeric;
-            field.lineType = InputField.LineType.SingleLine;
-            field.caretWidth = 5;
-            field.customCaretColor = true;
-            field.caretColor = new Color(0.85f, 0.5f, 0.05f);
-            field.selectionColor = new Color(1f, 0.82f, 0.35f, 0.6f);
-            return field;
-        }
-
-        /// <summary>6 harf yuvası: yazılan harf sayısı kadarı altın yanar (çocuk kaç harf kaldığını görür).</summary>
-        private static Image[] Pips(RectTransform parent, Vector2 anchor)
-        {
-            var pips = new Image[ChildCode.Length];
-            const float w = 64f, gap = 16f;
-            for (var i = 0; i < pips.Length; i++)
+            var rt = Ui.Rect(parent, "Code", anchor, size); var hit = rt.gameObject.AddComponent<Image>(); hit.color = new Color(1f, 1f, 1f, 0f); var step = size.x / ChildCode.Length; var tile = new Vector2(step - 18f, size.y);
+            for (var i = 0; i < ChildCode.Length; i++)
             {
-                var x = (i - (pips.Length - 1) / 2f) * (w + gap);
-                var rt = Ui.Rect(parent, "Pip" + i, anchor, new Vector2(w, 20f), new Vector2(x, 0f));
-                pips[i] = Ui.Panel(rt, PipOff, 10f);
-                pips[i].raycastTarget = false;
-                var sh = rt.gameObject.AddComponent<Shadow>(); sh.effectColor = new Color(0.55f, 0.36f, 0.08f, 0.45f); sh.effectDistance = new Vector2(0f, -3f);
+                var t = Ui.Rect(rt, "Slot" + i, new Vector2(0.5f, 0.5f), tile, new Vector2((i - (ChildCode.Length - 1) * 0.5f) * step, 0f)); Ui.Panel(Ui.Rect(t, "Rim", new Vector2(0.5f, 0.5f), tile + new Vector2(10f, 10f), new Vector2(0f, -3f)), new Color(0.42f, 0.25f, 0.11f), 32f).raycastTarget = false; Ui.Panel(Ui.Rect(t, "Wood", new Vector2(0.5f, 0.5f), tile + new Vector2(6f, 6f)), new Color(0.72f, 0.49f, 0.26f), 30f).raycastTarget = false; Ui.Panel(Ui.Rect(t, "Well", new Vector2(0.5f, 0.5f), tile - new Vector2(4f, 4f)), new Color(0.80f, 0.66f, 0.42f), 26f).raycastTarget = false;
+                _tiles[i] = Ui.Panel(Ui.Rect(t, "Face", new Vector2(0.5f, 0.5f), tile - new Vector2(10f, 16f), new Vector2(0f, -5f)), SlotOff, 23f); _tiles[i].raycastTarget = false; _letters[i] = Ui.Label(t, "", 92, Ink, new Vector2(0.5f, 0.49f), tile, FontStyle.Bold); _letters[i].raycastTarget = false;
             }
-            return pips;
+            var field = rt.gameObject.AddComponent<InputField>(); field.targetGraphic = hit; field.transition = Selectable.Transition.None; var txt = Ui.Label(rt, "", 20, new Color(0f, 0f, 0f, 0f), new Vector2(0.5f, 0.5f), Vector2.zero); Ui.Stretch(txt.rectTransform); txt.supportRichText = false; txt.horizontalOverflow = HorizontalWrapMode.Overflow; txt.raycastTarget = false;
+            field.textComponent = txt; field.characterLimit = ChildCode.Length; field.contentType = InputField.ContentType.Alphanumeric; field.lineType = InputField.LineType.SingleLine; field.customCaretColor = true; field.caretColor = new Color(0f, 0f, 0f, 0f); field.selectionColor = new Color(0f, 0f, 0f, 0f); return field;
         }
+        private static readonly Color SlotOff = new Color(0.99f, 0.95f, 0.84f), SlotNext = new Color(1f, 0.90f, 0.60f), SlotOn = new Color(1f, 0.985f, 0.93f);
 
-        private void SetPips(int n)
+        private int _shown;
+        private void SetPips(string code)
         {
-            for (var i = 0; i < _pips.Length; i++) _pips[i].color = i < n ? PipOn : PipOff;
+            for (var i = 0; i < _tiles.Length; i++) { var has = i < code.Length; var c = has ? code[i].ToString() : ""; if (_letters[i].text != c) { _letters[i].text = c; if (has) Bump.Play(_letters[i].transform, 0.5f); } _tiles[i].color = has ? SlotOn : i == code.Length ? SlotNext : SlotOff; }
+            if (code.Length > _shown) { Audio.Sfx.Note(Mathf.Min(4, code.Length - 1), false); if (code.Length == ChildCode.Length) App.Stage.Hop(); } _shown = code.Length;
         }
+        private void Update() { if (_busy || _code == null || _code.text.Length >= _tiles.Length) return; var im = _tiles[_code.text.Length]; im.color = Color.Lerp(SlotOff, SlotNext, 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 3.6f)); }
 
         private void SetReady(bool ready)
         {
@@ -146,7 +118,7 @@ namespace Pofi.Screens
         {
             var norm = ChildCode.Normalize(raw);
             if (norm != raw) { _code.SetTextWithoutNotify(norm); _code.caretPosition = norm.Length; }
-            SetPips(norm.Length);
+            SetPips(norm);
             SetReady(!_busy && ChildCode.IsWellFormed(norm));
             _error.text = "";
         }
@@ -173,7 +145,7 @@ namespace Pofi.Screens
             App.Stage.Hop();
         }
 
-        private void OnDestroy() => DeepLink.Arrived -= OnDeepLink;
+        private void OnDisable() { DeepLink.Arrived -= OnDeepLink; if (App != null && App.Stage != null) App.Stage.Tapped = null; }
 
         private void OnDeepLink()
         {

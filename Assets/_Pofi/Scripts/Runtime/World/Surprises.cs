@@ -14,7 +14,6 @@ namespace Pofi.World
         private readonly List<Transform> _parts = new List<Transform>();
         private readonly List<Vector3> _base = new List<Vector3>();
         private float _t, _gone = -1f, _seed;
-        private static readonly Dictionary<string, Material> Mats = new Dictionary<string, Material>();
 
         public static SurpriseView Create(Transform parent, int index, string kind, Vector3 local)
         {
@@ -31,23 +30,6 @@ namespace Pofi.World
             return v;
         }
 
-        private static Material M(string key, Color c)
-        {
-            if (Mats.TryGetValue(key, out var m) && m != null) return m;
-            return Mats[key] = PetModels.NewMaterial(c, 0.6f);
-        }
-
-        private Transform P(PrimitiveType type, Vector3 at, Vector3 scale, Material m, Transform parent = null, Quaternion? rot = null)
-        {
-            var go = GameObject.CreatePrimitive(type);
-            Destroy(go.GetComponent<Collider>());
-            go.transform.SetParent(parent != null ? parent : transform, false);
-            go.transform.localPosition = at; go.transform.localScale = scale;
-            if (rot.HasValue) go.transform.localRotation = rot.Value;
-            go.GetComponent<MeshRenderer>().sharedMaterial = m;
-            return go.transform;
-        }
-
         private Transform Group(string name, Vector3 at)
         {
             var g = new GameObject(name).transform; g.SetParent(transform, false); g.localPosition = at;
@@ -57,148 +39,24 @@ namespace Pofi.World
 
         private void Build()
         {
+            // modeller SurpriseModels'te (her biri tek ağ); hareket aşağıda, _parts sırasıyla
             switch (Kind)
             {
-                case "bottle":
-                {
-                    // kumda yan yatmış yeşil şişe, tıpa, içinde kıvrık not
-                    var g = Group("bottle", new Vector3(0f, 0.13f, 0f));
-                    var glass = M("glass", new Color(0.56f, 0.86f, 0.74f));
-                    P(PrimitiveType.Capsule, Vector3.zero, new Vector3(0.24f, 0.26f, 0.24f), glass, g, Quaternion.Euler(0f, 0f, 90f));
-                    P(PrimitiveType.Cylinder, new Vector3(0.32f, 0f, 0f), new Vector3(0.1f, 0.09f, 0.1f), glass, g, Quaternion.Euler(0f, 0f, 90f));
-                    P(PrimitiveType.Cylinder, new Vector3(0.43f, 0f, 0f), new Vector3(0.09f, 0.04f, 0.09f), M("cork", new Color(0.7f, 0.5f, 0.3f)), g, Quaternion.Euler(0f, 0f, 90f));
-                    P(PrimitiveType.Cylinder, new Vector3(-0.02f, 0.01f, 0f), new Vector3(0.1f, 0.15f, 0.1f), M("paper", new Color(1f, 0.95f, 0.82f)), g, Quaternion.Euler(0f, 0f, 90f));
-                    break;
-                }
+                case "bottle": { var g = Group("bottle", new Vector3(0f, 0.11f, 0f)); var b = SeaFinds.Build(3, g); b.localScale = Vector3.one * 0.62f; b.localPosition = new Vector3(0f, -0.105f, 0f); break; }
                 case "crabs":
-                {
                     // anne, baba ve yavru yengeç (yan yan yürür)
-                    for (var i = 0; i < 3; i++)
-                    {
-                        var g = Group("crab" + i, new Vector3((i - 1) * 1.1f, 0f, 0f));
-                        var s = i == 2 ? 0.6f : 1f;
-                        var model = RealAssets.EnvScaled("p_crab", g, 2f * s, 90f);   // yengeç v2 adadaki gibi iki kat
-                        if (model == null) Crab(g, s); else CrabLegs.Attach(model);
-                    }
+                    for (var i = 0; i < 3; i++) { var g = Group("crab" + i, new Vector3((i - 1) * 1.1f, 0f, 0f)); var model = RealAssets.EnvScaled("p_crab", g, i == 2 ? 1.2f : 2f, 90f); if (model != null) CrabLegs.Attach(model); }
                     break;
-                }
-                case "shells":
-                {
-                    var pink = M("shell_pink", new Color(1f, 0.72f, 0.72f)); var cream = M("shell_cream", new Color(1f, 0.92f, 0.78f));
-                    var lilac = M("shell_lilac", new Color(0.82f, 0.74f, 1f));
-                    var g = Group("shells", Vector3.zero);
-                    P(PrimitiveType.Sphere, new Vector3(-0.3f, 0.05f, 0.1f), new Vector3(0.26f, 0.1f, 0.22f), pink, g);
-                    P(PrimitiveType.Sphere, new Vector3(0.25f, 0.05f, -0.15f), new Vector3(0.2f, 0.09f, 0.18f), cream, g);
-                    P(PrimitiveType.Sphere, new Vector3(0.05f, 0.05f, 0.32f), new Vector3(0.18f, 0.08f, 0.16f), lilac, g);
-                    P(PrimitiveType.Capsule, new Vector3(0.35f, 0.07f, 0.28f), new Vector3(0.1f, 0.12f, 0.1f), cream, g, Quaternion.Euler(0f, 0f, 70f));
-                    break;
-                }
-                case "starfish":
-                {
-                    var g = Group("star", new Vector3(0f, 0.05f, 0f));
-                    var model = RealAssets.EnvScaled("p_starfish", g, 1.3f, 0f);
-                    if (model == null)
-                    {
-                        var m = M("starfish", new Color(1f, 0.55f, 0.35f));
-                        for (var i = 0; i < 5; i++)
-                        {
-                            var a = i * 72f;
-                            P(PrimitiveType.Capsule, Quaternion.Euler(0f, a, 0f) * new Vector3(0f, 0f, 0.16f), new Vector3(0.12f, 0.17f, 0.06f), m, g, Quaternion.Euler(90f, a, 0f));
-                        }
-                    }
-                    break;
-                }
-                case "butterfly":
-                {
-                    var g = Group("butterfly", new Vector3(0f, 1.3f, 0f));
-                    var wing = M("wing", new Color(1f, 0.62f, 0.2f)); var body = M("bbody", new Color(0.25f, 0.2f, 0.3f));
-                    P(PrimitiveType.Capsule, Vector3.zero, new Vector3(0.05f, 0.09f, 0.05f), body, g, Quaternion.Euler(90f, 0f, 0f));
-                    for (var i = 0; i < 2; i++)
-                    {
-                        var hinge = new GameObject("wing" + i).transform; hinge.SetParent(g, false);
-                        P(PrimitiveType.Sphere, new Vector3((i == 0 ? -1f : 1f) * 0.13f, 0f, 0.02f), new Vector3(0.24f, 0.02f, 0.2f), wing, hinge);
-                        P(PrimitiveType.Sphere, new Vector3((i == 0 ? -1f : 1f) * 0.1f, 0f, -0.12f), new Vector3(0.16f, 0.02f, 0.14f), wing, hinge);
-                    }
-                    break;
-                }
-                case "turtles":
-                {
-                    // üç yavru deniz kaplumbağası, sırayla paytak paytak
-                    for (var i = 0; i < 3; i++)
-                    {
-                        var g = Group("turtle" + i, new Vector3((i - 1) * 0.75f, 0.02f, (i % 2) * 0.35f));
-                        if (RealAssets.EnvScaled("sf_turtle", g, 0.42f) == null) P(PrimitiveType.Sphere, new Vector3(0f, 0.1f, 0f), new Vector3(0.4f, 0.2f, 0.5f), M("turtle", new Color(0.4f, 0.7f, 0.4f)), g);
-                    }
-                    break;
-                }
-                case "balloon":
-                {
-                    var g = Group("balloon", new Vector3(0f, 1.5f, 0f));
-                    P(PrimitiveType.Sphere, Vector3.zero, new Vector3(0.62f, 0.74f, 0.62f), M("balloon", new Color(1f, 0.42f, 0.42f)), g);
-                    P(PrimitiveType.Sphere, new Vector3(0f, -0.39f, 0f), Vector3.one * 0.09f, M("balloon", new Color(1f, 0.42f, 0.42f)), g);
-                    P(PrimitiveType.Cylinder, new Vector3(0f, -0.85f, 0f), new Vector3(0.018f, 0.45f, 0.018f), M("string", new Color(1f, 0.97f, 0.9f)), g);
-                    break;
-                }
-                case "mushrooms":
-                {
-                    var stem = M("stem", new Color(1f, 0.95f, 0.85f)); var cap = M("cap", new Color(0.93f, 0.33f, 0.27f));
-                    for (var i = 0; i < 6; i++)
-                    {
-                        var a = i * Mathf.PI / 3f; var k = 0.8f + 0.35f * (i % 3) * 0.5f;
-                        var g = Group("mush" + i, new Vector3(Mathf.Cos(a) * 0.75f, 0f, Mathf.Sin(a) * 0.75f));
-                        P(PrimitiveType.Cylinder, new Vector3(0f, 0.14f * k, 0f), new Vector3(0.13f, 0.15f, 0.13f) * k, stem, g);
-                        P(PrimitiveType.Sphere, new Vector3(0f, 0.31f * k, 0f), new Vector3(0.42f, 0.26f, 0.42f) * k, cap, g);
-                        for (var d = 0; d < 4; d++) { var b2 = d * 1.6f + i; P(PrimitiveType.Sphere, new Vector3(Mathf.Cos(b2) * 0.13f, 0.40f, Mathf.Sin(b2) * 0.13f) * k, Vector3.one * 0.07f * k, stem, g); }
-                    }
-                    break;
-                }
-                case "kite":
-                {
-                    var g = Group("kite", new Vector3(0f, 0.75f, 0f));
-                    P(PrimitiveType.Cube, Vector3.zero, new Vector3(0.75f, 0.75f, 0.03f), M("kite", new Color(0.25f, 0.62f, 0.95f)), g, Quaternion.Euler(0f, 0f, 45f));
-                    P(PrimitiveType.Cube, new Vector3(0f, 0f, 0.02f), new Vector3(0.05f, 1.04f, 0.03f), M("kite_y", new Color(1f, 0.82f, 0.3f)), g);
-                    P(PrimitiveType.Cube, new Vector3(0f, 0f, 0.02f), new Vector3(1.04f, 0.05f, 0.03f), M("kite_y", new Color(1f, 0.82f, 0.3f)), g);
-                    for (var i = 0; i < 4; i++) P(PrimitiveType.Cube, new Vector3(0.05f * (i % 2 == 0 ? 1f : -1f), -0.6f - i * 0.13f, 0f), new Vector3(0.2f, 0.06f, 0.03f), M(i % 2 == 0 ? "kite_r" : "kite_y", i % 2 == 0 ? new Color(1f, 0.42f, 0.42f) : new Color(1f, 0.82f, 0.3f)), g, Quaternion.Euler(0f, 0f, i % 2 == 0 ? 20f : -20f));
-                    break;
-                }
-                case "castle":
-                {
-                    var sand = M("sand", new Color(0.95f, 0.8f, 0.52f)); var g = Group("castle", Vector3.zero);
-                    P(PrimitiveType.Cylinder, new Vector3(0f, 0.1f, 0f), new Vector3(1.25f, 0.11f, 1.25f), sand, g);
-                    for (var i = 0; i < 5; i++)
-                    {
-                        var a = i * Mathf.PI / 2f + 0.785f; var c = i == 4 ? Vector3.zero : new Vector3(Mathf.Cos(a) * 0.42f, 0f, Mathf.Sin(a) * 0.42f); var h = i == 4 ? 0.42f : 0.26f;
-                        P(PrimitiveType.Cylinder, c + Vector3.up * (0.2f + h * 0.5f), new Vector3(0.3f, h, 0.3f), sand, g);
-                        for (var d = 0; d < 4; d++) { var b2 = d * Mathf.PI / 2f; P(PrimitiveType.Cube, c + new Vector3(Mathf.Cos(b2) * 0.11f, 0.24f + h * 1.5f, Mathf.Sin(b2) * 0.11f), Vector3.one * 0.08f, sand, g); }
-                    }
-                    P(PrimitiveType.Cylinder, new Vector3(0f, 1.05f, 0f), new Vector3(0.025f, 0.2f, 0.025f), M("cork", new Color(0.7f, 0.5f, 0.3f)), g);
-                    P(PrimitiveType.Cube, new Vector3(0.11f, 1.16f, 0f), new Vector3(0.2f, 0.13f, 0.02f), M("balloon", new Color(1f, 0.42f, 0.42f)), g);
-                    break;
-                }
-                case "gull":
-                {
-                    var g = Group("gull", new Vector3(0f, 4.5f, 0f));
-                    var white = M("gull", new Color(0.97f, 0.97f, 0.98f)); var grey = M("gull_wing", new Color(0.72f, 0.76f, 0.82f));
-                    var bird = new GameObject("bird").transform; bird.SetParent(g, false); bird.localPosition = new Vector3(3f, 0f, 0f);
-                    P(PrimitiveType.Capsule, Vector3.zero, new Vector3(0.28f, 0.34f, 0.28f), white, bird, Quaternion.Euler(90f, 0f, 0f));
-                    P(PrimitiveType.Sphere, new Vector3(0f, 0.12f, 0.32f), Vector3.one * 0.24f, white, bird);
-                    P(PrimitiveType.Capsule, new Vector3(0f, 0.1f, 0.48f), new Vector3(0.06f, 0.08f, 0.06f), M("beak", new Color(1f, 0.78f, 0.2f)), bird, Quaternion.Euler(90f, 0f, 0f));
-                    for (var i = 0; i < 2; i++)
-                    {
-                        var hinge = new GameObject("wing" + i).transform; hinge.SetParent(bird, false);
-                        P(PrimitiveType.Sphere, new Vector3((i == 0 ? -1f : 1f) * 0.45f, 0.05f, 0f), new Vector3(0.8f, 0.04f, 0.26f), grey, hinge);
-                    }
-                    break;
-                }
+                case "shells": SurpriseModels.Shells(Group("shells", Vector3.zero)); break;
+                case "starfish": RealAssets.EnvScaled("p_starfish", Group("star", new Vector3(0f, 0.05f, 0f)), 1.3f, 0f); break;
+                case "butterfly": SurpriseModels.Butterfly(Group("butterfly", new Vector3(0f, 1.3f, 0f))); break;
+                case "turtles": for (var i = 0; i < 3; i++) RealAssets.EnvScaled("sf_turtle", Group("turtle" + i, new Vector3((i - 1) * 0.75f, 0.02f, (i % 2) * 0.35f)), 0.42f); break;      // üç yavru, sırayla paytak paytak
+                case "balloon": SurpriseModels.Balloon(Group("balloon", new Vector3(0f, 1.5f, 0f))); break;
+                case "mushrooms": for (var i = 0; i < 6; i++) { var a = i * Mathf.PI / 3f; SurpriseModels.Mushroom(Group("mush" + i, new Vector3(Mathf.Cos(a) * 0.75f, 0f, Mathf.Sin(a) * 0.75f)), i, 0.8f + 0.175f * (i % 3)); } break;
+                case "kite": SurpriseModels.Kite(Group("kite", new Vector3(0f, 0.95f, 0f))); break;
+                case "castle": SurpriseModels.Castle(Group("castle", Vector3.zero)); break;
+                case "gull": { var bird = Delights.Flying(Group("gull", new Vector3(0f, 4.5f, 0f))); bird.localPosition = new Vector3(3f, 0f, 0f); break; }
             }
-        }
-
-        private void Crab(Transform g, float s)
-        {
-            var red = M("crab", new Color(0.95f, 0.38f, 0.3f));
-            P(PrimitiveType.Sphere, new Vector3(0f, 0.1f * s, 0f), new Vector3(0.34f, 0.16f, 0.26f) * s, red, g);
-            P(PrimitiveType.Sphere, new Vector3(0.22f * s, 0.12f * s, 0.1f * s), Vector3.one * 0.1f * s, red, g);
-            P(PrimitiveType.Sphere, new Vector3(-0.22f * s, 0.12f * s, 0.1f * s), Vector3.one * 0.1f * s, red, g);
         }
 
         /// <summary>Dokunuldu: türüne göre kısa tepki, sonra kaybolur.</summary>

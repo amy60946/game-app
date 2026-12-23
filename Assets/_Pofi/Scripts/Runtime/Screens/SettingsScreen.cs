@@ -17,8 +17,8 @@ namespace Pofi.Screens
         protected override void Build()
         {
             App.Stage.SetPetVisible(false);
-            Header(T("settings.title"));
-            _list = Ui.ScrollList(CenterColumn("List", 1200f), Vector2.zero, Vector2.one, 20f);
+            Page.Desk(Root); Header(T("settings.title"));
+            _list = Ui.ScrollList(CenterColumn("List", 1240f, HeaderHeight, 20f), Vector2.zero, Vector2.one, 20f);
             NavBar(AppPage.Home);
             Fill();
         }
@@ -168,8 +168,8 @@ namespace Pofi.Screens
         private void Choice(string title, string[] options, int selected, System.Action<int> onPick)
         {
             var row = Ui.Row(_list, title, 230f);
-            Ui.Panel(row, Th.Panel, Th.Radius);
-            Ui.Label(row, title, Th.Font(42), Th.Text, new Vector2(0.5f, 0.78f), new Vector2(940f, 70f), FontStyle.Bold, TextAnchor.MiddleLeft);
+            Page.Note(row, Page.Plain);
+            Ui.Label(row, title, Th.Font(42), Page.Ink, new Vector2(0.5f, 0.78f), new Vector2(940f, 70f), FontStyle.Bold, TextAnchor.MiddleLeft);
             var w = 900f / options.Length;
             for (var i = 0; i < options.Length; i++)
             {
@@ -186,8 +186,8 @@ namespace Pofi.Screens
         private void Action(string title, string hint, System.Action onClick)
         {
             var row = Ui.Row(_list, title, 200f);
-            Ui.Panel(row, Th.Panel, Th.Radius);
-            Ui.Label(row, hint, Th.Font(32), Th.SubtleText, new Vector2(0.33f, 0.5f), new Vector2(560f, 160f), FontStyle.Normal, TextAnchor.MiddleLeft);
+            Page.Note(row, Page.Plain);
+            Ui.Label(row, hint, Th.Font(32), Page.InkSoft, new Vector2(0.33f, 0.5f), new Vector2(560f, 160f), FontStyle.Normal, TextAnchor.MiddleLeft);
             Ui.Button(row, Th, title, new Vector2(0.8f, 0.5f), new Vector2(330f, 110f), onClick, false, default, 36, false);
         }
     }

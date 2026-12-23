@@ -55,6 +55,12 @@ namespace Pofi.UI
             else img.preserveAspect = true;
         }
 
+        /// <summary>Kenar payı piksel olarak verilen 9 dilimli parça (dört kenarda aynı); yoksa null.</summary>
+        public static Sprite Load9(string name, float border) => Load(name, (w, h) => new Vector4(border, border, border, border), name + "#9");
+
+        /// <summary>Yalnız yana uzayan parça (kapsül, kurdele, ad levhası): sol/sağ pay piksel; yoksa null.</summary>
+        public static Sprite LoadSides(string name, float side) => Load(name, (w, h) => new Vector4(side, 0f, side, 0f), name + "#s");
+
         private static Sprite Load(string name, System.Func<float, float, Vector4> border, string key = null)
         {
             key ??= name;

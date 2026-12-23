@@ -84,7 +84,8 @@ namespace Pofi.Logic.Island
             float lean = R(r, 0.01f, 0.045f), la = R(r, 0, Tau), sway = R(r, 0.004f, 0.014f), sp = R(r, 0, Tau);
             P3 Axis(float t) => new P3((float)Math.Cos(la) * lean * t * t + sway * (float)Math.Sin(t * 7f + sp), t * h, (float)Math.Sin(la) * lean * t * t + sway * (float)Math.Cos(t * 6f + sp));
             float Rad(float t) => rad * (1f - t * 0.94f) * (1f + 0.75f * (float)Math.Exp(-t * 45f));
-            Tube(m, r, Axis, Rad, low ? 4 : 10, low ? 4 : 7, 0.985f);
+            Tube(m, r, Axis, Rad, low ? 4 : 13, low ? 4 : 12, 0.985f);
+            if (!low && !slim) Stubs(m, r, Axis, Rad, h, 0.055f, 0.15f, 2);
 
             float crown = slim ? 0.05f : R(r, 0.10f, 0.22f), max = slim ? 0.135f : R(r, 0.25f, 0.305f), az = R(r, 0, Tau);
             float gapA = R(r, 0, Tau), gapT = R(r, 0.3f, 0.75f);          // bir yanda ışık alan boşluk: siluet simetrik olmasın
@@ -170,12 +171,36 @@ namespace Pofi.Logic.Island
                 var t = (float)Math.Pow(i / (float)rings, 1.7) * top; var c = axis(t); var q = rad(t);
                 for (var j = 0; j <= seg; j++)
                 {
-                    var a = j / (float)seg * Tau; var d = new P3((float)Math.Cos(a), 0, (float)Math.Sin(a)); var k = 1f + 0.14f * (float)Math.Sin(a * 3f + ph + t * 5f) * (float)Math.Exp(-t * 14f);
+                    var a = j / (float)seg * Tau; var d = new P3((float)Math.Cos(a), 0, (float)Math.Sin(a)); 
+                    // dipte kök payandaları, yukarıda hafif burulan yivler: gövde boru gibi durmaz
+                    var k = 1f + 0.20f * (float)Math.Sin(a * 3f + ph + t * 5f) * (float)Math.Exp(-t * 15f) + (seg > 6 ? 0.045f * (float)Math.Sin(a * 4f - ph + t * 9f) + 0.03f * (float)Math.Sin(a * 2f + t * 31f) : 0f);
                     m.Add(c + d * (q * k), d + new P3(0, 0.12f, 0), j / (float)seg, t, Lerp(1f, 0.35f, Clamp01(t * 3.2f - 0.25f)), 0.5f, 0f, 1f);
                 }
             }
             for (var i = 0; i < rings; i++)
                 for (var j = 0; j < seg; j++) { var x = b + i * (seg + 1) + j; m.Tri(x, x + seg + 1, x + 1); m.Tri(x + 1, x + seg + 1, x + seg + 2); }
+        }
+
+        /// <summary>Kesik dal uçları: gövdeden çıkan kısa kol, ucunda yaş halkaları (uv = kesik yüzün −1..1 düzlemi, y + 10; Pofi/Leaf ayırır).</summary>
+        private static void Stubs(TreeMesh m, Random r, Func<float, P3> axis, Func<float, float> rad, float tall, float t0, float t1, int n)
+        {
+            var az = R(r, 0, Tau); const int seg = 9;
+            for (var i = 0; i < n; i++)
+            {
+                var t = Lerp(t0, t1, (i + R(r, 0.15f, 0.85f)) / n); az += 2.2f + R(r, -0.5f, 0.5f); var c = axis(t); var q = rad(t); var w = q * R(r, 0.42f, 0.56f);
+                var d = new P3((float)Math.Cos(az), R(r, 0.25f, 0.6f), (float)Math.Sin(az)).Norm(); var s1 = P3.Cross(new P3(0, 1, 0), d).Norm(); var s2 = P3.Cross(d, s1); var len = q * R(r, 1.45f, 1.85f); var b = m.Count;
+                for (var j = 0; j <= 2; j++)
+                    for (var k = 0; k <= seg; k++)
+                    {
+                        var a = k / (float)seg * Tau; var o = s1 * (float)Math.Cos(a) + s2 * (float)Math.Sin(a); var f = j == 0 ? 1.75f : j == 1 ? 1.02f : 1f;      // dibinde yaka: dal gövdeden kabararak çıkar
+                        m.Add(c + d * (j == 0 ? q * 0.55f : j == 1 ? q * 1.15f : len) + o * (w * f), o + d * 0.1f, k / (float)seg, t, 1f, 0.5f, 0f, 1f);
+                    }
+                for (var j = 0; j < 2; j++)
+                    for (var k = 0; k < seg; k++) { var x = b + j * (seg + 1) + k; m.Tri(x, x + seg + 1, x + 1); m.Tri(x + 1, x + seg + 1, x + seg + 2); }
+                var e = m.Add(c + d * (len + w * 0.06f), d, 0f, 10f, 1f, 0.5f, 0f, 1f);
+                for (var k = 0; k <= seg; k++) { var a = k / (float)seg * Tau; m.Add(c + d * len + (s1 * (float)Math.Cos(a) + s2 * (float)Math.Sin(a)) * w, d, (float)Math.Cos(a), 10f + (float)Math.Sin(a), 1f, 0.5f, 0f, 1f); }
+                for (var k = 0; k < seg; k++) m.Tri(e, e + 1 + k, e + 2 + k);
+            }
         }
 
         // ------------------------------------------------------------ yapraklılar
@@ -226,7 +251,9 @@ namespace Pofi.Logic.Island
         {
             var rad = Trunk(kind); float bx = R(r, -0.05f, 0.05f), bz = R(r, -0.05f, 0.05f);
             P3 Axis(float t) => new P3(bx * t * t * 1.4f, t * (top + 0.1f), bz * t * t * 1.4f);
-            Tube(m, r, Axis, t => rad * (1f - t * 0.80f) * (1f + 0.8f * (float)Math.Exp(-t * 26f)), low ? 3 : 7, low ? 4 : 7, 0.86f);
+            float Rad(float t) => rad * (1f - t * 0.80f) * (1f + 0.8f * (float)Math.Exp(-t * 26f));
+            Tube(m, r, Axis, Rad, low ? 3 : 12, low ? 4 : 13, 0.86f);
+            if (!low) Stubs(m, r, Axis, Rad, top + 0.1f, 0.13f, 0.27f, kind == TreeKind.Round ? 2 : 1);
             var turn = R(r, 0, Tau);
             for (var i = 0; i < arms; i++)
             {

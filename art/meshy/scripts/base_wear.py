@@ -222,7 +222,7 @@ def build(kind):
     for _ in range(4):
         bmesh.ops.smooth_vert(bm, verts=inner, factor=0.5, use_axis_x=True, use_axis_y=True, use_axis_z=True)
     bm.normal_update()
-    smooth_weights(bm, dl, 3 if kind == "top" else 1)
+    smooth_weights(bm, dl, int(os.environ.get("WEAR_SMOOTH", "9" if NAME.endswith("yavru") else "5")) if kind == "top" else 1)
     off = (0.0165 if kind == "top" else 0.0125 if LEGCUT else 0.0095) * H      # tişört bol, şort altında kalır
     # dışarı itme yönü: iç noktada yüzey normali; kenarda komşu iç noktaların normal ortalaması (kenar normali dağınık → tırtık)
     push = {}
@@ -297,6 +297,10 @@ if PREVIEW:
         if tex:
             t = m.node_tree.nodes.new("ShaderNodeTexImage"); t.image = bpy.data.images.load(tex)
             m.node_tree.links.new(t.outputs["Color"], b.inputs["Base Color"])
+            nt = tex.replace("_basecolor.png", "_normal.png")
+            if nt != tex and os.path.exists(nt):
+                u = m.node_tree.nodes.new("ShaderNodeTexImage"); u.image = bpy.data.images.load(nt); u.image.colorspace_settings.name = "Non-Color"
+                k = m.node_tree.nodes.new("ShaderNodeNormalMap"); m.node_tree.links.new(u.outputs["Color"], k.inputs["Color"]); m.node_tree.links.new(k.outputs["Normal"], b.inputs["Normal"])
         else:
             b.inputs["Base Color"].default_value = rgba
         b.inputs["Roughness"].default_value = 0.6
@@ -309,6 +313,23 @@ if PREVIEW:
     else:
         top.data.materials.append(mat("top", (0.98, 0.76, 0.16, 1)))
         bottom.data.materials.append(mat("bottom", (1.0, 0.40, 0.33, 1)))
+    if os.environ.get("WEAR_TUCK", "1") == "1":   # oyundaki World/BodyTuck'un aynısı: giysinin altında kalan deri içeri çekilir, kumaşı delmez
+        from mathutils.kdtree import KDTree
+        import numpy as np
+        alt = bpy.data.objects.get("alt_ust"); gs = [alt, bottom] if alt else [top] if SET else [top, bottom]   # aksesuarın altı çekilmez
+        G = [(body.matrix_world.inverted() @ o.matrix_world) @ v.co for o in gs for v in o.data.vertices]
+        kd = KDTree(len(G)); [kd.insert(g, i) for i, g in enumerate(G)]; kd.balance(); k = 1 / body.matrix_world.to_scale().x; Hb = H * k
+        me = body.data; cov = [False] * len(me.vertices)
+        for v in me.vertices:
+            for g, _, _ in kd.find_range(v.co + v.normal * 0.018 * Hb, 0.030 * Hb):
+                w = g - v.co; a = w.dot(v.normal)
+                if 0 < a and (w - v.normal * a).length < 0.020 * Hb: cov[v.index] = True; break
+        nb = [[] for _ in cov]
+        for e in me.edges: a, b2 = e.vertices; nb[a].append(b2); nb[b2].append(a)
+        deep = [c and all(cov[j] for j in nb[i]) for i, c in enumerate(cov)]; deep2 = [c and all(deep[j] for j in nb[i]) for i, c in enumerate(deep)]
+        nor = [v.normal.copy() for v in me.vertices]
+        for v in me.vertices: v.co -= nor[v.index] * Hb * (0.022 if deep2[v.index] else 0.008 if deep[v.index] else 0)
+        print("CEKILEN", sum(deep2), len(cov))
     cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam")); sc.collection.objects.link(cam)
     cam.data.type = "ORTHO"; cam.data.ortho_scale = H * 1.15; sc.camera = cam
     sc.render.engine = "CYCLES"; sc.cycles.device = "CPU"; sc.cycles.samples = 16; sc.cycles.use_denoising = False

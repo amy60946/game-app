@@ -41,7 +41,9 @@ namespace Pofi.World
                     foreach (var m in r.sharedMaterials) if (m != null && !RealAssets.IsShared(m)) Object.Destroy(m);
                 Object.Destroy(old.gameObject);
             }
-            foreach (var tag in pet.GetComponentsInChildren<RealCosmetic>(true)) Object.Destroy(tag.gameObject);   // kemiklere takılı gerçek eşyalar
+            var gone = new HashSet<RealCosmetic>(pet.GetComponentsInChildren<RealCosmetic>(true));   // Destroy kare sonunda olur: eskiler ölçüye girmesin
+            foreach (var tag in gone) Object.Destroy(tag.gameObject);   // kemiklere takılı gerçek eşyalar
+            BodyTuck.Restore(pet);
             var root = new GameObject(RootName).transform;
             root.SetParent(pet, false);
             if (items == null) items = System.Array.Empty<ItemDef>();   // eşyasız da temel giysi giyilir
@@ -64,6 +66,7 @@ namespace Pofi.World
                 }
             }
             finally { hold.Dispose(); }
+            if (_petId == "pet_13") { var wear = new List<SkinnedMeshRenderer>(); foreach (var tag in pet.GetComponentsInChildren<RealCosmetic>()) if (!gone.Contains(tag) && !SkinTrims.Contains(tag.name)) foreach (var sw in tag.GetComponentsInChildren<SkinnedMeshRenderer>()) if (!wear.Contains(sw)) wear.Add(sw); BodyTuck.Fit(BodyOf(pet), wear); }
             foreach (var c in root.GetComponentsInChildren<Collider>()) Object.Destroy(c);
         }
 
@@ -73,12 +76,19 @@ namespace Pofi.World
         private static readonly ItemDef BaseTop = new ItemDef { Id = "base_top", Name = "Temel tişört", Category = ItemCategory.Clothes, Slot = "body", Cut = "full" };
         private static readonly ItemDef BaseBottom = new ItemDef { Id = "base_bottom", Name = "Temel şort", Category = ItemCategory.Clothes, Slot = "hips" };
         /// <summary>Altı da kaplayan eşyalar (çim etek, hamburger, tavuk kostümü): şort giyilmez.</summary>
-        private static readonly HashSet<string> CoversBottom = new HashSet<string> { "outfit_hula", "outfit_burger", "outfit_chicken", "outfit_astro", "outfit_pilot", "outfit_star", "set_team", "set_garden", "set_pajama", "set_diver" };
+        private static readonly HashSet<string> CoversBottom = new HashSet<string> { "outfit_hula", "outfit_burger", "outfit_chicken", "outfit_astro", "outfit_pilot", "outfit_star", "set_team", "set_garden", "set_pajama", "set_diver", "set_captain", "outfit_kite", "outfit_knit", "outfit_maestro", "outfit_bee" };
         /// <summary>
         /// Uzay takımları (kullanıcı onayı, 26 Ekim 2026; art/code3d/space_wear): her evre için vücuttan kesilmiş, vücudun kemik
         /// ağırlıklarıyla esneyen tam takım (Items/&lt;id&gt;/skin_&lt;evre&gt;.fbx); koşarken, zıplarken vücutla birlikte bükülür.
         /// </summary>
-        private static readonly HashSet<string> SuitSkins = new HashSet<string> { "outfit_astro", "outfit_pilot", "outfit_star", "set_team", "set_garden", "set_pajama", "set_diver" };
+        private static readonly HashSet<string> SuitSkins = new HashSet<string> { "outfit_astro", "outfit_pilot", "outfit_star", "set_team", "set_garden", "set_pajama", "set_diver",
+            // 23 Aralık 2026: eski katı üstler vücuttan yeniden kesildi (sırtları açık kalıyordu) + yeni kıyafetler (art/code3d/okti_desen.py)
+            "shirt_stripes", "shirt_hawaii", "hoodie_soft", "raincoat", "vest_explorer", "apron_sailor", "set_captain", "outfit_kite", "outfit_knit", "outfit_maestro", "outfit_bee",
+            // vücudun üstünde örülen aksesuarlar (art/code3d/okti_takilar.py): bant, pelerin, bere yüzeyi izler
+            "hat_flowers", "hat_leaf", "glasses_swim", "cape_leaf", "bag_shell", "bracelet_rope", "cape_hero", "set_star_cape", "scarf_knit", "sash_belt", "hat_beanie", "headphones" };
+
+        /// <summary>Deriyi örtmeyen, yalnız süsleyen aksesuarlar: altlarındaki deri içeri çekilmez (gözlük camının içi çukurlaşmasın).</summary>
+        private static readonly HashSet<string> SkinTrims = new HashSet<string> { "hat_flowers", "hat_leaf", "glasses_swim", "cape_leaf", "bag_shell", "bracelet_rope", "cape_hero", "set_star_cape", "scarf_knit", "sash_belt", "hat_beanie", "headphones", "back_star_cape" };
 
         private static void BuildBase(Transform pet, Transform root, List<ItemDef> items)
         {
@@ -127,9 +137,12 @@ namespace Pofi.World
             smr.rootBone = body.rootBone;
             smr.updateWhenOffscreen = true;
             smr.shadowCastingMode = body.shadowCastingMode;
-            smr.sharedMaterial = RealAssets.SharedMaterial(path, 0.3f);
+            smr.sharedMaterial = RealAssets.SharedMaterial(SkinTexture(id, path), 0.3f);
             return true;
         }
+
+        /// <summary>Evreye özel doku yoksa eşyanın kendi dokusu (art/code3d/okti_sets.py sadele: aynı resim pakete bir kez girer).</summary>
+        private static string SkinTexture(string id, string path) => Resources.Load<Texture2D>(path + "_basecolor") != null ? path : "Items/" + id + "/" + id;
 
         private static bool BuildSkinWear(Transform pet, string part)
         {

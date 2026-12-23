@@ -15,6 +15,11 @@ SETS = {                            # kol boyu, paça, şerit renkleri: biye üs
     "set_garden": ("0.55", "0.8", ["#3FA35B", "#2F5C94", "#FFC93C", "#FF7D9C"]),
     "set_diver": ("1.75", "0.9", ["#FFC83A", "#FFC83A", "#E9EEF5", "#FF6B57"]),
 }
+# 23 Aralık 2026: gömlek, kapüşonlu, yağmurluk, yelek, önlük, kaptan (eski katı modellerin yerine) ve dört yeni kıyafet; boyaları okti_desen.py'de
+sys.path.insert(0, HERE)
+import okti_desen  # noqa: E402
+import okti_takilar  # noqa: E402
+SETS.update({k: (v[0], v[1], v[3]) for k, v in okti_desen.GIYSI.items()}); SETS.update({k: ("0.5", None, []) for k in okti_takilar.KARO})   # aksesuarlar: vücudun üstünde örülür
 
 
 def dress(sid, arm, body, top, bottom, z, stage, outdir):
@@ -24,6 +29,7 @@ def dress(sid, arm, body, top, bottom, z, stage, outdir):
     from mathutils.kdtree import KDTree
     os.makedirs(outdir, exist_ok=True)
     H = z["H"]
+    if sid in okti_takilar.KARO: return taki(sid, arm, body, top, bottom, z, stage, outdir)
     # ---- kabartmalar (düğme, fermuar ucu, rozet): giysi yüzeyine önden ışınla oturur, en yakın köşenin ağırlığını alır
     def stud(ob, x, zz, r, slot, depth=0.45):
         me = ob.data; mw = ob.matrix_world; inv = mw.inverted()
@@ -48,6 +54,8 @@ def dress(sid, arm, body, top, bottom, z, stage, outdir):
         for s in (-1, 1): stud(top, cx + s * 0.062 * H, z["hem"] + chest * 0.62, 0.014 * H, 2)
     elif sid == "set_diver":
         stud(top, cx, z["hem"] + chest * 0.66, 0.012 * H, 2, 0.8)
+    elif sid in okti_desen.GIYSI:
+        for x, h, r in okti_desen.GIYSI[sid][4]: stud(top, cx + x * H, z["hem"] + chest * h, r * H, 3)
     # ---- UV: önden/arkadan düz izdüşüm
     frames = {}
     for ob, row in ((top, 0), (bottom, 1)):
@@ -73,24 +81,59 @@ def dress(sid, arm, body, top, bottom, z, stage, outdir):
     m = bpy.data.materials.new(sid)
     for o in (top, bottom): o.data.materials.append(m)
     bpy.ops.object.select_all(action="DESELECT")
-    top.select_set(True); bottom.select_set(True); bpy.context.view_layer.objects.active = top; bpy.ops.object.join()
+    if sid in okti_desen.GIYSI and okti_desen.GIYSI[sid][2]: bpy.data.objects.remove(bottom)   # yalnız üst: altına temel şort giyilir
+    else: top.select_set(True); bottom.select_set(True); bpy.context.view_layer.objects.active = top; bpy.ops.object.join()
     top.name = sid
+    yaz(sid, stage, outdir, arm, top)
+    print("TAKIM", sid, stage, len(top.data.polygons))
+
+
+def yaz(sid, stage, outdir, arm, top):
+    """Deri ağı (skin_<evre>.fbx) ve ergen evresinden iskeletsiz dükkân ağı (<id>.fbx)."""
+    import bpy, shutil
     def fbx(path, objs, types):
         bpy.ops.object.select_all(action="DESELECT")
         for o in objs: o.select_set(True)
         bpy.ops.export_scene.fbx(filepath=path, use_selection=True, path_mode="RELATIVE", embed_textures=False, apply_scale_options="FBX_SCALE_UNITS",
                                  axis_forward="-Z", axis_up="Y", add_leaf_bones=False, bake_anim=False, object_types=types)
     fbx(os.path.join(outdir, "skin_" + stage + ".fbx"), (arm, top), {"ARMATURE", "MESH"})
-    if stage == "yavru":
-        still = top.copy(); still.data = top.data.copy(); still.modifiers.clear(); still.parent = None; still.matrix_world = top.matrix_world
-        bpy.context.scene.collection.objects.link(still)
-        fbx(os.path.join(outdir, sid + ".fbx"), (still,), {"MESH"}); bpy.data.objects.remove(still)
-        import shutil; shutil.copy(os.path.join(outdir, "skin_yavru_basecolor.png"), os.path.join(outdir, sid + "_basecolor.png"))
-    print("TAKIM", sid, stage, len(top.data.polygons))
+    if stage != "genc": return   # dükkân ağı ergen bedende: oranı askıda en güzel duran
+    still = top.copy(); still.data = top.data.copy(); still.modifiers.clear(); still.parent = None; still.matrix_world = top.matrix_world
+    bpy.context.scene.collection.objects.link(still); fbx(os.path.join(outdir, sid + ".fbx"), (still,), {"MESH"}); bpy.data.objects.remove(still)
+    for k in ("_basecolor.png", "_normal.png"):
+        if os.path.exists(os.path.join(outdir, "skin_genc" + k)): shutil.copy(os.path.join(outdir, "skin_genc" + k), os.path.join(outdir, sid + k))
+
+
+def taki(sid, arm, body, top, bottom, z, stage, outdir):
+    """Aksesuar: temel giysi yalnız önizlemede kalır; dışa yalnız aksesuarın ağı gider."""
+    import bpy
+    names = {g.index: g.name for g in body.vertex_groups}; short = {i: n.split(":")[-1] for i, n in names.items()}; cats = []
+    part = lambda n: "head" if n in ("Head", "HeadTop_End", "headfront") else "hips" if n == "Hips" else "torso" if n in ("Spine", "Spine1", "Spine2", "Neck", "LeftShoulder", "RightShoulder") else ("leg" if "Leg" in n or "Foot" in n or "Toe" in n else "arm") + ("L" if n.startswith("Left") or n in ("Bone_029", "Bone_020", "Bone_019") else "R")
+    for v in body.data.vertices:
+        c = {}
+        for g in v.groups: k = part(short[g.group]); c[k] = c.get(k, 0) + g.weight
+        cats.append(c)
+    from mathutils.bvhtree import BVHTree
+    giyinik = []
+    for o in (top, bottom):   # kol kısmı hariç
+        P = [o.matrix_world @ v.co for v in o.data.vertices]; nm = {g.index: part(g.name.split(":")[-1]) for g in o.vertex_groups}; ok = [sum(g.weight for g in v.groups if nm[g.group].startswith("arm")) < .35 for v in o.data.vertices]
+        giyinik.append(BVHTree.FromPolygons(P, [tuple(f.vertices) for f in o.data.polygons if all(ok[i] for i in f.vertices)]))
+    me, doku, W = okti_takilar.build(sid, arm, body, z, stage, cats, giyinik); doku.save(os.path.join(outdir, "skin_" + stage + "_basecolor.png"))
+    # önizlemede altta temel tişört ve şort görünür
+    under = top.copy(); under.data = top.data.copy(); under.name = "alt_ust"; bpy.context.scene.collection.objects.link(under)
+    for o, rgba in ((under, (0.98, 0.70, 0.12, 1)), (bottom, (1.0, 0.32, 0.25, 1))):
+        m = bpy.data.materials.new("alt"); m.use_nodes = True; m.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = rgba; o.data.materials.clear(); o.data.materials.append(m)
+        for f in o.data.polygons: f.material_index = 0
+    top.data = me; top.matrix_world = body.matrix_world; top.name = sid; top.vertex_groups.clear()
+    for i in sorted(names): top.vertex_groups.new(name=names[i])
+    for i, ws in enumerate(W):
+        for g, w in ws: top.vertex_groups[names[g]].add([i], w, "REPLACE")
+    me.materials.clear(); me.materials.append(bpy.data.materials.new(sid)); bpy.context.view_layer.update(); yaz(sid, stage, outdir, arm, top); print("TAKIM", sid, stage, len(me.polygons), len(me.vertices))
 
 
 def paint(sid, frames, z, path):
     from PIL import Image, ImageDraw, ImageFilter
+    if sid in okti_desen.GIYSI: return okti_desen.paint(sid, frames, z, path, SQ, PAD)
     SS = 2; im = Image.new("RGB", (T * SS, T * SS), "#888"); d = ImageDraw.Draw(im); H = z["H"]; cx = z["cx"]; rnd = random.Random(7)
     def at(row, back, x, zz):
         ox, oz, D = frames[row]
@@ -164,6 +207,17 @@ def paint(sid, frames, z, path):
     im.resize((T, T), Image.LANCZOS).save(path)
 
 
+def sadele(out, sid):
+    """Aynı resim iki kez pakete girmez: <id>_basecolor ile bire bir olan evre dokusu silinir (oyunda CosmeticModels.SkinTexture eşya dokusuna düşer)."""
+    base = os.path.join(out, sid + "_basecolor.png")
+    if not os.path.exists(base): return
+    for st in ("yavru", "genc", "yetiskin"):
+        q = os.path.join(out, "skin_" + st + "_basecolor.png")
+        if os.path.exists(q) and open(q, "rb").read() == open(base, "rb").read():
+            os.remove(q); n = q.replace("_basecolor", "_normal")
+            if os.path.exists(n): os.remove(n)
+
+
 if __name__ == "__main__":
     a = sys.argv[1:]; prev = None
     if "--preview" in a: i = a.index("--preview"); prev = a[i + 1]; del a[i:i + 2]
@@ -175,5 +229,7 @@ if __name__ == "__main__":
             if leg: env["WEAR_LEG"] = leg
             cmd = [sys.executable, "-I", os.path.join(HERE, "../meshy/scripts/base_wear.py"), "--", os.path.join(RES, "Pets", "pet_13_" + st)]
             if prev: cmd.append(os.path.join(prev, sid + "_" + st + ".png"))
+            if os.environ.get("EVRE") and st not in os.environ["EVRE"]: continue
             r = subprocess.run(cmd, env=env, capture_output=True, text=True)
             print("\n".join(l for l in (r.stdout + r.stderr).splitlines() if l.startswith("TAKIM") or "Error" in l or "line " in l), flush=True)
+        sadele(out, sid)

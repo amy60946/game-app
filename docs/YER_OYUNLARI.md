@@ -171,3 +171,63 @@ küçük bulut parçaları), `ex_whale` (balina o gece korkmuş bir buluta şark
 yağmuru oldu).
 
 Ayıklama: `PofiDebug minigame hike|ski|surf|fishing|sand`, sonra `game start|auto 1|at N|state|finish`.
+
+## Bütün oyun aynı dilde (23 Aralık 2026, ikinci tur)
+
+Kullanıcının isteği: logo, giriş, film, portreler, bahçe, ev içi, Ceviz Yakala, dükkân, eşyalar, festival alanı, "Dağ", Rüzgâr Tepesi, geçit, kamp ateşi, dalış, süsleme ve göstergeler dahil eski görünüşte kalan her şey yeni dile geçsin; çocuk her yerde bir becerisini kullansın.
+
+| Yer | Çocuk ne yapıyor | Beceri |
+|---|---|---|
+| Festival (`FestivalScreen`) | Kıskaç'ın ritmini dinler, davulda tekrar eder, sonra kendi ritmini uydurur | işitsel bellek, sıra |
+| Dalış (`DiveScreen`; deniz ve göl) | Gölgeye benzeyen üç eşyayı dipte arar, istiridyeyi uyandırır | görsel eşleme, yön |
+| Ceviz Yakala (`CoconutScreen`, `NutOrders`) | Sipariş fişindeki ürünleri yakalar, ötekini bırakır | seçici dikkat, dürtü kontrolü |
+| Evi topla (`TidySession`) | Her eşyayı kendi yerine sürükler, kitapları boyuna göre dizer | sınıflama, karşılaştırma |
+| Bahçe (`GardenScreen`) | Tohumu, suyu, hasadı parmağıyla sürükler; beklerken ot çeker | sıra, özen |
+| Dükkân (`PearlTray`) | İncileri tepsiye dizer, para üstünü görür | toplama, para |
+| Dolap (`WardrobeScreen`, `Occasions`) | "Dışarısı yağmurlu, ne giydirsek?" | neden-sonuç |
+| Süsleme (`DecorateScreen`) | Eşyayı odaya sürükler, döndürür, duvarı boyar | uzamsal planlama |
+| Oyna (`PlaySession`) | Topu çembere nişanlar, aynı baloncuğu seçer, izi sürer | nişan, eşleme, izleme |
+
+Hiçbirinde puan, süre ya da başarı yüzdesi yoktur; sayaçlar yalnız `<id>_played`.
+
+**Dükkân eşyası:** yeni eşya items.json'da `fresh` ile gelir ve sunucunun kataloğu onu tanıyana kadar dükkânda görünmez (`Logic/Shop/Shelf`). Önce ortak `game_items` önerisi.
+
+**Oynanışa dokunmayan küçük sürprizler** (`World/Delights`, `Whirl`, `LeafDance`, `Butterflies`): görev değildir, bir şey istemez, ödül vermez.
+
+**Giriş kartında canlı gösterim** (`UI/GestureDemo`): okumayan çocuk da ne yapacağını görsün diye el, kartın ortasında o oyunun hareketini yapar (gezdir, dokun, basılı tut, vur, yakala). Yeni yer oyunu `IntroArt` içinde bunu çağırır.
+
+**Bulutlar** (`Logic/Island/CloudShape`, `World/Clouds`): altı biçim bir kez örülür, bütün gökyüzü paylaşır. Loblar tek gövdedir; ayrı küre dizilmez (uzaktan boncuk dizisi gibi görünüyordu).
+
+**Uzak hücreler** (`World/FarCells`): 24 m'lik süs hücresinin tamamı uzak görünüm eşiğini geçince içindeki ağaç, çalı ve kayaların uzak hâli tek ağda çizilir (hücre başına en çok üç çizim). Kök yeri, ton, huş, kar ve sonbahar dönüşü köşelerde taşınır (`Pofi/Leaf` `_Cell`): görünüş tek tek çizilenle aynıdır. Yaprak malzemesine yeni bir tür özelliği eklenirse `FarCell.Bake` içindeki `kind`'a da eklenir.
+
+**Günün sürprizleri ve şantiye** (`World/SurpriseModels`): kabuk, kelebek, balon, uçurtma, mantar, kumdan kale, martı; odun, dal, direk ve kiriş. Her biri tek ağ. Hareketleri `Surprises.Update`'te, parça sırası değişmedi.
+
+**Yüzey yönü:** kodla örülen parçada dışa bakması gereken yüz içe bakarsa oyunda delik görünür. `Craft.Lathe` yönünü kendi bulur; `Sheet` için normal = ∂w × ∂u; ince eşya `Craft.Thin` ile iki yüzlü olur.
+
+## Kutlamalar (23 Aralık 2026)
+
+Kullanıcı isteği: örnek videodaki kupalı kutlama gibi, ama onunla sınırlı kalmadan, başarının türüne göre değişen ve sesli kutlamalar. Video kare kare Astra 6.3 ile çözümlendi; alınan şey **kurgu ve hareket dilidir** (görsel, kupa, yazı ve renk alınmadı):
+
+| Videoda | Neden işe yarıyor | Bizde |
+|---|---|---|
+| Kapalı küçük nesne büyür | merak | kapalı ahşap kapaklı lomboz |
+| Yüzleri açılır, kupa fırlar | sürpriz, asıl an | altı kapak çekilir, çocuğun giydirdiği Okti içinden çıkar |
+| Hedefi aşıp oturur | canlılık | `Party.Spring` (ahşap %5–7, Okti %13) |
+| Yıldız damga gibi iner | vurgu | deniz yıldızı kasnağa konar |
+| Kurdele açılır, 23 → 24 | ne başarıldığı | kurdele ortadan açılır, eski seviye yenisine döner |
+| Üç ödül sırayla, halkayla | ne kazandığı | rafta seviye hediyesi + açılan yerler |
+| Düğme en son, ışık geçişi | bitti duygusu | "Harika!", kasnaktan tek ışık |
+
+**Türüne göre** (`UI/PartyMoments.cs`, `UI/Moments.cs`, `UI/GrowUpCard.cs`, `Screens/LevelUpCelebration.cs`):
+
+| Başarı | Sahne | Süre | Oyunu durdurur mu |
+|---|---|---|---|
+| Seviye atlama | lomboz | ~3,5 sn, dokununca hızlanır | evet |
+| Okti büyüdü | adadaki dönüşüm + iç içe baloncuklar | ~3 sn | evet |
+| Aile onayladı (inci) | istiridye: inci yavaşça yükselir, kalp, seyrek taç yaprağı | ~3,3 sn | evet (kısa) |
+| Yeni yer açıldı | pusula iner, iğne yeri bulur, tabela | ~4,3 sn | hayır |
+| Rozet | halatla inen ağaç madalyon, deniz yıldızı damgası | ~3,7 sn | hayır |
+| Yer oyunu bitti | gemi çanı (dokununca yine çalar), Okti sevinir, XP sayarak gelir | ~2,5 sn | sonuç penceresi |
+| Görev ödülü ("Al") | birkaç yaprak, iki arp notası | <1 sn | hayır |
+
+Kurallar: en çok 5,5 sn; ekran boyu beyaz patlama, yanıp sönme ve sarsıntı yok; ödül sahneden **önce** kayda geçer; belirsiz ödül (çark, kutu piyangosu) yok; aynı kutlama oturumda yinelendikçe kısalır (`Party.Speed`); "hareketi azalt" açıksa sıçrama ve konfeti azalır. Kısa sahneler `PartyQueue` ile sırayla oynar, büyük sahne sürerken bekler. Sesler `Audio/Sfx.Party.cs` (kodla, hepsi aynı beş notalık dizide). Çizimler `art/ui_ada/kutlama.py` → `Resources/Games/kt_*`, yer simgeleri `simgeler.py yer_*`. Yeni bir kutlama gerekirse `Party` parçalarıyla kurulur. Ayıklama: `PofiDebug moment level 5 | place region_cave | badge | grow | oyster | chest`.

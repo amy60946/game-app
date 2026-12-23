@@ -26,6 +26,8 @@ namespace Pofi.Core
     public sealed class GameBootstrap : MonoBehaviour
     {
         public static EventBus Events { get; private set; }
+        /// <summary>Çalışan uygulama kökü (canlı portre ve bilgi şeridi Okti'nin giysilerini buradan okur).</summary>
+        public static GameBootstrap Instance { get; private set; }
 
         public GameData Data { get; private set; }
         public Localization Loc { get; private set; }
@@ -212,6 +214,14 @@ namespace Pofi.Core
             catch (Exception e) { Debug.LogException(e); }
         }
 
+        /// <summary>Yeni eşyalar sunucu kataloğuna girince rafa çıkar; katalog oturumda bir kez okunur, ağ yoksa yeni eşya görünmez.</summary>
+        private async System.Threading.Tasks.Task RefreshShelf()
+        {
+            if (!(_remote is Logic.Shop.IShelfService svc)) { Logic.Shop.Shelf.Known = null; return; } if (Logic.Shop.Shelf.Known != null && Logic.Shop.Shelf.Known.Count > 0) return; Logic.Shop.Shelf.Known = new System.Collections.Generic.HashSet<string>(); var epoch = _sessionEpoch;
+            try { var ids = await svc.ShelfAsync(_sessionCts.Token); if (epoch == _sessionEpoch && ids != null) Logic.Shop.Shelf.Known = new System.Collections.Generic.HashSet<string>(ids); }
+            catch (OperationCanceledException) { } catch (Exception e) { Debug.LogException(e); }
+        }
+
         /// <summary>Posta kutusunda açılmayı bekleyen ebeveyn hediyeleri (adadaki kutunun bayrağı da kalkar). <see cref="RefreshGifts"/> günceller.</summary>
         public System.Collections.Generic.List<Logic.Mail.ParentGift> PendingGifts { get; private set; } = new System.Collections.Generic.List<Logic.Mail.ParentGift>();
 
@@ -357,6 +367,7 @@ namespace Pofi.Core
             Application.targetFrameRate = 60;
             QualitySettings.lodBias = 1f;   // uzak görünüm eşikleri (RealAssets.AddLod) her platformda aynı
             Events = new EventBus();
+            Instance = this;
             gameObject.AddComponent<AndroidBack>().Init(this);   // yalnız Android'de çalışır
 
             Data = GameData.Load(ReadData);
@@ -495,6 +506,8 @@ namespace Pofi.Core
                 DemoParent.EnsureMail(Backend, UtcNow);
                 Sync = new SyncCoordinator(Backend, Backend, Backend, Data, Backend) { Levels = Levels };
             }
+            // sunucunun listesi gelene kadar yeni eşya ne satılır ne sandıktan çıkar; null yalnız sahte arka uçta ("süzme yok")
+            Logic.Shop.Shelf.Known = _remote is Logic.Shop.IShelfService ? Logic.Shop.Shelf.Known ?? new System.Collections.Generic.HashSet<string>() : null;
             Page = AppPage.Map;
             _ = SyncNow();
             if (route) Route();
@@ -638,12 +651,13 @@ namespace Pofi.Core
             if (Session != null && Backend != null) Store.Set(ServerKey(Session.ChildId), Backend.Export());
             Save();
             _ = RefreshMail();   // posta kutusu bayrağı (H2)
+            _ = RefreshShelf();
             _ = RefreshGifts();  // ebeveyn hediyeleri (ParentApp, 27 Ekim 2026)
             if (!report.Offline) _ = RefreshChildPush();   // çocuğa bildirim: ebeveynin anahtarı + cihaz anahtarı (K7 B)
             if (report.CoinsEarned > 0 && !OysterMoment.Play(Overlay.transform, Loc.Get("tasks.earned", report.CoinsEarned), report.CoinsEarned, () => { if (this != null) ShowDeferredLevelUp(); })) CoinBurst.Play(Overlay.transform, Theme, Loc.Get("tasks.earned", report.CoinsEarned), report.CoinsEarned);
             if (report.SunStonesEarned > 0)
             {
-                Toast.Post(Overlay.transform, Theme, Loc.Get("stones.earned", report.SunStonesEarned));
+                Toast.Cheer(Overlay.transform, Theme, Loc.Get("stones.earned", report.SunStonesEarned));
                 RewardFlight.Fly(Overlay.transform, "sunstone", "ui_sunstone", report.SunStonesEarned, new Vector2(Screen.width * 0.5f, Screen.height * 0.42f));   // O1
             }
             var shown = 0;
@@ -651,13 +665,13 @@ namespace Pofi.Core
             {
                 if (rw.Skill == null || shown++ >= 3) continue;   // çok onay birden gelirse ekran dolmasın
                 var skill = Logic.Tasks.SkillCatalog.Label(rw.Skill);
-                Toast.Post(Overlay.transform, Theme, rw.NewTier > 0 ? Loc.Get("skill.tier." + rw.NewTier, skill) : Loc.Get("skill.star", skill, rw.Stars));
+                Toast.Cheer(Overlay.transform, Theme, rw.NewTier > 0 ? Loc.Get("skill.tier." + rw.NewTier, skill) : Loc.Get("skill.star", skill, rw.Stars));
             }
             Notices.Add(NoticeDigest.Build(report.TaskEvents, report.RewardEvents));
             if (report.RealTaskXp > 0) XpGained?.Invoke(report.RealTaskXp);
             // görünmez günlük pay doldu (M7): sınır değil, ulaşılmış hedef gibi sıcak bir haber
-            if (report.RealTaskGoalReached) Toast.Post(Overlay.transform, Theme, Loc.Get("tasks.xp_goal"));
-            if (report.SelfStarted > 0) { Toast.Post(Overlay.transform, Theme, Loc.Get("tasks.self_started")); RecordActivity("self_started", report.SelfStarted); }
+            if (report.RealTaskGoalReached) Toast.Cheer(Overlay.transform, Theme, Loc.Get("tasks.xp_goal"));
+            if (report.SelfStarted > 0) { Toast.Cheer(Overlay.transform, Theme, Loc.Get("tasks.self_started")); RecordActivity("self_started", report.SelfStarted); }
             if (report.LevelUp != null) { Telemetry.Track("level.up", new System.Collections.Generic.Dictionary<string, object> { ["level"] = report.LevelUp.To }); Data.SunBook.FilterLevelUp(report.LevelUp); if (OysterMoment.Showing) _deferredUp = report.LevelUp; else LevelUpCelebration.Show(this, report.LevelUp); }
             if (!string.IsNullOrEmpty(report.AgeBand)) ApplyAgeBand(Logic.Profile.AgeBandProfile.Parse(report.AgeBand), report.AgeBand);
             var approved = 0;
@@ -732,6 +746,7 @@ namespace Pofi.Core
         public XpResult GrantXp(int amount, XpSource source)
         {
             var r = Progress.Grant(State, Levels, Session.AgeBand, amount, source, LocalNow);
+            if (r.LevelUp != null) r.LevelUp.Gifts = LevelGifts.Claim(State, Data, r.LevelUp);   // hediye XP ile aynı kayıtta: kutlama ertelenip oyun kapansa da kaybolmaz
             Save();
             if (r.Grant.Granted > 0) XpGained?.Invoke(r.Grant.Granted);
             Data.SunBook.FilterLevelUp(r.LevelUp);   // Güneş Taşı ile açılan içerik seviye kutlamasında yer almaz
@@ -740,7 +755,7 @@ namespace Pofi.Core
             {
                 Telemetry.Track("level.up", new System.Collections.Generic.Dictionary<string, object> { ["level"] = r.LevelUp.To });
                 // mini oyun / kart oyunu sonucu ekrandayken kutlama üst üste binmesin (kullanıcı GB17-7): adaya dönünce açılır
-                if (DefersLevelUp(Page) || OysterMoment.Showing) _deferredUp = r.LevelUp;
+                if (DefersLevelUp(Page) || OysterMoment.Showing || StoryPlayer.Playing || LevelUpCelebration.Showing) _deferredUp = LevelUp.Merge(_deferredUp, r.LevelUp);
                 else LevelUpCelebration.Show(this, r.LevelUp);
             }
             return r;
@@ -752,7 +767,7 @@ namespace Pofi.Core
         /// <summary>Ertelenmiş seviye kutlaması (oyundan dönüşte).</summary>
         private void ShowDeferredLevelUp()
         {
-            if (_deferredUp == null || DefersLevelUp(Page) || OysterMoment.Showing || State == null) return;
+            if (_deferredUp == null || LevelUpCelebration.Showing || GrowUpCard.Showing || DefersLevelUp(Page) || OysterMoment.Showing || StoryPlayer.Playing || State == null) return;
             var up = _deferredUp; _deferredUp = null;
             LevelUpCelebration.Show(this, up);
         }
@@ -781,7 +796,6 @@ namespace Pofi.Core
             Save();
             if (!r.Ok || r.Coins <= 0) return;
             CoinBurst.Play(Overlay.transform, Theme, Loc.Get("welcome.coins", r.Coins), r.Coins);
-            Audio.Voice.Say(Loc.Get("welcome.coins", r.Coins));
         }
 
         /// <summary>
@@ -803,10 +817,10 @@ namespace Pofi.Core
             Logic.Meta.DayPath.CloseDay(State, Data, LocalNow);      // günün yolu bittiyse gün hemen sayılır (uygulama kapansa da kaybolmaz)
             if (State.PathLastDay != day) Save();
             Logic.Story.Diary.Record(State.Story, State.Counters, LocalNow);   // H5: günün 2–3 anısı (puan yok)
-            foreach (var b in r.NewBadges) Toast.Post(Overlay.transform, Theme, Loc.Get("badge.earned", b.Name));
+            foreach (var b in r.NewBadges) { Toast.Cheer(Overlay.transform, Theme, Loc.Get("badge.earned", b.Name)); BadgeMoment.Show(Overlay.transform, b.Name); }
             if (r.NewBadges.Count > 0) BadgeEarned?.Invoke(r.NewBadges.Count);
             // K1 A: biten görev ödülünü kendiliğinden vermez; haber + Görev düğmesi zıplar, çocuk Görevler'de "Al"a dokunur
-            foreach (var q in r.QuestsReady) Toast.Post(Overlay.transform, Theme, Loc.Get("quest.ready", q.Text));
+            foreach (var q in r.QuestsReady) Toast.Cheer(Overlay.transform, Theme, Loc.Get("quest.ready", q.Text));
             // GB20-5a: ilk biten görevde el Görev'i gösterir (rehberin görev adımını geçmiş ya da rehbersiz oyuncu; rehber kendi gösterir)
             if (r.QuestsReady.Count > 0 && !State.SeenTips.Contains(QuestWhereFlag) && !Guide.Active(State, Level)) QuestWherePending = true;
             if (r.BadgeXp > 0) GrantXp(r.BadgeXp, XpSource.Achievement);
@@ -814,9 +828,8 @@ namespace Pofi.Core
             foreach (var g in Guide.OnActivity(State, Level, counter))
             {
                 Telemetry.Track("guide.step", new System.Collections.Generic.Dictionary<string, object> { ["step"] = g.Id });
-                Toast.Post(Overlay.transform, Theme, Loc.Get("guide.done", g.Xp));
+                Toast.Cheer(Overlay.transform, Theme, Loc.Get("guide.done", g.Xp));
                 Audio.Sfx.Play(Audio.SfxKind.Success);
-                StarSparkles.Around(Overlay.transform, new Vector2(0.5f, 0.55f), new Vector2(0.18f, 0.2f), 10, g.Id.Length * 7);   // küçük kutlama
                 GrantXp(g.Xp, XpSource.Achievement);
             }
             Save();
@@ -832,7 +845,7 @@ namespace Pofi.Core
             var r = Activity.ClaimQuest(State, Data, Levels, questId);
             if (r.QuestsDone.Count == 0) return false;
             Telemetry.Track("quest.claim", new System.Collections.Generic.Dictionary<string, object> { ["quest"] = questId });
-            Toast.Post(Overlay.transform, Theme, r.QuestsDone[0].Text + "  " + Loc.Get("xp.gain", r.QuestXp));
+            Toast.Cheer(Overlay.transform, Theme, r.QuestsDone[0].Text + "  " + Loc.Get("xp.gain", r.QuestXp));
             Audio.Sfx.Play(Audio.SfxKind.Success);
             State.SeenTips.Add(QuestWhereFlag);   // görevlerin yerini artık biliyor
             QuestWherePending = false;
@@ -898,6 +911,7 @@ namespace Pofi.Core
             // Çıkışta bu çocuğun sunucu yedek zamanı da unutulur (yeniden girişte sunucu ile baştan karşılaştırılır)
             if (Session?.ChildId != null) Store.Delete(SupabaseGameService.SeenKeyPrefix + Session.ChildId);
             NewSessionScope();
+            _deferredUp = null; PartyQueue.CancelAll(Overlay != null ? Overlay.transform : null);      // önceki çocuğun kutlaması sonrakine geçmez
             Session = null;
             State = null;
             MapSpot = null;
@@ -953,6 +967,7 @@ namespace Pofi.Core
         {
             var next = AppFlow.Decide(Session, State);
             CurrentScreen = next;
+            BottomStack.Floor = 0f;   // alt kenardaki yazılar: her ekran kendi alt düğmesi varsa yükseltir
             var screen = "screen." + (next == AppScreen.Home ? Page.ToString() : next.ToString()).ToLowerInvariant();
             if (screen != _lastScreen) { _lastScreen = screen; Telemetry.Track(screen); }
             if (_screen != null)
@@ -962,9 +977,9 @@ namespace Pofi.Core
             }
             Stage.SetPetVisible(true);
             Stage.SetHomeItems(null, false);   // ev eşyaları yalnızca ev ekranında
-            Stage.SetAmbient(false);
             Stage.SetSleeping(false);
             Stage.SetBackdrop(null);
+            Stage.SetRoom(false); Stage.SetScene(null); World.SeasonLook.Clear();      // kış karı yalnız adada: bahçe, dükkân ve oyunlar kendi rengiyle
             Stage.SetBeach(false);             // kumsal görseli yalnız giriş ve tanışma ekranında (ekran kendisi açar)
             Stage.Swiped = null;
             Stage.StrokePet = false; Stage.Petted = null;   // okşama yalnız evde (K2 B; ada kendi girişini kullanır)
@@ -986,8 +1001,10 @@ namespace Pofi.Core
                         case AppPage.Map: _screen = root.gameObject.AddComponent<MapScreen>(); break;
                         case AppPage.MiniGame:   // Oyun Kulübesi koşusu kendi 3B ekranında (25 Ekim 2026)
                             if (MiniGameId == Logic.Runner.RunnerTheme.Id) _screen = root.gameObject.AddComponent<RunnerScreen>();
+                            else if (MiniGameId == "coconut") _screen = root.gameObject.AddComponent<CoconutScreen>();   // 23 Aralık 2026: sipariş oyunu
                             else if (MiniGameId == "cave") _screen = root.gameObject.AddComponent<CrystalScreen>();   // 22 Aralık 2026: yerlerin kendi 3B oyunları
                             else if (MiniGameId == "swim") _screen = root.gameObject.AddComponent<ReefScreen>();
+                            else if (MiniGameId == "dive" || MiniGameId == "dive_lake") _screen = root.gameObject.AddComponent<DiveScreen>();      // kıyıdan ya da gölden serbest dalış
                             else if (MiniGameId == "hike") _screen = root.gameObject.AddComponent<ClimbScreen>();     // 23 Aralık 2026: dağ, tepe, sahil, iskele
                             else if (MiniGameId == "ski") _screen = root.gameObject.AddComponent<SoarScreen>();
                             else if (MiniGameId == "surf") _screen = root.gameObject.AddComponent<SailScreen>();
@@ -1002,7 +1019,7 @@ namespace Pofi.Core
                         case AppPage.Settings: _screen = root.gameObject.AddComponent<SettingsScreen>(); break;
                         case AppPage.Decorate: _screen = root.gameObject.AddComponent<DecorateScreen>(); break;
                         case AppPage.Lighthouse: _screen = root.gameObject.AddComponent<LightWatchScreen>(); break;
-                        case AppPage.Festival: _screen = root.gameObject.AddComponent<EventScreen>(); break;
+                        case AppPage.Festival: _screen = root.gameObject.AddComponent<FestivalScreen>(); break;
                         default: _screen = root.gameObject.AddComponent<HomeScreen>(); break;
                     }
                     break;
@@ -1011,8 +1028,11 @@ namespace Pofi.Core
             ShowDeferredLevelUp();
         }
 
+        private int _warmSound;
         private void Update()
         {
+            if (_warmSound >= 0 && Time.frameCount % 4 == 0 && !Audio.Sfx.WarmParty(_warmSound++)) _warmSound = -1;      // kutlama sesleri açılışta, karelere yayılarak hazırlanır
+            if (_deferredUp != null) ShowDeferredLevelUp();      // önceki kutlama, istiridye ya da hikâye bitince
             if (!_firstTouch && (Input.touchCount > 0 || Input.GetMouseButtonDown(0)))
             {
                 _firstTouch = true;
@@ -1037,8 +1057,8 @@ namespace Pofi.Core
                             var toMail = n.Key.StartsWith("notice.mail_") || n.Key.StartsWith("notice.gift_");
                             if (map != null && map.MaviNews(Loc.Get(mavi, n.Args), toMail ? () => Open(AppPage.Mail) : (System.Action)null)) continue;
                         }
-                        Toast.Post(Overlay.transform, Theme, Loc.Get(n.Key, n.Args));
-                        if (n.Happy) Audio.Sfx.Play(Audio.SfxKind.Success);
+                        if (n.Happy) { Toast.Cheer(Overlay.transform, Theme, Loc.Get(n.Key, n.Args), true); Audio.Sfx.Play(Audio.SfxKind.Success); }
+                        else Toast.Post(Overlay.transform, Theme, Loc.Get(n.Key, n.Args));
                     }
             }
         }

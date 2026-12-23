@@ -15,6 +15,7 @@ namespace Pofi.Screens
     public sealed class SandScreen : OutdoorGame
     {
         protected override string Id => "sand";
+        protected override void IntroArt(RectTransform box) => GestureDemo.Show(box, GestureDemo.Move.Tap, null, (Ui.Icon("tool_shovel"), Color.white), (Ui.Icon("tool_bucket"), Color.white), (Ui.Icon("shell_scallop"), Color.white));
         protected override Vector3 Origin => new Vector3(-1500f, 0f, -1700f);
 
         private SandPlay _play; private readonly List<SandEvent> _ev = new List<SandEvent>(); private Mesh _sand, _water; private Vector3[] _sv, _wv; private Texture2D _tint; private Color32[] _tp; private Material _sandM, _clothM;

@@ -39,10 +39,7 @@ namespace Pofi.Screens
         {
             var row = Ui.Row(_list, "Routine " + g.Id, RoutineHeadH);
             var bg = Ui.Fill(row, "Bg");
-            PanelKit.Flat(bg, Theme.Hex("#BFE3DA"), CardR);
-            var body = Ui.Fill(row, "Body");
-            body.offsetMin = new Vector2(0f, 4.5f);
-            PanelKit.Flat(body, Theme.Hex("#EAF7F3"), CardR);
+            Page.Note(bg, new Color(0.84f, 0.98f, 0.94f));
             var disc = Ui.Rect(row, "Icon", new Vector2(0f, 0.5f), new Vector2(76f, 76f), new Vector2(CardPadL + 38f, 2f));
             GoldKit.RimDisc(disc, Theme.Hex("#FFFDF5"), Theme.Hex("#9ED3C4"), 5f);
             Ui.IconImage(disc, Routines.IconFor(g.Icon), new Vector2(0.5f, 0.5f), 54f);
@@ -89,7 +86,7 @@ namespace Pofi.Screens
         {
             var row = Ui.Row(_list, "RoutineDone " + g.Id, 86f);
             var box = Ui.Rect(row, "Box", new Vector2(0.5f, 0.5f), new Vector2(CardW - StepIndent, 76f), new Vector2(StepIndent * 0.5f, 0f));
-            PanelKit.Flat(box, Theme.Hex("#E4F6D8"), 28f);
+            Page.Note(box, Page.Done);
             Ui.IconImage(box, "ui_trophy", new Vector2(0f, 0.5f), 58f, new Vector2(18f + 29f, 2f));
             var t = Ui.Label(box, T("routine.complete", string.IsNullOrWhiteSpace(g.Title) ? T("routine.default") : g.Title), F(28), InkGreen,
                 new Vector2(0f, 0.5f), new Vector2(CardW - StepIndent - 110f, 60f), FontStyle.Bold, TextAnchor.MiddleLeft);
@@ -105,7 +102,7 @@ namespace Pofi.Screens
             var open = Routines.IsOpen(s, local);
             var row = Ui.Row(_list, "Step " + s.Key, StepRowH);
             var box = Ui.Rect(row, "Box", new Vector2(0.5f, 0.5f), new Vector2(CardW - StepIndent, StepRowH - 8f), new Vector2(StepIndent * 0.5f, 0f));
-            PanelKit.Flat(box, done ? Theme.Hex("#F3FAEF") : Theme.Hex("#FFFBF0"), 26f);
+            Page.Note(box, done ? Page.Done : Page.Plain);
             if (!done) box.gameObject.AddComponent<CanvasGroup>().alpha = open ? 0.62f : 0.75f;
 
             var n = Ui.Rect(box, "Num", new Vector2(0f, 0.5f), new Vector2(44f, 44f), new Vector2(16f + 22f, 0f));

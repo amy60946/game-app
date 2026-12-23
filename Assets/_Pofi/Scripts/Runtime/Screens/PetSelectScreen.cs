@@ -34,7 +34,7 @@ namespace Pofi.Screens
             if (!string.IsNullOrEmpty(App.State.PetId)) _picker.JumpTo(App.State.PetId);
             App.Stage.AllowDrag = true;
             var single = _picker.Count <= 1;
-            App.Stage.SetBeach(true);   // kumsal sahnesi (Meshy görseli + kodla zenginleştirildi, karaktersiz)
+            App.Stage.SetScene(World.CoveSet.Build);   // canlı koy (23 Aralık 2026; giriş ekranıyla aynı yer)
             PetCamera(0.36f, 0.16f, 0.82f);   // yatay: pet sol-ortada kumda, bilgi kartı sağda
             if (!single) App.Stage.Swiped = dir => { if (dir < 0) _picker.Next(); else _picker.Prev(); Show(); };
             // Okti'ye dokun → dans eder (kullanıcı, 26 Ekim 2026)
@@ -178,7 +178,7 @@ namespace Pofi.Screens
             App.Route();
         }
 
-        private void OnDestroy()
+        private void OnDisable()
         {
             if (App != null && App.Stage != null) App.Stage.Tapped = null;
             UI.FilmPlayer.Stop();

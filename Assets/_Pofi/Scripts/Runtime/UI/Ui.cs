@@ -420,6 +420,11 @@ namespace Pofi.UI
         /// <summary>En son basılan düğmenin ekran noktası ve zamanı (P1: pencere bu noktadan büyüyerek açılır).</summary>
         public static Vector2 LastPos;
         public static float LastTime = -10f;
+        private Hover _hover;
+
+        private void Awake() => _hover = GetComponent<Hover>();
+        public void Attach(Hover h) => _hover = h;
+        private void OnDisable() { _down = false; _sq = _v = 0f; }   // basılıyken gizlenen düğme bırakma haberini almaz, yeniden açılınca ezik kalıyordu
 
         public void OnPointerDown(PointerEventData e)
         {
@@ -436,7 +441,9 @@ namespace Pofi.UI
             _sq += _v * dt;
             if (!_down && Mathf.Abs(_sq) < 0.002f && Mathf.Abs(_v) < 0.02f) { _sq = 0f; _v = 0f; }
             var target = 1f - 0.06f * _sq;
-            var s = Mathf.Lerp(transform.localScale.x, target, 1f - Mathf.Exp(-26f * Time.unscaledDeltaTime));
+            // Süzülen düğmede nefes payı ayrılır: katılmış ölçekten sürülürse yüksek kare hızında düğme büyüdükçe büyüyordu
+            var from = _hover != null ? _hover.BaseScale.x : transform.localScale.x;
+            var s = Mathf.Lerp(from, target, 1f - Mathf.Exp(-26f * Time.unscaledDeltaTime));
             transform.localScale = new Vector3(s, s * (1f - 0.05f * _sq), 1f);
         }
     }

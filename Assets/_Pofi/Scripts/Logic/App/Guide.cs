@@ -76,7 +76,7 @@ namespace Pofi.Logic.App
         /// (sunucu kataloğunda henüz yoklar, ortak E9). Yoksa null.
         /// </summary>
         public static Data.ItemDef FirstWear(Data.GameData data, int coins) =>
-            data?.Items.Where(i => i.IsWearable && !i.Premium && i.Level <= 1 && i.Price > 0 && i.Price <= coins)
+            data?.Items.Where(i => i.IsWearable && Shop.Shelf.OnSale(i) && i.Level <= 1 && i.Price > 0 && i.Price <= coins)
                 .OrderBy(i => i.Fancy).ThenBy(i => i.Price).FirstOrDefault();
 
         private static bool OwnsWearable(GameState s) => s.Inventory.Owned.Any(id => IsWearable(id));

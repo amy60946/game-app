@@ -38,7 +38,7 @@ namespace Pofi.World
         /// <summary>Güneş Taşı bölgelerinin yer sisi (H1 sis kalkış sahnesi dağıtır).</summary>
         public readonly Dictionary<string, Transform> Fog = new Dictionary<string, Transform>();
         public IslandTerrain Terrain { get; private set; }
-        /// <summary>Oyun Kulübesi'nin Yıldız Kapısı (K4 A; bölge açık değilse null).</summary>
+        /// <summary>Gezegen Kapısı (region_game_hut; K4 A, 23 Aralık 2026'da kuzey uçurumuna taşındı).</summary>
         public StarGate Gate { get; private set; }
         public PetWalker Walker { get; private set; }
         /// <summary>Orman altı bitkileri (eğrelti, uzun ot, çiçekler…).</summary>
@@ -55,17 +55,8 @@ namespace Pofi.World
         private static readonly Dictionary<string, string> RegionAssets = new Dictionary<string, string>
         {
             { "region_home", "b_home" }, { "region_shop", "b_shop" }, { "region_task_board", "b_task_board" },
-            { "region_swim_cove", "b_swim" }, { "region_surf_beach", "b_surf" }, { "region_game_hut", "b_game_hut" },
-            { "region_ski_hill", "b_ski_hill" }, { "region_garden", "b_garden" }, { "region_pier", "b_pier" },
-            { "region_cave", "b_cave" }, { "region_festival", "b_festival" }, { "region_mountain", "b_mountain" },
-            { "region_lighthouse", "b_lighthouse" },
-        };
-
-        /// <summary>Pişmiş adada (v6) gerçek ölçülü bölge modelleri (art/code3d/v6/assets_v6_game.py).</summary>
-        private static readonly Dictionary<string, string> V6Regions = new Dictionary<string, string>
-        {
-            { "region_cave", "b_cave_v6" }, { "region_ski_hill", "b_ski_v6" }, { "region_mountain", "b_summit_v6" },
-        };
+            { "region_surf_beach", "b_surf" }, { "region_garden", "b_garden" }, { "region_pier", "b_pier" }, { "region_lighthouse", "b_lighthouse" },
+        };      // mağara, festival, dağ, tepe, gezegen kapısı ve koy kodla (Landmarks, FestivalProps, StarGate); eski modelleri art/code3d/eski
 
         public static MapWorld Create(IReadOnlyList<RegionView> views, IslandTerrain terrain)
         {
@@ -555,21 +546,15 @@ namespace Pofi.World
                 // v6: koy havuzu süs olarak gelir (p_pool); dokunma kutusu için görünmez taban
                 new GameObject("pool_pad").transform.SetParent(root, false);
             }
-            else if (Terrain.Baked != null && V6Regions.TryGetValue(r.Id, out var v6) && RealAssets.EnvScaled(v6, root, 1f, r.Yaw) != null)
-            {
-                // v6 (geri bildirim 13, 22 Ekim 2026): taslaktaki mağara (kaya kemeri + tünel), kayak kapısı/bayraklar/kardan adam,
-                // zirve taş kulesi; eski minyatür tepe modelleri pişmiş arazinin gerçek dağıyla çakışıyordu
-            }
+            else if (r.Id == "region_game_hut")   // 23 Aralık 2026: kulübe yerine kuzey uçurumundaki Gezegen Kapısı
+                Gate = StarGate.Build(this, root, r.Yaw, v.Unlocked || DebugShowAll);
+            else if (r.Id == "region_festival" && Terrain.Baked != null) FestivalProps.Square(root, r.Yaw);
+            else if (r.Id == "region_mountain" && Terrain.Baked != null) Landmarks.CloudSteps(this, root, r.Yaw);
+            else if (r.Id == "region_cave" && Terrain.Baked != null) Landmarks.CrystalCave(this, root, r.Yaw);
+            else if (r.Id == "region_ski_hill" && Terrain.Baked != null) Landmarks.WindHill(this, root, r.Yaw);
             else if (RegionAssets.TryGetValue(r.Id, out var asset))
             {
                 var m = RealAssets.EnvFootprint(asset, root, r.Size, 180f + r.Yaw);   // ham önü +z → güneye dön, sonra bölge açısı
-                if (m != null && r.Id == "region_festival") FestivalInside(root, r);   // GB20-7a: kapıdan içerisi boş görünmesin
-                if (m != null && r.Id == "region_game_hut")   // K4 A: kulübenin önünde Yıldız Kapısı + çatıda teleskop (kilitliyken sönük, GB21-7)
-                {
-                    var (dx, dz) = Terrain.Door(r);
-                    var top = RealAssets.WorldBounds(root).max.y - root.position.y;
-                    Gate = StarGate.Build(this, root, dx, dz, r.X, r.Z, top, v.Unlocked);
-                }
             }
             if (root.childCount == 0) Placeholder(root, r, shown);
             var poolPad = root.Find("pool_pad");
@@ -591,60 +576,6 @@ namespace Pofi.World
             col.size = new Vector3(Mathf.Max(1f, b.size.x), Mathf.Max(1f, b.size.y), Mathf.Max(1f, b.size.z));
             Regions[r.Id] = root;
             LabelHeights[r.Id] = Mathf.Max(1.5f, b.max.y - root.position.y + 0.3f);
-        }
-
-        /// <summary>
-        /// Festival çadırının içi (GB20-7a, kullanıcı 2 Kasım 2026: "kapıdan bakınca haritanın zemini ve arkası görünüyor"):
-        /// çadır duvarı tek yüzlü olduğu için içeriden arkası saydamdı. İçeride: kırmızı-krem şeritli perde yayı (arka), yuvarlak halı,
-        /// küçük sahne, perdenin üstünde sıcak ampul zinciri ve iki fener. Ölçüler 9 m'lik çadıra göre (iç duvar ≈ 2,6 m).
-        /// </summary>
-        private void FestivalInside(Transform root, RegionDef r)
-        {
-            var k = r.Size / 9f;
-            var a = r.Yaw * Mathf.Deg2Rad;
-            var inside = new GameObject("FestivalInside").transform;
-            inside.SetParent(root, false);
-            inside.localRotation = Quaternion.LookRotation(new Vector3(-Mathf.Sin(a), 0f, -Mathf.Cos(a)));   // +z = kapıya doğru
-            var mats = new Dictionary<string, Material>();
-            Material M(string hex) { if (!mats.TryGetValue(hex, out var mm)) { mm = PetModels.NewMaterial(ColorUtility.TryParseHtmlString(hex, out var c) ? c : Color.white, 0.35f); _owned.Add(mm); mats[hex] = mm; } return mm; }
-            void Prim(PrimitiveType t, string name, Vector3 pos, Vector3 scale, string hex, float yaw = 0f)
-            {
-                var g = GameObject.CreatePrimitive(t);
-                g.name = name;
-                Destroy(g.GetComponent<Collider>());
-                g.transform.SetParent(inside, false);
-                g.transform.localPosition = pos * k;
-                g.transform.localRotation = Quaternion.Euler(0f, yaw, 0f);
-                g.transform.localScale = scale * k;
-                var mr = g.GetComponent<MeshRenderer>();
-                mr.sharedMaterial = M(hex);
-                mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            }
-            Prim(PrimitiveType.Cylinder, "Rug", new Vector3(0f, 0.04f, 0f), new Vector3(4.4f, 0.04f, 4.4f), "#B5452F");
-            Prim(PrimitiveType.Cylinder, "RugIn", new Vector3(0f, 0.07f, 0f), new Vector3(3.1f, 0.04f, 3.1f), "#E9B949");
-            for (var i = 0; i < 9; i++)
-            {
-                var deg = 112f + i * 17f;                                     // kapının tersinde yay (önden bakınca tam perde)
-                var rad = deg * Mathf.Deg2Rad;
-                // duvar ≈ 2,5 m boyunda, üstünde çatı konisi daralır: perde 2,3 m (çatıdan taşmasın; GB20 ekran görüntüsü)
-                Prim(PrimitiveType.Cube, "Curtain" + i, new Vector3(Mathf.Sin(rad) * 2.15f, 1.15f, Mathf.Cos(rad) * 2.15f), new Vector3(0.88f, 2.3f, 0.06f),
-                    i % 2 == 0 ? "#9C2232" : "#F2E2BF", deg);
-            }
-            Prim(PrimitiveType.Cylinder, "Stage", new Vector3(0f, 0.2f, -0.95f), new Vector3(1.7f, 0.2f, 1.7f), "#7A4A2A");
-            Prim(PrimitiveType.Cylinder, "StageTop", new Vector3(0f, 0.41f, -0.95f), new Vector3(1.55f, 0.02f, 1.55f), "#F0C54A");
-            for (var i = 0; i < 11; i++)
-            {
-                var deg = 108f + i * 14.4f;
-                var rad = deg * Mathf.Deg2Rad;
-                var sag = Mathf.Sin(i / 10f * Mathf.PI) * 0.28f;              // zincir hafif sarkar
-                Prim(PrimitiveType.Sphere, "Bulb" + i, new Vector3(Mathf.Sin(rad) * 1.95f, 2.15f - sag, Mathf.Cos(rad) * 1.95f), Vector3.one * 0.12f,
-                    i % 3 == 0 ? "#FFE48A" : i % 3 == 1 ? "#FFB35C" : "#FFF3C4");
-            }
-            foreach (var side in new[] { -1f, 1f })
-            {
-                var lan = RealAssets.EnvFootprint("p_lantern", inside, 0.55f * k, 0f);
-                if (lan != null) lan.localPosition = new Vector3(side * 1.25f, 0f, -0.6f) * k;
-            }
         }
 
         private void Placeholder(Transform root, RegionDef r, bool unlocked)
@@ -1089,6 +1020,9 @@ namespace Pofi.World
             if (_diving) Puff.Splash(at + Vector3.up * Height * 0.46f, 0.7f); else Puff.Dust(at, 0.5f, false);
             Audio.Sfx.Play(Audio.SfxKind.Tap);
         }
+
+        /// <summary>Dalıştan dönüş: suyun altından başlar, baloncuklarla yükselip sıçrayarak yüzeye çıkar.</summary>
+        public void Emerge() { if (_swimK < 0.5f) return; _under = _underFor = 1.05f; _bubbleT = 0f; _out = false; }
 
         /// <summary>Ada kökünün dünya yüksekliği (Hop.Y ada koordinatındadır).</summary>
         public float Floor => _world.transform.position.y;

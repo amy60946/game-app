@@ -47,6 +47,10 @@ namespace Pofi.World
                 case PlantKind.Shrub: Shrub(m, rnd, low, variant); break;
                 case PlantKind.Clover: Clover(m, rnd, low, variant == 0 ? 15 : 11); break;
                 case PlantKind.Clod: Clods(m, rnd, low, variant); break;
+                case PlantKind.SnowTuft: SnowTuft(m, rnd, low, variant); break;
+                case PlantKind.SnowStone: SnowStones(m, rnd, low, variant); break;
+                case PlantKind.SnowSprig: SnowSprig(m, rnd, low, variant); break;
+                case PlantKind.SnowDrift: SnowDrift(m, rnd, low, variant); break;
             }
             return Cache[key] = m;
         }
@@ -64,12 +68,19 @@ namespace Pofi.World
                 case PlantKind.Clover: slots[0] = Mix(0.13f, 0.30f, 0.12f, 0.24f, 0.42f, 0.14f); break;
                 case PlantKind.Shrub: slots[0] = Mix(0.17f, 0.36f, 0.15f, 0.30f, 0.47f, 0.17f); break;
                 case PlantKind.Clod: slots[0] = Mix(0.46f, 0.33f, 0.21f, 0.60f, 0.46f, 0.30f); break;
+                case PlantKind.SnowTuft: slots[0] = Mix(0.62f, 0.45f, 0.24f, 0.80f, 0.64f, 0.36f); break;
+                case PlantKind.SnowStone: slots[0] = Mix(0.38f, 0.38f, 0.43f, 0.58f, 0.52f, 0.50f); break;
+                case PlantKind.SnowSprig: slots[0] = Mix(0.32f, 0.21f, 0.16f, 0.44f, 0.30f, 0.22f); break;
                 default: slots[0] = Mix(0.28f, 0.48f, 0.20f, 0.40f, 0.58f, 0.24f); break;
             }
             slots[1] = Color.Lerp(slots[0], new Color(0.74f, 0.82f, 0.40f), 0.42f);
             slots[2] = Color.white; slots[3] = new Color(0.80f, 0.68f, 0.40f);
             switch (kind)
             {
+                case PlantKind.SnowTuft: slots[1] = Color.Lerp(slots[0], new Color(0.97f, 0.92f, 0.78f), 0.55f); slots[2] = Snow; slots[3] = new Color(0.90f, 0.95f, 1f); break;
+                case PlantKind.SnowStone: slots[1] = Color.Lerp(slots[0], new Color(0.70f, 0.72f, 0.78f), 0.4f); slots[2] = Snow; slots[3] = new Color(0.62f, 0.84f, 0.96f); break;
+                case PlantKind.SnowSprig: slots[1] = Mix(0.16f, 0.36f, 0.24f, 0.26f, 0.46f, 0.26f); slots[2] = Snow; slots[3] = tone < 0.7f ? new Color(0.86f, 0.17f, 0.15f) : new Color(0.95f, 0.50f, 0.16f); break;
+                case PlantKind.SnowDrift: slots[0] = new Color(0.80f, 0.88f, 0.98f); slots[1] = Snow; slots[2] = Snow; slots[3] = new Color(0.70f, 0.88f, 0.98f); break;
                 case PlantKind.Clod: slots[1] = Color.Lerp(slots[0], new Color(0.72f, 0.60f, 0.42f), 0.4f); slots[3] = Color.Lerp(new Color(0.50f, 0.49f, 0.47f), new Color(0.72f, 0.68f, 0.60f), tone); break;
                 case PlantKind.Clover: slots[2] = new Color(0.93f, 0.90f, 0.95f); break;
                 case PlantKind.Shrub:
@@ -85,6 +96,8 @@ namespace Pofi.World
             }
             for (var i = 0; i < 4; i++) slots[i] = slots[i].linear;
         }
+
+        private static readonly Color Snow = new Color(0.945f, 0.965f, 0.99f);
 
         private static float R(System.Random r, float a, float b) => a + (float)r.NextDouble() * (b - a);
         private static Vector3 Dir(float a) => new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a));
@@ -320,6 +333,100 @@ namespace Pofi.World
                 for (var q = 0; q < side; q++) { var d = Dir(off + q * 6.283f / side) * rad * R(r, 0.8f, 1.2f); ring[q] = m.Add(c + d * 0.86f + Vector3.up * h * R(r, 0.5f, 0.75f), d.normalized + Vector3.up * 0.7f, 0f, 0f, slot, 0.8f); foot[q] = m.Add(c + d * 1.06f - Vector3.up * 0.012f, d.normalized, 0f, 0f, slot, 0.25f); }
                 for (var q = 0; q < side; q++) { var w = (q + 1) % side; m.Tri(t, ring[w], ring[q]); m.Tri(ring[q], ring[w], foot[q]); m.Tri(foot[q], ring[w], foot[w]); }
             }
+        }
+
+        // ------------------------------------------------------------------ karlı tepe
+
+        /// <summary>Kar yastığı: kenarı zemine eriyen, üstü yuvarlak kabartı; <paramref name="lean"/> rüzgâr altına uzayan kuyruk.</summary>
+        private static void Pillow(PlantMesh m, System.Random r, Vector3 c, float rx, float rz, float h, float lean, bool low, int slot, bool open)
+        {
+            int side = low ? 7 : 12, rows = low ? 2 : 4; var off = R(r, 0f, 6.283f); var ph = R(r, 0f, 6.283f); var i0 = m.V.Count;
+            for (var j = 1; j <= rows; j++)
+                for (var q = 0; q < side; q++)
+                {
+                    var a = off + q * 6.28319f / side; var s = j / (float)rows; var wob = 1f + 0.10f * Mathf.Sin(a * 3f + ph) + 0.06f * Mathf.Sin(a * 5f - ph); var d = Dir(a);
+                    var tail = 1f + lean * Mathf.Max(0f, d.x) * s; var y = h * Mathf.Cos(s * 1.5708f) * (1f + 0.25f * lean * -d.x * s);
+                    m.Add(c + new Vector3(d.x * rx * s * wob * tail, y - (j == rows ? open ? 0.03f : h * 0.18f : 0f), d.z * rz * s * wob), Vector3.up * (1.25f - s) + d * s * (open ? 0.55f : 1.1f), 0f, 0f, slot, open ? 1f : 1f - 0.45f * s * s);
+                }
+            var top = m.Add(c + Vector3.up * h, Vector3.up, 0f, 0f, slot, 1f);
+            for (var q = 0; q < side; q++) { var w = (q + 1) % side; m.Tri(top, i0 + w, i0 + q); for (var j = 0; j < rows - 1; j++) { int x0 = i0 + j * side + q, x1 = i0 + j * side + w; m.Tri(x0, x1, x0 + side); m.Tri(x0 + side, x1, x1 + side); } }
+        }
+
+        /// <summary>Karın içinden çıkan kuru ot: saman rengi, uçları kırağılı, dibinde küçük kar yastığı.</summary>
+        private static void SnowTuft(PlantMesh m, System.Random r, bool low, int variant)
+        {
+            Pillow(m, r, Vector3.zero, 0.24f, 0.21f, 0.075f, 0f, low, 2, true);
+            var n = low ? 6 : variant == 0 ? 17 : 12;
+            for (var k = 0; k < n; k++)
+            {
+                var a = R(r, 0f, 6.283f); var len = R(r, 0.24f, 0.50f); var root = Dir(a) * R(r, 0.01f, 0.08f) + Vector3.up * 0.03f; float e0 = R(r, 66f, 86f), e1 = R(r, -28f, 40f);
+                Leaf(m, root, a + R(r, -0.4f, 0.4f), len, low ? 0.016f : 0.009f, e0, e1, low ? 2 : 4, false, 0f, 0.3f);
+                if (low || k % 3 != 0) continue;
+                // kırağı: yaprağın uca yakın üst yüzünde beyaz ince dilim
+                var i = m.V.Count - 1; var tip = m.V[i]; var back = m.V[i - 2]; var d = (tip - back).normalized; var sd = Dir(a + 1.5708f) * 0.011f; var up = Vector3.up * 0.007f;
+                var p0 = m.Add(back - d * 0.02f + up, Vector3.up, 0f, 0.7f, 3, 1f); var p1 = m.Add((back + tip) * 0.5f + sd + up, Vector3.up + sd * 20f, 1f, 0.85f, 2, 1f); var p2 = m.Add((back + tip) * 0.5f - sd + up, Vector3.up - sd * 20f, -1f, 0.85f, 2, 1f); var p3 = m.Add(tip + d * 0.012f, Vector3.up, 0f, 1f, 3, 1f);
+                m.Tri(p0, p1, p2); m.Tri(p1, p3, p2);
+            }
+        }
+
+        /// <summary>Kar başlıklı taşlar: köşeli gri taş, üstünde kenarından sarkan kalın kar; ikinci biçimde yanında buz kristalleri.</summary>
+        private static void SnowStones(PlantMesh m, System.Random r, bool low, int variant)
+        {
+            var n = low ? 1 : variant == 0 ? 3 : 2;
+            for (var k = 0; k < n; k++)
+            {
+                var c = k == 0 ? Vector3.zero : Dir(R(r, 0f, 6.283f)) * R(r, 0.22f, 0.32f); var rad = k == 0 ? R(r, 0.17f, 0.22f) : R(r, 0.06f, 0.11f); var h = rad * R(r, 0.85f, 1.15f); var side = low ? 5 : 7; var off = R(r, 0f, 3f); var i0 = m.V.Count;
+                for (var q = 0; q < side; q++)
+                {
+                    var d = Dir(off + q * 6.28319f / side) * rad * R(r, 0.86f, 1.14f);
+                    m.Add(c + d * 1.08f - Vector3.up * 0.04f, d.normalized, 0f, 0f, q % 2, 0.35f); m.Add(c + d * 1.02f + Vector3.up * h * 0.55f, d.normalized + Vector3.up * 0.25f, 0f, 0f, q % 2, 0.85f); m.Add(c + d * 0.74f + Vector3.up * h, d.normalized * 0.6f + Vector3.up, 0f, 0f, 1, 1f);
+                }
+                for (var q = 0; q < side; q++) { int x0 = i0 + q * 3, x1 = i0 + (q + 1) % side * 3; for (var j = 0; j < 2; j++) { m.Tri(x0 + j, x0 + j + 1, x1 + j); m.Tri(x1 + j, x0 + j + 1, x1 + j + 1); } }
+                Pillow(m, r, c + Vector3.up * h * 0.93f, rad * 0.98f, rad * 0.94f, h * 0.52f, 0f, low, 2, false);
+            }
+            Pillow(m, r, new Vector3(0.12f, 0f, 0.05f), 0.36f, 0.27f, 0.06f, 0.35f, true, 2, true);
+            if (low || variant == 0) return;
+            for (var k = 0; k < 5; k++)      // buz kristalleri: altı köşeli değil dört köşeli ince prizma, ucu sivri
+            {
+                var b = Dir(R(r, 2.2f, 4.0f)) * R(r, 0.24f, 0.33f); var ax = (Vector3.up + Dir(R(r, 0f, 6.283f)) * R(r, 0.1f, 0.5f)).normalized; var len = R(r, 0.09f, 0.20f); var w = len * 0.15f; var i0 = m.V.Count;
+                for (var q = 0; q < 4; q++) { var o = Dir(k + q * 1.5708f); m.Add(b + o * w - Vector3.up * 0.02f, o, 0f, 0f, 3, 0.7f); m.Add(b + ax * len * 0.72f + o * w * 0.9f, o + Vector3.up * 0.3f, 0f, 0f, 3, 1f); }
+                var tip = m.Add(b + ax * len, ax, 0f, 0f, 2, 1f); for (var q = 0; q < 4; q++) { int x0 = i0 + q * 2, x1 = i0 + (q + 1) % 4 * 2; m.Tri(x0, x0 + 1, x1); m.Tri(x1, x0 + 1, x1 + 1); m.Tri(x0 + 1, tip, x1 + 1); }
+            }
+        }
+
+        /// <summary>Kışa dayanan çalı: çıplak dallar, birkaç koyu yaprak, kırmızı ya da turuncu meyve salkımları, çatallarda kar.</summary>
+        private static void SnowSprig(PlantMesh m, System.Random r, bool low, int variant)
+        {
+            Pillow(m, r, Vector3.zero, 0.30f, 0.26f, 0.09f, 0f, low, 2, true);
+            var arms = low ? 4 : variant == 0 ? 8 : 6;
+            for (var k = 0; k < arms; k++)
+            {
+                var a = k * 6.283f / arms + R(r, -0.3f, 0.3f); var p = Dir(a) * 0.03f; var d = (Dir(a) * R(r, 0.35f, 0.75f) + Vector3.up).normalized; var seg = low ? 1 : 3; var len = R(r, 0.42f, 0.68f) / seg;
+                for (var i = 0; i < seg; i++)
+                {
+                    var q = p + d * len; Stem(m, p, q, 0.010f - 0.002f * i); p = q; d = (d + Dir(a + R(r, -1.2f, 1.2f)) * 0.42f + Vector3.up * R(r, -0.25f, 0.15f)).normalized;
+                    if (low) { Berry(m, p, 0.045f, true); continue; }
+                    var b = R(r, 0f, 6.283f); for (var j = 0; j < (i == seg - 1 ? 5 : 2); j++) Berry(m, p + Dir(b + j * 1.9f) * R(r, 0.018f, 0.035f) + Vector3.up * R(r, -0.035f, 0.012f), R(r, 0.014f, 0.020f), false);
+                    if (i < seg - 1) for (var j = 0; j < 2; j++) Leaf(m, p, b + j * 2.8f, R(r, 0.09f, 0.13f), 0.026f, 30f, -30f, 2, true, 0.4f, 0.5f);
+                    if ((i + k) % 2 == 0) Pillow(m, r, p + Vector3.up * 0.008f, 0.035f, 0.030f, 0.030f, 0f, true, 2, false);
+                }
+            }
+        }
+
+        private static void Berry(PlantMesh m, Vector3 c, float rad, bool low)
+        {
+            var t = m.Add(c + Vector3.up * rad, Vector3.up, 0f, 0.8f, 3, 1f); var b = m.Add(c - Vector3.up * rad, Vector3.down, 0f, 0.8f, 3, 0.35f); var side = low ? 3 : 5; var i0 = m.V.Count;
+            for (var q = 0; q < side; q++) { var o = Dir(q * 6.28319f / side); m.Add(c + o * rad, o, 0f, 0.8f, 3, 0.75f); }
+            for (var q = 0; q < side; q++) { int x0 = i0 + q, x1 = i0 + (q + 1) % side; m.Tri(t, x1, x0); m.Tri(b, x0, x1); }
+        }
+
+        /// <summary>Rüzgârın yığdığı kar: esme yönünde uzayan bir iki dalga ve yuvarlanmış kar topakları.</summary>
+        private static void SnowDrift(PlantMesh m, System.Random r, bool low, int variant)
+        {
+            Pillow(m, r, Vector3.zero, R(r, 0.42f, 0.52f), R(r, 0.20f, 0.26f), R(r, 0.12f, 0.17f), 0.8f, low, 2, true);
+            if (low) return;
+            Pillow(m, r, new Vector3(0.18f, 0f, variant == 0 ? 0.34f : -0.32f), 0.30f, 0.13f, 0.075f, 0.9f, false, 2, true);
+            for (var k = 0; k < 4; k++) { var c = new Vector3(R(r, -0.55f, -0.30f), 0.010f, R(r, -0.32f, 0.32f)); var s = R(r, 0.022f, 0.05f); Pillow(m, r, c, s, s * 0.9f, s * 1.2f, 0f, true, 2, false); }
         }
 
         private static void Poppy(PlantMesh m, System.Random r, bool low, int stems)

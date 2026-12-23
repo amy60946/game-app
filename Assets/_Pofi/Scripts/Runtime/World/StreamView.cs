@@ -18,7 +18,8 @@ namespace Pofi.World
         {
             var st = w.Terrain.Stream; var sh = Shader.Find("Pofi/Brook"); if (st == null || sh == null || NatureMeshes.Mat == null) return null;
             var go = new GameObject("Stream"); go.transform.SetParent(w.transform, false); var v = go.AddComponent<StreamView>(); v._w = w;
-            var mat = new Material(sh); v._own.Add(mat); var rng = new System.Random(12); var rocks = new List<(Vector3 p, float r, float y)>();
+            var mat = new Material(sh) { renderQueue = 2942 }; v._own.Add(mat);      // denizden (2940) hemen sonra: ağızda hep onun üstüne karışır
+            var rng = new System.Random(12); var rocks = new List<(Vector3 p, float r, float y)>();
             foreach (var l in new[] { st.Upper, st.Lower }) v.Stones(l, rng, rocks);
             v.Ribbon(st.Upper, mat, rocks); v.Ribbon(st.Lower, mat, rocks);
             // taşlar tek ağ: su çizgisinin altı ıslak
@@ -55,7 +56,7 @@ namespace Pofi.World
             float R(float a, float b) => a + (float)rng.NextDouble() * (b - a);
             for (var i = 3; i < l.Count - 4; i++)
             {
-                var steep = Mathf.Clamp01((l[i - 2].Y - l[i + 2].Y) / 0.45f); if (R(0f, 1f) > 0.40f + steep * 0.5f || (l[i].Y < 0.5f)) continue;
+                var steep = Mathf.Clamp01((l[i - 2].Y - l[i + 2].Y) / 0.45f); if (R(0f, 1f) > 0.40f + steep * 0.5f || l[i].Y < 0.86f) continue;      // kumsalda taş yok: yatak kum
                 float dx = l[i + 1].X - l[i - 1].X, dz = l[i + 1].Z - l[i - 1].Z, q = 1f / Mathf.Max(0.01f, Mathf.Sqrt(dx * dx + dz * dz)); var side = R(-1.35f, 1.35f); var mid = Mathf.Abs(side) < 0.75f;
                 var r = mid ? R(0.10f, 0.24f) + steep * 0.12f : R(0.14f, 0.36f); float x = l[i].X - dz * q * side * l[i].W, z = l[i].Z + dx * q * side * l[i].W;
                 if (_w.Terrain.OnPlatform(x, z)) continue; into.Add((new Vector3(x, Mathf.Max(_w.Terrain.Baked.Field.Height(x, z), l[i].Y - r * 0.55f), z), r, l[i].Y));
@@ -64,7 +65,7 @@ namespace Pofi.World
 
         private void Ribbon(List<Stream.Sample> l, Material mat, List<(Vector3 p, float r, float y)> rocks)
         {
-            const int C = 12; var f = _w.Terrain.Baked.Field; int n = l.Count; var v = new Vector3[n * (C + 1)]; var uv = new Vector2[v.Length]; var col = new Color[v.Length]; var tri = new int[(n - 1) * C * 6]; var t = 0;
+            const int C = 12; var f = _w.Terrain.Baked.Field; int n = l.Count; var v = new Vector3[n * (C + 1)]; var uv = new List<Vector4>(v.Length); var col = new Color[v.Length]; var tri = new int[(n - 1) * C * 6]; var t = 0;
             for (var i = 0; i < n; i++)
             {
                 var a = l[Mathf.Max(0, i - 1)]; var b = l[Mathf.Min(n - 1, i + 1)]; float dx = b.X - a.X, dz = b.Z - a.Z; var q = 1f / Mathf.Max(0.01f, Mathf.Sqrt(dx * dx + dz * dz)); dx *= q; dz *= q;
@@ -73,14 +74,14 @@ namespace Pofi.World
                 {
                     var u = c / (float)C * 2f - 1f; var hw = l[i].W + 0.62f; var s = u * hw; float x = l[i].X - dz * s, z = l[i].Z + dx * s; var g = f.Height(x, z); var y = Mathf.Max(l[i].Y, g + 0.015f); var k = i * (C + 1) + c;
                     // kıyının dışı arazinin üstüne yatar
-                    var depth = l[i].Y - g; if (Mathf.Abs(s) > l[i].W) depth = Mathf.Min(depth, (l[i].W - Mathf.Abs(s)) * 0.5f); v[k] = new Vector3(x, y, z); uv[k] = new Vector2(s, l[i].S);
+                    var depth = l[i].Y - g; if (Mathf.Abs(s) > l[i].W) depth = Mathf.Min(depth, (l[i].W - Mathf.Abs(s)) * 0.5f); v[k] = new Vector3(x, y, z); uv.Add(new Vector4(s, l[i].S, l[i].Y < 2f ? Stream.Sandy(l[i].Y) : 0f, l[i].Y < 2f ? Stream.Mouth(l[i].Z) : 1f));
                     var st = 1f; foreach (var (p, r, _) in rocks) { float ex = p.x - x, ez = p.z - z; var e = ex * ex + ez * ez; if (e < 3f) st = Mathf.Min(st, Mathf.Max(0f, Mathf.Sqrt(e) - r)); }
                     var end = i < 3 && l[i].Y > 5f ? i / 3f : 1f;      // göle karışan uç
                     col[k] = new Color(Mathf.Clamp01(Mathf.Clamp(depth, -0.5f, 1f) * 0.5f + 0.5f), speed * (1f - 0.45f * u * u), fall * (1f - 0.3f * u * u), st) * new Color(1f, end, end, 1f);
                 }
             }
             for (var i = 0; i < n - 1; i++) for (var c = 0; c < C; c++) { int a = i * (C + 1) + c, d = a + C + 1; tri[t++] = a; tri[t++] = a + 1; tri[t++] = d; tri[t++] = a + 1; tri[t++] = d + 1; tri[t++] = d; }
-            var m = new Mesh { name = "stream", vertices = v, uv = uv, colors = col, triangles = tri }; m.RecalculateBounds(); _own.Add(m);
+            var m = new Mesh { name = "stream", vertices = v, colors = col }; m.SetUVs(0, uv); m.triangles = tri; m.RecalculateBounds(); _own.Add(m);
             // üst yüzü yukarı baksın
             var nrm = Vector3.Cross(v[1] - v[0], v[C + 1] - v[0]); if (nrm.y < 0f) { for (var k = 0; k < tri.Length; k += 3) (tri[k + 1], tri[k + 2]) = (tri[k + 2], tri[k + 1]); m.triangles = tri; }
             var r0 = NatureMeshes.Put(transform, "water", m, mat); r0.shadowCastingMode = ShadowCastingMode.Off;

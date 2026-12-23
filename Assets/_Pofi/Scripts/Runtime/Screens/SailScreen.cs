@@ -16,6 +16,7 @@ namespace Pofi.Screens
     public sealed class SailScreen : OutdoorGame
     {
         protected override string Id => "sail";
+        protected override void IntroArt(RectTransform box) => GestureDemo.Show(box, GestureDemo.Move.Sweep, Ui.Icon("ui_boat"), (Ui.Icon("ui_mail"), Color.white), (Ui.Icon("ui_mail"), Color.white), (Ui.Icon("ui_mail"), Color.white));
         protected override Vector3 Origin => new Vector3(-2400f, 0f, -900f);
         private static readonly string[] Who = { "kiskac", "tosbi", "pitir", "hisir", "mavi" };
 

@@ -186,7 +186,9 @@ def model_meshes(name, folder=None, **mat):
     """Env modelini bir kez yükler; dönüşümü ağa işler; taban z = 0, yatayda orta. Döner: (ağ listesi, boyutlar)."""
     k = (name, tuple(sorted((a, str(b)) for a, b in mat.items())))
     if k in _MODELS: return _MODELS[k]
-    d = os.path.join(folder or ENV, name); objs = import_fbx(os.path.join(d, name + '.fbx'))
+    d = os.path.join(folder or ENV, name)
+    if not os.path.isdir(d): d = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'code3d', 'eski', name)      # oyundan kalkan modeller
+    objs = import_fbx(os.path.join(d, name + '.fbx'))
     b = _find(os.path.join(d, name + '_basecolor')); n = _find(os.path.join(d, name + '_normal'))
     m = tex_mat(name + '_m%d' % len(_MODELS), b, n, **mat) if b else None
     ms = []
