@@ -92,7 +92,8 @@ namespace Pofi.World
         }
 
         public void Place(Vector3 at) { _ride = null; _move = -1f; At = at; }
-        public void Ride(FilmActor on, float up, Vector3 off) { _ride = on; _rideUp = up; _rideOff = off; _move = -1f; }
+        public void Ride(FilmActor on, float up, Vector3 off) { _ride = on; _rideUp = up; _rideOff = off; _move = -1f; At = RideAt(); }   // aynı anda kurulan kadraj eşyanın yeni yerini görsün
+        private Vector3 RideAt() => _ride.At + Vector3.up * (_ride._float + _ride.Height * _ride._puff * _rideUp + Mathf.Max(0f, _ride._lastUp)) + _rideOff * _ride._puff;
         private Vector3 _rideOff;
 
         private void LateUpdate()
@@ -111,7 +112,7 @@ namespace Pofi.World
                 walk = _arc <= 0f; gait = Mathf.Sin(Mathf.Clamp01(k) * Mathf.PI);
                 if (_move >= 1f) { _move = -1f; _arc = 0f; }
             }
-            if (_ride != null) At = _ride.At + Vector3.up * (_ride._float + _ride.Height * _ride._puff * _rideUp + Mathf.Max(0f, _ride._lastUp)) + _rideOff * _ride._puff;
+            if (_ride != null) At = RideAt();
             if (_spinLeft != 0f) { var s = Mathf.Sign(_spinLeft) * Mathf.Min(Mathf.Abs(_spinLeft), 540f * real); _spinLeft -= s; _roll += s; } else _roll = 0f;
             var up = _float > 0.02f ? _float + Mathf.Sin(_t * 2.1f + _seed) * 0.05f : _float;
             var squash = 0f; var hop = 0f;
