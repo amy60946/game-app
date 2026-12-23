@@ -905,7 +905,7 @@ namespace Pofi.Screens
                 if (scene == null) yield break;
                 var finished = !scene.Side && !book.ChapterDone(st, scene.Chapter);
                 Logic.Story.StoryDirector.MarkSeen(st, book, scene, StoryCount, Day);
-                finished &= scene.Chapter >= 2 && book.ChapterDone(st, scene.Chapter);
+                finished &= book.ChapterDone(st, scene.Chapter);
                 App.Save();
                 if (!App.State.Settings.StoryOn) { _toast.Say(scene.Summary); SpawnStoryResidents(); StartRain(); yield break; }
                 var done = false;
@@ -916,7 +916,7 @@ namespace Pofi.Screens
                 StoryPlayer.Play(App.Overlay.transform, Th, book, scene, mode, Th.Band, App.State.PetName, App.State.PetId, T("story.go"), T("story.skip"), () => done = true);
                 while (!done) yield return null;
                 SpawnStoryResidents(); StartRain();   // Moyo Oyun 1 (1 Aralık): Tosbi sahneden hemen sonra köprünün yanında
-                if (finished) Toast.Cheer(App.Overlay.transform, Th, T("story.listed", book.Chapters.Count(c => book.ChapterDone(st, c.Number)), book.Chapters.Count), true);   // Okti'nin listesinden bir iş silindi
+                if (finished) OktiList.Show(App.Overlay.transform, Th, book, st, scene.Chapter, T("story.list"), T("story.listed.say"));   // Okti'nin listesinde bir iş daha bitti
                 yield return new WaitForSeconds(0.6f);
             }
         }

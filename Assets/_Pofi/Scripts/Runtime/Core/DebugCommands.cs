@@ -139,6 +139,7 @@ namespace Pofi.Core
                         }
                         break;
                     case "story":       // hikâye sahnesini kapat (çekimlerde araya girmesin): story off
+                        if (Story(app, arg)) break;
                         UI.StoryPlayer.Stop(); UI.FilmPlayer.Stop();
                         break;
                     case "news":        // Mavi'nin yeni görev haberi denemesi
@@ -295,6 +296,27 @@ namespace Pofi.Core
             catch (Exception e)
             {
                 Debug.Log("[PofiDebug] error " + cmd + ": " + e.Message);
+            }
+        }
+
+        /// <summary>story scene kimlik [cinema] (sahneyi oynatır) · story list n (Okti'nin listesi) · story until kimlik (o sahneye kadar yaşanmış say, adayı yeniden kur) · story state.</summary>
+        private static bool Story(GameBootstrap app, string arg)
+        {
+            var a = (arg ?? "").Split(' '); var book = app.Data.Story; var st = app.State?.Story; if (st == null || a.Length == 0) return false;
+            switch (a[0])
+            {
+                case "scene":
+                    var s = a.Length > 1 ? book.Scene(a[1]) : null; if (s == null) return true;
+                    UI.StoryPlayer.Play(app.Overlay.transform, app.Theme, book, s, a.Length > 2 ? UI.StoryPlayer.Mode.Cinema : UI.StoryPlayer.Mode.Island, app.Theme.Band, app.State.PetName, app.State.PetId, app.Loc.Get("story.go"), app.Loc.Get("story.skip"), null); return true;
+                case "list":
+                    var n = a.Length > 1 && int.TryParse(a[1], out var v) ? v : 3; var fake = new Logic.Story.StoryState(); foreach (var x in book.Scenes) if (!x.Side && x.Chapter <= n) fake.Seen.Add(x.Id);
+                    UI.OktiList.Show(app.Overlay.transform, app.Theme, book, fake, n, app.Loc.Get("story.list"), app.Loc.Get("story.listed.say")); return true;
+                case "until":
+                    st.Seen.Clear(); st.Initialized = true; st.Version = book.Version; st.IntroSeen = true; var day = (int)(System.DateTime.Now.Date - new System.DateTime(2000, 1, 1)).TotalDays;
+                    foreach (var x in book.Scenes) { if (x.Side) continue; Logic.Story.StoryDirector.MarkSeen(st, book, x, y => Logic.Story.StoryDirector.Count(app.State, y), day); if (a.Length > 1 && x.Id == a[1]) break; }
+                    app.Save(); app.Route(); return true;
+                case "state": Debug.Log("[story] " + string.Join(",", st.Seen) + " pus=" + Logic.Story.StoryDirector.Pus(st)); return true;
+                default: return false;
             }
         }
 

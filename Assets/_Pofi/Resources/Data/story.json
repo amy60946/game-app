@@ -189,8 +189,8 @@
     },
     {
      "who": "kiskac",
-     "text": "Çok yaşa küçük! Ne güçlü hapşırdın öyle!",
-     "a": "Çok yaşa küçük!"
+     "text": "Çok yaşa, küçük! Ne güçlü hapşırdın öyle!",
+     "a": "Çok yaşa, küçük!"
     },
     {
      "who": "okti",
@@ -206,7 +206,7 @@
     {
      "who": "okti",
      "text": "Benim tam sekiz işim var! Birincisi yüzmek, ikincisi... neydi?",
-     "a": "Benim sekiz işim var! Birincisi... neydi?"
+     "a": "Sekiz işim var! Birincisi yüzmek, ikincisi... neydi?"
     },
     {
      "who": "kiskac",
@@ -473,7 +473,7 @@
     },
     {
      "who": "kiskac",
-     "text": "Aa, koyunmuş! Hoş geldin koyun!",
+     "text": "Aa, koyunmuş! Hoş geldin, koyun!",
      "a": "Aa, koyunmuş!"
     },
     {
@@ -540,7 +540,7 @@
    "lines": [
     {
      "who": "tosbi",
-     "text": "Merhaba evlat. Ben..."
+     "text": "Merhaba, evlat. Ben..."
     },
     {
      "who": "narrator",
@@ -705,7 +705,7 @@
     {
      "who": "kiskac",
      "text": "Kutlama çorbasını ocağa koydum bile!",
-     "a": "Kutlama çorbası yaptım!"
+     "a": "Kutlama çorbasını ocağa koydum!"
     },
     {
      "who": "pus",
@@ -720,7 +720,7 @@
     {
      "who": "narrator",
      "text": "Pus biraz geri çekildi. Bunu yalnız sen gördün.",
-     "a": "Pus geri çekildi. Sen gördün mü?"
+     "a": "Pus geri çekildi. Yalnız sen gördün."
     }
    ]
   },
@@ -867,7 +867,7 @@
     },
     {
      "who": "okti",
-     "text": "Tamam kaya. Yanında oturabilir miyim?",
+     "text": "Tamam, kaya. Yanında oturabilir miyim?",
      "a": "Yanına oturayım mı?"
     },
     {
@@ -983,7 +983,7 @@
     },
     {
      "who": "kiskac",
-     "text": "Memnun oldum bulut! Çorba içer misin?",
+     "text": "Memnun oldum, bulut! Çorba içer misin?",
      "a": "Hoş geldin! Çorba içer misin?"
     },
     {
@@ -1605,7 +1605,7 @@
    "side": true,
    "job": "teamwork",
    "art": "load_shop",
-   "summary": "\"DÜKKÂN\" bitti! Yalnız tabela ters asıldı.",
+   "summary": "\"DÜKKÂN\" bitti! Ama tabela ters döndü.",
    "lines": [
     {
      "who": "kiskac",
@@ -1624,8 +1624,7 @@
     },
     {
      "who": "kiskac",
-     "text": "O zaman müşteriler amuda kalksın!",
-     "a": "Biz de amuda kalkarız!"
+     "text": "O zaman müşteriler amuda kalksın!"
     }
    ]
   },
@@ -1671,7 +1670,7 @@
     {
      "who": "mavi",
      "text": "Yeni bir şey öğrenmişsin! Ben de bir mektuba başladım.",
-     "a": "Ben de bir mektuba başladım!"
+     "a": "Yeni bir şey öğrenmişsin! Ben de mektuba başladım!"
     },
     {
      "who": "mavi",
@@ -1781,7 +1780,7 @@
    "side": true,
    "job": "stamina",
    "art": "load_pier",
-   "summary": "Tosbi Dede bir masala başladı. Bir kelime sürdü.",
+   "summary": "Tosbi Dede bir masala başladı. İki kelime sürdü.",
    "lines": [
     {
      "who": "tosbi",
@@ -1908,7 +1907,7 @@
     {
      "who": "pitir",
      "text": "Bugün hareket etmişsin! Ben de uzadım, bak!",
-     "a": "Ben de uzadım, bak!"
+     "a": "Hareket etmişsin! Ben de uzadım, bak!"
     },
     {
      "who": "hisir",
@@ -2136,7 +2135,7 @@
     {
      "who": "pus",
      "text": "Birine iyilik yapmışsın. Ben de atkı örmeye başladım.",
-     "a": "Ben de atkı örmeye başladım."
+     "a": "İyilik yapmışsın! Ben de atkı örüyorum."
     },
     {
      "who": "okti",
