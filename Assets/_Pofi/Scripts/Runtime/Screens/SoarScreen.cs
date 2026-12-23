@@ -99,7 +99,7 @@ namespace Pofi.Screens
             Harbour(len);
             var green = new List<Plant>(); for (var i = 0; i < 60; i++) { float x = R(-26f, 26f), z = len + R(13f, 30f); green.Add(new Plant { Kind = i % 5 == 0 ? PlantKind.Shrub : i % 5 == 1 ? PlantKind.Lupin : i % 5 == 2 ? PlantKind.Daisy : PlantKind.TallGrass, X = x, Z = z, Yaw = R(0f, 360f), Scale = R(0.9f, 1.4f), Tone = R(0f, 1f) }); } Plants(green, Ground);
 
-            _okti = new GameObject("Ride").transform; _okti.SetParent(Set, false); _craft = GliderProp.Make(_okti, true); _rider = Okti(_craft.transform, out _pet); _rider.localPosition = _craft.Seat; if (_pet != null) RealAssets.Play(_pet, "idle", false);
+            _okti = new GameObject("Ride").transform; _okti.SetParent(Set, false); _craft = GliderProp.Make(_okti, true); _rider = Okti(_craft.Seat, out _pet); if (_pet != null) RealAssets.Play(_pet, "idle", false);
             _dots.Clear(); for (var i = 0; i < 6; i++) { var g = GainFx.Glow(Set, Theme.Hex("#FFF6C8"), 0.9f, false); g.localScale = Vector3.zero; _dots.Add(g); } _aim = new Vector2(_run.X, _run.Y);
             for (var i = 0; i < 2; i++) _trails[i] = Trail(_okti, new Vector3(i == 0 ? -2.45f : 2.45f, 2.1f, -0.7f), 0.30f, 1.5f, Color.white); _mavi = Model("res_mavi", Set, new Vector3(0f, -60f, 0f), 0.8f, 0f, false, Color.white, 0.5f);
             _roll = _pitch = 0f; _cam = new Vector3(_run.X, _run.Y, 0f); Draw(0f); PlaceCamera(1f);
@@ -156,7 +156,7 @@ namespace Pofi.Screens
             var top = new Vector3[4]; for (var i = 0; i < 4; i++) { var at = G((i % 2 == 0 ? -1f : 1f) * 6.4f, c.z + (i < 2 ? 1.5f : 8.5f)); FestivalProps.Pole(sq, 3.8f).localPosition = at; top[i] = at + Vector3.up * 3.7f; }
             FestivalProps.Garland(sq, top[0], top[2], 0.5f, 7, 0); FestivalProps.Garland(sq, top[1], top[3], 0.5f, 7, 0); FestivalProps.Garland(sq, top[2], top[3], 0.9f, 0, 6);
             var arch = FestivalProps.Arch(sq); arch.localPosition = G(0f, c.z + 9.5f); var stall = FestivalProps.Stall(sq, 1); stall.localPosition = G(-9.5f, c.z + 7f); stall.localRotation = Quaternion.Euler(0f, 140f, 0f); var stall2 = FestivalProps.Stall(sq, 2); stall2.localPosition = G(9.5f, c.z + 7.5f); stall2.localRotation = Quaternion.Euler(0f, -140f, 0f);
-            Model("b_hut", Set, G(-15f, c.z + 13f), 1f, 160f, true, Earth, 4f); Model("fn_boat_b", Set, new Vector3(13f, 0.05f, len - 11f), 1.4f, 60f, true, Earth, 2f); Model("p_starfish", Set, G(3.2f, c.z - 6.5f) + Vector3.up * 0.03f, 1.2f, 40f, false, Hue(0), 0.4f); RealAssets.ItemFootprint("decor_sandcastle", Set, 1.8f, 0f, G(-6f, c.z - 6f));
+            Model("b_hut", Set, G(-15f, c.z + 13f), 1f, 160f, true, Earth, 4f); Model("fn_boat_b", Set, new Vector3(13f, 0.05f, len - 11f), 1.4f, 60f, true, Earth, 2f); Model("p_starfish", Set, G(3.2f, c.z - 6.5f) + Vector3.up * 0.03f, 1.2f, 40f, false, Hue(0), 0.4f); var castle = RealAssets.ItemFootprint("decor_sandcastle", Set, 1.8f); if (castle != null) castle.localPosition = G(-6f, c.z - 6f);
             for (var i = 0; i < 14; i++) { var s = i % 2 == 0 ? -1f : 1f; var x = s * R(12f, 34f); var z = c.z + R(2f, 22f); Rock(i % 3 == 0 ? RockKind.Slab : RockKind.Boulder, i % 5, G(x, z) - Vector3.up * 0.3f, R(0.6f, 1.6f), R(0f, 360f)); }
             foreach (var (id, x, z, h) in new[] { ("res_kiskac", -3.4f, 7.2f, 1.3f), ("res_pitir", 3.2f, 7.6f, 1.4f), ("res_tosbi", 6.8f, 5.0f, 1.3f) }) { var t = RealAssets.Env(id, Set, h); if (t == null) continue; t.localPosition = G(x, c.z + z - 3f); t.localRotation = Quaternion.LookRotation(new Vector3(-x, 0f, -z)); _hosts.Add(t); }
         }
@@ -206,6 +206,18 @@ namespace Pofi.Screens
         {
             if (arg == "finish" || (arg != null && arg.StartsWith("at "))) { var to = arg == "finish" ? 2f : float.Parse(arg.Substring(3), System.Globalization.CultureInfo.InvariantCulture); _ev.Clear(); for (var i = 0; i < 9000 && !_run.Done && _run.Z / _run.Length < to; i++) { var b = _run.Bot(); _run.Step(1f / 60f, b.X, b.Y, _ev); if (i % 7 == 0) _path.Add((new Vector3(_run.X, _run.Y + 1f, _run.Z), _run.LastRing >= 0 ? Hue(_run.Rings[_run.LastRing].Tint) : Color.white)); } _okti.localPosition = new Vector3(_run.X, _run.Y, _run.Z); if (_run.Done && Playing) On(SoarEvent.Land); return "z " + _run.Z; }
             if (arg == "state") return "z " + (_run.Z / _run.Length).ToString("0.00") + " halka " + _run.Passed + "/" + _run.Rings.Count; return base.Debug(arg);
+        }
+    }
+
+    /// <summary>Karşılama sevinci: verilen süre boyunca olduğu yerde zıplar, sonra kendini kaldırır.</summary>
+    public sealed class HopFor : MonoBehaviour
+    {
+        private float _left, _height, _t; private Vector3 _base;
+        public void Init(float seconds, float height) { _left = seconds; _height = height; _base = transform.localPosition; }
+        private void Update()
+        {
+            _t += Time.deltaTime; var done = _t >= _left; var y = done ? 0f : Mathf.Abs(Mathf.Sin(_t * 5.2f)) * _height * Mathf.Clamp01((_left - _t) * 1.5f);
+            transform.localPosition = _base + Vector3.up * y; if (done) Destroy(this);
         }
     }
 }

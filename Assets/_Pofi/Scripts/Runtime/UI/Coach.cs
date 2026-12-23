@@ -34,6 +34,24 @@ namespace Pofi.UI
         public static Func<bool> Quiet = () => false;
         /// <summary>Çocuk "Geç" → "Kapat" dedi (GameBootstrap ayarı kapatır, açık ipuçlarını susturur, kısa bilgi verir). Boşsa "Geç" yok.</summary>
         public static Action HintsOffRequested;
+        private static readonly System.Collections.Generic.Dictionary<int, Sprite> Halos = new System.Collections.Generic.Dictionary<int, Sprite>();
+
+        /// <summary>
+        /// İçi boş halka (23 Aralık 2026: dolu daire Okti'nin yüzünü ve hedefin resmini örtüyordu). a..b: çizginin yeri (yarıçapın payı), soft: içe doğru
+        /// sönen ışığın gücü (0: yalnız çizgi).
+        /// </summary>
+        private static Sprite HaloSprite(float a, float b, float soft = 0f)
+        {
+            var key = Mathf.RoundToInt(a * 100f) * 10000 + Mathf.RoundToInt(b * 100f); if (Halos.TryGetValue(key, out var sp) && sp != null) return sp; const int n = 128;
+            var tex = new Texture2D(n, n, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, name = "halo" }; var px = new Color32[n * n];
+            for (var y = 0; y < n; y++) for (var x = 0; x < n; x++)
+            {
+                var d = new Vector2(x + 0.5f - n * 0.5f, y + 0.5f - n * 0.5f).magnitude / (n * 0.5f); var line = Mathf.Clamp01((d - a) / 0.04f) * Mathf.Clamp01((b - d) / 0.04f);
+                if (soft > 0f) line = d < a ? Mathf.Pow(Mathf.Clamp01(d / a), 5f) * soft : Mathf.Pow(Mathf.Clamp01((1f - d) / (1f - a)), 1.6f); px[y * n + x] = new Color32(255, 255, 255, (byte)(255 * Mathf.Clamp01(line)));
+            }
+            tex.SetPixels32(px); tex.Apply(false, true); return Halos[key] = Sprite.Create(tex, new Rect(0, 0, n, n), new Vector2(0.5f, 0.5f), 100f);
+        }
+
         /// <summary>Metin tablosu (tr.json): coach.skip, coach.skip_ask, coach.skip_yes, coach.skip_no (düğme yazıları seslendirilmez).</summary>
         public static Func<string, string> Text = k => k;
         private CanvasGroup _cg, _skipCg, _askCg;
@@ -139,15 +157,11 @@ namespace Pofi.UI
             // GB20-17 belirgin el (araştırma: hareketin başlaması dikkati çeker, Abrams & Christ 2003; animasyonlu el durağan simgeden
             // iyi, Nacher 2014): hedefin altında nabız gibi atan sarı ışık + her basışta dışa yayılan iki sarı halka
             c._glow = Ui.Rect(rt, "Glow", Vector2.zero, new Vector2(200f, 200f));
-            c._glowImg = c._glow.gameObject.AddComponent<Image>(); c._glowImg.sprite = Ui.Rounded; c._glowImg.type = Image.Type.Sliced;
-            c._glowImg.pixelsPerUnitMultiplier = 0.45f; c._glowImg.color = new Color(HintYellow.r, HintYellow.g, HintYellow.b, 0.3f); c._glowImg.raycastTarget = false;
+            c._glowImg = c._glow.gameObject.AddComponent<Image>(); c._glowImg.sprite = HaloSprite(0.55f, 0.72f, 0.42f); c._glowImg.color = new Color(HintYellow.r, HintYellow.g, HintYellow.b, 0.3f); c._glowImg.raycastTarget = false;
             c._ring = Ui.Rect(rt, "Ring", Vector2.zero, new Vector2(150f, 150f));
-            c._ringImg = c._ring.gameObject.AddComponent<Image>(); c._ringImg.sprite = Ui.Rounded; c._ringImg.type = Image.Type.Sliced;
-            c._ringImg.pixelsPerUnitMultiplier = 0.8f; c._ringImg.color = new Color(1f, 1f, 1f, 0.35f); c._ringImg.raycastTarget = false;
-            var ro = c._ring.gameObject.AddComponent<Outline>(); ro.effectColor = new Color(0.55f, 0.32f, 0.05f, 0.5f); ro.effectDistance = new Vector2(3f, -3f);
+            c._ringImg = c._ring.gameObject.AddComponent<Image>(); c._ringImg.sprite = HaloSprite(0.80f, 0.93f); c._ringImg.color = new Color(1f, 1f, 1f, 0.35f); c._ringImg.raycastTarget = false;
             c._ring2 = Ui.Rect(rt, "Ring2", Vector2.zero, new Vector2(150f, 150f));
-            c._ring2Img = c._ring2.gameObject.AddComponent<Image>(); c._ring2Img.sprite = Ui.Rounded; c._ring2Img.type = Image.Type.Sliced;
-            c._ring2Img.pixelsPerUnitMultiplier = 0.8f; c._ring2Img.color = Color.clear; c._ring2Img.raycastTarget = false;
+            c._ring2Img = c._ring2.gameObject.AddComponent<Image>(); c._ring2Img.sprite = HaloSprite(0.86f, 0.95f); c._ring2Img.color = Color.clear; c._ring2Img.raycastTarget = false;
             // işaret eden el (Resources/Icons/ui_hand.png, art/scripts/ui_hand.py); pivot = parmak ucu. Yoksa beyaz parmak ucu.
             var hand = Ui.Icon("ui_hand");
             c._finger = Ui.Rect(rt, "Finger", Vector2.zero, hand != null ? new Vector2(190f, 190f) : new Vector2(84f, 84f));

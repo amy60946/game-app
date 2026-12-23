@@ -24,7 +24,7 @@ namespace Pofi.Logic.Places
         public static List<Ledge> Build(AgeBand band, int seed)
         {
             var r = new Random(seed); int n = band == AgeBand.K ? 15 : band == AgeBand.A ? 19 : band == AgeBand.B ? 23 : 26; var odds = band == AgeBand.K ? 0.22 : band == AgeBand.A ? 0.32 : band == AgeBand.B ? 0.40 : 0.46;
-            int cave = n * 3 / 10, bridge = cave + Math.Max(3, (n - cave) * 3 / 10), cloud = n - Math.Max(4, n / 4); var l = new List<Ledge>(); float x = 0f, y = 0f; var side = r.Next(2) == 0 ? 1 : -1; var run = 0; var lastFar = true;
+            int cave = n * 3 / 10, bridge = cave + Math.Max(3, (n - cave) * 3 / 10), cloud = n - Math.Max(4, n / 4); var l = new List<Ledge>(); float x = 0f, y = 0f; var side = r.Next(2) == 0 ? 1 : -1; var run = 0; var lastFar = true; var turned = false;
             for (var i = 0; i < n; i++)
             {
                 var zone = i < cave ? ClimbZone.Cave : i < cloud ? ClimbZone.Cliff : ClimbZone.Cloud; var kind = zone == ClimbZone.Cloud ? LedgeKind.Cloud : LedgeKind.Rock;
@@ -38,8 +38,9 @@ namespace Pofi.Logic.Places
                     if (prev.Kind == LedgeKind.Gust) { y += 7.5f; x += side * 2.2f; }             // rüzgâr yukarı taşır
                     else if (prev.Kind == LedgeKind.Bridge) { x += side * BridgeLength; y += 0.5f; far = false; }
                     else { x += side * (far ? FarX : NearX) * (0.92f + 0.16f * (float)r.NextDouble()); y += far ? 0.7f + 0.5f * (float)r.NextDouble() : 0.75f + 0.45f * (float)r.NextDouble(); }
-                    if (++run >= 3 + r.Next(3) && kind != LedgeKind.Bridge && prev.Kind == LedgeKind.Rock | prev.Kind == LedgeKind.Cloud) { side = -side; run = 0; }
-                    if (Math.Abs(x) > 8.5f) side = x > 0f ? -1 : 1;
+                    if (turned) { y += TurnRise; turned = false; }                                // yol geri dönerken üstteki basamak alttakinin önünü kapatmasın
+                    if (++run >= 3 + r.Next(3) && kind != LedgeKind.Bridge && prev.Kind == LedgeKind.Rock | prev.Kind == LedgeKind.Cloud) { side = -side; run = 0; turned = true; }
+                    if (Math.Abs(x) > 8.5f) { var back = x > 0f ? -1 : 1; if (back != side) { side = back; turned = true; } }
                 }
                 lastFar = far || i == 0; l.Add(new Ledge { X = x, Y = y, Z = 0.25f * (float)Math.Sin(i * 1.7), Far = far, Seed = i > 0 && i < n - 1 && (far || r.NextDouble() < 0.55), Kind = kind, Zone = zone });
             }
@@ -47,6 +48,8 @@ namespace Pofi.Logic.Places
         }
 
         public const float BridgeLength = 6.5f;
+        /// <summary>Dönüş basamağının ek yüksekliği: iki basamak üstteki taş ile Okti'nin başı arasında açıklık kalır.</summary>
+        public const float TurnRise = 0.95f;
     }
 
     /// <summary>Tırmanış: dokun = kısa atlayış, basılı tutup bırak = uzun atlayış. Yetmeyen atlayışı bulut tutar ve aynı basamağa geri koyar; kaybetme yok.</summary>

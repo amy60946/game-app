@@ -71,7 +71,7 @@ namespace Pofi.Screens
             _bubble = Bubble();
 
             // Sağ alt: bakım (Besle, Yıka, Oyna, Topla) — panel yok, yüzen şeker düğmeler
-            var icons = new[] { "food_apple", "clean_soap", "ui_heart", "home_bookshelf" };
+            var icons = new[] { "care_feed", "care_wash", "care_play", "care_tidy" };
             var extrude = new[] { "#8E1020", "#A04A78", "#9E1B3C", "#5A3412" };
             var labels = new[] { "home.feed", "home.wash", "home.play", "home.tidy" };
             var actions = new[] { CareAction.Feed, CareAction.Wash, CareAction.Play, CareAction.Tidy };
@@ -82,7 +82,7 @@ namespace Pofi.Screens
                     : a == CareAction.Wash ? () => OpenTray(ItemCategory.Cleaning, CareAction.Wash)
                     : a == CareAction.Play ? PlayBall : (System.Action)(() => Care(a));
                 var (b, _, _) = GoldKit.Icon3D(Root, icons[i], 104f * GoldKit.K, new Vector2(1f, 0f), new Vector2(i % 2 == 0 ? -470f : -250f, i < 2 ? 450f : 230f),
-                    Theme.Hex(extrude[i]), act, T(labels[i]), GoldKit.Tone.Green, i * 0.35f);
+                    Theme.Hex(extrude[i]), act, T(labels[i]), GoldKit.Tone.Green, i * 0.35f, "round");
                 if (a == CareAction.Tidy) _tidyBtn = (RectTransform)b.transform;
                 _careBtns[i] = (RectTransform)b.transform;
                 if (a == CareAction.Feed) _feedCount = GoldKit.Gem(b.transform);
@@ -252,7 +252,7 @@ namespace Pofi.Screens
             for (var i = 0; i < items.Count; i++)
             {
                 var it = items[i];
-                var b = Candy.Round(_tray, Candy.White, it.Id, 130f, new Vector2(0f, 0.5f), new Vector2(80f + i * 150f, 0f), null);
+                var b = Candy.Round(_tray, Candy.White, it.Id, 138f, new Vector2(0f, 0.5f), new Vector2(80f + i * 150f, 0f), null);
                 Candy.Count(b.transform).text = App.State.Inventory.CountOf(it.Id).ToString();
                 var d = b.gameObject.AddComponent<DragItem>();
                 d.IconId = it.Id; d.Layer = Root;

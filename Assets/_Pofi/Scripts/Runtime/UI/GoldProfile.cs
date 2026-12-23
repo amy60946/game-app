@@ -36,7 +36,7 @@ namespace Pofi.UI
                 var glow = Ui.Rect(q, "Glow", new Vector2(0.5f, 0.5f), new Vector2(116f * G * 1.2f, 116f * G * 1.2f));
                 p.Glows[i] = Arc(glow, new Color(1f, 0.62f, 0.2f, 0f), ArcSpan + 0.02f);
                 glow.localRotation = Quaternion.Euler(0f, 0f, 3.6f);
-                var track = Arc(q, new Color(1f, 1f, 1f, 0.35f), ArcSpan);
+                var track = Arc(q, new Color(0.24f, 0.14f, 0.07f, 0.72f), ArcSpan);
                 var sh = track.gameObject.AddComponent<Shadow>(); sh.effectColor = new Color(0.04f, 0.12f, 0.35f, 0.4f); sh.effectDistance = new Vector2(0f, -3f);
                 GoldKit.Frame3D(track, 0.6f);
                 p.Arcs[i] = Arc(Ui.Fill(q, "Fill"), NeedCols[i], 0f);
@@ -86,7 +86,7 @@ namespace Pofi.UI
 
             p.XpBar = Ui.Rect(det, "Xp", new Vector2(0f, 1f), new Vector2(250f * G, 28f * G));
             p.XpBar.pivot = new Vector2(0f, 1f); p.XpBar.anchoredPosition = new Vector2(0f, -(38f + 6f) * G);
-            var xin = GoldKit.RimCapsule(p.XpBar, Theme.Hex("#173A9A"), Theme.Hex("#10297A"));
+            var xin = GoldKit.RimCapsule(p.XpBar, Theme.Hex("#4A2E18"), Theme.Hex("#2E1B0D"));
             xin.gameObject.AddComponent<RectMask2D>();
             var fillRt = Ui.Fill(xin, "Fill");
             fillRt.offsetMin = new Vector2(2f * G, 2f * G); fillRt.offsetMax = new Vector2(-2f * G, -2f * G);
@@ -99,9 +99,12 @@ namespace Pofi.UI
             var shi = shine.gameObject.AddComponent<Image>(); shi.sprite = GoldKit.Capsule(new Color(1f, 1f, 1f, 0.5f), new Color(1f, 1f, 1f, 0.15f)); shi.raycastTarget = false;
             shine.gameObject.AddComponent<ShineSweep>();
             p.XpText = Ui.Label(p.XpBar, "", Mathf.RoundToInt(15f * G), Color.white, new Vector2(0.5f, 0.5f), new Vector2(250f * G, 28f * G), FontStyle.Bold);
-            var xs = p.XpText.gameObject.AddComponent<Shadow>(); xs.effectColor = Theme.Hex("#18389A"); xs.effectDistance = new Vector2(0f, -2f * G);
+            var xs = p.XpText.gameObject.AddComponent<Shadow>(); xs.effectColor = Theme.Hex("#2A1609"); xs.effectDistance = new Vector2(0f, -2f * G);
             p.XpText.raycastTarget = false;
 
+            // ihtiyaç değerlerinin arkasında koyu ahşap levha: çimen ve deniz üstünde okunur (23 Aralık 2026)
+            var plate = Skin.LoadSides("gk_nameplate", 48f);
+            if (plate != null) { var pl = Ui.Rect(det, "NeedPlate", new Vector2(0f, 1f), new Vector2(4 * 84f * G + 14f * G, 42f * G)); pl.pivot = new Vector2(0f, 1f); pl.anchoredPosition = new Vector2(-10f * G, -(38f + 6f + 28f + 2f) * G); var pim = pl.gameObject.AddComponent<Image>(); pim.raycastTarget = false; pim.sprite = plate; pim.type = Image.Type.Sliced; pim.pixelsPerUnitMultiplier = plate.rect.height / (42f * G); GoldKit.Frame3D(pim, 0.7f); }
             // 4 ihtiyaç değeri (24 Ekim 2026, kullanıcı: "biraz daha büyüt, okunmuyor"): simge 24 → 34, yazı 15 → 22 (taslak px)
             for (var i = 0; i < 4; i++)
             {

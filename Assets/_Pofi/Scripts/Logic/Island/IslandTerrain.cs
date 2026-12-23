@@ -271,9 +271,6 @@ namespace Pofi.Logic.Island
             new Deck { X = -25.85f, Z = -12.4f, Yaw = -6f, Length = 6.4f, Width = 1.5f, Y = 6.48f, Slope = -0.075f, Arc = -6.4f * NatureShape.RopeSag, Rope = true },
         };
 
-        /// <summary>Tapınağın yeri (x, z) ve taban yüksekliği (y); eski adada yok.</summary>
-        public (float X, float Z, float Y)? Temple => _temple;
-
         private bool TempleHeight(float x, float z, out float h)
         {
             h = 0f;

@@ -131,7 +131,7 @@ namespace Pofi.Screens
             // 1 Aralık listesi, Moyo Oyun 5: Harita'nın altında postacı Mavi — yalnız okunmamış mektup ya da açılmamış hediye varken;
             // dokununca Posta. Kırmızı sayı okunmamış sayısı.
             _mailWrap = Shrinkable(hud, new Vector2(1f, 1f), new Vector2(-(22f + 50f) * G, -(8f + 100f + 40f + 46f) * G), 92f * G);
-            var (mailBtn, _, mailLab) = GoldKit.Icon3D(_mailWrap, "res_mavi_post", 92f * G, new Vector2(0.5f, 0.5f), Vector2.zero, Theme.Hex("#1F5FB8"), OpenMail, T("menu.mail"), GoldKit.Tone.Blue, 0.6f);
+            var (mailBtn, _, mailLab) = GoldKit.Icon3D(_mailWrap, "ui_mail", 92f * G, new Vector2(0.5f, 0.5f), Vector2.zero, Theme.Hex("#1F5FB8"), OpenMail, T("menu.mail"), GoldKit.Tone.Blue, 0.6f);
             Label(mailLab);
             _mailCount = GoldKit.Gem(mailBtn.transform);
             LongPressInfo.Add(mailBtn.gameObject, T("info.mail"));
@@ -172,7 +172,7 @@ namespace Pofi.Screens
             // sağ alt: bağlamsal eylem (çerçevesiz 3B simge + yeşil kurdele)
             // simgesi o anki eyleme göre değişir (balta, el, kazma, çekiç, zıpla, kapı, oyna); altında kısa yazı
             var (act, actIcon, actLab) = GoldKit.Icon3D(hud, "act_jump", 132f * G, new Vector2(1f, 0f), new Vector2(-(44f + 66f) * G, (44f + 66f) * G),
-                Theme.Hex("#4E2E14"), () => _actionDo?.Invoke(), T("hud.jump"), GoldKit.Tone.Green, 0.2f);
+                Theme.Hex("#4E2E14"), () => _actionDo?.Invoke(), T("hud.jump"), GoldKit.Tone.Green, 0.2f, "act_base");
             _action = (RectTransform)act.transform;
             _actionText = actLab;
             _actionIcon = actIcon;
@@ -186,10 +186,10 @@ namespace Pofi.Screens
             // sol alt: joystick (GB20-16, kullanıcı 2 Kasım 2026; benchmark Brawl Stars/CoD Mobile karma joystick): dinlenirken köşede
             // yarı saydam görünür (çocuk nereden yürüneceğini bilir); ekranın herhangi bir yerinde sürükleyince parmağın altına gelir
             _stickBase = Ui.Rect(hud, "Stick", Vector2.zero, new Vector2(250f, 250f));
-            var sb = _stickBase.gameObject.AddComponent<Image>(); sb.sprite = Ui.Rounded; sb.type = Image.Type.Sliced; sb.pixelsPerUnitMultiplier = 0.48f; sb.color = new Color(1f, 1f, 1f, 0.25f); sb.raycastTarget = false;   // tam daire
-            var so = _stickBase.gameObject.AddComponent<Outline>(); so.effectColor = new Color(1f, 1f, 1f, 0.7f); so.effectDistance = new Vector2(4f, -4f);
+            var sb = _stickBase.gameObject.AddComponent<Image>(); sb.raycastTarget = false; var rope = Skin.Plain("round");      // halatlı ahşap halka (23 Aralık 2026)
+            if (rope != null) { sb.sprite = rope; sb.preserveAspect = true; sb.color = new Color(1f, 1f, 1f, 0.82f); } else { sb.sprite = Ui.Rounded; sb.type = Image.Type.Sliced; sb.pixelsPerUnitMultiplier = 0.48f; sb.color = new Color(1f, 1f, 1f, 0.25f); }
             _stickKnob = Ui.Rect(_stickBase, "Knob", new Vector2(0.5f, 0.5f), new Vector2(120f, 120f));
-            var kb = _stickKnob.gameObject.AddComponent<Image>(); kb.sprite = Ui.Rounded; kb.type = Image.Type.Sliced; kb.color = new Color(1f, 1f, 1f, 0.9f); kb.raycastTarget = false;
+            var kb = _stickKnob.gameObject.AddComponent<Image>(); kb.raycastTarget = false; var knob = Skin.Plain("act_base"); if (knob != null) { kb.sprite = knob; kb.preserveAspect = true; } else { kb.sprite = Ui.Rounded; kb.type = Image.Type.Sliced; kb.color = new Color(1f, 1f, 1f, 0.9f); }
             _stickKnob.gameObject.AddComponent<Shadow>().effectDistance = new Vector2(0f, -6f);
             _stickGroup = _stickBase.gameObject.AddComponent<CanvasGroup>();
             _stickGroup.alpha = StickRestAlpha; _stickGroup.blocksRaycasts = false; _stickGroup.interactable = false;

@@ -1155,16 +1155,16 @@ namespace Pofi.Screens
             if (_careBubbles.Count == 0)
             {
                 // K2 B (3 Kasım 2026): dördüncü baloncuk "Oyna" (plaj topu); dördü başın çevresinde yay çizer
-                Add("food_apple", T("hud.feed"), "#7A1E14", new Vector2(-250f, 20f), () => { HideCare(); OnFeed(); });   // besleme ipucu beslenince biter (sürükleme eli gösterilsin)
-                Add("clean_soap", T("hud.wash"), "#A04C6A", new Vector2(-88f, 125f), () => { HideCare(); OnWash(); });
-                Add("hoodie_soft", T("hud.dress"), "#27467E", new Vector2(88f, 125f), () =>
+                Add("care_feed", T("hud.feed"), "#7A1E14", new Vector2(-250f, 20f), () => { HideCare(); OnFeed(); });   // besleme ipucu beslenince biter (sürükleme eli gösterilsin)
+                Add("care_wash", T("hud.wash"), "#A04C6A", new Vector2(-88f, 125f), () => { HideCare(); OnWash(); });
+                Add("care_dress", T("hud.dress"), "#27467E", new Vector2(88f, 125f), () =>
                 {
                     HideCare();
                     TipDone(Onboarding.Wardrobe);
                     App.Stage.SetPetVisible(true);
                     App.Open(AppPage.Wardrobe);
                 });
-                Add("ui_heart", T("hud.play_ball"), "#9E1B3C", new Vector2(250f, 20f), () => { HideCare(); OnPlayBall(); });
+                Add("care_play", T("hud.play_ball"), "#9E1B3C", new Vector2(250f, 20f), () => { HideCare(); OnPlayBall(); });
             }
             _careFor = 4f;
             TipDone(Onboarding.Wardrobe);   // "Okti'ye dokun" öğrenildi
@@ -1178,7 +1178,7 @@ namespace Pofi.Screens
             // + seçili gösterge çerçevesi (GoldKit.Icon3D), yeşil kurdele etiket — HUD düğmeleriyle aynı dil
             void Add(string icon, string label, string extrude, Vector2 off, System.Action act)
             {
-                var (b, _, _) = GoldKit.Icon3D(_gLayer, icon, 124f, Vector2.zero, Vector2.zero, Theme.Hex(extrude), () => act(), label, GoldKit.Tone.Green, _careBubbles.Count * 0.4f);
+                var (b, _, _) = GoldKit.Icon3D(_gLayer, icon, 138f, Vector2.zero, Vector2.zero, Theme.Hex(extrude), () => act(), label, GoldKit.Tone.Green, _careBubbles.Count * 0.4f, "round");
                 _careBubbles.Add((b, off));
             }
         }
@@ -1325,7 +1325,8 @@ namespace Pofi.Screens
             var sp = App.Stage.Camera.WorldToScreenPoint(PetHeadWorld);
             if (sp.z <= 0f) return;
             var k = Root.rect.width / Mathf.Max(1f, Screen.width);
-            foreach (var (b, off) in _careBubbles) ((RectTransform)b.transform).anchoredPosition = new Vector2(sp.x * k, sp.y * k) + off;
+            var low = Mathf.Min(sp.y * k, Root.rect.height - 125f - 330f);      // yamaçta Okti yukarıdayken baloncuklar üst göstergelerin altına girmesin
+            foreach (var (b, off) in _careBubbles) ((RectTransform)b.transform).anchoredPosition = new Vector2(Mathf.Clamp(sp.x * k, 330f, Root.rect.width - 330f), low) + off;
         }
 
         /// <summary>G1: en düşük bakım göstergesi (tokluk, temizlik) eşiğin altındaysa başının üstünde düşünce baloncuğu.</summary>

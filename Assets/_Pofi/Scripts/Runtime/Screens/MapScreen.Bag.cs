@@ -36,7 +36,7 @@ namespace Pofi.Screens
         {
             // çerçevesiz 3B simge (kullanıcı, 24 Ekim 2026: Çanta, Görev, Harita çerçevede durmasın)
             var wrap = Shrinkable(hud, new Vector2(0f, 0.5f), new Vector2((34f + 42f) * G, -30f), 84f * G);
-            var (b, _, lab) = GoldKit.Icon3D(wrap, "backpack_small", 84f * G, new Vector2(0.5f, 0.5f), Vector2.zero, Theme.Hex("#3E5A1E"), ToggleBag, T("bag.title"), GoldKit.Tone.Blue, 0.5f);
+            var (b, _, lab) = GoldKit.Icon3D(wrap, "ui_bag", 84f * G, new Vector2(0.5f, 0.5f), Vector2.zero, Theme.Hex("#3E5A1E"), ToggleBag, T("bag.title"), GoldKit.Tone.Blue, 0.5f);
             Label(lab);
             _bag = (RectTransform)b.transform;
             _bagNum = GoldKit.Gem(b.transform);
