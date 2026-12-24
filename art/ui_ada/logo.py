@@ -1,6 +1,6 @@
-# "Moyo Oyun" yazı logosu (1400 × 620, saydam): oyma ahşap çerçeve içinde deniz camı harfler, yanında Okti, altta dalga + kum,
+# "Moyo Oyun" yazı logosu (1400 × 620, saydam): oyma ahşap çerçeve içinde deniz camı harfler, yanında Seki, altta dalga + kum,
 # palmiye yaprağı, çiçek ve "Pofi Adası" levhası. Yazı tipi oyunun Baloo 2 ExtraBold'u (Resources/Fonts), harfler ondan 3B çıkar.
-#   <bpy'li python> -I art/ui_ada/logo.py [çıktı.png] [ornek=96] [ust=2]      (24 Aralık 2026: yeni Okti ile; Oguz onayladı)
+#   <bpy'li python> -I art/ui_ada/logo.py [çıktı.png] [ornek=96] [ust=2]      (24 Aralık 2026: ilk arkadaş Seki; kim=pet_13_yavru → Okti)
 import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 ARG = [a for a in sys.argv[1:] if a != '--']; AY = dict(a.split('=', 1) for a in ARG if '=' in a); CIKTI = next((a for a in ARG if '=' not in a), None)
 from takim import *
@@ -103,7 +103,7 @@ def main():
         yukselti(lambda X, Y, L=L: sd_harf(L, X, Y) + .004, lambda X, Y, d: .050 + 1.45 * yuv(d, .062), b, .0048, m, {'ic': lambda X, Y, d: np.clip(d / .10, 0, 1), 'aydin': lambda X, Y, d: .10 * ss(.02, .09, d)}, etek=.05, ad='harf'); md = bpy.context.scene.objects[-1].modifiers.new('s', 'SMOOTH'); md.factor = .5; md.iterations = 34
     log('harfler')
     # --------------------------------------------- Okti: sağda, kumda; bir eli harfte
-    kok = OR.okti('idle', 1, float(AY.get('oh', 1.27)), (0, 0, 0), yaw=float(AY.get('oyaw', -10)), kim=AY.get('kim', 'pet_13_yavru'), pose=dict(RightArm=(0, float(AY.get('sag', 96)), 0), LeftArm=(0, float(AY.get('sol', -20)), 0), Head=(-2, 0, 6))); kok = kok[0] if isinstance(kok, tuple) else kok; e = bul(bpy.data.objects.new('oktiy', None)); kok.parent = e; e.rotation_euler = (math.radians(-90 + 6), 0, math.radians(-4)); e.location = (float(AY.get('ox', 1.58)), float(AY.get('oy', -.850)), float(AY.get('oz', .10))); bpy.context.view_layer.update()
+    kok = OR.okti('idle', 1, float(AY.get('oh', 1.27)), (0, 0, 0), yaw=float(AY.get('oyaw', -10)), kim=AY.get('kim', 'pet_15'), pose=dict(RightArm=(0, float(AY.get('sag', 96)), 0), LeftArm=(0, float(AY.get('sol', -20)), 0), Head=(-2, 0, 6))); kok = kok[0] if isinstance(kok, tuple) else kok; e = bul(bpy.data.objects.new('oktiy', None)); kok.parent = e; e.rotation_euler = (math.radians(-90 + 6), 0, math.radians(-4)); e.location = (float(AY.get('ox', 1.58)), float(AY.get('oy', -.850)), float(AY.get('oz', .10))); bpy.context.view_layer.update()
     for o in bpy.data.objects:                               # yeni Okti (24 Aralık): gülen ağız yüz biçiminden
         if o.type == 'MESH' and o.data.shape_keys and 'awG' in o.data.shape_keys.key_blocks: o.data.shape_keys.key_blocks['awG'].value = float(AY.get('gul', .35))
     log('Okti')

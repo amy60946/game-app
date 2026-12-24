@@ -81,11 +81,42 @@ namespace Pofi.EditorTools
             PlayerSettings.iOS.appleEnableAutomaticSigning = true;
             PlayerSettings.SetScriptingBackend(NamedBuildTarget.iOS, ScriptingImplementation.IL2CPP);
             PlayerSettings.SetArchitecture(NamedBuildTarget.iOS, 1);   // ARM64
-            // uygulama simgesi (art/scripts/app_icon.py): tüm boyutlar bu 1024 px görselden üretilir
+            // uygulama simgesi (art/scripts/app_icon_seki.py): tüm boyutlar bu 1024 px görselden üretilir
             AssetDatabase.ImportAsset(Root + "/Art/AppIcon.png");
             var icon = AssetDatabase.LoadAssetAtPath<Texture2D>(Root + "/Art/AppIcon.png");
             if (icon != null) PlayerSettings.SetIcons(NamedBuildTarget.Unknown, new[] { icon }, IconKind.Any);
             else Debug.LogWarning("ProjectSetup: AppIcon.png bulunamadı");
+            if (EditorUserBuildSettings.activeBuildTarget == BuildTarget.Android) ConfigureAndroidIcon();
+        }
+
+        /// <summary>
+        /// Android uyarlanır simge: arka (ada) + ön (Seki ve Moyo etiketi); telefon daire ya da kare keser. Yoksa Android
+        /// tek parça simgeyi küçültüp beyaz tabağa koyar. Android modülünün türleri kullanılmaz: iOS ve WebGL derlemesinde yok.
+        /// </summary>
+        private static void ConfigureAndroidIcon()
+        {
+            var layers = new Texture2D[2];
+            for (var i = 0; i < 2; i++)
+            {
+                var path = Root + (i == 0 ? "/Art/AppIconAndroid_arka.png" : "/Art/AppIconAndroid_on.png");
+                AssetDatabase.ImportAsset(path);
+                layers[i] = AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+                if (layers[i] == null) throw new FileNotFoundException("Android simgesi yok", path);
+            }
+            var set = 0;
+            foreach (var kind in PlayerSettings.GetSupportedIconKinds(NamedBuildTarget.Android))
+            {
+                var icons = PlayerSettings.GetPlatformIcons(NamedBuildTarget.Android, kind);
+                if (icons.Length == 0 || icons[0].maxLayerCount < 2) continue;   // yalnız uyarlanır tür iki katmanlı
+                foreach (var icon in icons)
+                {
+                    var textures = new Texture2D[icon.maxLayerCount];
+                    textures[0] = layers[0]; textures[1] = layers[1];
+                    icon.SetTextures(textures); set++;
+                }
+                PlayerSettings.SetPlatformIcons(NamedBuildTarget.Android, kind, icons);
+            }
+            Debug.Log("ProjectSetup: Android uyarlanır simge, " + set + " boy");
         }
 
         /// <summary>Mağaza sürümü (CFBundleShortVersionString); derleme numarası CI çalışma numarasıdır.</summary>
