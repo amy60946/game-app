@@ -72,7 +72,12 @@ namespace Pofi.World
         private readonly Vector4[] _roots = new Vector4[16];
         private int _rootCount;
 
-        private void OnDestroy() { PushRoots(0); }
+        /// <summary>Film kesmesi: kamera yer değiştirince soldurma beklemez (yarı solmuş yaprak karakterin üstünde noktalı görünüyordu). Kalan kare sayısı.</summary>
+        public static int Cuts;
+        /// <summary>Filmde bakılan nokta (dünya): soldurma Okti'ye değil buraya göre; yapılar saydamlaşmaz (fener konuşulurken görünmez oluyordu). Null = oyun.</summary>
+        public static Vector3? Focus;
+
+        private void OnDestroy() { PushRoots(0); Focus = null; }
 
         private void PushRoots(int count)
         {
@@ -105,7 +110,7 @@ namespace Pofi.World
             var cam = Camera.main;
             if (cam == null || _world == null || _world.Walker == null) return;
             var a = cam.transform.position;
-            var b = _world.Walker.transform.position + Vector3.up * 0.9f;
+            var b = Focus ?? _world.Walker.transform.position + Vector3.up * 0.9f;
             // çizgi yakınındaki hücreler: hedefe yeni giren nesneler aday
             var mn = Vector2.Min(new Vector2(a.x, a.z), new Vector2(b.x, b.z)) - Vector2.one * 6f;
             var mx = Vector2.Max(new Vector2(a.x, a.z), new Vector2(b.x, b.z)) + Vector2.one * 6f;
@@ -119,7 +124,7 @@ namespace Pofi.World
                 foreach (var e in l)
                 {
                     if (e.R[0] == null || !e.R[0].gameObject.activeInHierarchy) continue;   // yeniden kurulan bölgenin eski parçası
-                    if (!Blocks(e, a, b)) continue;
+                    if (Focus.HasValue && e.Min > 0f || !Blocks(e, a, b)) continue;
                     e.Target = e.Min;   // tam kaybolur: 0,15 bırakınca büyük yaprak kartları gökyüzünde noktalı karo gibi kalıyordu
                     if (!_active.Contains(e)) _active.Add(e);
                 }
@@ -129,7 +134,7 @@ namespace Pofi.World
             for (var n = _active.Count - 1; n >= 0; n--)
             {
                 var e = _active[n];
-                e.Fade = Mathf.Abs(e.Fade - e.Target) < 0.01f ? e.Target : Mathf.Lerp(e.Fade, e.Target, k);
+                e.Fade = Cuts > 0 || Mathf.Abs(e.Fade - e.Target) < 0.01f ? e.Target : Mathf.Lerp(e.Fade, e.Target, k);
                 if (e.Fade >= 0.999f)
                 {
                     foreach (var r in e.R) if (r != null) r.SetPropertyBlock(null);
@@ -141,6 +146,7 @@ namespace Pofi.World
                 if (e.Rooted && roots < _roots.Length) _roots[roots++] = new Vector4(e.Foot.x, e.Foot.y, e.Fade, 1f);
             }
             PushRoots(roots);
+            if (Cuts > 0) Cuts--;
         }
 
         /// <summary>Kamera–pet doğru parçası nesnenin dikey silindirinden (taban–tepe, yarıçap) geçiyor mu? Parçanın silindir

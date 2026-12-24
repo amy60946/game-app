@@ -47,6 +47,19 @@ Bölüm bitince **Okti'nin listesi** iner ve biten işin yanına yıldız basıl
 - Eski kayıt: `StoryState.Version` < 2 ise ilerleme oyundaki duruma göre yeniden kurulur, geçmiş sahneler Defter'de; feneri yakmış oyuncu 6. bölümün dönüm noktasını görür.
 - Yeni sahne: senaryoya yaz → `kur.py` → testler → `build_voice.py --missing` → ses.
 
+## Film
+
+Ana hikâyenin 25 sahnesi film gibi oynar (kullanıcı, 23 Aralık 2026: "2. ile ilerleriz"): adalılar adada durur, söylenen şey gerçekten olur, kamera cümleye göre plan değiştirir, yazı alt banttadır. Yan sahneler (`ex_`, `grow_`, `job_`) konuşma kutusuyla kalır.
+
+- **Metin** `senaryo.txt` → `story.json`; **sahneleniş** `Resources/Data/film.txt`. Cümle eklenir, silinir ya da yer değiştirirse film.txt'deki satır numaraları da değişir; `FilmTests` uyuşmazlığı yakalar.
+- **Yer:** `yer: <yer> back:<arkada görünecek yer | sea>`. Köşeyi oyun seçer (`MapScreen.FindSet`); uygun yer yoksa sahne konuşma kutusuyla oynar.
+- **Oyuncu:** `ad[@eşya] ileri yan yukarı [gizli]`, metre. `yan` artı ise kameraya yakın. `mark` görünmez hedef, `tower` fenerin ışık odası.
+- **Dönüm noktası ekranda görünür** (Astra 6.3 denetimi, 23 Aralık): anlatılan eşya `ride <kim> 0.4 0 0.45` ile elde, yüzün altında ve kameradan yana durur; yapı anlatılıyorsa önce `show`. Özel parçalar: `bridge` (dört tahtası eksik), `bridge1` (biri eksik), `ceiling` (mağara tavanı, yalnız yakın planda), `list8` (sekiz yıldızlı liste).
+- **Zamanlama:** `wait 1.2` saniye, `until 0.6` cümlenin %60'ı söylenince (sesi varsa sese, yoksa yazıya göre), `said` cümle bitince. Sesler değişince sahneleniş kendiliğinden uyar.
+- **Planlar:** `wide`, `two A B`, `close A`, `low A`, `over A B`, `up kule`, `land`, `high`, `at`, `sea` (açık denize bakış; `fx path sea` altın yol, `sail` gelen tekne), `top kule` (fenerin ışık odası yakından), `show <yer>` (adadaki gerçek yapı, kapısının olduğu yandan), `vista` (oyuncuların omzundan uzağa). `close` bir eşyaysa sonuna yakınlık yazılır (0,4 = daha yakın). Oyuncuların boyundan ve ekran oranından hesaplanır: model ya da ekran değişince elle ayar gerekmez. Sona `yumusak` yazılırsa kesme yerine kayar.
+- **Kural:** cümle başına bekleme en çok 7 sn, sahnede yanıp sönen beyaz ışık yok, akşam ışığı ekranı karartmaz, her sahne "Atla" ile geçilir.
+- Deneme: `PofiDebug story film <sahne>` · `story filmtext <metin>` (satır sonu `\n`; sahnelenişi yeniden derlemeden değiştirir).
+
 ## Araştırma
 
 Uyarlanan dinamikler: herkesin kendi eksiği olması, korkulanın aslında korkan olması, tekrar eden sahnede küçük değişiklik, yanlış açıklamalarla ilerleyen

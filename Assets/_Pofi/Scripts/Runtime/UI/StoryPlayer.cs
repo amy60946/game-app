@@ -13,7 +13,7 @@ namespace Pofi.UI
     /// </summary>
     public sealed class StoryPlayer : MonoBehaviour
     {
-        /// <summary>Film (örnek): konuşanlar sahnede oynar, kutu ve portre yoktur; yazı alt banttadır, son cümlede düğme beklenmez.</summary>
+        /// <summary>Film: konuşanlar sahnede oynar, kutu ve portre yoktur; yazı alt banttadır, son cümlede düğme beklenmez.</summary>
         public enum Mode { Cinema, Island, Film }
         /// <summary>Film: yeni cümle başladı (sıra numarası); sahnenin oyunu buna göre akar.</summary>
         public static System.Action<int> LineStarted;
@@ -22,6 +22,10 @@ namespace Pofi.UI
         /// <summary>Cümle yazıldı ve okuması bitti.</summary>
         public static bool LineSaid => _current == null || (!_current._typing && !Audio.Voice.IsSpeaking(_current._full));
         public static bool Playing { get; private set; }
+        /// <summary>Cümlenin ne kadarı söylendi (0..1): kaydı varsa sese, yoksa yazıya göre.</summary>
+        public static float Progress => _current == null ? 1f : Audio.Voice.IsSpeaking(_current._full) ? Audio.Voice.PlayedPartOf(_current._full) : _current._typing && !_current._spoke ? Mathf.Clamp01(_current._shown / Mathf.Max(1f, _current._full.Length)) : 1f;
+        /// <summary>Şu an cümlesi okunan (yazılan) kişi; sustuysa null.</summary>
+        public static string Talker => _current != null && !LineSaid ? _current._lastWho : null;
         /// <summary>Konuşan değişince (K: adadaki 3B adalı kendisi tepki verir).</summary>
         public static event System.Action<string> Speaker;
         private static StoryPlayer _current;
@@ -96,7 +100,7 @@ namespace Pofi.UI
             var psh = _box.gameObject.AddComponent<Shadow>(); psh.effectColor = new Color(0.1f, 0.07f, 0.02f, 0.3f); psh.effectDistance = new Vector2(0f, -8f);
             _text = Ui.Label(_box, "", _th.Font(_mode == Mode.Cinema ? 46 : 44), InfoBar.Ink, new Vector2(0.5f, 0.45f), new Vector2(1200f, 160f), FontStyle.Bold, TextAnchor.MiddleLeft);
             _bubble = _box;
-            if (_mode == Mode.Film) { _text.color = Color.white; hit.color = new Color(0f, 0f, 0f, 0f); }
+            if (_mode == Mode.Film) { _text.color = Color.white; psh.enabled = false; hit.color = new Color(0f, 0f, 0f, 0f); }
             if (_mode == Mode.Island)
             {
                 _go = Ui.Button(_root, _th, _goText, new Vector2(0.5f, 0f), new Vector2(340f, 112f), Finish, true, new Vector2(0f, 300f), 52, false);
@@ -209,8 +213,12 @@ namespace Pofi.UI
             // yanına kayar (üst üste binmez). Genişlik ekrana göre: karakterin yeri kadar boşluk bırakılır.
             var rootW = Mathf.Max(1200f, _root.rect.width);
             var side = any && !film ? PortraitSize * 0.7f : 0f;
-            if (film) _text.fontSize = _th.Font(54);
-            var maxW = Mathf.Min(1500f, rootW - side - 120f);
+            var maxW = film ? Mathf.Min(2100f, rootW - 160f) : Mathf.Min(1500f, rootW - side - 120f);   // filmde cümle tek satıra sığar, alt bandı aşmaz
+            if (film)
+            {
+                _text.fontSize = _th.Font(54); _text.horizontalOverflow = HorizontalWrapMode.Overflow; _text.text = _full; var need = _text.preferredWidth + 112f;
+                if (need > maxW) _text.fontSize = _th.Font(Mathf.Max(44, Mathf.FloorToInt(54f * maxW / need) - 1));   // az taşan cümle biraz küçülür, çok uzunu iki satır
+            }
             Fit(_box, maxW, 420f, 56f, 34f, 130f);
             var x = film || !any ? 0f : (okti ? -1f : 1f) * Mathf.Min(side * 0.5f + 30f, (rootW - _box.sizeDelta.x) * 0.5f - 40f);
             _box.anchoredPosition = new Vector2(x, BoxBottom + _box.sizeDelta.y * 0.5f);
@@ -226,7 +234,7 @@ namespace Pofi.UI
         {
             var dt = Time.unscaledDeltaTime;
             _bars = Mathf.MoveTowards(_bars, 1f, dt / 0.35f);
-            if (_barTop != null) { var h = Mathf.SmoothStep(0f, 120f, _bars); _barTop.sizeDelta = new Vector2(0f, h * (_mode == Mode.Film ? 0.6f : 1f)); _barBottom.sizeDelta = new Vector2(0f, h * (_mode == Mode.Film ? 1.2f : 1f)); }
+            if (_barTop != null) { var h = Mathf.SmoothStep(0f, 120f, _bars); _barTop.sizeDelta = new Vector2(0f, h * (_mode == Mode.Film ? 0.6f : 1f)); _barBottom.sizeDelta = new Vector2(0f, _mode == Mode.Film ? h / 120f * Mathf.Max(144f, _box.sizeDelta.y + 8f) : h); }
             _rise = Mathf.MoveTowards(_rise, 1f, dt / 0.35f);
             var k = 1f - Mathf.Pow(1f - _rise, 3f);
             var okti = _lastWho == "okti";
@@ -247,7 +255,7 @@ namespace Pofi.UI
             {
                 _wait += dt;
                 if (_go != null && _i == _scene.Lines.Count - 1 && !_go.gameObject.activeSelf && _wait > 0.3f) { _go.gameObject.SetActive(true); Bump.Play(_go.transform, 0.3f); }
-                if (_mode == Mode.Film && _i < _scene.Lines.Count - 1 && _lineT > 16f) { Next(); return; }   // güvenlik: ses ya da hareket takılırsa film durmaz
+                if (_mode == Mode.Film && _lineT > 16f) { Next(); return; }   // güvenlik: ses ya da hareket takılırsa film durmaz
                 if (Audio.Voice.IsSpeaking(_full)) { _wait = 0f; _spoke = true; }   // okuma bitmeden geçmez; bekleme sesten sonra sayılır
                 // sesli okunduysa cümle zaten okundu: konuşma gibi kısa nefes (GB20, 2 Kasım 2026); sessizse okuma süresi (yazılma süresi düşülür)
                 var lastLine = _go != null && _i == _scene.Lines.Count - 1;

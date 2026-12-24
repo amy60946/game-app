@@ -15,6 +15,7 @@
     <!-- Oyun verisi (JSON) testlerde dosyadan okunur -->
     <None Include="../Assets/_Pofi/Resources/Data/*.json" Link="Data/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../Assets/_Pofi/Resources/Data/*.bytes" Link="Data/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../Assets/_Pofi/Resources/Data/*.txt" Link="Data/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />
