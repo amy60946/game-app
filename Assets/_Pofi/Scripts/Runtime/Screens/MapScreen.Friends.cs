@@ -52,14 +52,12 @@ namespace Pofi.Screens
             var w = _world.Walker; w.Steer(Vector2.zero); w.Stop();
             var bars = new[] { Bar(true), Bar(false) };
             var hgt = PetModels.RealHeight * PetModels.StageScale(App.Growth);
-            var rad = _camYaw * Mathf.Deg2Rad; var fwd = new Vector2(Mathf.Sin(rad), Mathf.Cos(rad)); var right = new Vector2(fwd.y, -fwd.x);
-            var gap = Mathf.Max(1.3f, hgt * 0.85f);
-            // gelen, yürünebilir yeri uzun olan yandan koşar
-            var side = FriendReach(w.Position, right, gap) >= FriendReach(w.Position, -right, gap) ? right : -right;
+            var gap = Mathf.Max(1.3f, hgt * 0.85f); var far = Mathf.Max(5f, hgt * 3f);
+            FriendStage(w.Position, gap, far, out var fwd, out var side);
             var run = Mathf.Max(0f, FriendReach(w.Position, side, gap) - gap);
             var stand = w.Position + side * gap; var from = stand + side * run;
             var mid = (_world.World(w.Position.x, w.Position.y) + _world.World(stand.x, stand.y)) * 0.5f;
-            _cinePos = mid - new Vector3(fwd.x, 0f, fwd.y) * Mathf.Max(5f, hgt * 3f) + Vector3.up * (hgt * 0.95f);
+            _cinePos = mid - new Vector3(fwd.x, 0f, fwd.y) * far + Vector3.up * (hgt * 0.95f);
             _cineLook = mid + Vector3.up * (hgt * 0.42f);
             var cam = _world.Local(_cinePos);
             _cinePos.y = Mathf.Max(_cinePos.y, _world.World(cam.x, cam.y).y + 1.1f);   // yamaçta kamera toprağa girmez
@@ -86,12 +84,12 @@ namespace Pofi.Screens
                 for (var t = 0f; t < 1f; t += Time.deltaTime / len) { Put(guest, Vector2.Lerp(from, stand, t), stand - from); yield return null; }
             }
             // kameraya döner, el sallar; yanındaki de sevinir
-            var turn = guest.localRotation; var face = Quaternion.Euler(0f, Mathf.Atan2(cam.x - stand.x, cam.y - stand.y) * Mathf.Rad2Deg, 0f);
+            var turn = guest.localRotation; var face = Quaternion.Euler(0f, Mathf.Atan2(cam.x - stand.x, cam.y - stand.y) * Mathf.Rad2Deg + 180f, 0f);
             RealAssets.Play(pet, "wave");
             w.Face(cam.x, cam.y);
             for (var t = 0f; t < 1f; t += Time.deltaTime / 0.35f) { Put(guest, stand, Vector2.zero); guest.localRotation = Quaternion.Slerp(turn, face, t); yield return null; }
             guest.localRotation = face;
-            w.Celebrate();
+            if (!w.Show("happy")) w.Cheer();   // dans döndürüyor: yüzü çocuğa dönük kalsın
             Audio.Sfx.Play(Audio.SfxKind.Success); Audio.Haptics.Medium();
 
             FriendArrivals.MarkGreeted(App.State, def.Id); App.Save();   // karşılandı: kart kapanmadan çıkılsa da yeniden oynamaz
@@ -125,6 +123,42 @@ namespace Pofi.Screens
             _cine = false;
         }
 
+        /// <summary>
+        /// Karşılamanın kadrajı: kameranın bakış yönü ve arkadaşın geleceği yan. Önünde direk, tünek, yapı ya da Mavi olmayan, bugünkü bakışa en
+        /// yakın yön seçilir; gelen, yürünebilir yeri uzun olan yandan koşar.
+        /// </summary>
+        private void FriendStage(Vector2 at, float gap, float far, out Vector2 fwd, out Vector2 side)
+        {
+            fwd = Vector2.up; side = Vector2.right;
+            var posts = Posts(at, far + gap + 2f, 0.5f); var h0 = _terrain.Height(at.x, at.y); var best = float.NegativeInfinity;
+            for (var k = -8; k <= 8; k++)
+            {
+                var a = (_camYaw + k * 15f) * Mathf.Deg2Rad; var f = new Vector2(Mathf.Sin(a), Mathf.Cos(a));
+                for (var sg = -1f; sg < 2f; sg += 2f)
+                {
+                    var s = new Vector2(f.y, -f.x) * sg; var stand = at + s * gap; var mid = at + s * gap * 0.5f;
+                    var score = -Mathf.Abs(k) * 0.5f + Mathf.Min(FriendReach(at, s, gap), 5f) * 0.6f - Mathf.Abs(_terrain.Height(stand.x, stand.y) - h0) * 4f;
+                    if (!_world.Walker.CanStand(stand.x, stand.y) || !Dry(stand)) score -= 12f;
+                    for (var z = 1f; z <= far + 0.5f; z += 1f)
+                    {
+                        var q = mid - f * z;
+                        if (_terrain.Height(q.x, q.y) - h0 > 0.7f) score -= 3f;
+                        if (!_terrain.Walkable(q.x, q.y) && !_terrain.Swimmable(q.x, q.y)) score -= 2f;
+                    }
+                    foreach (var q in posts) if (InFront(q - mid, f, gap, far)) score -= 7f;
+                    if (_mavi != null) { if (InFront(_world.Local(_mavi.transform.position) - mid, f, gap, far)) score -= 4f; }
+                    if (score <= best) continue;
+                    best = score; fwd = f; side = s;
+                }
+            }
+        }
+
+        private static bool InFront(Vector2 r, Vector2 fwd, float gap, float far)
+        {
+            var z = -Vector2.Dot(r, fwd); var x = Mathf.Abs(r.x * fwd.y - r.y * fwd.x);
+            return z > -0.2f && z < far + 0.5f && x < gap * 0.5f + 0.8f;
+        }
+
         /// <summary>Bu yönde kesintisiz yürünebilen uzaklık (en çok 5,5 m).</summary>
         private float FriendReach(Vector2 at, Vector2 dir, float gap)
         {
@@ -136,7 +170,7 @@ namespace Pofi.Screens
         private void Put(Transform t, Vector2 at, Vector2 dir)
         {
             t.localPosition = new Vector3(at.x, _world.Terrain.Height(at.x, at.y), at.y);
-            if (dir.sqrMagnitude > 1e-6f) t.localRotation = Quaternion.Euler(0f, Mathf.Atan2(dir.x, dir.y) * Mathf.Rad2Deg, 0f);
+            if (dir.sqrMagnitude > 1e-6f) t.localRotation = Quaternion.Euler(0f, Mathf.Atan2(dir.x, dir.y) * Mathf.Rad2Deg + 180f, 0f);   // modelin önü -Z (PetWalker ile aynı)
         }
 
         /// <summary>Altta kâğıt: arkadaşın kendi sözü (sesli) ve iki düğme; üstte adıyla kurdele.</summary>
