@@ -43,5 +43,25 @@
   "ses": "hisirc",
   "metin": "Evet, duyduk. Rüzgâr yine esti. Ben biraz daha uyuyayım, sonra konuşuruz.",
   "kim": "hisir"
+ },
+ "ref/cit4_2.flac": {
+  "ses": "cit4",
+  "metin": "Merhaba! Şu yaprağın altında ne var, biliyor musun? Ben biliyorum! Hemen koşup bakalım, ben çok hızlıyımdır.",
+  "kim": "cit"
+ },
+ "ref/seki2_1.flac": {
+  "ses": "seki2",
+  "metin": "Oh, güneş ne güzel ısıtıyor! Hadi, şu taşa kadar yarışalım. Bir, iki, üç... Ben çoktan geldim bile!",
+  "kim": "seki"
+ },
+ "ref/tini1_1.flac": {
+  "ses": "tini1",
+  "metin": "Şşt, gözlerini kapat ve dinle. Uzaktan bir şarkı geliyor. Galiba rüzgâr, bize bir şey anlatmak istiyor.",
+  "kim": "tini"
+ },
+ "ref/komur1_2.flac": {
+  "ses": "komur1",
+  "metin": "Merhaba dostum! Bugün kocaman bir tünel kazdım. İçi serin, biraz da karanlık. Korkma, elimi tut yeter.",
+  "kim": "komur"
  }
 }
