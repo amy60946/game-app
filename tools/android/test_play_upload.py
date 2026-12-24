@@ -53,6 +53,13 @@ class Kurallar(unittest.TestCase):
         self.assertEqual(play.did("delete"), [])
         self.assertEqual((play.retries["bundle"], play.retries["commit"]), (3, 0))   # yalnız dosya yeniden denenir
 
+    def test_surum_adi_yalniz_verilince_yazilir(self):
+        play = Play()
+        p.upload(play, "com.ornek", "a.aab", lambda path: path, "Mağaza sürümü 131")
+        self.assertEqual(play.did("update")[0]["body"]["releases"][0]["name"], "Mağaza sürümü 131")
+        play = Play(); yukle(play)
+        self.assertNotIn("name", play.did("update")[0]["body"]["releases"][0])
+
     def test_kanal_adi_qa_ise_o_kullanilir(self):
         self.assertEqual(yukle(Play(tracks=("production", "qa")))[0], "qa")
 
