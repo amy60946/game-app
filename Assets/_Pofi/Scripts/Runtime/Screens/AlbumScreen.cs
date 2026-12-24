@@ -213,7 +213,7 @@ namespace Pofi.Screens
                     if (!st.Seen.Contains(sc.Id)) continue;
                     var r = Ui.Row(_list, sc.Id, 110f);
                     Page.Note(r, Page.Plain);
-                    Span(Ui.Label(r, sc.Summary, Th.Font(36), Th.Text, new Vector2(0.45f, 0.5f), new Vector2(1000f, 100f), FontStyle.Normal, TextAnchor.MiddleLeft), 44f, 250f);
+                    Span(Ui.Label(r, Logic.Story.StoryHero.Text(sc.Summary, App.State.PetName), Th.Font(36), Th.Text, new Vector2(0.45f, 0.5f), new Vector2(1000f, 100f), FontStyle.Normal, TextAnchor.MiddleLeft), 44f, 250f);
                     var scene = sc;
                     Ui.Button(r, Th, T("story.replay"), new Vector2(0.9f, 0.5f), new Vector2(200f, 80f), () => Replay(scene), true, default, 32, false);
                 }
@@ -251,7 +251,7 @@ namespace Pofi.Screens
         {
             var root = Modal(1100f, out var box);
             var band = Th.Band;
-            var lines = scene.Lines.Select(l => (l.Who == "narrator" ? "" : App.Data.Story.NameOf(l.Who).Replace("{pet}", App.State.PetName) + ": ") + Logic.Story.StoryDirector.Text(l, band));
+            var lines = scene.Lines.Select(l => (l.Who == "narrator" ? "" : Logic.Story.StoryHero.Text(App.Data.Story.NameOf(l.Who), App.State.PetName) + ": ") + Logic.Story.StoryHero.Text(Logic.Story.StoryDirector.Text(l, band), App.State.PetName));
             var t = Ui.Label(box, string.Join("\n\n", lines), Th.Font(38), Th.Text, new Vector2(0.5f, 0.56f), new Vector2(1000f, 560f), FontStyle.Normal, TextAnchor.MiddleLeft);
             t.horizontalOverflow = HorizontalWrapMode.Wrap;
             Ui.Button(box, Th, T("common.ok"), new Vector2(0.5f, 0.1f), new Vector2(300f, 100f), () => Destroy(root.gameObject), true, default, 40, false);

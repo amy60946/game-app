@@ -67,7 +67,9 @@ namespace Pofi.Screens
             var tag = Tag("ui_lock", T("garden.opens", 6 + (i - 2) * 2), 210f); tag.gameObject.AddComponent<Follow>().Set(Cam, root, Vector3.up * 0.30f, Root);
         }
 
-        private RectTransform Tag(string icon, string text, float w) { var r = Ui.Rect(Root, "Tag", new Vector2(0f, 0f), new Vector2(w, 66f), Vector2.zero); r.SetSiblingIndex(1); var bg = r.gameObject.AddComponent<Image>(); InfoBar.Paper(bg); bg.raycastTarget = false; Ui.IconImage(r, icon, new Vector2(0f, 0.5f), 62f, new Vector2(34f, 2f)); var t = Ui.Label(r, text, Th.Font(28), InfoBar.Ink, new Vector2(0.5f, 0.5f), new Vector2(w - 74f, 56f), FontStyle.Bold); t.rectTransform.anchoredPosition = new Vector2(26f, 0f); t.raycastTarget = false; t.name = "Text"; return r; }
+        private RectTransform Tag(string icon, string text, float w) { var r = Ui.Rect(Root, "Tag", new Vector2(0f, 0f), new Vector2(w, 66f), Vector2.zero); r.SetSiblingIndex(1); var bg = r.gameObject.AddComponent<Image>(); InfoBar.Paper(bg); bg.raycastTarget = false; Ui.IconImage(r, icon, new Vector2(0f, 0.5f), 62f, new Vector2(34f, 2f)); var t = Ui.Label(r, text, Th.Font(28), InfoBar.Ink, new Vector2(0.5f, 0.5f), new Vector2(w - 74f, 56f), FontStyle.Bold); t.raycastTarget = false; t.name = "Text";
+            // tabela yazıya göre açılır: yazı tek satırda, kâğıdın içinde kalır
+            t.horizontalOverflow = HorizontalWrapMode.Overflow; w = Mathf.Max(w, Mathf.Ceil(t.preferredWidth) + 100f); r.sizeDelta = new Vector2(w, 66f); t.rectTransform.sizeDelta = new Vector2(w - 96f, 56f); t.rectTransform.anchoredPosition = new Vector2(22f, 0f); return r; }
 
         private sealed class Follow : MonoBehaviour
         {

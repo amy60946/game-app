@@ -34,6 +34,7 @@ bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.import_scene.fbx(filepath=os.path.join(STAGE_DIR, NAME + ".fbx"))
 arm = next(o for o in bpy.context.scene.objects if o.type == "ARMATURE")
 body = next(o for o in bpy.context.scene.objects if o.type == "MESH")
+if body.data.shape_keys: body.shape_key_clear()            # yüz biçimleri giyside işe yaramaz
 
 
 def short(n):
@@ -52,6 +53,14 @@ TORSO = {"Spine", "Spine1", "Spine2", "Neck", "LeftShoulder", "RightShoulder"}
 ARM = {"L": {"LeftArm", "LeftForeArm", "LeftHand", "Bone_029", "Bone_020", "Bone_019"},
        "R": {"RightArm", "RightForeArm", "RightHand", "Bone_030", "Bone_025", "Bone_024"}}
 LEG = {"L": {"LeftUpLeg", "LeftLeg", "LeftFoot", "LeftToeBase"}, "R": {"RightUpLeg", "RightLeg", "RightFoot", "RightToeBase"}}
+YENI = any(short(b.name).startswith("ek_") for b in arm.data.bones)
+# yeni karakterlerin ek kemikleri (baş kolları, kulak, yaprak → baş; kuyruk → giysinin dışında kalır): atasına göre
+TAIL = set()
+for _b in arm.data.bones:
+    if short(_b.name).startswith("ek_"):
+        _p = _b
+        while _p and short(_p.name).startswith("ek_"): _p = _p.parent
+        (HEAD if _p and short(_p.name) in HEAD | {"Neck"} else TAIL).add(short(_b.name))
 GNAME = {g.index: short(g.name) for g in body.vertex_groups}
 
 zs = [(body.matrix_world @ v.co).z for v in body.data.vertices]
@@ -76,10 +85,11 @@ print("boy %.3f etek %.3f bel %.3f" % (H, Z_HEM, Z_TOP))
 
 def cats(v, dl):
     d = v[dl]
-    s = {"head": 0.0, "torso": 0.0, "hips": 0.0, "armL": 0.0, "armR": 0.0, "legL": 0.0, "legR": 0.0}
+    s = {"head": 0.0, "torso": 0.0, "hips": 0.0, "armL": 0.0, "armR": 0.0, "legL": 0.0, "legR": 0.0, "tail": 0.0}
     for gi, w in d.items():
         n = GNAME.get(gi, "")
         if n in HEAD: s["head"] += w
+        elif n in TAIL: s["tail"] += w
         elif n in TORSO: s["torso"] += w
         elif n == "Hips": s["hips"] += w
         elif n in ARM["L"]: s["armL"] += w
@@ -125,6 +135,38 @@ def keep_big(bm, frac=0.03):
     for c in comps:
         if len(c) < frac * total:
             delete_faces(bm, c)
+
+
+def sus_payi(bm, body, pay, r):
+    """Vücuda yapışık süsler (göbek boncuğu) kumaşı delmesin: kumaş o bölgede yumuşak bir kubbeyle biraz kabarır."""
+    from mathutils.kdtree import KDTree
+    b0 = bmesh.new(); b0.from_mesh(body.data); b1 = b0.copy(); dl = b0.verts.layers.deform.active; main_part(b1)
+    ana = {tuple(round(c, 5) for c in v.co) for v in b1.verts}
+    sus = [v.co.copy() for v in b0.verts if tuple(round(c, 5) for c in v.co) not in ana and v[dl] and GNAME[max(v[dl].items(), key=lambda q: q[1])[0]] in ("Spine", "Spine1", "Spine2", "Hips")]
+    b0.free(); b1.free()
+    if not sus: return
+    kd = KDTree(len(sus)); [kd.insert(c, i) for i, c in enumerate(sus)]; kd.balance(); bm.normal_update(); bm.verts.ensure_lookup_table(); bm.verts.index_update()
+    need = [0.0] * len(bm.verts)
+    for v in bm.verts:
+        for c, i, d in kd.find_range(v.co, r):
+            h = (c - v.co).dot(v.normal); yan = max(0.0, 1 - ((c - v.co) - v.normal * h).length / r)
+            if h > -pay: need[v.index] = max(need[v.index], (h + pay) * min(1.0, 1.6 * yan))
+    alan = list(need)
+    for _ in range(6): alan = [max(need[v.index] * 0.98, (alan[v.index] + sum(alan[e.other_vert(v).index] for e in v.link_edges)) / (1 + len(v.link_edges))) for v in bm.verts]
+    for v in bm.verts: v.co += v.normal * alan[v.index]
+
+
+def main_part(bm):
+    """Yalnız en büyük bağlı parça: göbek boncuğu, tırnak gibi süsler kumaşta kabarmaz."""
+    left = set(bm.faces); best = set()
+    while left:
+        f0 = left.pop(); comp = {f0}; stack = [f0]
+        while stack:
+            for e in stack.pop().edges:
+                for g in e.link_faces:
+                    if g in left: left.discard(g); comp.add(g); stack.append(g)
+        if len(comp) > len(best): best = comp
+    delete_faces(bm, [f for f in bm.faces if f not in best])
 
 
 def smooth_weights(bm, dl, rounds):
@@ -191,7 +233,8 @@ def build(kind):
     bm = bmesh.new(); bm.from_mesh(me)
     dl = bm.verts.layers.deform.active
     # baş (etek) ve karşı bölge
-    delete_faces(bm, [f for f in bm.faces if face_cat(f, dl, "head") > 0.5])
+    delete_faces(bm, [f for f in bm.faces if face_cat(f, dl, "head") > 0.5 or face_cat(f, dl, "tail") > 0.10])
+    if YENI: main_part(bm)
     if kind == "top":
         # yaka: boyun hizasında düz kesim (başın eteğinin altında kalır)
         cut(bm, list(bm.faces), V((0, 0, Z_NECK)), V((0, 0, 1)))
@@ -238,6 +281,22 @@ def build(kind):
         # şortun tişört altında kalan beli vücuda yapışık: koşarken tişörtün içinden taşmaz
         tuck = 0.3 if kind == "bottom" and v.co.z > Z_HEM - 0.01 * H else 1.0
         v.co += push[v] * off * tuck * (1.25 if v.is_boundary else 1.0)   # kenar biraz açık: kumaş gibi dursun
+    # deri kumaşın üstüne çıkmasın (yumuşatma göbeği içeri çekiyordu): her nokta vücudun en az bir kumaş payı dışında
+    from mathutils.bvhtree import BVHTree
+    bb = bmesh.new(); bb.from_mesh(body.data); bdl = bb.verts.layers.deform.active
+    bmesh.ops.delete(bb, geom=[f for f in bb.faces if face_cat(f, bdl, "head") > 0.5], context="FACES")
+    if YENI: main_part(bb)
+    bb.normal_update()
+    tree = BVHTree.FromBMesh(bb); mat = body.matrix_world.to_scale()[0] or 1.0
+    for v in bm.verts:
+        tuck = v.co.z * mat > Z_HEM - 0.01 * H and kind == "bottom"
+        need = off * (0.3 if tuck else 0.8) / mat
+        hit = tree.find_nearest(v.co)
+        if hit[0] is None: continue
+        d = (v.co - hit[0]).dot(hit[1])
+        if d < need and (v.co - hit[0]).length < 0.06 * H / mat: v.co += hit[1] * (need - d)
+    bb.free()
+    if YENI: sus_payi(bm, body, off / mat, 0.09 * H / mat)
     # kenar halkası boyunca hafif düzle (kesim tırtığı kalmasın)
     ring = [v for v in bm.verts if v.is_boundary]
     for _ in range(14):
@@ -277,7 +336,7 @@ if SET:
     sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "code3d"))
     import okti_sets
     okti_sets.dress(SET, arm, body, top, bottom, dict(H=H, neck=Z_NECK, hem=Z_HEM, waist=Z_TOP, leg=Z_LEG, crotch=Z_CROTCH, cx=_cx),
-                    NAME.split("_")[-1], os.environ["WEAR_OUT"])
+                    (NAME[7:] if NAME.startswith("pet_13_") else NAME), os.environ["WEAR_OUT"])
 if not SET and (PREVIEW is None or os.environ.get("WEAR_EXPORT") == "1"):
     body_hidden = body
     bpy.ops.object.select_all(action="DESELECT")
@@ -308,7 +367,7 @@ if PREVIEW:
     body.data.materials.clear(); body.data.materials.append(mat("skin", None, os.path.join(STAGE_DIR, NAME + "_basecolor.jpg")))
     body.hide_render = os.environ.get("WEAR_HIDE_BODY") == "1"   # yalnız giysiyi gör (boşluk denetimi)
     if SET:
-        m = mat("set", None, os.path.join(os.environ["WEAR_OUT"], "skin_" + NAME.split("_")[-1] + "_basecolor.png"))
+        m = mat("set", None, os.path.join(os.environ["WEAR_OUT"], "skin_" + (NAME[7:] if NAME.startswith("pet_13_") else NAME) + "_basecolor.png"))
         top.data.materials.clear(); top.data.materials.append(m)      # iki parça okti_sets içinde birleşti
     else:
         top.data.materials.append(mat("top", (0.98, 0.76, 0.16, 1)))

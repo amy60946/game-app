@@ -24,6 +24,7 @@ Shader "Pofi/Flora"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             #include "PofiHaze.hlsl"
+            #include "PofiStage.hlsl"
 
             CBUFFER_START(UnityPerMaterial)
                 float4 _Near, _Far;
@@ -62,6 +63,7 @@ Shader "Pofi/Flora"
                 float2 away = w.xz - _PofiFoot.xz; float dist = length(away) + 1e-3;
                 float push = saturate(1.0 - dist / max(_PofiFoot.w * 1.25, 1e-3)) * step(abs(w.y - _PofiFoot.y), 1.6) * f;
                 w.xz += away / dist * push * 0.5; w.y -= push * 0.28;
+                w.y = StageTrim(w);   // hikâye filmi: oyuncunun önündeki ot kısalır
                 o.positionWS = w;
                 o.positionCS = TransformWorldToHClip(w);
                 o.normalWS = TransformObjectToWorldNormal(v.normalOS);

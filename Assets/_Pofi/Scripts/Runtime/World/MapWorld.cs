@@ -1138,8 +1138,8 @@ namespace Pofi.World
 
         // Ek hareketler (kullanıcı, 23 Ekim 2026; Meshy dosyalarında evreye göre: çocukta dönerek zıplama, ergende + hip hop,
         // yetişkinde + YMCA, sihirli cin, squat, devrilme). Dokununca "Dans" tepkisi ve uzun beklemede kendiliğinden gösteri.
-        private static readonly string[] DanceClips = { "dance", "dance2", "genie", "squat", "spin" };
-        private static readonly string[] FidgetClips = { "wave", "spin", "dance", "dance2", "genie", "squat" };
+        private static readonly string[] DanceClips = { "dance", "dance2" };
+        private static readonly string[] FidgetClips = { "wave", "dance", "dance2", "happy" };
         private float _idleFor, _nextFidget = 16f, _recover;
         private string _lastFun;
 
@@ -1311,18 +1311,10 @@ namespace Pofi.World
         // Meshy yürüme/koşu kliplerinde ayağın yere değdiği anlar (döngü içinde 0..1; art/scripts ölçümü, ayak kemiği en alçakta):
         // yürüme 2–27. kare: sol 0.22, sağ 0.72 · koşu 2–17. kare: sol 0.40, sağ 0.90. Ses klibin kendi zamanına bağlı: hız değişse de senkron.
         private static readonly float[] WalkContacts = { 0.22f, 0.72f }, RunContacts = { 0.40f, 0.90f };
-        // Okti evreleri (Meshy web "All Animations", prepare_stages.py ölçümü): model başına sol/sağ temas
-        private static readonly Dictionary<string, float[][]> ModelContacts = new Dictionary<string, float[][]>
-        {
-            { "pet_13_yavru", new[] { new[] { 0.29f, 0.83f }, new[] { 0.40f, 0.93f } } },   // kıyafetsiz çocuk (23 Ekim 2026)
-            { "pet_13_genc", new[] { new[] { 0.29f, 0.83f }, new[] { 0.40f, 0.93f } } },       // kıyafetsiz ergen: çocukla aynı Meshy klipleri
-            { "pet_13_yetiskin", new[] { new[] { 0.33f, 0.83f }, new[] { 0.33f, 0.87f } } },   // kıyafetsiz yetişkin (23 Ekim 2026)
-        };
-
         private float[] Contacts(string clip)
         {
             var model = _pet != null ? _pet.name.Replace("_real", "") : "";
-            if (ModelContacts.TryGetValue(model, out var c)) return clip == "run" ? c[1] : c[0];
+            var t = PetFace.Track(model); if (t?.Contacts != null && t.Contacts.TryGetValue(clip == "run" ? "run" : "walk", out var c) && c.Length > 1) return c;   // karakterin kendi adımı
             return clip == "run" ? RunContacts : WalkContacts;
         }
 

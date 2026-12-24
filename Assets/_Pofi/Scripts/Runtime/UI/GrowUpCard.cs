@@ -39,7 +39,8 @@ namespace Pofi.UI
             var card = Ui.Rect(root, "Info", new Vector2(0.5f, 0f), new Vector2(1060f, 250f), new Vector2(0f, 345f));
             var inner = GoldKit.RimCapsule(card, Theme.Hex("#FFF7E0"), Theme.Hex("#F4DEA8"), 7f);
             var key = stage == GrowthStage.Yetiskin ? "grow.yetiskin" : "grow.genc";
-            var t1 = Ui.Label(inner, loc.Get(key, app.State.PetName), 44, Theme.Hex("#6B3F0E"), new Vector2(0.5f, 0.74f), new Vector2(960f, 64f), FontStyle.Bold);
+            var friend = app.State.PetId != "pet_13";   // "genç bir ahtapot" yalnız Okti'ye
+            var t1 = Ui.Label(inner, loc.Get(friend ? key.Replace("grow.", "grow.friend_") : key, app.State.PetName), 44, Theme.Hex("#6B3F0E"), new Vector2(0.5f, 0.74f), new Vector2(960f, 64f), FontStyle.Bold);
             t1.raycastTarget = false;
             var t2 = Ui.Label(inner, loc.Get(key + "_moves"), 32, Theme.Hex("#8A5A22"), new Vector2(0.5f, 0.44f), new Vector2(960f, 50f), FontStyle.Bold);
             t2.raycastTarget = false;

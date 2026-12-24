@@ -22,7 +22,10 @@ namespace Pofi.World
         public static string StageModel(string petId, Logic.Progression.GrowthStage stage)
         {
             var id = petId + "_" + stage.ToString().ToLowerInvariant();
-            return HasPet(id) ? id : petId;
+            if (HasPet(id)) return id;
+            // Okti'nin iki bedeni var (kısa ve uzun): yetişkin, uzun bedenin büyüğüdür
+            if (stage == Logic.Progression.GrowthStage.Yetiskin && HasPet(petId + "_genc")) return petId + "_genc";
+            return petId;
         }
 
         /// <summary>Gerçek pet modeli + animasyonlar. Yoksa null.</summary>
@@ -40,7 +43,8 @@ namespace Pofi.World
 
             RestPose.Capture(go);   // eşyalar bu duruşta yerleşir (animasyon başlamadan)
             var anim = go.GetComponent<Animation>() ?? go.AddComponent<Animation>();
-            GaitCalm.Add(go);       // yürüyüş/koşuda kol, baş, gövde salınımı yumuşar
+            var face = PetFace.Track(petId) != null;
+            if (!face) GaitCalm.Add(go);       // eski petlerde yürüyüş/koşu salınımı yumuşar; yeni karakterlerin yürüyüşü zaten kendine göre çizildi
             foreach (var clip in Resources.LoadAll<AnimationClip>($"Pets/{petId}"))
             {
                 clip.legacy = true;
@@ -49,6 +53,7 @@ namespace Pofi.World
             // döngüsel klipler: içe aktarma ayarı Legacy durumuna her zaman geçmiyor (yürüme 2 adımda duruyordu) → çalışırken de döngü
             foreach (var loop in LoopClips)
                 if (anim.GetClip(loop) != null) anim[loop].wrapMode = WrapMode.Loop;
+            if (face) PetFace.Add(go, petId, anim);
             if (anim.GetClip("idle") != null)
             {
                 anim.clip = anim.GetClip("idle");

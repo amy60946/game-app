@@ -371,7 +371,7 @@ namespace Pofi.Core
             gameObject.AddComponent<AndroidBack>().Init(this);   // yalnız Android'de çalışır
 
             Data = GameData.Load(ReadData);
-            Loc = new Localization(ReadData("tr.json"));
+            Loc = new Localization(ReadData("tr.json")) { Hero = () => State?.PetName };
             NameRules = new PetNameRules(ReadData("name_blocklist.json"));
             Starter = new StarterKit(ReadData("start.json"));
             Levels = new LevelTable(Data.Levels);
@@ -527,7 +527,7 @@ namespace Pofi.Core
             State.Stats.Tick(UtcNow, Decay);
             FirstDay.Start(State, UtcNow);   // ilk gün akışı (Ö5); pet'i olan eski oyuncuda kapanır
             var migrated = PetRoster.Migrate(State, Data);           // emekli pet → Okti (ilerleme korunur)
-            migrated |= PetRoster.FixName(State, Starter, Data);     // ad hep Okti (24 Ekim 2026, kullanıcı); eski kayıttaki ad da
+            migrated |= PetRoster.FixName(State, Starter, Data);     // ad karakterin kendi adı; eski kayıttaki ad da
             if (migrated) Save();
             Guide.Configure(Data);           // ilk aksesuar önerisi katalogdan
             Guide.Start(State, Level);       // rehberli zincir; Sv3'ü geçmiş ve hiç başlamamış oyuncuda kapanır
@@ -1015,6 +1015,7 @@ namespace Pofi.Core
                         case AppPage.Cards: _screen = root.gameObject.AddComponent<CardsScreen>(); break;
                         case AppPage.Garden: _screen = root.gameObject.AddComponent<GardenScreen>(); break;
                         case AppPage.Album: _screen = root.gameObject.AddComponent<AlbumScreen>(); break;
+                        case AppPage.Friend: _screen = root.gameObject.AddComponent<PetSelectScreen>(); break;
                         case AppPage.Mail: _screen = root.gameObject.AddComponent<MailScreen>(); break;
                         case AppPage.Settings: _screen = root.gameObject.AddComponent<SettingsScreen>(); break;
                         case AppPage.Decorate: _screen = root.gameObject.AddComponent<DecorateScreen>(); break;

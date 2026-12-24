@@ -694,6 +694,10 @@ dad4f9d400571597	adali	Köprüye Güneş Taşı lazım. Maceralarını yapınca 
 8fc8679cd084dfec	anlatici	Mavi'nin macerasını yaptın! Yaptım'a bas.
 a59765c7ae4619ff	anlatici	Merhaba! Moyo Oyun'da oynarken oyun bazı şeyleri hatırlar: seviyeni, eşyalarını ve ailenin verdiği sorumlulukları. Bunları sadece oyun çalışsın diye saklarız; kimseye satmayız. Bu oyunda sadece ailen seninle konuşabilir; başka kimse sana yazamaz. Oyunda reklam yok ve oyun senden hiç para istemez. Kamerayı sadece ailenin gösterdiği kodu okutmak için açarız; fotoğrafını çekmeyiz. Merak ettiğin ya da canını sıkan bir şey olursa ailene söyle.
 afa56a1b87440779	anlatici	İnciler adanın hazinesidir. Sorumluluklarını tamamlayınca kazanırsın, adadaki eşyalara harcarsın. Gerçek para değildir. Güneş Taşları ailenin ödülleri içindir. Taşın yetince ödül isteyebilirsin. Kararı ailen verir.
+62252a2083823d4d	okti	Kuyruğum çam kozalağı! Yaprak kulaklarım her çıtırtıyı duyar.
+866dc63f13775f0f	okti	Güneşe bayılırım! Taştan taşa sekerim, yorulunca kuyruğuma yaslanırım.
+d58da17af0535557	okti	Boru kulaklarımla yankı toplarım. Şşt, sen de duyuyor musun?
+01659211a6af9b2b	okti	Kocaman ellerimle tünel kazarım. Toprağın altında neler saklı, bir bilsen!
 3a1c2b938a577e99	anlatici	Bu, daha sonraki bir seviyede açılır.
 219ebf3e07ac395b	anlatici	Yeni bir şey buldun! Deftere eklendi.
 22f31ac3004295b5	anlatici	Bunu yine buldun!
@@ -1096,3 +1100,211 @@ c217ebaa6e8d077c	anlatici	İpuçları açık: el, yazı ve oklar yol gösteriyor
 5144eff835da68c2	anlatici	Güneş Taşı! Sisleri dağıtan ışıklı taş: hoş geldin macerasının ödülü.
 e3afbe6e299cf668	anlatici	Maceralarını yap: Güneş Taşı kazan. Ailenin koyduğu bir ödülü seç. İste'ye bas: ailene haber gider. Onaylayınca taş düşer.
 d6107c6af4d9843f	anlatici	Hoş geldin maceranı yaptın: ilk Güneş Taşı senin! Taşı kulübe yerine götür: sis dağılsın. Yeni taşları evdeki sorumluluklarını yapınca kazanırsın.
+23c2578f934e5bfb	anlatici	Çıt ışığın önüne bir kristal tuttu. Işık yumuşadı, Pus küçüldü.
+a2ab23c05c830580	anlatici	Seki ışığın önüne bir kristal tuttu. Işık yumuşadı, Pus küçüldü.
+2acc07bec7de0b44	anlatici	Tını ışığın önüne bir kristal tuttu. Işık yumuşadı, Pus küçüldü.
+12be3e82ec5988d0	anlatici	Kömür ışığın önüne bir kristal tuttu. Işık yumuşadı, Pus küçüldü.
+71d5f64e099d0c68	anlatici	Çıt kristali tuttu. Işık yumuşadı, Pus küçüldü.
+b0a32a2589b1e55d	anlatici	Seki kristali tuttu. Işık yumuşadı, Pus küçüldü.
+e2d9017afff1a391	anlatici	Tını kristali tuttu. Işık yumuşadı, Pus küçüldü.
+cf43c31a1109f14d	anlatici	Kömür kristali tuttu. Işık yumuşadı, Pus küçüldü.
+96777ecc8be7341e	adali	Şu anda ikisi de meşgul mü?
+f06cfb82701a87d4	okti	Biri seni tutuyor. Öteki de manzarayı gösteriyor.
+10eb314a197fe0e9	okti	Biri seni tutuyor. Öteki dinleniyor.
+4a9a9f998ea8c987	okti	Biri seni tutuyor. Öteki izinde.
+d10c1f6c72315409	anlatici	Çıt ışıl ışıl parladı. Işıklar çevresinde döndü!
+3d80e0536959b42e	anlatici	Seki ışıl ışıl parladı. Işıklar çevresinde döndü!
+e36f54f3f55f6e72	anlatici	Tını ışıl ışıl parladı. Işıklar çevresinde döndü!
+ee6a78e535e3aabe	anlatici	Kömür ışıl ışıl parladı. Işıklar çevresinde döndü!
+31fdfa4473d4e726	anlatici	Çıt parladı! Işıklar çevresinde döndü!
+8d64b00f52f4b771	anlatici	Seki parladı! Işıklar çevresinde döndü!
+9b980f8e7ad205ad	anlatici	Tını parladı! Işıklar çevresinde döndü!
+03fa94001b542001	anlatici	Kömür parladı! Işıklar çevresinde döndü!
+24687ca370120582	anlatici	Çıt artık kocaman. Evi de büyüdü.
+bc7826a6086e781b	anlatici	Seki artık kocaman. Evi de büyüdü.
+16b6a1930ed541ff	anlatici	Tını artık kocaman. Evi de büyüdü.
+cf3a5e33071175eb	anlatici	Kömür artık kocaman. Evi de büyüdü.
+a566bdb4b0eebf9a	anlatici	Çıt yetişkin oldu!
+62f7af758b4d219f	anlatici	Seki yetişkin oldu!
+15c93878c97a0703	anlatici	Tını yetişkin oldu!
+80f46d788f552d2f	anlatici	Kömür yetişkin oldu!
+3270e0fbc7fce062	anlatici	Parmağını kaydır: Çıt yürüsün!
+9bd93e9263c8d0d3	anlatici	Parmağını kaydır: Seki yürüsün!
+22a6127937863b5b	anlatici	Parmağını kaydır: Tını yürüsün!
+d4150d6e1617489b	anlatici	Parmağını kaydır: Kömür yürüsün!
+deae9d1f3c715d67	anlatici	Bir yere dokun: Çıt oraya yürüsün!
+b406f5140a25cb08	anlatici	Bir yere dokun: Seki oraya yürüsün!
+bb009094793f2c98	anlatici	Bir yere dokun: Tını oraya yürüsün!
+646deda1620b915a	anlatici	Bir yere dokun: Kömür oraya yürüsün!
+2b6f2eda80cd0e54	anlatici	Yiyeceği Çıt'ın üstüne sürükle!
+7f9d2827eaa55753	anlatici	Yiyeceği Seki'nin üstüne sürükle!
+8eaa3957bd0db733	anlatici	Yiyeceği Tını'nın üstüne sürükle!
+50ad76d8cc654d9d	anlatici	Yiyeceği Kömür'ün üstüne sürükle!
+717c2de20beb8973	adali	Merhaba Çıt! Dükkânım hep açık.
+b6168642f423f99c	adali	Merhaba Seki! Dükkânım hep açık.
+9252d4c5fc8792ac	adali	Merhaba Tını! Dükkânım hep açık.
+a4468ad2d800a8bc	adali	Merhaba Kömür! Dükkânım hep açık.
+ed666b657c4dcf5a	anlatici	Çıt'a dokun, sonra elmaya!
+4c5e7ca6235aeb96	anlatici	Seki'ye dokun, sonra elmaya!
+2a0401de72044426	anlatici	Tını'ya dokun, sonra elmaya!
+d0562ddfaeee1259	anlatici	Kömür'e dokun, sonra elmaya!
+b2d0f038e56089fd	anlatici	Çıt'a dokun: besle, yıka, giydir!
+9e5926dcaada3fc9	anlatici	Seki'ye dokun: besle, yıka, giydir!
+0cc4b41270392af9	anlatici	Tını'ya dokun: besle, yıka, giydir!
+220279510070bc9a	anlatici	Kömür'e dokun: besle, yıka, giydir!
+8e262ff679d297aa	anlatici	Sabunu Çıt'ın üstüne sürükle!
+478df25d050c54b1	anlatici	Sabunu Seki'nin üstüne sürükle!
+9ae51e3a4acea2c9	anlatici	Sabunu Tını'nın üstüne sürükle!
+03dff0a3f3d4bbab	anlatici	Sabunu Kömür'ün üstüne sürükle!
+415cfb49e2c064ee	anlatici	Çıt'ın üstünü değiştir: ona dokun!
+d590c9da51ad020b	anlatici	Seki'nin üstünü değiştir: ona dokun!
+e21f0062d26fef5b	anlatici	Tını'nın üstünü değiştir: ona dokun!
+2e0368a3aa021ead	anlatici	Kömür'ün üstünü değiştir: ona dokun!
+2cb041232a144a82	anlatici	Giysiyi tut, Çıt'ın üstüne sürükle!
+460f9104205a59d9	anlatici	Giysiyi tut, Seki'nin üstüne sürükle!
+ec5409054ebf11e1	anlatici	Giysiyi tut, Tını'nın üstüne sürükle!
+c2d6099865c55503	anlatici	Giysiyi tut, Kömür'ün üstüne sürükle!
+05a731e1c211785c	anlatici	Çıt'a dokun, elmayı seç: karnı doysun!
+937159cf0285ccd8	anlatici	Seki'ye dokun, elmayı seç: karnı doysun!
+461c27cad6476f88	anlatici	Tını'ya dokun, elmayı seç: karnı doysun!
+51922c47cb42af15	anlatici	Kömür'e dokun, elmayı seç: karnı doysun!
+a9eaba0b411c0d07	anlatici	Çıt'a dokun, sabunu seç: tertemiz olsun!
+a13cfe920d3f23f3	anlatici	Seki'ye dokun, sabunu seç: tertemiz olsun!
+89c289d498b3be63	anlatici	Tını'ya dokun, sabunu seç: tertemiz olsun!
+5f5a4a798239b322	anlatici	Kömür'e dokun, sabunu seç: tertemiz olsun!
+116964f736635722	anlatici	Çıt'ın üstüne dokun, aksesuarını tak.
+e5b2ec8afdcf45ef	anlatici	Seki'nin üstüne dokun, aksesuarını tak.
+9ce681c2b264e1df	anlatici	Tını'nın üstüne dokun, aksesuarını tak.
+8940d2a3172a26a9	anlatici	Kömür'ün üstüne dokun, aksesuarını tak.
+2084b084618394c4	anlatici	Çıt'a dokun, birlikte top oynayın!
+2f06937650ff3918	anlatici	Seki'ye dokun, birlikte top oynayın!
+8d4ba753bd40a5c8	anlatici	Tını'ya dokun, birlikte top oynayın!
+bf940de629be7b5d	anlatici	Kömür'e dokun, birlikte top oynayın!
+914258134b56561e	anlatici	Çıt sana haber gönderebilir! İzin için bu ekranı ebeveynine göster.
+84fcfb884d95211d	anlatici	Seki sana haber gönderebilir! İzin için bu ekranı ebeveynine göster.
+06968705e8458529	anlatici	Tını sana haber gönderebilir! İzin için bu ekranı ebeveynine göster.
+e3b055eb29faaecd	anlatici	Kömür sana haber gönderebilir! İzin için bu ekranı ebeveynine göster.
+c1ba471a736e1d9a	anlatici	Yeni takımın hazır! Çıt'a dokun, Giydir'i seç.
+b2efd822f7fb06ee	anlatici	Yeni takımın hazır! Seki'ye dokun, Giydir'i seç.
+4aa53180901be4c2	anlatici	Yeni takımın hazır! Tını'ya dokun, Giydir'i seç.
+017b326239c87703	anlatici	Yeni takımın hazır! Kömür'e dokun, Giydir'i seç.
+55387088769a8b7f	anlatici	Bugünün yolu tamam! Çıt çok mutlu.
+1479eec38fd8810e	anlatici	Bugünün yolu tamam! Seki çok mutlu.
+8c4f1343d18cc216	anlatici	Bugünün yolu tamam! Tını çok mutlu.
+0a5fddb3399fbed6	anlatici	Bugünün yolu tamam! Kömür çok mutlu.
+ceb2b9fe7d4dec0c	anlatici	Oyna'ya dokun: Çıt mutlu olsun!
+74ab690f33d59e11	anlatici	Oyna'ya dokun: Seki mutlu olsun!
+81370c558c7d7e35	anlatici	Oyna'ya dokun: Tını mutlu olsun!
+bae85c24f4020893	anlatici	Oyna'ya dokun: Kömür mutlu olsun!
+dcf3b8d4be74e27b	anlatici	Harika! İlk ürününü topladın. Çıt'a yedirebilirsin.
+708f64b40876e4ef	anlatici	Harika! İlk ürününü topladın. Seki'ye yedirebilirsin.
+6eb0fd4b840721e7	anlatici	Harika! İlk ürününü topladın. Tını'ya yedirebilirsin.
+acf202ecac2393b2	anlatici	Harika! İlk ürününü topladın. Kömür'e yedirebilirsin.
+2ec0b94e79a749a6	adali	Merhaba Çıt! Bugün cevizlerimiz çok tatlı!
+ed51b94efc4736e7	adali	Merhaba Seki! Bugün cevizlerimiz çok tatlı!
+79d02d8dd850dbb7	adali	Merhaba Tını! Bugün cevizlerimiz çok tatlı!
+8031daeeb455d207	adali	Merhaba Kömür! Bugün cevizlerimiz çok tatlı!
+e71d74cdd0bfc927	anlatici	Topladın! Birini de Çıt kaptı.
+d8bc5f68acacd3ce	anlatici	Topladın! Birini de Seki kaptı.
+6d8a188735b4a7da	anlatici	Topladın! Birini de Tını kaptı.
+4975bfb051ff89d6	anlatici	Topladın! Birini de Kömür kaptı.
+802096bfe49a861b	anlatici	Çıt'ın listesinde bir yıldız daha!
+1693dbf2ae70f8fc	anlatici	Seki'nin listesinde bir yıldız daha!
+9ca273d21c5a794c	anlatici	Tını'nın listesinde bir yıldız daha!
+f3f95584f2c62492	anlatici	Kömür'ün listesinde bir yıldız daha!
+79e7c64339f53906	anlatici	Parmağını denizde gezdir, Çıt oraya yüzsün. Çöpleri topla, mercanlar yeniden renklensin!
+018782eb0de94681	anlatici	Parmağını denizde gezdir, Seki oraya yüzsün. Çöpleri topla, mercanlar yeniden renklensin!
+fcd5e8c58668c6e9	anlatici	Parmağını denizde gezdir, Tını oraya yüzsün. Çöpleri topla, mercanlar yeniden renklensin!
+8e3f96e1d833c489	anlatici	Parmağını denizde gezdir, Kömür oraya yüzsün. Çöpleri topla, mercanlar yeniden renklensin!
+60b5813f5403df79	anlatici	Parmağını sürükle, Çıt oraya yüzsün. Yukarıdaki gölgelere benzeyen üç eşyayı bul!
+37f9cbe901b91430	anlatici	Parmağını sürükle, Seki oraya yüzsün. Yukarıdaki gölgelere benzeyen üç eşyayı bul!
+81b902ff3446c340	anlatici	Parmağını sürükle, Tını oraya yüzsün. Yukarıdaki gölgelere benzeyen üç eşyayı bul!
+08facb771908ace2	anlatici	Parmağını sürükle, Kömür oraya yüzsün. Yukarıdaki gölgelere benzeyen üç eşyayı bul!
+99787fa706f41f55	anlatici	Parmağını kaydır, Çıt'ı cevizin altına götür!
+53f2d0148901098f	anlatici	Parmağını kaydır, Seki'yi cevizin altına götür!
+3ae6d587fa8462c1	anlatici	Parmağını kaydır, Tını'yı cevizin altına götür!
+6d269a2471001c80	anlatici	Parmağını kaydır, Kömür'ü cevizin altına götür!
+64ddef147921c20f	anlatici	Güneş tepede. Çıt'ı sıcaktan ne korur?
+5ca41063811638fd	anlatici	Güneş tepede. Seki'yi sıcaktan ne korur?
+32e16c4289c71c2b	anlatici	Güneş tepede. Tını'yı sıcaktan ne korur?
+34ca2cc22fcbf754	anlatici	Güneş tepede. Kömür'ü sıcaktan ne korur?
+f3fa40b7485ae7e8	anlatici	Dışarısı yağmurlu. Çıt ıslanmasın diye ne giydirsek?
+aefaa0edd2e92b37	anlatici	Dışarısı yağmurlu. Seki ıslanmasın diye ne giydirsek?
+201042060ae5d077	anlatici	Dışarısı yağmurlu. Tını ıslanmasın diye ne giydirsek?
+9569c10687903999	anlatici	Dışarısı yağmurlu. Kömür ıslanmasın diye ne giydirsek?
+813a71d77c41112b	anlatici	Su üstünden akıp gider. Çıt kuru kaldı!
+90c64c64a74cbb88	anlatici	Su üstünden akıp gider. Seki kuru kaldı!
+1d14c52978f4f17c	anlatici	Su üstünden akıp gider. Tını kuru kaldı!
+767761521e042d10	anlatici	Su üstünden akıp gider. Kömür kuru kaldı!
+4813ca07f284006d	anlatici	Rüzgâr Tepesi karlı. Çıt'ı ne sıcak tutar?
+15b287e401afa14f	anlatici	Rüzgâr Tepesi karlı. Seki'yi ne sıcak tutar?
+ff492864182ba271	anlatici	Rüzgâr Tepesi karlı. Tını'yı ne sıcak tutar?
+ae2f07da68c6dc20	anlatici	Rüzgâr Tepesi karlı. Kömür'ü ne sıcak tutar?
+370bc6007cdc36c8	anlatici	Kalın örgü sıcağı içeride tutar. Çıt üşümez.
+5ee4d926b47629b7	anlatici	Kalın örgü sıcağı içeride tutar. Seki üşümez.
+11fcc08dcb485c77	anlatici	Kalın örgü sıcağı içeride tutar. Tını üşümez.
+53aef9caa936bed7	anlatici	Kalın örgü sıcağı içeride tutar. Kömür üşümez.
+eaaa0c5d3ee6e578	anlatici	Bahçede iş var. Çıt toprakla uğraşırken ne giysin?
+7c130df691478cab	anlatici	Bahçede iş var. Seki toprakla uğraşırken ne giysin?
+fc4cf61a4c16afc3	anlatici	Bahçede iş var. Tını toprakla uğraşırken ne giysin?
+fec596e06e99fe2d	anlatici	Bahçede iş var. Kömür toprakla uğraşırken ne giysin?
+cd51c819aec4c817	anlatici	Uzaya gidiyoruz. Çıt'a ne giydirsek?
+fc3294ebceac094b	anlatici	Uzaya gidiyoruz. Seki'ye ne giydirsek?
+f8942f083382eefb	anlatici	Uzaya gidiyoruz. Tını'ya ne giydirsek?
+594795ab8f777182	anlatici	Uzaya gidiyoruz. Kömür'e ne giydirsek?
+8b0475e6e8ee60c4	anlatici	Uzayda hava yok. Bu, yolculukta Çıt'ı korur.
+8bdd03e8313390cc	anlatici	Uzayda hava yok. Bu, yolculukta Seki'yi korur.
+f6f1e02218cea5c4	anlatici	Uzayda hava yok. Bu, yolculukta Tını'yı korur.
+0d76b1739577bbf5	anlatici	Uzayda hava yok. Bu, yolculukta Kömür'ü korur.
+f3593f011e60961e	anlatici	Festivalde eğlence var. Çıt'ı neşeli giydirelim mi?
+d638b05f62827572	anlatici	Festivalde eğlence var. Seki'yi neşeli giydirelim mi?
+577347100fc8b18a	anlatici	Festivalde eğlence var. Tını'yı neşeli giydirelim mi?
+f8739f64b42041f3	anlatici	Festivalde eğlence var. Kömür'ü neşeli giydirelim mi?
+a5c5b4d57536dd2a	anlatici	Hazırız! Çıt'ı tam yerine göre giydirdin.
+46547044ba5405bc	anlatici	Hazırız! Seki'yi tam yerine göre giydirdin.
+be6074f9b637acb2	anlatici	Hazırız! Tını'yı tam yerine göre giydirdin.
+0f9452d01a5747a9	anlatici	Hazırız! Kömür'ü tam yerine göre giydirdin.
+44f22c98b31f0583	okti	Şşş... Çıt uyuyor. Sabah görüşürüz!
+17b085e617d188f4	okti	Şşş... Seki uyuyor. Sabah görüşürüz!
+e2d2277ad139b540	okti	Şşş... Tını uyuyor. Sabah görüşürüz!
+09ae8868285e7e22	okti	Şşş... Kömür uyuyor. Sabah görüşürüz!
+b40bebe8b1507cee	okti	Merhaba, ben Çıt! Hadi adayı keşfedelim.
+00667a7eb097873d	okti	Merhaba, ben Seki! Hadi adayı keşfedelim.
+02da11e95e910f65	okti	Merhaba, ben Tını! Hadi adayı keşfedelim.
+9d7d8e59eb3319e7	okti	Merhaba, ben Kömür! Hadi adayı keşfedelim.
+762428a57c2dad93	okti	Çıt biraz soluklanıyor. Birazdan yine oynarız!
+b50a322228f9a334	okti	Seki biraz soluklanıyor. Birazdan yine oynarız!
+f010ebbc263e9a10	okti	Tını biraz soluklanıyor. Birazdan yine oynarız!
+965c8e85268443a4	okti	Kömür biraz soluklanıyor. Birazdan yine oynarız!
+41e6976b703d92ac	anlatici	Çıt şu an tok. Acıkınca yine besle, görevin seni bekliyor!
+00202657dda93827	anlatici	Seki şu an tok. Acıkınca yine besle, görevin seni bekliyor!
+ac669d43fb199c6b	anlatici	Tını şu an tok. Acıkınca yine besle, görevin seni bekliyor!
+dbe223b7e8e0bbb7	anlatici	Kömür şu an tok. Acıkınca yine besle, görevin seni bekliyor!
+2456275e977382d7	anlatici	Çıt şu an tertemiz. Biraz oynayınca yine yıka, görevin seni bekliyor!
+7a5650950f496a92	anlatici	Seki şu an tertemiz. Biraz oynayınca yine yıka, görevin seni bekliyor!
+9512ddc88b4c1ebe	anlatici	Tını şu an tertemiz. Biraz oynayınca yine yıka, görevin seni bekliyor!
+cc286fd996485fe2	anlatici	Kömür şu an tertemiz. Biraz oynayınca yine yıka, görevin seni bekliyor!
+12defc8f87b41f7f	anlatici	Çıt biraz yoruldu. Yarın devam edelim!
+362c35c2788380fa	anlatici	Seki biraz yoruldu. Yarın devam edelim!
+b17bfa7aecd551ae	anlatici	Tını biraz yoruldu. Yarın devam edelim!
+32ec3346e2e7a64a	anlatici	Kömür biraz yoruldu. Yarın devam edelim!
+deccc4ec7edabd6b	anlatici	Besle, yıka, oyna. Çıt'a dokun: Besle, Yıka, Giydir, Oyna çıkar. Parmağını Çıt'ın üstünde gezdir: onu seversin.
+81380eb61066e7d2	anlatici	Besle, yıka, oyna. Seki'ye dokun: Besle, Yıka, Giydir, Oyna çıkar. Parmağını Seki'nin üstünde gezdir: onu seversin.
+f58bf7cbb770b4f0	anlatici	Besle, yıka, oyna. Tını'ya dokun: Besle, Yıka, Giydir, Oyna çıkar. Parmağını Tını'nın üstünde gezdir: onu seversin.
+25aa327e364b0d17	anlatici	Besle, yıka, oyna. Kömür'e dokun: Besle, Yıka, Giydir, Oyna çıkar. Parmağını Kömür'ün üstünde gezdir: onu seversin.
+db45c35f2b75391e	anlatici	Süzül. Yüksekten atla, havada Zıpla'ya bas: Çıt süzülür. Işık halkalarından geçersen her biri bir nota çalar.
+84749ecd780bd623	anlatici	Süzül. Yüksekten atla, havada Zıpla'ya bas: Seki süzülür. Işık halkalarından geçersen her biri bir nota çalar.
+c7aea1803a64ca0b	anlatici	Süzül. Yüksekten atla, havada Zıpla'ya bas: Tını süzülür. Işık halkalarından geçersen her biri bir nota çalar.
+0c77b0d6b916f47b	anlatici	Süzül. Yüksekten atla, havada Zıpla'ya bas: Kömür süzülür. Işık halkalarından geçersen her biri bir nota çalar.
+5964099249aa9f9f	anlatici	Görevler. Sağ üstteki Görev'de oyun görevlerin var. Biten görevde Al'a dokun. Bitmemiş göreve dokunursan Çıt yolu gösterir.
+3aa8cbd057091c20	anlatici	Görevler. Sağ üstteki Görev'de oyun görevlerin var. Biten görevde Al'a dokun. Bitmemiş göreve dokunursan Seki yolu gösterir.
+88a947cc12e93f78	anlatici	Görevler. Sağ üstteki Görev'de oyun görevlerin var. Biten görevde Al'a dokun. Bitmemiş göreve dokunursan Tını yolu gösterir.
+e16e352f5e93b0e2	anlatici	Görevler. Sağ üstteki Görev'de oyun görevlerin var. Biten görevde Al'a dokun. Bitmemiş göreve dokunursan Kömür yolu gösterir.
+2c3899968b3ff42c	anlatici	Dükkân. İncilerinle Çıt'a kıyafet, evine eşya alabilirsin.
+dabc9a4598b30a48	anlatici	Dükkân. İncilerinle Seki'ye kıyafet, evine eşya alabilirsin.
+a9aa5cea54252760	anlatici	Dükkân. İncilerinle Tını'ya kıyafet, evine eşya alabilirsin.
+40871cc7274a7d03	anlatici	Dükkân. İncilerinle Kömür'e kıyafet, evine eşya alabilirsin.
+6e7e4a52eb8115cb	anlatici	Yürü. Parmağını ekranda kaydır, Çıt o yöne yürür. Bir yere dokunursan oraya gider.
+22cf2762362bbbf4	anlatici	Yürü. Parmağını ekranda kaydır, Seki o yöne yürür. Bir yere dokunursan oraya gider.
+07b05e9ad59d7420	anlatici	Yürü. Parmağını ekranda kaydır, Tını o yöne yürür. Bir yere dokunursan oraya gider.
+ddd678f996ff21ca	anlatici	Yürü. Parmağını ekranda kaydır, Kömür o yöne yürür. Bir yere dokunursan oraya gider.

@@ -214,6 +214,7 @@ namespace Pofi.Core
                                     st.SeenTips.Add(Logic.App.Guide.Prefix + g.Id); st.SeenTips.Add(Logic.App.Guide.DidPrefix + g.Counter);
                                     if (g.Id == "gift") Logic.Island.SunStoneBook.GiveGift(st.SunStones);   // GB19: hediye taş
                                     if (g.Id == "clear") app.Data.SunBook.PlaceOne(st.SunStones, Logic.Island.SunStoneBook.HutSpot);   // kulübe sisi kalktı
+                                    if (g.Id == "hut" && st.Gather != null) st.Gather.HutBuilt = true;   // ada yeniden açılınca kulübe yerinde
                                 }
                             app.Save();
                             Debug.Log("[PofiDebug] guide: " + (Logic.App.Guide.Current(st, app.Level)?.Id ?? "-") + " " + Logic.App.Guide.DoneCount(st) + "/" + Logic.App.Guide.Steps.Count
@@ -331,7 +332,8 @@ namespace Pofi.Core
                 case "scene":
                     var s = a.Length > 1 ? book.Scene(a[1]) : null; if (s == null || UI.StoryPlayer.Playing) return true;
                     UI.StoryPlayer.Play(app.Overlay.transform, app.Theme, book, s, a.Length > 2 ? UI.StoryPlayer.Mode.Cinema : UI.StoryPlayer.Mode.Island, app.Theme.Band, app.State.PetName, app.State.PetId, app.Loc.Get("story.go"), app.Loc.Get("story.skip"), () => { }); return true;
-                case "film":   // sinematik anlatım örneği (yalnız ch3_sheep; Okti'nin durduğu yerde kurulur)
+                case "filmtext": Debug.Log("[story] " + Screens.MapScreen.DebugFilmText(arg.Substring(9), book)); return true;   // sahnelenişi bellekte değiştir (deneme)
+                case "film":   // ana sahneyi film gibi oynat: story film ch3_sheep
                     if (Object.FindAnyObjectByType<Screens.MapScreen>()?.DebugFilm(a.Length > 1 ? a[1] : "ch3_sheep") != true) Debug.Log("[story] film kurulamadı"); return true;
                 case "list":
                     var n = a.Length > 1 && int.TryParse(a[1], out var v) ? v : 3; var fake = new Logic.Story.StoryState(); foreach (var x in book.Scenes) if (!x.Side && x.Chapter <= n) fake.Seen.Add(x.Id);

@@ -10,7 +10,7 @@ namespace Pofi.Logic.App
     public enum AppScreen { Login, PetSelect, Home }
 
     /// <summary>Pet hazır olduktan sonra alt menüden açılan sayfalar.</summary>
-    public enum AppPage { Home, Map, Tasks, Shop, Wardrobe, MiniGame, Cards, Garden, Album, Settings, Decorate, Festival, Lighthouse, Mail }
+    public enum AppPage { Home, Map, Tasks, Shop, Wardrobe, MiniGame, Cards, Garden, Album, Settings, Decorate, Festival, Lighthouse, Mail, Friend }
 
     public enum BackAction { None, CloseOverlay, OpenPage, StepBack, Background }
 

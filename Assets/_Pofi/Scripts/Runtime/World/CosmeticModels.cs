@@ -1,3 +1,4 @@
+using Pofi.Logic.Pet;
 using System.Collections.Generic;
 using Pofi.Logic.Cosmetics;
 using Pofi.Logic.Data;
@@ -42,6 +43,7 @@ namespace Pofi.World
             root.SetParent(pet, false);
             if (items == null) items = System.Array.Empty<ItemDef>();   // eşyasız da temel giysi giyilir
             _petId = def?.Id; _stage = stage;
+            var key = WearFit.BodyKey(_petId, stage == GrowthStage.Yavru); _body = Fit.Has(key) ? key : null;
             // yerleşim dinlenme duruşunda (kurallar bu duruşta ölçüldü); bitince o anki animasyon duruşu geri gelir
             var rest = pet.GetComponentInChildren<RestPose>();
             var hold = rest != null ? rest.Hold() : default;
@@ -60,15 +62,14 @@ namespace Pofi.World
                 }
             }
             finally { hold.Dispose(); }
-            if (_petId == "pet_13") { var wear = new List<SkinnedMeshRenderer>(); foreach (var tag in pet.GetComponentsInChildren<RealCosmetic>()) if (!gone.Contains(tag) && !SkinTrims.Contains(tag.name)) foreach (var sw in tag.GetComponentsInChildren<SkinnedMeshRenderer>()) if (!wear.Contains(sw)) wear.Add(sw); BodyTuck.Fit(BodyOf(pet), wear); }
+            if (_body != null) { var wear = new List<SkinnedMeshRenderer>(); foreach (var tag in pet.GetComponentsInChildren<RealCosmetic>()) if (!gone.Contains(tag) && !SkinTrims.Contains(tag.name)) foreach (var sw in tag.GetComponentsInChildren<SkinnedMeshRenderer>()) if (!wear.Contains(sw)) wear.Add(sw); BodyTuck.Fit(BodyOf(pet), wear); }
             foreach (var c in root.GetComponentsInChildren<Collider>()) Object.Destroy(c);
         }
 
         // ---- temel giysi (kullanıcı, 23 Ekim 2026: "karakter kıyafetsiz kalmasın"): Okti hep sarı tişört + mercan şortla görünür.
+        // Öteki dört arkadaş (Çıt, Seki, Tını, Kömür) tüyü ve derisiyle, giysisiz onaylandı (23 Aralık 2026): onlarda temel giysi yok.
         // Başka bir üst (giysi kategorisinde gövde eşyası) tişörtün yerine geçer, çıkarınca tişört geri gelir; altı da kaplayan
         // kostümler şortun yerine geçer. Envanterde değil, dolapta çıkarılamaz; her evrede o evrenin bedenine göre oturur.
-        private static readonly ItemDef BaseTop = new ItemDef { Id = "base_top", Name = "Temel tişört", Category = ItemCategory.Clothes, Slot = "body", Cut = "full" };
-        private static readonly ItemDef BaseBottom = new ItemDef { Id = "base_bottom", Name = "Temel şort", Category = ItemCategory.Clothes, Slot = "hips" };
         /// <summary>Altı da kaplayan eşyalar (çim etek, hamburger, tavuk kostümü): şort giyilmez.</summary>
         private static readonly HashSet<string> CoversBottom = new HashSet<string> { "outfit_hula", "outfit_burger", "outfit_chicken", "outfit_astro", "outfit_pilot", "outfit_star", "set_team", "set_garden", "set_pajama", "set_diver", "set_captain", "outfit_kite", "outfit_knit", "outfit_maestro", "outfit_bee" };
         /// <summary>
@@ -93,9 +94,8 @@ namespace Pofi.World
                 if (i.Slot == Slot.Body && i.Category == ItemCategory.Clothes) top = false;
                 if (CoversBottom.Contains(i.Id)) bottom = false;
             }
-            // önce vücuttan kesilmiş, vücutla esneyen giysi (24 Ekim 2026); evrede yoksa eski katı model
-            if (top && !BuildSkinWear(pet, "base_top")) BuildReal(pet, root, BaseTop, "normal", _petId);
-            if (bottom && !BuildSkinWear(pet, "base_bottom")) BuildReal(pet, root, BaseBottom, "normal", _petId);
+            if (top) BuildSkinWear(pet, "base_top");
+            if (bottom) BuildSkinWear(pet, "base_bottom");
         }
 
         // ---- vücuttan kesilmiş temel giysi (kullanıcı, 24 Ekim 2026: "ilk kıyafetler karakterin vücuduna optimal oturmuyor").
@@ -111,11 +111,11 @@ namespace Pofi.World
             foreach (var r in pet.GetComponentsInChildren<SkinnedMeshRenderer>())
                 if (r.GetComponentInParent<RealCosmetic>() == null && r.sharedMesh != null && (body == null || r.sharedMesh.vertexCount > body.sharedMesh.vertexCount)) body = r;
             if (body == null || body.bones == null || body.bones.Length == 0) return false;
-            var path = "Items/" + id + "/skin_" + StageKey(_stage);
+            var path = "Items/" + id + "/skin_" + _body;
             var key = path + "/" + body.sharedMesh.GetInstanceID();
             if (!WearMeshes.TryGetValue(key, out var mesh))
             {
-                mesh = RemapSkin(Resources.Load<GameObject>(path), null, body, id + "_" + StageKey(_stage));
+                mesh = RemapSkin(Resources.Load<GameObject>(path), null, body, id + "_" + _body);
                 WearMeshes[key] = mesh;
             }
             if (mesh == null) return false;
@@ -168,246 +168,12 @@ namespace Pofi.World
             return true;
         }
 
-        // ---- gövde giysisi deri olur (kıyafet × hareket denemesi, kullanıcı 24 Ekim 2026: "kıyafetlerin oturmasını farklı
-        // hareketlerde de dene"). Tek gövde kemiğine sert bağlı tişört, kapüşonlu, yağmurluk, kostüm; kollar kalkınca, kalça dönünce
-        // vücuda giriyordu (genç evre el sallamada boyun %9'u, koşuda tavuk kostümü %16). Dinlenme duruşunda yerleşmiş eşyanın her
-        // köşesi en yakın 4 vücut köşesinin kemik ağırlıklarını uzaklığa göre harmanlayıp alır; vücudun kemikleriyle bükülür
-        // (temel giysi BuildSkinWear ile aynı kemik sırası ve bağlanma duruşu). Ölçü ve önce/sonra: art/meshy/scripts/anim_fit_test.py.
-        // Yalnız vücuda yakın giysiler: kabarık kostümlerde (tavuk, hamburger, çim etek, simit) vücuttan uzak kabuk bacak ve kalça
-        // ağırlıkları arasında gerilip yırtılmış gibi görünüyordu (Blender önce/sonra paftası) → onlar kemiğe sert bağlı kalır.
-        private static readonly HashSet<string> SkinItems = new HashSet<string>
-            { "shirt_stripes", "shirt_hawaii", "apron_sailor", "hoodie_soft", "vest_explorer", "raincoat", "set_captain", "scarf_knit", "sash_belt", "back_star_cape" };
-        private static readonly Dictionary<string, Mesh[]> SkinMeshes = new Dictionary<string, Mesh[]>();
-
         private static SkinnedMeshRenderer BodyOf(Transform pet)
         {
             SkinnedMeshRenderer body = null;
             foreach (var r in pet.GetComponentsInChildren<SkinnedMeshRenderer>())
                 if (r.GetComponentInParent<RealCosmetic>() == null && r.sharedMesh != null && (body == null || r.sharedMesh.vertexCount > body.sharedMesh.vertexCount)) body = r;
             return body != null && body.bones != null && body.bones.Length > 0 && body.sharedMesh.isReadable && body.sharedMesh.bindposes.Length == body.bones.Length ? body : null;
-        }
-
-        /// <summary>Yerleşmiş eşyayı (dinlenme duruşunda) vücuda deri olarak bağlar; eşya kökü silinir. Olmazsa false (eşya dokunulmaz).</summary>
-        private static bool SkinToBody(Transform pet, Transform t, string key)
-        {
-            var body = BodyOf(pet);
-            if (body == null) return false;
-            var filters = t.GetComponentsInChildren<MeshFilter>();
-            if (filters.Length == 0) return false;
-            foreach (var f in filters) if (f.sharedMesh == null || !f.sharedMesh.isReadable || f.GetComponent<MeshRenderer>() == null) return false;
-            key = key + "/" + body.sharedMesh.GetInstanceID();
-            if (!SkinMeshes.TryGetValue(key, out var meshes))
-            {
-                var grid = BodyGrid.For(body);
-                if (grid == null) return false;
-                var toBody = body.transform.worldToLocalMatrix;
-                meshes = new Mesh[filters.Length];
-                for (var i = 0; i < filters.Length; i++) meshes[i] = SkinMesh(filters[i], toBody * filters[i].transform.localToWorldMatrix, grid, body.sharedMesh.bindposes);
-                SkinMeshes[key] = meshes;
-            }
-            for (var i = 0; i < filters.Length; i++)
-            {
-                var mr = filters[i].GetComponent<MeshRenderer>();
-                var go = new GameObject(filters[i].name + "_skin");
-                go.AddComponent<RealCosmetic>();
-                go.layer = body.gameObject.layer;
-                var tr = go.transform;
-                tr.SetParent(body.transform.parent, false);
-                tr.localPosition = body.transform.localPosition; tr.localRotation = body.transform.localRotation; tr.localScale = body.transform.localScale;
-                var smr = go.AddComponent<SkinnedMeshRenderer>();
-                smr.sharedMesh = meshes[i];
-                smr.bones = body.bones;
-                smr.rootBone = body.rootBone;
-                smr.updateWhenOffscreen = true;
-                smr.shadowCastingMode = mr.shadowCastingMode;
-                smr.sharedMaterials = mr.sharedMaterials;
-            }
-            t.gameObject.SetActive(false);
-            Object.Destroy(t.gameObject);
-            return true;
-        }
-
-        private static Mesh SkinMesh(MeshFilter f, Matrix4x4 toBody, BodyGrid grid, Matrix4x4[] bindposes)
-        {
-            var src = f.sharedMesh;
-            var v = src.vertices; var n = src.normals; var tg = src.tangents;
-            var bw = new BoneWeight[v.Length];
-            for (var i = 0; i < v.Length; i++)
-            {
-                v[i] = toBody.MultiplyPoint3x4(v[i]);
-                if (i < n.Length) n[i] = toBody.MultiplyVector(n[i]).normalized;
-                if (i < tg.Length) { var d = toBody.MultiplyVector(new Vector3(tg[i].x, tg[i].y, tg[i].z)).normalized; tg[i] = new Vector4(d.x, d.y, d.z, tg[i].w); }
-                bw[i] = grid.Weights(v[i], grid.Sleeve(v[i]));
-            }
-            var m = new Mesh { name = src.name + "_skin", indexFormat = src.indexFormat };
-            m.vertices = v;
-            if (n.Length == v.Length) m.normals = n;
-            if (tg.Length == v.Length) m.tangents = tg;
-            m.uv = src.uv;
-            m.subMeshCount = src.subMeshCount;
-            for (var s = 0; s < src.subMeshCount; s++) m.SetTriangles(src.GetTriangles(s), s);
-            m.boneWeights = bw;
-            m.bindposes = bindposes;
-            m.RecalculateBounds();
-            return m;
-        }
-
-        /// <summary>
-        /// Vücut ağı köşeleri için kaba ızgara: bir noktaya en yakın 4 köşenin kemik ağırlıkları (uzaklığın karesiyle ters orantılı).
-        /// Kol/yen bölgesi (koltuk altı hizasının üstü ve omuzdan dışarı) dışındaki giysi köşeleri yalnız gövde köşelerinden alır:
-        /// dinlenme duruşunda gövdenin yanında sarkan kol yeleğin yanını çekiyor, zıplarken etek gibi açıyordu. Bacak payı kalçaya
-        /// geçer (üst giysi bacakla gerilmez). Aynı kural Blender denemesinde: art/meshy/scripts/anim_fit_test.py skin_to_body.
-        /// </summary>
-        private sealed class BodyGrid
-        {
-            private static readonly Dictionary<int, BodyGrid> Cache = new Dictionary<int, BodyGrid>();
-            private static readonly HashSet<string> Torso = new HashSet<string> { "Hips", "Spine", "Spine1", "Spine2", "Neck", "Head", "LeftShoulder", "RightShoulder" };
-            private readonly Vector3[] _v; private readonly BoneWeight[] _w;
-            private readonly Cells _all, _torso;
-            private readonly Vector3 _mid, _side, _up; private readonly float _half, _pit, _h;
-            private readonly int[] _best = new int[4]; private readonly float[] _bestD = new float[4];
-            private readonly Dictionary<int, float> _acc = new Dictionary<int, float>();
-
-            public static BodyGrid For(SkinnedMeshRenderer body)
-            {
-                var mesh = body.sharedMesh;
-                var id = mesh.GetInstanceID();
-                if (Cache.TryGetValue(id, out var g)) return g;
-                var w = mesh.boneWeights;
-                if (w == null || w.Length != mesh.vertexCount) return null;
-                Transform la = null, ra = null; var hips = -1;
-                var leg = new bool[body.bones.Length]; var torso = new bool[body.bones.Length];
-                for (var i = 0; i < body.bones.Length; i++)
-                {
-                    var b = body.bones[i];
-                    if (b == null) continue;
-                    var n = b.name.Substring(b.name.LastIndexOf(':') + 1);
-                    if (n == "Hips") hips = i;
-                    if (n == "LeftArm") la = b; else if (n == "RightArm") ra = b;
-                    leg[i] = n.Contains("UpLeg") || n.Contains("Leg") || n.Contains("Foot") || n.Contains("Toe");
-                    torso[i] = Torso.Contains(n);
-                }
-                if (la == null || ra == null || hips < 0) return null;
-                g = new BodyGrid(body, mesh.vertices, w, leg, torso, hips, la, ra);
-                Cache[id] = g;
-                return g;
-            }
-
-            private BodyGrid(SkinnedMeshRenderer body, Vector3[] v, BoneWeight[] w, bool[] leg, bool[] torso, int hips, Transform la, Transform ra)
-            {
-                _v = v; _w = new BoneWeight[w.Length];
-                var cell = Mathf.Max(1e-4f, body.sharedMesh.bounds.size.magnitude / 48f);
-                _all = new Cells(cell); _torso = new Cells(cell);
-                for (var i = 0; i < w.Length; i++)
-                {
-                    var b = w[i];
-                    // bacak → kalça
-                    if (leg[b.boneIndex0]) b.boneIndex0 = hips;
-                    if (leg[b.boneIndex1]) b.boneIndex1 = hips;
-                    if (leg[b.boneIndex2]) b.boneIndex2 = hips;
-                    if (leg[b.boneIndex3]) b.boneIndex3 = hips;
-                    _w[i] = b;
-                    _all.Add(v[i], i);
-                    var dom = b.boneIndex0; var dw = b.weight0;   // en ağır kemik (aynı kemik birden çok yuvada olabilir)
-                    if (b.weight1 > dw) { dom = b.boneIndex1; dw = b.weight1; }
-                    if (b.weight2 > dw) { dom = b.boneIndex2; dw = b.weight2; }
-                    if (b.weight3 > dw) dom = b.boneIndex3;
-                    if (torso[dom]) _torso.Add(v[i], i);
-                }
-                // dinlenme duruşunda (RestPose.Hold) omuz eklemleri vücut ağı uzayında
-                var t = body.transform;
-                var l = t.InverseTransformPoint(la.position); var r = t.InverseTransformPoint(ra.position);
-                _up = t.InverseTransformDirection(Vector3.up).normalized;
-                _mid = (l + r) * 0.5f; _side = (r - l).normalized; _half = (r - l).magnitude * 0.5f;
-                _pit = Mathf.Min(Vector3.Dot(l, _up), Vector3.Dot(r, _up));
-                _h = Mathf.Abs(Vector3.Dot(body.sharedMesh.bounds.size, _up));
-            }
-
-            /// <summary>Kol/yen bölgesi mi (koltuk altı hizasının biraz altına kadar ve omuzdan dışarı)?</summary>
-            public bool Sleeve(Vector3 p) => Mathf.Abs(Vector3.Dot(p - _mid, _side)) > _half * 0.85f && Vector3.Dot(p, _up) > _pit - 0.025f * _h;
-
-            public BoneWeight Weights(Vector3 p, bool sleeve)
-            {
-                var cells = sleeve ? _all : _torso;
-                for (var i = 0; i < 4; i++) { _best[i] = -1; _bestD[i] = float.MaxValue; }
-                cells.Nearest(p, _v, _best, _bestD);
-                _acc.Clear();
-                for (var k = 0; k < 4; k++)
-                {
-                    if (_best[k] < 0) continue;
-                    var iw = 1f / (_bestD[k] + 1e-8f);
-                    var b = _w[_best[k]];
-                    Add(b.boneIndex0, b.weight0 * iw); Add(b.boneIndex1, b.weight1 * iw); Add(b.boneIndex2, b.weight2 * iw); Add(b.boneIndex3, b.weight3 * iw);
-                }
-                var res = new BoneWeight();
-                float sum = 0f;
-                for (var slot = 0; slot < 4 && _acc.Count > 0; slot++)
-                {
-                    var bi = -1; var bv = 0f;
-                    foreach (var kv in _acc) if (kv.Value > bv) { bi = kv.Key; bv = kv.Value; }
-                    if (bi < 0) break;
-                    _acc.Remove(bi);
-                    switch (slot)
-                    {
-                        case 0: res.boneIndex0 = bi; res.weight0 = bv; break;
-                        case 1: res.boneIndex1 = bi; res.weight1 = bv; break;
-                        case 2: res.boneIndex2 = bi; res.weight2 = bv; break;
-                        default: res.boneIndex3 = bi; res.weight3 = bv; break;
-                    }
-                    sum += bv;
-                }
-                if (sum <= 0f) { res.boneIndex0 = 0; res.weight0 = 1f; return res; }
-                res.weight0 /= sum; res.weight1 /= sum; res.weight2 /= sum; res.weight3 /= sum;
-                return res;
-            }
-
-            private void Add(int bone, float w)
-            {
-                if (w <= 0f) return;
-                _acc.TryGetValue(bone, out var a);
-                _acc[bone] = a + w;
-            }
-
-            /// <summary>Köşe alt kümesinin hücre ızgarası; en yakın 4 köşeyi kabuk kabuk arar.</summary>
-            private sealed class Cells
-            {
-                private readonly Dictionary<long, List<int>> _cells = new Dictionary<long, List<int>>();
-                private readonly float _cell;
-                public Cells(float cell) { _cell = cell; }
-                private int C(float x) => Mathf.FloorToInt(x / _cell);
-                private static long Key(int x, int y, int z) => ((long)(x & 0x1FFFFF) << 42) | ((long)(y & 0x1FFFFF) << 21) | (long)(z & 0x1FFFFF);
-
-                public void Add(Vector3 p, int i)
-                {
-                    var k = Key(C(p.x), C(p.y), C(p.z));
-                    if (!_cells.TryGetValue(k, out var l)) _cells[k] = l = new List<int>();
-                    l.Add(i);
-                }
-
-                public void Nearest(Vector3 p, Vector3[] v, int[] best, float[] bestD)
-                {
-                    int cx = C(p.x), cy = C(p.y), cz = C(p.z);
-                    for (var r = 1; r <= 16; r++)
-                    {
-                        for (var x = cx - r; x <= cx + r; x++)
-                        for (var y = cy - r; y <= cy + r; y++)
-                        for (var z = cz - r; z <= cz + r; z++)
-                        {
-                            if (r > 1 && Mathf.Abs(x - cx) < r && Mathf.Abs(y - cy) < r && Mathf.Abs(z - cz) < r) continue;   // içteki kabuklar bakıldı
-                            if (!_cells.TryGetValue(Key(x, y, z), out var l)) continue;
-                            foreach (var i in l)
-                            {
-                                var d = (v[i] - p).sqrMagnitude;
-                                if (d >= bestD[3]) continue;
-                                var k = 3;
-                                while (k > 0 && bestD[k - 1] > d) { bestD[k] = bestD[k - 1]; best[k] = best[k - 1]; k--; }
-                                bestD[k] = d; best[k] = i;
-                            }
-                        }
-                        if (best[3] >= 0 && bestD[3] <= (r * _cell) * (r * _cell)) break;   // dördüncü en yakın bu kabuğun içinde
-                    }
-                }
-            }
         }
 
         /// <summary>Giysi ağının kemik dizinleri vücudun kemik sırasına çevrilmiş kopyası; olmazsa null.</summary>
@@ -458,86 +224,15 @@ namespace Pofi.World
             ["hand"] = new Rule("RightHand", 0.16f, side: 0.04f),
         };
 
-        /// <summary>
-        /// Okti (pet_13, Mixamo iskeleti, uç kemik yok): 3 evre × 24 eşya Blender'da oyundaki yerleşimle denendi
-        /// (art/meshy/scripts/fit_test_okti.py + okti_fit_rules.json, 22 Ekim 2026). Baş eşyası gövde ağının tepesine oturur,
-        /// gözlük göz hizasında yüzün hemen önüne, gövde eşyası Spine2'de pet giysisinin üstüne.
-        /// </summary>
-        private static readonly Dictionary<string, Rule> OktiRules = new Dictionary<string, Rule>
-        {
-            ["head"] = new Rule("Head", 0.62f, up: -0.14f, bottom: true),
-            ["eyes"] = new Rule("Head", 0.40f, fwd: 0.015f),
-            ["body"] = new Rule("Spine2", 0.72f, up: -0.02f),
-            ["back"] = new Rule("Spine1", 0.36f, up: -0.04f, fwd: -0.2f),
-            ["hand"] = new Rule("RightHand", 0.2f, side: 0.03f),
-            ["hips"] = new Rule("Hips", 0.46f, up: -0.07f),   // temel şort
-        };
-        /// <summary>Kıyafetsiz ergen ve yetişkin Okti (23 Ekim 2026, kullanıcı yüklemesi; baştaki bant silindi): başları ve gövdeleri
-        /// çocuğa göre boya oranla küçük → evre başına tüm yuvalar (fit_test_okti.py + okti_fit_rules.json "genc:&lt;yuva&gt;").</summary>
-        private static readonly Dictionary<string, Rule> OktiGenc = new Dictionary<string, Rule>
-        {
-            ["head"] = new Rule("Head", 0.465f, up: -0.14f, bottom: true), ["eyes"] = new Rule("Head", 0.29f, fwd: 0.015f),
-            ["body"] = new Rule("Spine1", 0.53f, up: -0.03f), ["back"] = new Rule("Spine1", 0.25f, up: -0.04f, fwd: -0.11f),
-            ["hand"] = new Rule("RightHand", 0.17f, side: 0.03f), ["hips"] = new Rule("Hips", 0.33f, up: -0.05f),
-        };
-        private static readonly Dictionary<string, Rule> OktiAdult = new Dictionary<string, Rule>
-        {
-            ["head"] = new Rule("Head", 0.42f, up: -0.14f, bottom: true), ["eyes"] = new Rule("Head", 0.256f, fwd: 0.015f),
-            ["body"] = new Rule("Spine1", 0.50f, up: -0.03f), ["back"] = new Rule("Spine1", 0.24f, up: -0.04f, fwd: -0.11f),
-            ["hand"] = new Rule("RightHand", 0.17f, side: 0.03f), ["hips"] = new Rule("Hips", 0.31f, up: -0.04f),
-        };
-        /// <summary>Kıyafetsiz çocuk Okti (23 Ekim 2026): gövde başın etek kısmının altında kalıyordu → gövde eşyaları Spine1'de,
-        /// görünen gövdeyi saracak boyda (fit_test_okti.py + okti_fit_rules.json "yavru:body").</summary>
-        private static readonly Dictionary<string, Rule> OktiChild = new Dictionary<string, Rule>
-        {
-            ["body"] = new Rule("Spine1", 0.62f, up: -0.03f),
-        };
-        /// <summary>Evre başına göz hizası (petin boyuna oran, tabandan) ve göz hizasında yüzün önü (Head kemiğinden ileri, boya oran).</summary>
-        private static readonly Dictionary<GrowthStage, Vector2> OktiEyes = new Dictionary<GrowthStage, Vector2>
-        {
-            // kıyafetsiz modeller (23 Ekim 2026): göz noktaları dokudan, yüzün önü göz hizasında ağdan (fit_test_okti.py report face_front_at_eye)
-            [GrowthStage.Yavru] = new Vector2(0.817f, 0.253f), [GrowthStage.Genc] = new Vector2(0.862f, 0.173f), [GrowthStage.Yetiskin] = new Vector2(0.889f, 0.163f),
-        };
-        /// <summary>Eşya başına boy çarpanı, yukarı ve ileri kayma (Okti'de; çift el eşyasında ileri = kol boyunca uca doğru).</summary>
-        private static readonly Dictionary<string, Vector3> OktiItem = new Dictionary<string, Vector3>
-        {
-            ["vest_explorer"] = new Vector3(0.82f, 0f), ["headphones"] = new Vector3(1f, -0.3f), ["scarf_knit"] = new Vector3(0.62f, -0.02f),
-            ["sash_belt"] = new Vector3(0.85f, 0f), ["hat_beanie"] = new Vector3(0.92f, -0.03f), ["cape_hero"] = new Vector3(1.15f, 0f),
-            ["set_star_cape"] = new Vector3(1.15f, 0f), ["glove_mitten"] = new Vector3(1.3f, 0f), ["hand_flag"] = new Vector3(1.6f, 0f),
-            // komik eşyalar (23 Ekim 2026, F1–F17): çocuk Okti'de fit_test_okti.py ile ayarlandı
-            ["hat_shark"] = new Vector3(1.35f, -0.03f), ["hat_banana"] = new Vector3(1.05f, -0.02f), ["outfit_burger"] = new Vector3(1.08f, 0f),
-            ["outfit_chicken"] = new Vector3(1.3f, -0.07f), ["float_flamingo"] = new Vector3(1.12f, -0.02f), ["backpack_rocket"] = new Vector3(1.6f, 0.08f),
-            ["hat_propeller"] = new Vector3(0.95f, -0.02f), ["hat_cake"] = new Vector3(0.95f, -0.02f), ["hat_watermelon"] = new Vector3(0.95f, -0.03f),
-            ["hat_crown_tilt"] = new Vector3(1.05f, -0.09f), ["hat_bucket"] = new Vector3(0.95f, -0.03f), ["hat_fishbowl"] = new Vector3(0.81f, 0.09f),
-            // gözlükte ileri = yüzün önüne (fit_test_okti.py'de göz için işaret ters: −fwd)
-            ["glasses_heart"] = new Vector3(0.98f, 0f, 0.0125f), ["glasses_nose"] = new Vector3(0.77f, 0f, 0.089f), ["glasses_snorkel"] = new Vector3(1.05f, 0f, 0.097f),
-            ["mask_hero"] = new Vector3(1.06f, 0f, 0.005f), ["socks_arm"] = new Vector3(1.163f, 0f, 0.016f), ["pompom"] = new Vector3(1.3f, 0f, 0.12f),
-            ["outfit_hula"] = new Vector3(0.925f, -0.034f, -0.05f), ["base_top"] = new Vector3(1f, 0.04f),
-            // uzay kıyafetleri (26 Ekim 2026; art/code3d/space_wear/space_fit.py, çocuk evre)
-            ["hat_astro_helmet"] = new Vector3(1.4647f, -0.4675f, 0.0137f), ["hat_pilot_goggles"] = new Vector3(0.8698f, 0.0072f, 0.0480f),
-            ["hat_star_antenna"] = new Vector3(0.9324f, -0.1758f, 0.0139f), ["back_astro_pack"] = new Vector3(0.5327f, -0.0088f, -0.0776f),
-            ["back_pilot_jetpack"] = new Vector3(0.5359f, -0.0138f, -0.0954f), ["back_star_cape"] = new Vector3(0.5201f, -0.0104f, -0.0451f),
-        };
-        /// <summary>Evreye özel eşya ayarı ("genc:&lt;id&gt;"; varsa <see cref="OktiItem"/> yerine): köpekbalığı kapüşonu ve bere ergen/yetişkinde gözü örtmesin.</summary>
-        private static readonly Dictionary<string, Vector3> OktiItemStage = new Dictionary<string, Vector3>
-        {
-            ["genc:hat_shark"] = new Vector3(1.35f, 0.04f), ["yetiskin:hat_shark"] = new Vector3(1.35f, 0.04f),
-            ["genc:hat_beanie"] = new Vector3(0.92f, 0f), ["yetiskin:hat_beanie"] = new Vector3(0.92f, 0f),
-            ["genc:base_top"] = new Vector3(1.06f, 0.04f),
-            // uzay kıyafetleri, ergen ve yetişkin (space_fit.py)
-            ["genc:hat_astro_helmet"] = new Vector3(1.5135f, -0.2938f, 0.0030f), ["yetiskin:hat_astro_helmet"] = new Vector3(1.3682f, -0.2148f, 0.0035f),
-            ["genc:hat_pilot_goggles"] = new Vector3(0.9110f, 0.0387f, 0.0300f), ["yetiskin:hat_pilot_goggles"] = new Vector3(0.8718f, 0.0564f, 0.0268f),
-            ["genc:hat_star_antenna"] = new Vector3(1.0520f, -0.1266f, 0.0032f), ["yetiskin:hat_star_antenna"] = new Vector3(1.0041f, -0.0893f, 0.0036f),
-            ["genc:back_astro_pack"] = new Vector3(1.0048f, -0.0043f, -0.0401f), ["yetiskin:back_astro_pack"] = new Vector3(0.8858f, 0.0076f, -0.0359f),
-            ["genc:back_pilot_jetpack"] = new Vector3(0.9988f, -0.0093f, -0.0630f), ["yetiskin:back_pilot_jetpack"] = new Vector3(0.9116f, -0.0005f, -0.0574f),
-            ["genc:back_star_cape"] = new Vector3(1.1741f, -0.0646f, -0.0196f), ["yetiskin:back_star_cape"] = new Vector3(1.2760f, -0.0875f, -0.0363f),
-        };
+        /// <summary>Beş arkadaşın altı bedeninde katı takıların yeri (Blender'da ölçüldü: art/code3d/esya_oturt.py).</summary>
+        private static WearFit _fit;
+        private static WearFit Fit => _fit ?? (_fit = WearFit.Parse(Resources.Load<TextAsset>("Data/esya_oturma")?.text));
+        /// <summary>Giydirilen karakterin bedeni (yavru, genc, pet_14 … pet_17); oyundan kalkan eski petlerde null.</summary>
+        private static string _body;
         /// <summary>Dosyada ters dönük eşyalar: sırt çantasının cebi önde, askıları arkada modellenmiş → petin sırtında askılar gövdeye dönsün.</summary>
         private static readonly HashSet<string> Reversed = new HashSet<string> { "backpack_small" };
         /// <summary>Dönen parçası olan eşyalar (Items/&lt;id&gt;/&lt;id&gt;_spin): derece/sn.</summary>
         private static readonly Dictionary<string, float> SpinSpeed = new Dictionary<string, float> { ["hat_propeller"] = 620f, ["hat_fishbowl"] = 40f };
-
-        private static string StageKey(GrowthStage s) => s == GrowthStage.Yavru ? "yavru" : s == GrowthStage.Yetiskin ? "yetiskin" : "genc";
 
         /// <summary>Gözlerin yüksekliği: Head kemiğinden head_end'e oranla (Blender'da 12 pet ölçüldü).</summary>
         private static readonly Dictionary<string, float> EyeLine = new Dictionary<string, float>
@@ -561,13 +256,8 @@ namespace Pofi.World
         /// <summary>Gerçek pet + gerçek eşya: kemiğe takılır (animasyonla birlikte hareket eder). Olmazsa false.</summary>
         private static bool BuildReal(Transform pet, Transform root, ItemDef item, string variant, string petId)
         {
-            var okti = petId == "pet_13";
-            if (item.Slot == null || !(okti ? OktiRules : Rules).TryGetValue(item.Slot, out var rule)) return false;
-            if (okti && _stage == GrowthStage.Yetiskin && OktiAdult.TryGetValue(item.Slot, out var adult)) rule = adult;
-            if (okti && _stage == GrowthStage.Genc && OktiGenc.TryGetValue(item.Slot, out var teen)) rule = teen;
-            if (okti && _stage == GrowthStage.Yavru && OktiChild.TryGetValue(item.Slot, out var child)) rule = child;
-            if (okti && (OktiItemStage.TryGetValue(StageKey(_stage) + ":" + item.Id, out var io) || OktiItem.TryGetValue(item.Id, out io)))
-            { rule.Size *= io.x; rule.Up += io.y; rule.Fwd += io.z; }
+            if (_body != null) return BuildFitted(pet, root, item, variant);
+            if (item.Slot == null || !Rules.TryGetValue(item.Slot, out var rule)) return false;
             var bone = FindDeep(pet, rule.Bone);
             if (bone == null || !RealAssets.HasItem(item.Id)) return false;
 
@@ -601,30 +291,15 @@ namespace Pofi.World
             var target = bone.position + Vector3.up * (up * h) + front * (rule.Fwd * h) + right * (rule.Side * h);
             var headBone = FindDeep(pet, "Head");
             var headEnd = FindDeep(pet, "head_end");
-            if (!okti && item.Slot == "eyes" && headBone != null && headEnd != null)
+            if (item.Slot == "eyes" && headBone != null && headEnd != null)
             {
                 var hh = Vector3.Distance(headEnd.position, headBone.position);
                 target.y = headBone.position.y + (EyeLine.TryGetValue(petId ?? "", out var k) ? k : 0.48f) * hh;
-            }
-            if (okti)
-            {
-                if (item.Slot == "head") target.y = pb.max.y + rule.Up * h;                                // uç kemik yok: ağın tepesi
-                if (item.Slot == "eyes" && OktiEyes.TryGetValue(_stage, out var ey))
-                {
-                    var eyeY = pb.min.y + ey.x * h;
-                    target = bone.position + front * FaceFront(bone.position, front, right, eyeY, h, ey.y * h); target.y = eyeY;   // yüzün önü, göz hizası
-                    target += front * (rule.Fwd * h - ib.extents.z);                                          // camlar yüzün önünde
-                }
             }
             t.rotation = face;
             var c = face * off;                                       // dönüş yalnız dikey eksende: düşey kayma aynı
             var y = rule.Bottom ? target.y - (off.y - ib.extents.y) : target.y - off.y;
             t.position = new Vector3(target.x - c.x, y, target.z - c.z);
-            if (okti && SkinItems.Contains(item.Id))
-            {
-                Note(item.Id, t, pb);
-                if (SkinToBody(pet, t, StageKey(_stage) + "/" + item.Id)) return true;   // olmazsa eskisi gibi kemiğe sert bağlanır
-            }
             // head_end bir uç kemik: animasyonlarda ölçeği bozulabiliyor → kafa eşyaları asıl Head kemiğine takılır
             t.SetParent(rule.Bone == "head_end" && headBone != null ? headBone : bone, true);
             t.gameObject.AddComponent<RealCosmetic>();
@@ -633,20 +308,41 @@ namespace Pofi.World
             return true;
         }
 
-        // ---- petin gerçek boyu: kemiklerden (oturma denemesi art/meshy/scripts/fit_test_okti.py ağı ölçer; oyunda çizici sınırı
-        // deri ağında %14'e kadar büyük çıkıyordu, ağ pişirme de ölçekte şaşıyordu → 23 Ekim 2026 gözlük/maske yüzün içinde kaldı)
-        private static readonly List<Vector3> Verts = new List<Vector3>();
+        /// <summary>Beş arkadaşa katı takı: yer ve boy ölçü dosyasından, kemiğe sert bağlı. Ölçüsü yoksa false.</summary>
+        private static bool BuildFitted(Transform pet, Transform root, ItemDef item, string variant)
+        {
+            if (!_geoOk || !Fit.TryGet(_body, item.Id, out var spot) || !RealAssets.HasItem(item.Id)) return false;
+            var bone = FindDeep(pet, spot.Bone);
+            if (bone == null) return false;
+            var h = _geoBounds.size.y;
+            var front = pet.TransformDirection(Vector3.back);   // karakter kameraya (−z) dönük kurulu
+            front.y = 0f; front = front.sqrMagnitude > 0.001f ? front.normalized : Vector3.back;
+            var right = Vector3.Cross(Vector3.up, front);
+            if (item.Pair) return BuildPair(pet, root, item, new Rule(spot.Bone, spot.Size, fwd: spot.Reach), h, front);
+            var t = RealAssets.Item(item.Id, root);
+            t.rotation = Quaternion.identity;                   // boy eşyanın kendi ekseninde (karakter dönükken kutu şişmesin)
+            var ib = RealAssets.WorldBounds(t);
+            var w = Mathf.Max(ib.size.x, ib.size.z);
+            if (w < 0.0001f) { Object.Destroy(t.gameObject); return false; }
+            t.localScale *= spot.Size * h / w;
+            var off = RealAssets.WorldBounds(t).center - t.position;
+            var face = Quaternion.LookRotation(Reversed.Contains(item.Id) ? -front : front, Vector3.up);
+            t.rotation = face;
+            t.position = bone.position + (front * spot.Front - right * spot.Left + Vector3.up * (spot.Up + (variant == "raised" ? 0.05f : 0f))) * h - face * off;
+            t.SetParent(bone, true);
+            t.gameObject.AddComponent<RealCosmetic>();
+            if (SpinSpeed.TryGetValue(item.Id, out var spin)) RealAssets.ArmSpin(t, spin);
+            Note(item.Id, t, _geoBounds);
+            return true;
+        }
+
+        // ---- karakterin gerçek boyu kemiklerden: çizici sınırı deri ağında %14'e kadar büyük çıkıyordu (23 Ekim 2026)
         private static Bounds _geoBounds; private static bool _geoOk;
         private static readonly System.Text.StringBuilder Report = new System.Text.StringBuilder();
-        /// <summary>Evre başına Head ve Hips kemiklerinin yüksekliği (ağ boyuna oran, tabandan; Blender'da dinlenme pozunda ölçüldü).</summary>
-        private static readonly Dictionary<GrowthStage, Vector2> OktiBones = new Dictionary<GrowthStage, Vector2>
-        {
-            [GrowthStage.Yavru] = new Vector2(0.5184f, 0.3049f), [GrowthStage.Genc] = new Vector2(0.6888f, 0.4284f), [GrowthStage.Yetiskin] = new Vector2(0.7227f, 0.4764f),
-        };
 
         private static void Capture(Transform pet, Transform root)
         {
-            Verts.Clear(); _geoOk = false; Report.Length = 0;
+            _geoOk = false; Report.Length = 0;
             Bounds rb = default; var rany = false;
             foreach (var r in pet.GetComponentsInChildren<Renderer>())
             {
@@ -654,32 +350,12 @@ namespace Pofi.World
                 if (!rany) { rb = r.bounds; rany = true; } else rb.Encapsulate(r.bounds);
             }
             var head = FindDeep(pet, "Head"); var hips = FindDeep(pet, "Hips");
-            if (_petId != "pet_13" || head == null || hips == null || !OktiBones.TryGetValue(_stage, out var fr)) { Report.Append("kemik=yok "); return; }
-            var h = (head.position.y - hips.position.y) / (fr.x - fr.y);
+            if (_body == null || head == null || hips == null) { Report.Append("kemik=yok "); return; }
+            var h = Vector3.Distance(head.position, hips.position) / Fit.Spine(_body);
             if (h <= 1e-4f || (rany && (h < rb.size.y * 0.5f || h > rb.size.y * 1.5f))) { Report.Append($"kemik boyu şüpheli {h:0.###} "); return; }
-            var minY = hips.position.y - fr.y * h;
-            var c = rany ? rb.center : head.position;
-            _geoBounds = new Bounds(new Vector3(c.x, minY + h / 2f, c.z), new Vector3(rany ? rb.size.x : h, h, rany ? rb.size.z : h));
+            _geoBounds = new Bounds(new Vector3(head.position.x, (rany ? rb.min.y : head.position.y - h * 0.6f) + h / 2f, head.position.z), Vector3.one * h);
             _geoOk = true;
-            Report.Append($"kemik boyu={h:0.###} çizici={(rany ? rb.size.y : 0f):0.###} ");
-        }
-
-        /// <summary>Göz hizasında, ortadaki şeritte yüzün en ön noktası: kemikten ileri uzaklık. Ölçü yoksa yedek.</summary>
-        private static float FaceFront(Vector3 origin, Vector3 front, Vector3 right, float eyeY, float h, float fallback)
-        {
-            if (Verts.Count == 0) return fallback;
-            var best = float.MinValue;
-            foreach (var v in Verts)
-            {
-                if (Mathf.Abs(v.y - eyeY) > 0.03f * h) continue;
-                var rel = v - origin;
-                if (Mathf.Abs(Vector3.Dot(rel, right)) > 0.12f * h) continue;
-                var d = Vector3.Dot(rel, front);
-                if (d > best) best = d;
-            }
-            if (best == float.MinValue) return fallback;
-            Report.Append($"yüz={best / h:0.###}h(yedek {fallback / h:0.###}h) ");
-            return best;
+            Report.Append($"beden={_body} kemik boyu={h:0.###} çizici={(rany ? rb.size.y : 0f):0.###} ");
         }
 
         private static void Note(string id, Transform t, Bounds pb)
@@ -728,7 +404,7 @@ namespace Pofi.World
 
         private static void Build(Transform pet, Transform root, ItemDef item, string variant)
         {
-            if (_petId == "pet_13" && SuitSkins.Contains(item.Id) && BuildSuit(pet, item.Id)) return;
+            if (_body != null && SuitSkins.Contains(item.Id) && BuildSuit(pet, item.Id)) return;
             if (BuildReal(pet, root, item, variant, _petId)) return;
             var col = ColorOf(item.Id);
             var m = PetModels.OwnMaterial(col, 0.55f);

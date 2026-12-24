@@ -5,14 +5,20 @@ using Pofi.Logic.State;
 namespace Pofi.Logic.App
 {
     /// <summary>
-    /// Seçilebilir pet listesi (20 Ekim 2026, kullanıcı: tek pet Okti, çocuk / ergen / yetişkin evreleriyle). Emekli pete sahip
-    /// eski kayıt ilk seçilebilir pete geçer; eşyaları ve ilerlemesi korunur.
-    /// Ad hep "Okti" (24 Ekim 2026, kullanıcı): çocuk ad yazmaz (gerçek adını yazmasın), sesli okuma kayıtları da bu adla.
+    /// Seçilebilir arkadaşlar: Okti, Çıt, Seki, Tını, Kömür (23 Aralık 2026, kullanıcı). Emekli pete sahip eski kayıt Okti'ye geçer;
+    /// eşyaları ve ilerlemesi korunur. Çocuk ad yazmaz (gerçek adını yazmasın): ad karakterin kendi adıdır.
     /// </summary>
     public static class PetRoster
     {
-        /// <summary>Petin tek adı. Sesli okuma kayıtları (Resources/Voice) bu adla üretildi.</summary>
+        /// <summary>Hikâyenin kahramanı ve sesli okuma kayıtlarındaki ad.</summary>
         public const string Name = "Okti";
+
+        /// <summary>Karakterin kendi adı; bilinmeyen ya da emekli pette <see cref="Name"/>.</summary>
+        public static string NameOf(string petId, GameData data)
+        {
+            var d = string.IsNullOrEmpty(petId) ? null : data?.Pet(petId);
+            return d == null || d.Retired || string.IsNullOrEmpty(d.Name) ? Name : d.Name;
+        }
 
         /// <summary>Kaydı geçirir; değiştiyse true (çağıran kaydeder).</summary>
         public static bool Migrate(GameState s, GameData data)
@@ -27,14 +33,16 @@ namespace Pofi.Logic.App
         }
 
         /// <summary>
-        /// Yüklemede: pet seçilmiş kayıtta ad <see cref="Name"/> olur (eski kayıtta çocuğun verdiği ad da). Ad hiç konmamışsa
+        /// Yüklemede: pet seçilmiş kayıtta ad karakterin kendi adı olur (eski kayıtta çocuğun verdiği ad da). Ad hiç konmamışsa
         /// (eski akışta ad ekranında kalmış) <paramref name="starter"/> hoş geldin hediyesi de verilir. Değiştiyse true (çağıran kaydeder).
         /// </summary>
         public static bool FixName(GameState s, StarterKit starter = null, GameData data = null)
         {
-            if (s == null || string.IsNullOrEmpty(s.PetId) || s.PetName == Name) return false;
+            if (s == null || string.IsNullOrEmpty(s.PetId)) return false;
+            var name = NameOf(s.PetId, data);
+            if (s.PetName == name) return false;
             var unnamed = string.IsNullOrEmpty(s.PetName);
-            s.PetName = Name;
+            s.PetName = name;
             if (unnamed && starter != null && data != null) starter.GiveOnce(s, data);
             return true;
         }

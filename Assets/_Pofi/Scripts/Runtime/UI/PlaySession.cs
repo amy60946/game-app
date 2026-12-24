@@ -204,7 +204,7 @@ namespace Pofi.UI
             NoHint();
             Audio.Sfx.Play(Audio.SfxKind.Success); Audio.Haptics.Medium();
             Whirl.Play(_a.Body, _a.Height, _toy == PlayToy.Bubble ? Whirl.Spray : Whirl.Petals, 80);
-            if (!_a.Trick("dance", 1.9f) && !_a.Trick("spin", 1.6f)) _a.Trick("happy", 1.4f);
+            if (!_a.Trick("dance", 1.9f) && !_a.Trick("dance2", 1.6f)) _a.Trick("happy", 1.4f);
             InkHeart.Spawn(_a.Body, _a.Height);
             for (var t = 0f; t < 1.9f; t += Time.deltaTime) { Stand(_side, _depth); yield return null; }
             Finish(true);
@@ -305,7 +305,7 @@ namespace Pofi.UI
                 }
                 Audio.Sfx.Play(Audio.SfxKind.Pop);
                 Puff.Pop(to, 0.45f, new Color(1f, 0.95f, 0.7f));
-                if (!_a.Trick(hit ? (game.Done ? "happy" : height < 0.5f ? "spin" : "happy") : "wave", 0.7f)) _a.Trick("happy", 0.6f);
+                if (!_a.Trick(hit ? (game.Done ? "happy" : height < 0.5f ? "dance2" : "happy") : "wave", 0.7f)) _a.Trick("happy", 0.6f);
                 var up0 = height > 1.2f ? h * 0.3f : 0f;
 
                 if (game.Done)

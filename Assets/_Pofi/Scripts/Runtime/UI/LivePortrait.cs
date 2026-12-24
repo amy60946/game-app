@@ -155,7 +155,7 @@ namespace Pofi.UI
             if (_model == null) return;
             if (_okti)
             {
-                if (dance && (RealAssets.Play(_model, "dance") || RealAssets.Play(_model, "spin"))) return;
+                if (dance && (RealAssets.Play(_model, "dance") || RealAssets.Play(_model, "dance2"))) return;
                 if (RealAssets.Play(_model, "happy")) return;
             }
             if (_rig != null) _rig.React(); else _hop = 0f;

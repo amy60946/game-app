@@ -1,5 +1,8 @@
 # Ebeveyn avatarları (Okti anne / baba) — TASLAK
 
+**24 Aralık 2026:** yedi yüz yeni Okti ile yeniden çizildi (`yuzler.py`, uzun Okti; kimlikler, süsler ve zemin renkleri aynı). Aşağıdaki `make_drafts.py` eski modelin betiği; `yuzler.py` onun süs parçalarını kullanır. Sıra: `yuzler.py` → `to_game.py`.
+Moyo Ebeveyn'deki aynı kimlikli görseller ayrı depoda, oraya o pencere koyar.
+
 ParentApp penceresinin isteği (27 Ekim 2026, kullanıcı: "Okti'nin kadın ve erkek versiyonları, profil foto şeklinde; taslakları ilet, beraber seçelim, onayladıktan sonra koyarsın").
 Henüz **onaylanmadı**; seçim ParentApp'in karşılaştırma sayfasında yapılacak. Seçilenler ParentApp `assets/avatars` + oyuna aynı kimlikle girer, kimlikler ortak `sozlesme/durumlar.md`'ye yazılır.
 
