@@ -37,7 +37,7 @@ namespace Pofi.Screens
             App.Stage.AllowDrag = true;
             App.Stage.SetScene(World.CoveSet.Build);   // canlı koy (23 Aralık 2026; giriş ekranıyla aynı yer)
             var fit = Ui.FitScale(1920f, Root.rect.width > 1f ? Root.rect.width : 1920f);
-            PetCamera(PetX, 0.5f - 0.23f * fit, 0.5f + 0.31f * fit);             // karakter solda kumda, altında portreler, sağında kâğıt
+            PetCamera(PetX, Mathf.Lerp(0.36f, 0.27f, fit), Mathf.Lerp(0.68f, 0.83f, fit));             // karakter solda kumda, altında portreler, sağında kâğıt
             App.Stage.Swiped = dir => { if (_going) return; if (dir < 0) _picker.Next(); else _picker.Prev(); Show(true); };
             App.Stage.Tapped = pos => { if (!_going && App.Stage.PetHit(pos)) App.Stage.Dance(); };
 
@@ -66,9 +66,9 @@ namespace Pofi.Screens
             _plaque = Ui.Rect(_card, "Plaque", new Vector2(0.5f, 1f), new Vector2(360f, 104f), new Vector2(0f, -8f));
             Page.Plaque(_plaque);
             _name = Ui.Label(_plaque, "", Th.Font(58), Page.Cream, new Vector2(0.5f, 0.53f), new Vector2(560f, 90f), FontStyle.Bold); _name.raycastTarget = false;
-            _species = Ui.Label(_card, "", Th.Font(34), Page.InkSoft, new Vector2(0.5f, 0.76f), new Vector2(560f, 50f), FontStyle.Bold);
-            _line = Ui.Label(_card, "", Th.Font(40), Page.Ink, new Vector2(0.5f, 0.52f), new Vector2(570f, 176f), FontStyle.Bold);
-            _line.resizeTextForBestFit = true; _line.resizeTextMinSize = 26; _line.resizeTextMaxSize = Th.Font(40); _line.lineSpacing = 0.94f;
+            _species = Ui.Label(_card, "", 32, Page.InkSoft, new Vector2(0.5f, 0.785f), new Vector2(560f, 46f), FontStyle.Bold);
+            _line = Ui.Label(_card, "", 38, Page.Ink, new Vector2(0.5f, 0.525f), new Vector2(570f, 158f), FontStyle.Bold);
+            _line.resizeTextForBestFit = true; _line.resizeTextMinSize = 26; _line.resizeTextMaxSize = 38; _line.verticalOverflow = VerticalWrapMode.Truncate; _line.lineSpacing = 0.94f;
             _voice = VoiceButton.Attach(_line.rectTransform);   // kaydı varsa hoparlör görünür
             Candy.Pill(_card, Candy.Orange, T("pet.pick_show"), new Vector2(0.5f, 0.17f), new Vector2(430f, 92f), Vector2.zero, () => { if (!_going) App.Stage.Dance(); }, null, 38);
         }
