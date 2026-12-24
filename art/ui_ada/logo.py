@@ -1,6 +1,6 @@
 # "Moyo Oyun" yazı logosu (1400 × 620, saydam): oyma ahşap çerçeve içinde deniz camı harfler, yanında Okti, altta dalga + kum,
 # palmiye yaprağı, çiçek ve "Pofi Adası" levhası. Yazı tipi oyunun Baloo 2 ExtraBold'u (Resources/Fonts), harfler ondan 3B çıkar.
-#   <bpy'li python> -I art/ui_ada/logo.py [çıktı.png] [ornek=96] [ust=2]      (24 Aralık 2026: betik yeni Okti'yle çizer; oyundaki logo.png onay gelene kadar eski Okti'yle kalır)
+#   <bpy'li python> -I art/ui_ada/logo.py [çıktı.png] [ornek=96] [ust=2]      (24 Aralık 2026: yeni Okti ile; Oguz onayladı)
 import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 ARG = [a for a in sys.argv[1:] if a != '--']; AY = dict(a.split('=', 1) for a in ARG if '=' in a); CIKTI = next((a for a in ARG if '=' not in a), None)
 from takim import *
