@@ -68,6 +68,7 @@ namespace Pofi.Screens
             guest.localScale = Vector3.one * PetModels.StageScale(App.Growth);
             Put(guest, from, stand - from + side * -0.01f);
             w.Face(from.x, from.y);
+            if (_mavi != null) _mavi.KeepTo(-side, Mathf.Atan2(cam.x - w.Position.x, cam.y - w.Position.y) * Mathf.Rad2Deg);   // Mavi öbür yana geçer, gelenin arkasında kalmaz
             for (var t = 0f; t < 1f; t += Time.deltaTime / 0.45f)
             {
                 if (_hudGroup != null) _hudGroup.alpha = 1f - t;
@@ -187,9 +188,9 @@ namespace Pofi.Screens
             var sheet = Ui.Rect(page, "Sheet", new Vector2(0.5f, 0f), new Vector2(1180f, 214f), new Vector2(0f, 292f));
             Page.Sheet(sheet);
             var why = Ui.Label(sheet, T("friend.why"), 30, Page.InkSoft, new Vector2(0.5f, 0.78f), new Vector2(1060f, 44f), FontStyle.Bold); why.raycastTarget = false;
-            var line = Ui.Label(sheet, def.Feature, 38, Page.Ink, new Vector2(0.5f, 0.38f), new Vector2(1040f, 104f), FontStyle.Bold); line.raycastTarget = false;
+            var line = Ui.Label(sheet, def.Feature, 38, Page.Ink, new Vector2(0.5f, 0.38f), new Vector2(930f, 104f), FontStyle.Bold); line.raycastTarget = false;
             line.resizeTextForBestFit = true; line.resizeTextMinSize = 26; line.resizeTextMaxSize = 38; line.lineSpacing = 0.94f;
-            VoiceButton.Attach(line.rectTransform).SetText(def.Feature);
+            VoiceButton.Attach(sheet, new Vector2(-62f, -92f)).SetText(def.Feature);   // yazının dışında, kâğıdın sağında
             Candy.Pill(page, Candy.Orange, T("friend.later"), new Vector2(0.5f, 0f), new Vector2(400f, 120f), new Vector2(-270f, 104f), () => pick(2), null, 44);
             Candy.Pill(page, Candy.Green, T("friend.go"), new Vector2(0.5f, 0f), new Vector2(480f, 132f), new Vector2(210f, 104f), () => pick(1), null, 52);
             sheet.gameObject.AddComponent<PopIn>();

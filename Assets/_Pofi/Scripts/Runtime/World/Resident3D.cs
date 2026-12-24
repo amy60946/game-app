@@ -160,6 +160,13 @@ namespace Pofi.World
             _follow = pet;
         }
 
+        /// <summary>Okti bu yöne (derece) bakarken verilen yanda dursun: öbür yanda konuk var.</summary>
+        public void KeepTo(Vector2 side, float petYaw)
+        {
+            var a = petYaw * Mathf.Deg2Rad;
+            _along.Side = side.x * Mathf.Cos(a) - side.y * Mathf.Sin(a);
+        }
+
         /// <summary>Uzaktaysa Okti'nin yanına "pof" diye gelir (yerel konum).</summary>
         public void Teleport(Vector3 local) { transform.localPosition = local; _hop = 0f; }
 
