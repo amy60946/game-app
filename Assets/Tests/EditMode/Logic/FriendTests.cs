@@ -93,6 +93,26 @@ namespace Pofi.Tests.Logic
         }
 
         [Test]
+        public void Arkadas_degisince_giyilenler_esyalar_ve_ilerleme_kalir_butun_gecislerde()
+        {
+            var d = TestData.Load();
+            var wear = d.Items.Where(i => i.IsWearable).ToList();
+            var slots = wear.Select(i => i.Slot).Distinct().ToList();
+            foreach (var from in d.ActivePets)
+                foreach (var to in d.ActivePets)
+                    for (var n = 0; n < wear.GroupBy(i => i.Slot).Max(g => g.Count()); n++)
+                    {
+                        var s = GameState.NewFor("c", new System.DateTime(2026, 12, 24)); PetChange.Choose(s, from.Id, d, Kit);
+                        foreach (var i in wear) s.Inventory.Add(i);
+                        foreach (var slot in slots) { var l = wear.Where(i => i.Slot == slot).ToList(); Assert.IsTrue(s.Inventory.TryEquip(from, l[n % l.Count]).Allowed, from.Name + " " + l[n % l.Count].Id); }
+                        s.Xp.TotalXp = 900; s.Xp.BestLevel = 6; s.HomePaint = 2; var before = s.Inventory.Equipped.ToDictionary(k => k.Key, k => k.Value); var owned = s.Inventory.Owned.Count;
+                        Assert.IsEmpty(PetChange.Choose(s, to.Id, d, Kit), from.Name + " → " + to.Name + " giysi çıktı");
+                        CollectionAssert.AreEquivalent(before, s.Inventory.Equipped); Assert.AreEqual(owned, s.Inventory.Owned.Count);
+                        Assert.AreEqual(to.Name, s.PetName); Assert.AreEqual(900, s.Xp.TotalXp); Assert.AreEqual(6, s.Xp.BestLevel); Assert.AreEqual(2, s.HomePaint);
+                    }
+        }
+
+        [Test]
         public void Hikayede_kahraman_secilen_arkadastir_ahtapot_sozu_kalmaz()
         {
             Assert.AreEqual("Okti geldi.", Pofi.Logic.Story.StoryHero.Text("{pet} geldi.", "Okti"));
