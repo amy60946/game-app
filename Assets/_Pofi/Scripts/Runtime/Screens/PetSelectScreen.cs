@@ -71,9 +71,9 @@ namespace Pofi.Screens
             Page.Plaque(_plaque);
             _name = Ui.Label(_plaque, "", Th.Font(58), Page.Cream, new Vector2(0.5f, 0.53f), new Vector2(560f, 90f), FontStyle.Bold); _name.raycastTarget = false;
             _species = Ui.Label(_card, "", 32, Page.InkSoft, new Vector2(0.5f, 0.785f), new Vector2(560f, 46f), FontStyle.Bold);
-            _line = Ui.Label(_card, "", 38, Page.Ink, new Vector2(0.5f, 0.525f), new Vector2(570f, 158f), FontStyle.Bold);
+            _line = Ui.Label(_card, "", 38, Page.Ink, new Vector2(0.5f, 0.525f), new Vector2(490f, 158f), FontStyle.Bold);
             _line.resizeTextForBestFit = true; _line.resizeTextMinSize = 26; _line.resizeTextMaxSize = 38; _line.verticalOverflow = VerticalWrapMode.Truncate; _line.lineSpacing = 0.94f;
-            _voice = VoiceButton.Attach(_line.rectTransform);   // kaydı varsa hoparlör görünür
+            _voice = VoiceButton.Attach(_card, new Vector2(-62f, -223f));   // kaydı varsa hoparlör görünür; yazının dışında, kâğıdın sağında
             Candy.Pill(_card, Candy.Orange, T("pet.pick_show"), new Vector2(0.5f, 0.17f), new Vector2(430f, 92f), Vector2.zero, () => { if (!_going) App.Stage.Dance(); }, null, 38);
         }
 

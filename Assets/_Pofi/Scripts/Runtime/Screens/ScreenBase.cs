@@ -47,7 +47,7 @@ namespace Pofi.Screens
 
         private WindowGrow _grow;
         private static readonly System.Collections.Generic.HashSet<AppPage> PeekPages = new System.Collections.Generic.HashSet<AppPage>
-            { AppPage.Tasks, AppPage.Shop, AppPage.Album, AppPage.Mail, AppPage.Garden };
+            { AppPage.Tasks, AppPage.Shop, AppPage.Album, AppPage.Mail };   // bahçede arkadaş zaten sahnede
 
         protected abstract void Build();
 
