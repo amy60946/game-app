@@ -35,7 +35,7 @@ namespace Pofi.Screens
             App.Stage.AllowDrag = true; App.Stage.Tapped = pos => { if (App.Stage.PetHit(pos)) App.Stage.Dance(); };
             // Yatay: solda pet (kumda), sağda kod kartı
             PetCamera(0.3f, 0.13f, 0.8f);
-            App.Stage.ShowPet(App.Data.ActivePets[0], Logic.Progression.GrowthStage.Yavru);   // herkes çocuk Okti ile başlar
+            App.Stage.ShowPet(Logic.App.PetRoster.PickList(App.Data)[0], Logic.Progression.GrowthStage.Yavru);   // ilk karşılaşılan arkadaş (Seki), çocuk boyunda
 
             var login = Ui.FitLayer(Root, "Login", 1920f);
             // oyun adı: oyun yazı tarzında (tanışma ekranı başlığıyla aynı), müzik düğmesinin altında kalır

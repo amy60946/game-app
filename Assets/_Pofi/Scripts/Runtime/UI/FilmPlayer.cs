@@ -150,7 +150,7 @@ namespace Pofi.UI
             }
             _lineInShot++;
             var l = _scene.Lines[_line];
-            _full = StoryDirector.Text(l, _band).Replace("{pet}", "Okti");
+            _full = StoryHero.Text(StoryDirector.Text(l, _band), _petName);
             FitSub(_full);
             _shown = 0f; _typing = true; _sub.text = ""; _wait = 0f; _spoke = false;
             var c0 = _sub.color; c0.a = 0f; _sub.color = c0;

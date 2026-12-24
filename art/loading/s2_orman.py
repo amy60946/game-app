@@ -1,4 +1,4 @@
-# 2. yükleme görseli: dev yosunlu çamlar arasında dere; Okti yosunlu taştan taşa atlıyor, yapraklardan ışık huzmeleri (load_palms.jpg).
+# 2. yükleme görseli: dev yosunlu çamlar arasında dere; Seki yosunlu taştan taşa atlıyor, yapraklardan ışık huzmeleri (load_palms.jpg).
 import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from ortak import *
 import bitki as B

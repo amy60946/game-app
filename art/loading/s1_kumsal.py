@@ -1,4 +1,4 @@
-# 1. yükleme görseli: kum hizasında kumsal — Okti eğilmiş, yavru yengeçle göz göze (load_beach.jpg).
+# 1. yükleme görseli: kum hizasında kumsal — Seki eğilmiş, yavru yengeçle göz göze (load_beach.jpg).
 import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from ortak import *
 import bitki as B
