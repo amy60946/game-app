@@ -62,6 +62,7 @@ namespace Pofi.Screens
             _cinePos = mid - new Vector3(fwd.x, 0f, fwd.y) * Mathf.Max(5f, hgt * 3f) + Vector3.up * (hgt * 0.95f);
             _cineLook = mid + Vector3.up * (hgt * 0.42f);
             var cam = _world.Local(_cinePos);
+            _cinePos.y = Mathf.Max(_cinePos.y, _world.World(cam.x, cam.y).y + 1.1f);   // yamaçta kamera toprağa girmez
 
             var guest = new GameObject("FriendGuest").transform; guest.SetParent(_world.transform, false);
             var pet = PetModels.Build(def, guest, App.Growth);
@@ -105,7 +106,8 @@ namespace Pofi.Screens
             Destroy(card.gameObject);
             if (pick == 1 && App.State.PetId != def.Id)
             {
-                PetChange.Choose(App.State, def.Id, App.Data, App.Starter); App.Save();
+                PetChange.Choose(App.State, def.Id, App.Data, App.Starter); FriendArrivals.Sync(App.State, App.Data); App.Save();
+                PetModels.Release(guest);
                 _cine = false;
                 App.Open(AppPage.Map);   // ada yeni arkadaşla, kaldığı yerden kurulur
                 yield break;
@@ -117,7 +119,7 @@ namespace Pofi.Screens
                 guest.localScale = Vector3.one * (PetModels.StageScale(App.Growth) * (1f - t));
                 yield return null;
             }
-            Destroy(guest.gameObject);
+            PetModels.Release(guest); Destroy(guest.gameObject);
             foreach (var b in bars) Destroy(b.gameObject);
             if (_hudGroup != null) { _hudGroup.alpha = 1f; _hudGroup.blocksRaycasts = true; }
             _cine = false;
