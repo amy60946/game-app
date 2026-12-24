@@ -42,7 +42,7 @@ Secret'lar yoksa Xcode projesi yine üretilir (Actions → Artifacts → `pofi-i
 
 ## Ayarlar (kod olarak)
 
-- Sürüm `ProjectSetup.AppVersion` (0.9.0), derleme numarası = Actions çalışma numarası (her yükleme benzersiz).
+- Sürüm `Logic/Core/GameVersion.cs`, derleme numarası = Actions çalışma numarası (her yükleme benzersiz).
 - Yatay, tam ekran, durum çubuğu gizli; simge `Assets/_Pofi/Art/AppIcon.png` (`art/scripts/app_icon.py`).
 - iOS yerel: titreşim (UIImpactFeedbackGenerator) ve ses oturumu "playback" — `Plugins/iOS/PofiNative.mm`.
 - Çentik/ev çubuğu: `UI/SafeArea.cs` (ekran kökleri ve köşe düğmeleri güvenli alanda).

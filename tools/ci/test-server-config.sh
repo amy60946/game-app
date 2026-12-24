@@ -32,4 +32,12 @@ dene "önünde yazı olan gizli"         ret   "Bearer sb_secret_deneme"
 dene "bozuk anahtar"                 ret   "eyJbozuk"
 dene "anahtar yok, deneme derlemesi" kabul ""
 dene "anahtar yok, mağaza derlemesi" ret   "" true
+# Deneme kodları yalnız mağaza derlemesinde kapanır
+for m in true false; do
+  echo '{"url":"https://ornek.test","publishableKey":"","demoCodes":true}' > "$f"
+  SUPABASE_PUBLISHABLE_KEY="sb_publishable_deneme" STORE_BUILD=$m bash "$betik" > /dev/null
+  acik=$(jq -r .demoCodes "$f")
+  if [ "$m$acik" = truefalse ] || [ "$m$acik" = falsetrue ]; then echo "tamam mağaza derlemesi=$m: deneme kodları=$acik"
+  else echo "HATA mağaza derlemesi=$m: deneme kodları=$acik"; hata=1; fi
+done
 exit $hata

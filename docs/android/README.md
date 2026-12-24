@@ -18,6 +18,9 @@ imzalandığını denetler (`tools/ci/android-signature.sh`), `com.gameapp.oyun`
   Play Console'da yalnız test kanallarına sürüm izni olur. Kurulum parent-app `docs/android/README.md` madde 6.
 - Mağaza değişikliği incelemedeyken yükleme hata verir (incelemeyi iptal etmemek için).
 - Yükleme takılırsa yalnız `play-internal` işini yeniden başlat ("Re-run failed jobs"); oyun yeniden derlenmez.
+- **Mağaza sürümü:** Google Play'de herkese (üretime) çıkacak sürüm "Mağaza sürümü" de işaretlenerek derlenir: deneme kodları ve
+  deneme paneli kapanır. Play Console'da sürümün adı "Mağaza sürümü <no>" olur; "Yalnız test <no> (deneme kodları açık)" adlı
+  sürüm üretime çıkarılmaz.
 - `play_upload.py`, `test_play_upload.py` ve `play-requirements.txt` üç uygulamada aynıdır, kaynağı parent-app `tools/android/`:
   burada elle değiştirilmez, oradan kopyalanır.
 
