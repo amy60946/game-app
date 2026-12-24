@@ -429,9 +429,10 @@ namespace Pofi.World
         {
             get
             {
-                var top = PetModels.RealHeight; var keep = _holder.localScale; _holder.localScale = Vector3.one;   // giriş büyümesi ölçüyü bozmasın
+                var top = PetModels.RealHeight; if (Pet == null) return top * _baseScale;
+                var keep = _holder.localScale; _holder.localScale = Vector3.one;   // giriş büyümesi ölçüyü bozmasın
                 var toPet = _holder.worldToLocalMatrix;
-                foreach (var r in _holder.GetComponentsInChildren<MeshRenderer>())
+                foreach (var r in Pet.GetComponentsInChildren<MeshRenderer>())
                 {
                     if (!r.enabled || r.GetComponentInParent<RealCosmetic>() == null) continue;
                     var f = r.GetComponent<MeshFilter>(); if (f == null || f.sharedMesh == null) continue;

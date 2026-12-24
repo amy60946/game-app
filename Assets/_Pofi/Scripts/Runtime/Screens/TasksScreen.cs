@@ -402,7 +402,7 @@ namespace Pofi.Screens
             var dq = App.State.DailyQuests;
             var y = 0f;
             var open = 0;
-            var rows = Ui.Rect(_quests, "Rows", new Vector2(0.5f, 1f), new Vector2(_quests.rect.width, 0f)); rows.pivot = new Vector2(0.5f, 1f);
+            var rows = Ui.Rect(_quests, "Rows", new Vector2(0.5f, 1f), new Vector2(_oyContentW, 0f)); rows.pivot = new Vector2(0.5f, 1f);
             foreach (var id in dq.Ids)
             {
                 var q = App.Data.DailyQuests.FirstOrDefault(x => x.Id == id);
@@ -422,7 +422,7 @@ namespace Pofi.Screens
             if (y - 12f > room && room > 0f)
             {
                 var k = Mathf.Max(0.86f, room / (y - 12f));
-                rows.localScale = new Vector3(k, k, 1f); rows.sizeDelta = new Vector2(_quests.rect.width / k, 0f);
+                rows.localScale = new Vector3(k, k, 1f); rows.sizeDelta = new Vector2(_oyContentW / k, 0f);
             }
         }
 

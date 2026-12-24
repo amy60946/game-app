@@ -27,6 +27,7 @@ namespace Pofi.Screens
         }
 
         private readonly List<Bed> _beds = new List<Bed>(); private RectTransform _tray; private SpeechBubble _bubble; private Coach _coach; private RectTransform _firstSeed; private Transform _set, _can, _basket, _pack, _pus; private float _spread = 1f, _refresh;
+        private float _petTop, _aspect;   // kadraj: arkadaşın boyu (şapkasıyla) ve son ekran oranı
         private enum Hold { None, Can, Pack, Pull, Weed } private Hold _hold; private ItemDef _seed; private int _finger = int.MinValue; private Vector2 _press, _pos; private Bed _bed; private int _k; private float _stretch, _pour; private Transform _fruit; private Vector3 _canHome, _basketAt, _weedHome; private int _inBasket;
         private struct Drop { public Transform T; public Vector3 V; public float Life; } private readonly Drop[] _drops = new Drop[28]; private int _next; private float _emit, _rain;
         private static readonly HashSet<long> Weeded = new HashSet<long>();   // bu oturumda otları temizlenen ekimler
@@ -41,7 +42,7 @@ namespace Pofi.Screens
         protected override void Build()
         {
             G.EnsurePlots(App.Level); App.Stage.AllowDrag = false; _set = App.Stage.SetScene(GardenSet.Build); App.Stage.ShowPet(App.Data.Pet(App.State.PetId), App.Growth, App.State.Inventory.Equipped.Values); App.Stage.Perform(new Vector3(GardenFrame.PetX, 0f, GardenFrame.PetZ), 188f, 0f);
-            Frame(); _can = GardenSet.Can(_set); _basket = GardenSet.Basket(_set); _can.position = _canHome; _basket.position = _basketAt;
+            _petTop = App.Stage.PetTop; Frame(); _can = GardenSet.Can(_set); _basket = GardenSet.Basket(_set); _can.position = _canHome; _basket.position = _basketAt;
             for (var i = 0; i < _drops.Length; i++) { _drops[i].T = Craft.Put(_set, "garden_drop", c => c.With("#7FD3EE", Craft.Shine, 1.05f, 0.25f).Ball(new Vector3(0.020f, 0.040f, 0.020f), 7, 6), null, false); _drops[i].T.gameObject.SetActive(false); }
             var pad = Ui.Fill(Root, "Pad"); var im = pad.gameObject.AddComponent<Image>(); im.color = new Color(0f, 0f, 0f, 0f); var tp = pad.gameObject.AddComponent<TouchPad>(); tp.Down = Down; tp.Move = Move; tp.Up = Up;
             Header(T("garden.title")); _bubble = Bubble(); _tray = Ui.Rect(Root, "Seeds", new Vector2(0.5f, 0f), new Vector2(880f, TrayH), new Vector2(0f, 18f)); _tray.pivot = new Vector2(0.5f, 0f); InfoBar.Paper(_tray.gameObject.AddComponent<Image>()); BottomStack.Floor = TrayH + 26f; NavBar(AppPage.Map);
@@ -52,7 +53,7 @@ namespace Pofi.Screens
         /// <summary>Üç sütun ve arkadaşın başı her ekranda sığar (Logic/Garden/GardenFrame): kamera gerektiği kadar geri çekilir, kap ve sepet kenara yaklaşır.</summary>
         private void Frame()
         {
-            var a = Cam.aspect; var tan = Mathf.Tan(GardenFrame.Fov * 0.5f * Mathf.Deg2Rad); var v = GardenFrame.For(a, App.Stage.PetTop); var d = v.Distance; App.Stage.SetCamera(new Vector3(0f, v.Y, v.Z), v.Pitch, GardenFrame.Fov);
+            var a = _aspect = Cam.aspect; var tan = Mathf.Tan(GardenFrame.Fov * 0.5f * Mathf.Deg2Rad); var v = GardenFrame.For(a, _petTop); var d = v.Distance; App.Stage.SetCamera(new Vector3(0f, v.Y, v.Z), v.Pitch, GardenFrame.Fov);
             var edge = (d - 1.5f) * tan * a; var x = Mathf.Min(2.55f, edge - 0.52f); _canHome = new Vector3(-x + 0.05f, 0.36f, -1.86f); _basketAt = new Vector3(x, 0.02f, -1.92f);
         }
 
@@ -161,7 +162,7 @@ namespace Pofi.Screens
 
         private void Update()
         {
-            var dt = Time.deltaTime; _refresh += dt; if (_refresh > 1f) { _refresh = 0f; foreach (var b in _beds) if (b.Sowing == null) Sync(b); }
+            var dt = Time.deltaTime; _refresh += dt; if (_refresh > 1f) { _refresh = 0f; if (Mathf.Abs(Cam.aspect - _aspect) > 0.01f) { Frame(); _basket.position = _basketAt; } foreach (var b in _beds) if (b.Sowing == null) Sync(b); }
             Canister(dt); if (_hold == Hold.Pack && _pack != null) { var g = Ground(_pos + Vector2.up * Screen.height * 0.05f, GardenSet.Soil); var over = _beds.Any(b => b.State == PlotState.Empty && Flat(b.Root.position - g) < 0.95f); _pack.position = Vector3.Lerp(_pack.position, g + new Vector3(0.10f, 0.52f, 0f), 1f - Mathf.Exp(-22f * dt)); _pack.rotation = Quaternion.Slerp(_pack.rotation, Quaternion.Euler(-20f, 0f, over ? 118f + 9f * Mathf.Sin(Time.time * 17f) : 0f), 1f - Mathf.Exp(-12f * dt)); if (over) Sow(g); }
             if (_hold == Hold.Pull) Pull(dt); if (_hold == Hold.Weed) PullWeed(); Sway(); Drops(dt);
         }

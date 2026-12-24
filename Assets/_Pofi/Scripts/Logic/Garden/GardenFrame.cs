@@ -23,6 +23,7 @@ namespace Pofi.Logic.Garden
         /// <param name="petTop">Arkadaşın ayaktan en üst noktaya boyu (m).</param>
         public static View For(float aspect, float petTop)
         {
+            if (float.IsNaN(aspect) || float.IsNaN(petTop)) { aspect = 16f / 9f; petTop = 1.75f; }   // ölçüsüz ekranda döngü dönmez
             var d = Math.Max(Near, HalfWidth / (Tan(Fov * 0.5f) * Math.Max(0.5f, aspect)));   // üç sütun ene sığar
             for (; ; d += 0.05f)
             {
