@@ -21,6 +21,8 @@ namespace Pofi.UI
         private GameState _appliedFor;   // tercihi uygulanan kayıt (başka çocuk / yeni oturum: yeniden uygulanır)
         private bool _chosenBeforeSignIn, _shownOff;
         private static MusicButton _instance;
+        private static bool _wanted = true;
+        private static int _covers;
 
         /// <summary>Varsayılan yer (adada: Ayarlar ile Harita arasında) ve pencerelerde coin rozetinin solu.</summary>
         public const float DefaultX = -386f, BesideClose = -466f;
@@ -41,7 +43,17 @@ namespace Pofi.UI
         /// </summary>
         public static void SetVisible(bool on)
         {
+            _wanted = on;
+            Show();
+        }
+
+        /// <summary>Üstüne binen geniş bir pencere açıkken düğme gizlenir (<see cref="MusicCover"/>).</summary>
+        internal static void Cover(int change) { _covers = Mathf.Max(0, _covers + change); Show(); }
+
+        private static void Show()
+        {
             if (_instance == null) return;
+            var on = _wanted && _covers == 0;
             var g = _instance.GetComponent<CanvasGroup>();
             if (g == null) g = _instance.gameObject.AddComponent<CanvasGroup>();
             g.alpha = on ? 1f : 0f; g.interactable = on; g.blocksRaycasts = on;
@@ -104,5 +116,12 @@ namespace Pofi.UI
             else if (st == null) _appliedFor = null;
             Sync();   // başka yerden (avatar menüsü, ayarlar) değişse de çizgi hep doğru
         }
+    }
+
+    /// <summary>Eklendiği pencere açık kaldıkça müzik düğmesini gizler; pencere kapanınca ya da ekran değişince geri gelir.</summary>
+    public sealed class MusicCover : MonoBehaviour
+    {
+        private void OnEnable() => MusicButton.Cover(1);
+        private void OnDisable() => MusicButton.Cover(-1);
     }
 }

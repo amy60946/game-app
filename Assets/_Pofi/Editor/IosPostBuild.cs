@@ -73,7 +73,7 @@ namespace Pofi.EditorTools
         /// Toplanan (cihazdan çıkan) veri ortak hukuk/00-olgular "Çocuk (GameApp)": anonim oturum kimliği, oyun kaydı, ebeveyne mesaj,
         /// kullanım olayları + açılış süresi (akislar.md §9). Hepsi hesaba bağlı, amaç uygulama işlevi / analiz; izleme değil.
         /// Gerekçeli API: PlayerPrefs = NSUserDefaults (CA92.1, yalnız uygulamanın kendi verisi). Motorun kendi API'leri
-        /// UnityFramework'ün bildirimindedir. App Store Connect "App Privacy" etiketi bununla aynı olmalı.
+        /// UnityFramework'ün bildirimindedir. App Store Connect "App Privacy" etiketi bununla aynı olmalı (ortak magaza/app-privacy.md).
         /// </summary>
         private static void AddPrivacyManifest(PBXProject proj, string path)
         {
@@ -94,7 +94,9 @@ namespace Pofi.EditorTools
                 foreach (var x in purposes) p.AddString(x);
             }
             Collected("NSPrivacyCollectedDataTypeUserID", "NSPrivacyCollectedDataTypePurposeAppFunctionality");
+            Collected("NSPrivacyCollectedDataTypeDeviceID", "NSPrivacyCollectedDataTypePurposeAppFunctionality");   // bildirim jetonu (register_push_token)
             Collected("NSPrivacyCollectedDataTypeGameplayContent", "NSPrivacyCollectedDataTypePurposeAppFunctionality");
+            Collected("NSPrivacyCollectedDataTypeEmailsOrTextMessages", "NSPrivacyCollectedDataTypePurposeAppFunctionality");   // ebeveyne mesaj (child_send_message)
             Collected("NSPrivacyCollectedDataTypeOtherUserContent", "NSPrivacyCollectedDataTypePurposeAppFunctionality");
             Collected("NSPrivacyCollectedDataTypeProductInteraction", "NSPrivacyCollectedDataTypePurposeAnalytics");
             Collected("NSPrivacyCollectedDataTypePerformanceData", "NSPrivacyCollectedDataTypePurposeAnalytics");

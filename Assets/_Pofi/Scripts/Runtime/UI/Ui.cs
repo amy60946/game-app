@@ -228,6 +228,14 @@ namespace Pofi.UI
             return t;
         }
 
+        /// <summary>Yazı kutusuna sığmazsa küçülür (en çok bugünkü boyu): iri yazılı küçük yaş grubu + "Yazı boyutu: Büyük".</summary>
+        public static Text FitDown(Text t, int min = 24)
+        {
+            t.resizeTextForBestFit = true; t.resizeTextMinSize = min; t.resizeTextMaxSize = t.fontSize;
+            t.verticalOverflow = VerticalWrapMode.Truncate;
+            return t;
+        }
+
         public static Button Button(Transform parent, Theme th, string text, Vector2 anchor, Vector2 size, Action onClick,
             bool primary = true, Vector2 offset = default, int fontSize = 52, bool scaleSize = true, Color? color = null)
         {

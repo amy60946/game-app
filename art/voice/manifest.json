@@ -7649,15 +7649,15 @@
    "tts": "Mavi'nin macerasını yaptın! Yaptıma bas."
   },
   {
-   "key": "a59765c7ae4619ff",
-   "text": "Merhaba! Moyo Oyun'da oynarken oyun bazı şeyleri hatırlar: seviyeni, eşyalarını ve ailenin verdiği sorumlulukları. Bunları sadece oyun çalışsın diye saklarız; kimseye satmayız. Bu oyunda sadece ailen seninle konuşabilir; başka kimse sana yazamaz. Oyunda reklam yok ve oyun senden hiç para istemez. Kamerayı sadece ailenin gösterdiği kodu okutmak için açarız; fotoğrafını çekmeyiz. Merak ettiğin ya da canını sıkan bir şey olursa ailene söyle.",
+   "key": "119a8e5b9adb13c7",
+   "text": "Merhaba! Moyo Oyun'da oynarken oyun bazı şeyleri hatırlar: seviyeni, eşyalarını ve ailenin verdiği maceraları. Bunları oyun çalışsın ve daha iyi olsun diye saklarız; kimseye satmayız. Maceralarını ailen görür; ailen izin verirse bir uzman da görebilir. Bu oyunda sadece ailen seninle konuşabilir; başka kimse sana yazamaz. Oyunda reklam yok ve oyun senden hiç para istemez. Kamerayı sadece ailenin gösterdiği kodu okutmak için açarız; fotoğrafını çekmeyiz. Ayarlar sayfası ve dışarıya açılan her bağlantı, büyüğünün çözebileceği bir soruyla korunur. Merak ettiğin ya da canını sıkan bir şey olursa ailene söyle.",
    "role": "anlatici",
    "src": "tr:info.child",
    "who": "narrator",
-   "sec": 23.92,
+   "sec": 41.37,
    "seed": "film",
    "cer": 0.0,
-   "tts": "Merhaba! Moyo Oyun'da oynarken oyun bazı şeyleri hatırlar: seviyeni, eşyalarını ve ailenin verdiği sorumlulukları. Bunları sadece oyun çalışsın diye saklarız; kimseye satmayız. Bu oyunda sadece ailen seninle konuşabilir; başka kimse sana yazamaz. Oyunda reklam yok ve oyun senden hiç para istemez. Kamerayı sadece ailenin gösterdiği kodu okutmak için açarız; fotoğrafını çekmeyiz. Merak ettiğin ya da canını sıkan bir şey olursa ailene söyle."
+   "tts": "Merhaba! Moyo Oyun'da oynarken oyun bazı şeyleri hatırlar: seviyeni, eşyalarını ve ailenin verdiği maceraları. Bunları oyun çalışsın ve daha iyi olsun diye saklarız; kimseye satmayız. Maceralarını ailen görür; ailen izin verirse bir uzman da görebilir. Bu oyunda sadece ailen seninle konuşabilir; başka kimse sana yazamaz. Oyunda reklam yok ve oyun senden hiç para istemez. Kamerayı sadece ailenin gösterdiği kodu okutmak için açarız; fotoğrafını çekmeyiz. Ayarlar sayfası ve dışarıya açılan her bağlantı, büyüğünün çözebileceği bir soruyla korunur. Merak ettiğin ya da canını sıkan bir şey olursa ailene söyle."
   },
   {
    "key": "afa56a1b87440779",
@@ -12725,7 +12725,7 @@
    "role": "anlatici",
    "src": "tr:tip.wash:seki",
    "who": "narrator",
-   "sec": 2.37,
+   "sec": 2.26,
    "seed": "film",
    "cer": 0.0,
    "tts": "Sabunu Seki'nin üstüne sürükle!"
@@ -13341,7 +13341,7 @@
    "role": "anlatici",
    "src": "tr:story.listed.say:seki",
    "who": "narrator",
-   "sec": 2.04,
+   "sec": 2.14,
    "seed": "film",
    "cer": 0.0,
    "tts": "Seki'nin listesinde bir yıldız daha!"
