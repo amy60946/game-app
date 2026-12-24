@@ -114,6 +114,10 @@ jobs:
           ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         run: bash tools/ci/ios-testflight.sh xc/PofiAdasi
+      # Betik kendi temizliğini yapar; iş yarıda kesilirse anahtar dosyası burada silinir
+      - name: Anahtar dosyasını sil
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/asc" "$RUNNER_TEMP/sign"
 
   # Intel yedeği (kullanıcı, 3 Kasım 2026: "GitHub boş Mac bulamıyor, Intel Mac'leri de dene"): Apple Silicon işi makine bulamayıp
   # hiç başlamadan biterse ya da elle "intel" seçilirse çalışır. Aynı betik; Xcode 26 imajda yoksa betik açık hata verir.
@@ -139,3 +143,7 @@ jobs:
           ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         run: bash tools/ci/ios-testflight.sh xc/PofiAdasi
+      # Betik kendi temizliğini yapar; iş yarıda kesilirse anahtar dosyası burada silinir
+      - name: Anahtar dosyasını sil
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/asc" "$RUNNER_TEMP/sign"
