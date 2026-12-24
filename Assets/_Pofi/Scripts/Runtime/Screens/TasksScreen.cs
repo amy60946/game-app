@@ -529,7 +529,7 @@ namespace Pofi.Screens
             root = Modal(660f, out var box, true, Close);   // dışarı dokunuş = geç
             ModalTitle(box, T("decline.title"));
             ModalClose(box, Close);
-            Ui.Label(box, T("decline.sub"), Th.Font(34), Th.SubtleText, new Vector2(0.5f, 0.795f), new Vector2(900f, 112f), FontStyle.Bold);
+            Ui.FitDown(Ui.Label(box, T("decline.sub"), Th.Font(34), Th.SubtleText, new Vector2(0.5f, 0.79f), new Vector2(880f, 148f), FontStyle.Bold));
             for (var i = 0; i < DeclineChoices.Length; i++)
             {
                 var c = DeclineChoices[i];

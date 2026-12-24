@@ -92,6 +92,7 @@ namespace Pofi.Screens
             RectTransform box;
             var root = Modal(980f, out box, true);
             box.sizeDelta = new Vector2(1400f, box.sizeDelta.y);
+            root.gameObject.AddComponent<MusicCover>();   // geniş pencere: telefonda müzik düğmesi çarpının üstüne geliyordu
             ModalTitle(box, T("info.title"));
             ModalClose(box, () => { Voice.StopIf(T("info.child")); Destroy(root.gameObject); });
             var list = Ui.ScrollList(box, Vector2.zero, Vector2.one, 18f);
@@ -188,7 +189,7 @@ namespace Pofi.Screens
         {
             var row = Ui.Row(_list, title, 200f);
             Page.Note(row, Page.Plain);
-            Ui.Label(row, hint, Th.Font(32), Page.InkSoft, new Vector2(0.33f, 0.5f), new Vector2(560f, 160f), FontStyle.Normal, TextAnchor.MiddleLeft);
+            Ui.FitDown(Ui.Label(row, hint, Th.Font(32), Page.InkSoft, new Vector2(0.33f, 0.5f), new Vector2(560f, 160f), FontStyle.Normal, TextAnchor.MiddleLeft));
             Ui.Button(row, Th, title, new Vector2(0.8f, 0.5f), new Vector2(330f, 110f), onClick, false, default, 36, false);
         }
     }
