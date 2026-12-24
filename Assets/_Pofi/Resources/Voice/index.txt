@@ -6,8 +6,8 @@ cd5af9d990a527ca	anlatici	Bir gece gök gürledi. Adanın feneri söndü.
 69ff114def12c748	anlatici	Bir gece gök gürledi. Fener söndü.
 5e59f1e3e699ad63	anlatici	Sabah her yer sisti. Çorba yarım, şarkı yarım, köprü yarım...
 4a312eed54b95409	anlatici	Sabah sis geldi. Her iş yarım kaldı.
-88ba03876046867f	anlatici	O sabah kumsala küçük ahtapot Okti geldi. Sekiz koluyla sekiz işe başladı!
-0886c1c210f9111a	anlatici	Ahtapot Okti geldi. Sekiz işe birden başladı!
+08c0aa0546e72420	anlatici	O sabah kumsala küçük Seki geldi. Bir solukta sekiz işe başladı!
+9cb767c697f731d0	anlatici	Seki geldi. Sekiz işe birden başladı!
 74b048584d77f7b1	anlatici	Tam o sırada sis derin bir nefes aldı...
 e8afa79f55d7d1fb	anlatici	O anda sis derin bir nefes aldı...
 42d1f30e6b589a06	anlatici	Aa... Aaa... Hapşu! Kumlar uçuştu, palmiyeler sallandı.
@@ -547,6 +547,7 @@ f95f653f47314ca7	adali	...kuşlara yuva yapacağız. 4 dal lazım.
 6f21d86e8ee28211	adali	...yengeçlere 3 hindistan cevizi versek sevinirler.
 7cb7b1671b1149bc	adali	İskelede oturacak düz bir yer yapalım. 5 taş yeter.
 f18921fa9394a4bd	adali	Nur ile hep karpuz yerdik. 1 karpuz bulur muyuz?
+9f104dce31e2dc11	anlatici	Evde tamamladığın maceralar onu buraya getirdi.
 705b7ac91d197822	anlatici	Parmağını kaydır: Okti yürüsün!
 eb450c5e12b192d5	anlatici	Bir yere dokun: Okti oraya yürüsün!
 8bc1266c6462a624	anlatici	Sağ alttaki tuş: zıpla!
