@@ -12,6 +12,9 @@ namespace Pofi.Logic.Story
         {
             ("küçük ahtapot Okti", "küçük Okti"), ("Ahtapot Okti", "Okti"), ("Sekiz koluyla sekiz işe", "Bir solukta sekiz işe"),
             ("artık yetişkin bir ahtapot", "artık kocaman"), (" Artık genç bir ahtapot.", " Boyu uzadı."),
+            // zirvede kol şakası: yalnız Okti'nin sekiz kolu var, ötekilerin iki
+            ("Öteki yedisi manzaraya bakıyor", "Öteki de manzarayı gösteriyor"), ("Yedisi dinleniyor", "Öteki dinleniyor"),
+            ("Öteki yedisi izinde", "Öteki izinde"), ("sekizi de meşgul", "ikisi de meşgul"),
         };
 
         public static string Text(string text, string hero)

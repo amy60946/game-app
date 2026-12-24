@@ -92,6 +92,7 @@ namespace Pofi.Tests.Logic
                     {
                         var x = Pofi.Logic.Story.StoryHero.Text(t, "Seki") ?? "";
                         StringAssert.DoesNotContain("Okti", x); StringAssert.DoesNotContain("ahtapot", x.ToLowerInvariant()); StringAssert.DoesNotContain("{pet}", x);
+                        if (sc.Id == "ch8_peak") { StringAssert.DoesNotContain("yedisi", x.ToLowerInvariant()); StringAssert.DoesNotContain("sekizi", x); }   // iki kollu arkadaşta sekiz kol sayılmaz
                     }
             }
         }
