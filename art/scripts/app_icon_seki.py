@@ -65,10 +65,13 @@ def kose(im, oran, n):
 
 def android(z):
     """108 birimlik tuval, telefon ortadaki 72 birimi gösterir: karakter küçülür, etiket üst ortadan iner (daire köşeleri keser)."""
-    T = N * 3 // 2; k = 256; o = .80; n = int(N * o); x0, y0 = (T - n) // 2, k + N - n - 52
+    T = N * 3 // 2; k = 256; o = .77; n = int(N * o); x0, y0 = (T - n) // 2, k + N - n - 58
     arka = resim(np.pad(z, ((k, k), (k, k), (0, 0)), mode="edge")).filter(ImageFilter.GaussianBlur(2))
     K = ac("seki_kes.png", "RGBA").resize((n, n), Image.LANCZOS); on = Image.new("RGBA", (T, T), (0, 0, 0, 0)); on.paste(K, (x0, y0))
-    son = K.crop((0, n - 3, n, n - 2)).resize((n, T - y0 - n + 2)); on.paste(son, (x0, y0 + n - 2))   # gövde aşağı doğru sürer: telefon simgeyi kaydırınca altı açılmaz
+    # gövde aşağı doğru sürer (telefon simgeyi kaydırınca altı açılmaz); son satır yanlara yumuşatılır ki dikey çizgi görünmesin
+    k0 = dizi(K); sat = k0[n - 8:n - 2].mean(0); al = sat[:, 3:]; ren = gaussian_filter(sat[:, :3] * al, (16, 0)) / np.maximum(gaussian_filter(al, (16, 0)), 1e-3)
+    boy = T - y0 - n + 60; g = np.clip(np.arange(boy) / 60, 0, 1)[:, None, None]; g = g * g * (3 - 2 * g); ust = np.concatenate([k0[n - 60:n - 1], np.repeat(np.concatenate([ren, al], -1)[None], boy - 59, 0)])
+    gov = np.concatenate([ust[..., :3] * (1 - g) + ren[None] * g * (1 - .18 * np.clip(np.arange(boy) / boy, 0, 1))[:, None, None], ust[..., 3:]], -1); on.paste(resim(gov), (x0, y0 + n - 60))
     kutu = (T / 2 - 132, k - 400, T / 2 + 132, k + 222); renk = etiket(on.convert("RGB"), kutu, 80, (T / 2, k + 122), 142)
     q = Image.new("L", (T * 2, T * 2), 0); ImageDraw.Draw(q).rounded_rectangle([int(v * 2) for v in kutu], 160, fill=255); q = q.resize((T, T), Image.LANCZOS)
     on.paste(renk, (0, 0), q); on = on.resize((N, N), Image.LANCZOS)   # 1024: Unity ikinin kuvveti olmayan görseli kendisi yeniden boyutlar
