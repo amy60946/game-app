@@ -31,6 +31,8 @@ namespace Pofi.World
         /// <summary>Yerel konum (ayak hizası).</summary>
         public Vector3 At;
         public float Height { get; set; }
+        /// <summary>Başı aşan şapkanın boyu (m): kadraj onu da içine alır.</summary>
+        public float Hat { get; private set; }
         public bool Talking;
         public bool Moving => _move >= 0f;
         public bool Off => _off;
@@ -65,7 +67,21 @@ namespace Pofi.World
             a._okti = w; a._rends = w.GetComponentsInChildren<Renderer>(true);
             var on = new List<Renderer>(); foreach (var r in a._rends) if (r.enabled) on.Add(r); a._rends = on.ToArray();   // zaten kapalı parçalar (gizli tişört) açılmasın
             a._mood = w.GetComponentInChildren<IMood>(true);
+            a.Hat = HatOf(w, on, height);
             return a;
+        }
+
+        /// <summary>Başın üstünde duran takının boyu aştığı pay. Elde tutulan balon ya da sırttaki çanta sayılmaz (yanda ya da aşağıda).</summary>
+        private static float HatOf(PetWalker w, List<Renderer> rends, float height)
+        {
+            var foot = w.transform.position; var top = 0f;
+            foreach (var r in rends)
+            {
+                if (!(r is MeshRenderer) || r.GetComponentInParent<RealCosmetic>() == null) continue;
+                var b = r.bounds; var side = new Vector2(b.center.x - foot.x, b.center.z - foot.z).magnitude;
+                if (side < height * 0.3f && b.min.y > foot.y + height * 0.5f) top = Mathf.Max(top, b.max.y - foot.y - height);
+            }
+            return Mathf.Clamp(top, 0f, height * 0.45f);
         }
 
         /// <summary>Sahnede yok (cümle isteyince).</summary>
