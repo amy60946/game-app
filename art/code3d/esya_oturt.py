@@ -71,7 +71,8 @@ for vk in SV:
     for i, s, pair in IT:
         if i not in SI: continue
         arm, ms = yukle(f'{R}/Items/{i}/{i}.fbx', i)
-        ek = [q for q in (f'{R}/Items/{i}/{i}_{e}.fbx' for e in ('glass', 'spin')) if os.path.exists(q)]; tam = koseler(ms + [o for q in ek for o in yukle(q, i)[1]]) if ek else None      # oyun kutuyu cam ve dönen parçayla birlikte ölçer
+        ek = [q for q in (f'{R}/Items/{i}/{i}_{e}.fbx' for e in ('glass', 'spin')) if os.path.exists(q)]; ekm = [o for q in ek for o in yukle(q, i)[1]]; tam = koseler(ms + ekm) if ek else None      # oyun kutuyu cam ve dönen parçayla birlikte ölçer
+        for o in ekm: bpy.data.objects.remove(o)
         dd = mat(doku(f'{R}/Items/{i}/{i}'))
         for o in ms: o.data.materials.clear(); o.data.materials.append(dd)
         v = koseler(ms); lo, hi = v.min(0), v.max(0); c0 = (lo + hi) / 2; w0 = max(hi[0] - lo[0], hi[1] - lo[1]); bz = (hi - lo) / w0; ters = -1 if i == 'backpack_small' else 1

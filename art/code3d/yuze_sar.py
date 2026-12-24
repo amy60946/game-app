@@ -50,7 +50,17 @@ def gozluk(i, B, Q):
     if i == 'glasses_snorkel':                                            # camı aç: gözler görünsün
         c = renk(i, uv); m = np.array([np.mean(v[q], 0) for q in f]); cam = (c[:, 2] > c[:, 0] + .02) & (np.abs(m[:, 0] + .008) < .29) & (np.abs(m[:, 2]) < .17) | (c.min(1) > .75) & (np.abs(m[:, 0] + .008) < .25) & (np.abs(m[:, 2]) < .13)
         f = [q for q, k in zip(f, cam) if not k]; uv = [q for q, k in zip(uv, cam) if not k]
-    p = v * W; p[:, 2] += ez - zc * W; ic = (np.abs(v[:, 0]) <= xc) & (np.abs(v[:, 2] - zc) < hl * .7); arka = np.percentile(p[ic, 1], 97)
+    p = v * W; p[:, 2] += ez - zc * W;
+    if i == 'glasses_nose':                                               # yassı başta kaşlar havada kalmasın: başın tepesine kadar iner
+        par = list(range(len(v)))
+        def kok(a):
+            while par[a] != a: par[a] = par[par[a]]; a = par[a]
+            return a
+        for q in f:
+            for a, b2 in zip(q, q[1:]): par[kok(a)] = kok(b2)
+        kk = np.array([kok(a) for a in range(len(v))]); kas = np.isin(kk, [a for a in set(kk) if v[kk == a, 2].min() > .1])
+        inis = max(0, p[kas, 2].max() - (b[:, 2].max() + .035 * H)); p[kas, 2] -= inis; p[kas, 1] -= min(inis, .10 * W)
+    ic = (np.abs(v[:, 0]) <= xc) & (np.abs(v[:, 2] - zc) < hl * .7); arka = np.percentile(p[ic, 1], 97)
     gen = (xc + hl) * W; s = b[(np.abs(b[:, 0]) < gen) & (np.abs(b[:, 2] - ez) < max(hl * W, er) * .95)]; best = None
     for k in np.linspace(0, 1.6 / H, 33):
         a = (s[:, 1] - k * s[:, 0] ** 2).min(); kay = (s[:, 1] - a - k * s[:, 0] ** 2).mean()
@@ -100,7 +110,8 @@ def maske(B, Q):
         yy = lambda *q: f.append(list(q) if s > 0 else list(q)[::-1])
         for i in range(nA):
             for j in range(nR - 1): yy(I(0, i, j), I(0, i, j + 1), I(0, i + 1, j + 1), I(0, i + 1, j)); yy(I(1, i, j), I(1, i + 1, j), I(1, i + 1, j + 1), I(1, i, j + 1))
-            yy(I(0, i, 0), I(0, i + 1, 0), I(1, i + 1, 0), I(1, i, 0)); yy(I(0, i, nR - 1), I(1, i, nR - 1), I(1, i + 1, nR - 1), I(0, i + 1, nR - 1))
+            yy(I(0, i, 0), I(0, i + 1, 0), I(1, i + 1, 0), I(1, i, 0))
+            if max(X[i, nR - 1], X[(i + 1) % nA, nR - 1]) > 1e-4: yy(I(0, i, nR - 1), I(1, i, nR - 1), I(1, i + 1, nR - 1), I(0, i + 1, nR - 1))      # burun köprüsünde iki yarı birleşir, araya duvar girmez
     return np.array(v), f, [[u0] * len(q) for q in f], 'kaynat'
 
 
