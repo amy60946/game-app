@@ -37,3 +37,4 @@ Hepsi bu klasörden (`cd art/voice/film`) çalışır. Üretim `voxcpm`, denetim
 - Bellek: `uret.py` KV önbelleğini küçültür ve ara ara kendini yeniden başlatır; yoksa 16 GB'a kadar şişip Mac'i yavaşlatır.
 - Astra'nın kör dinlemesinde 14 adım, 30 adımla eşit ya da daha iyi bulundu (8 çiftin 7'si); 14 daha hızlı.
 - **Arkadaş adları:** kısa adlar komşu sözcükle karışabiliyor ("Seki şu" → "sekiz şu", "Çıt ışığın" → "çık ışığın"). Hikâyede arkadaşın adsız sözleri bütün arkadaşlarda aynı kayıttır (Okti'nin sesi): anahtar metinden üretilir, dört ses için oyunda kod değişikliği gerekir.
+- **"Seki geldi. Sekiz işe…"**: Whisper bu kısa cümlede adı hep "8" diye yazar. Arkadaş adları ipucu olarak verilince (`initial_prompt`) on iki denemenin hepsinde "Seki" duyuldu; kayıt hatası değildir.
