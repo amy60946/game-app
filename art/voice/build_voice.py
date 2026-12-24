@@ -24,6 +24,7 @@ import json, os, re, struct, subprocess, sys, time
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import gen_samples as G   # noqa: E402
+import talep_yardim   # noqa: E402
 
 ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
 DATA = os.path.join(ROOT, "Assets", "_Pofi", "Resources", "Data")
@@ -133,12 +134,22 @@ YER_OYUNLARI = ("mg.beam.howto", "beam.first", "beam.lit", "beam.home.1", "beam.
                 "voyage.pick", "voyage.no_snack", "voyage.full", "voyage.away_soon", "voyage.back_news", "voyage.not_yet", "garden.rain")
 
 
+ARKADAS = {"cit": "Çıt", "seki": "Seki", "tini": "Tını", "komur": "Kömür"}
+# Logic/Story/StoryHero.Swaps ile aynı: ahtapota özgü sözün başka arkadaştaki biçimi
+KAHRAMAN = [("küçük ahtapot Okti", "küçük Okti"), ("Ahtapot Okti", "Okti"), ("Sekiz koluyla sekiz işe", "Bir solukta sekiz işe"),
+            ("artık yetişkin bir ahtapot", "artık kocaman"), (" Artık genç bir ahtapot.", " Boyu uzadı."),
+            ("Öteki yedisi manzaraya bakıyor", "Öteki de manzarayı gösteriyor"), ("Yedisi dinleniyor", "Öteki dinleniyor"),
+            ("Öteki yedisi izinde", "Öteki izinde"), ("sekizi de meşgul", "ikisi de meşgul")]
+
+
 def catalog():
     story = json.load(open(os.path.join(DATA, "story.json"), encoding="utf-8"))
     tr = json.load(open(os.path.join(DATA, "tr.json"), encoding="utf-8"))["strings"]
-    out, seen = [], set()
+    out, seen, adli = [], set(), []
 
     def add(text, role, src, who):
+        if text and not src.startswith("story:intro:") and (talep_yardim.OKTI.search(text) or src.startswith("story:") and any(x in text for x, _ in KAHRAMAN)):   # giriş filminde kahraman hep Okti
+            adli.append((text, role, src, who))
         if not text or not re.search(r"[^\W\d_]", text):   # harfsiz satır ("...": susan adalı) okunmaz
             return
         k = key(text)
@@ -234,6 +245,14 @@ def catalog():
         add(tr["gift.reveal"] + " " + tr["gift.reveal_sub"], "anlatici", "tr:gift.reveal", "narrator")
     for a, b, c in [("rewards.intro_1", "rewards.intro_2", "rewards.intro_3"), ("gift.l1", "gift.l2", "gift.l3")]:   # tanıtım kartı üç satırı tek seferde okur
         add(" ".join(tr[x] for x in (a, b, c)), "anlatici", "tr:" + a.rsplit("_", 1)[0].rsplit(".", 1)[0] + ".intro" if a.startswith("rewards") else "tr:gift.card", "narrator")
+    # 24 Aralık 2026: çocuk başka arkadaş seçtiyse adı geçen cümle onun adıyla okunur (oyunda Localization.Named / StoryHero)
+    for text, role, src, who in adli:
+        for kim, ad in ARKADAS.items():
+            t = text
+            if src.startswith("story:"):
+                for x, y in KAHRAMAN: t = t.replace(x, y)
+            # hikâyede arkadaşın kendi sözü Okti'nin sesiyle: öteki sözleri de öyle
+            add(talep_yardim.adla(t, ad), role, src + ":" + kim, kim if who == "okti" and not src.startswith("story:") else who)
     return out
 
 
