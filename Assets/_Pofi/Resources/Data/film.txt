@@ -51,7 +51,7 @@ oyuncu: okti 0 0; kiskac 2 0; tas@stone 1.2 0.2 gizli
 2: cam close okti; okti look kiskac; wait 1; okti look cam; until 0.6; okti mood saskin
 3: cam two okti kiskac; tas ride kiskac 0.2 -0.1 0.62; tas show; sfx pop; wait 0.7; fx glow tas 1.6 1; sfx chime; kiskac hop 0.12; until 0.8; kiskac shiver 0.5; wait 0.5; kiskac shiver 0
 4: cam close okti 8; okti look kiskac; okti mood saskin; wait 0.5; okti nod
-5: kiskac look cam; cam close kiskac; tas ride kiskac 0.5 -0.42 0.3; tas puff 0.9; kiskac mood sevinc; fx stars tas 3; fx glow tas 1.4 0.6; sfx sparkle; wait 1.6
+5: kiskac look cam; cam close kiskac; tas ride kiskac 0.44 -0.36 0.34; tas puff 0.9; kiskac mood sevinc; fx stars tas 3; fx glow tas 1.4 0.6; sfx sparkle; wait 1.6
 6: cam two okti kiskac -6; kiskac look okti; wait 0.5; tas puff 1; tas arc 0.3 0.4 0.6 0.8 0.8; wait 0.8; tas ride okti 0.42 0 0.45; sfx chime; okti react clap; until 0.95; kiskac nod; wait 0.5
 
 # ch2_fog
@@ -121,9 +121,9 @@ oyuncu: okti 0 0; kiskac 1.9 0.3; k1@crystal 3.7 -1.1; k2@smallcrystal -1.5 -1; 
 1: dusk 0.5 0; cam wide 1; move push 0.8 3; okti go 0.4 -0.1 0.8; okti look back; wait 1.1
 2: cam show cave; move push 1 3.5; until 0.35; quake 0.25; until 0.6; quake 0.25; until 0.85; sfx chime; okti hop 0.2; said
 3: cam close okti; okti look kiskac; okti mood saskin; okti no; wait 0.9
-4: cam close kiskac; kiskac lean -14; kiskac mood sevinc; until 0.38; tavan show; cam close tavan 0.32; move slide 0.7 4; fx stars tavan 3; sfx sparkle; kiskac lean 0; until 0.95
-5: cam close tavan 0.28; pus snap 0.6; pus float 0.7; pus look cam; until 0.35; pus show; pus float 1.5; wait 0.5; until 0.7; pus mood saskin; pus shiver 0.3; sfx pop; said; wait 0.9; pus float 0.6; wait 0.3; pus hide
-6: tavan hide; cam two okti kiskac; okti look kiskac; kiskac look okti; wait 0.8; okti mood kararli; okti hop 0.35; until 0.95; kiskac nod; wait 0.4
+4: cam close kiskac; kiskac lean -14; kiskac mood sevinc; until 0.38; tavan show; k1 hide; kiskac hide; cam close tavan 0.45; move slide 0.7 4; fx stars tavan 3; sfx sparkle; kiskac lean 0; until 0.95
+5: cam close tavan 0.45; pus snap 0.6; pus float 0.7; pus look cam; until 0.35; pus show; pus float 1.5; wait 0.5; until 0.7; pus mood saskin; pus shiver 0.3; sfx pop; said; wait 0.9; pus float 0.6; wait 0.3; pus hide
+6: tavan hide; k1 show; kiskac show; cam two okti kiskac; okti look kiskac; kiskac look okti; wait 0.8; okti mood kararli; okti hop 0.35; until 0.95; kiskac nod; wait 0.4
 
 # ch5_close
 yer: cave
