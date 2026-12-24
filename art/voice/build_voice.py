@@ -77,6 +77,7 @@ def fill_pet(s):
 
 # tip./guide. dışında okunan metinler: anahtar → {0} yerine konacak sabit (yoksa boş)
 SPOKEN_EXTRA = {# 22 Aralık 2026 (canlı ada): yüzme, "Oyna" oyunları, sandık, günün yolu
+                "friend.why": "",   # onaylı maceralarla gelen arkadaş (24 Aralık 2026)
                 "swim.first": "", "swim.far": "", "chest.hold": "",
                 "daypath.done": "Okti", "daypath.set.say": "",
                 "welcome.coins": "20", "rewards.pick": "", "rewards.first_sent": "", "rewards.new_map": "", "gather.coconut_ready": "",

@@ -76,6 +76,7 @@ namespace Pofi.Screens
             }
             if (_hudGroup != null) _hudGroup.alpha = 0f;
             Audio.Sfx.Play(Audio.SfxKind.Chime);
+            Audio.Voice.Say(T("friend.why"), true);
 
             if (run > 0.4f)
             {
@@ -95,8 +96,10 @@ namespace Pofi.Screens
             FriendArrivals.MarkGreeted(App.State, def.Id); App.Save();   // karşılandı: kart kapanmadan çıkılsa da yeniden oynamaz
             var pick = 0;
             var card = FriendCard(def, n => pick = n);
+            var said = false;
             for (var beat = 0f; pick == 0; beat += Time.deltaTime)
             {
+                if (!said && !Audio.Voice.Speaking) { said = true; Audio.Voice.Say(def.Feature); }   // anlatıcı bitince arkadaş kendini tanıtır
                 if (beat > 5f) { beat = 0f; RealAssets.Play(pet, Random.value < 0.5f ? "happy" : "wave"); }
                 yield return null;
             }
@@ -190,7 +193,6 @@ namespace Pofi.Screens
             Candy.Pill(page, Candy.Orange, T("friend.later"), new Vector2(0.5f, 0f), new Vector2(400f, 120f), new Vector2(-270f, 104f), () => pick(2), null, 44);
             Candy.Pill(page, Candy.Green, T("friend.go"), new Vector2(0.5f, 0f), new Vector2(480f, 132f), new Vector2(210f, 104f), () => pick(1), null, 52);
             sheet.gameObject.AddComponent<PopIn>();
-            Audio.Voice.Say(def.Feature, true);
             return root;
         }
 
