@@ -1,7 +1,7 @@
 """Sert takıların (şapka, gözlük, sırt, el, kostüm) beş karaktere yerleşimi (24 Aralık 2026).
 
 Eski çocuk Okti'de elle ayarlanmış oranlar başın ve gövdenin ölçüsüne göre yeni vücutlara taşınır; AYAR ile tek tek düzeltilir.
-Çıktı Resources/Data/esya_oturma.json: "<vücut>:<eşya>" → [kemik, boy, yan, ileri, yukarı]; boy ve uzaklıklar petin boyuna oran,
+Ardından art/code3d/esya_delik.py --yaz (şapkadan taşan baş). Çıktı Resources/Data/esya_oturma.json: "<vücut>:<eşya>" → [kemik, boy, yan, ileri, yukarı]; boy ve uzaklıklar petin boyuna oran,
 konum = eşya kutusunun ortası eksi kemik (dinlenme duruşunda; ileri = petin önü). Oyun: World/CosmeticModels.BuildFitted.
 
   python art/code3d/esya_oturt.py <eski Okti klasörü (pet_13_yavru)> [önizleme klasörü] [vücut,…] [eşya,…]"""

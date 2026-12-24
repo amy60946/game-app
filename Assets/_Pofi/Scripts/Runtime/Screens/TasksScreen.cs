@@ -297,6 +297,7 @@ namespace Pofi.Screens
                     var name = Ui.Label(_evRight, next.Name, 27, Page.Cream, new Vector2(1f, 0.5f), new Vector2(240f, 36f), FontStyle.Bold, TextAnchor.MiddleRight, new Vector2(x, 13f));
                     var more = Ui.Label(_evRight, left > 0 ? T("stones.more", left) : T("stones.enough"), 21, new Color(1f, 0.87f, 0.62f), new Vector2(1f, 0.5f), new Vector2(240f, 30f), FontStyle.Bold, TextAnchor.MiddleRight, new Vector2(x, -17f));
                     name.rectTransform.pivot = more.rectTransform.pivot = new Vector2(1f, 0.5f);
+                    Fit(name, 27); Fit(more, 21);      // uzun yer adı ("Kulübe yerindeki sis") ikinci satıra inip alttaki yazıya binmesin
                     var nameW = Mathf.Min(240f, Mathf.Max(name.preferredWidth, more.preferredWidth));
                     if (used + nameW + 14f > room) { name.gameObject.SetActive(false); more.gameObject.SetActive(false); }   // dar ekran: yer adı düşer
                     else x -= nameW + 14f;
