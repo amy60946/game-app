@@ -19,7 +19,35 @@ namespace Pofi.World
         {
             if (body == null || body.sharedMesh == null || !body.sharedMesh.isReadable || wear.Count == 0) return; var plain = body.sharedMesh; var key = plain.GetInstanceID().ToString(); foreach (var w in wear) key += "/" + (w.sharedMesh != null ? w.sharedMesh.GetInstanceID() : 0);
             if (!Cache.TryGetValue(key, out var mesh) || mesh == null) { mesh = Tuck(plain, wear); if (Cache.Count >= Keep) Evict(); Cache[key] = mesh; }
-            if (mesh == null) return; var t = body.GetComponent<BodyTuck>(); if (t == null) t = body.gameObject.AddComponent<BodyTuck>(); t._plain = plain; body.sharedMesh = mesh;
+            if (mesh == null) return; var t = body.GetComponent<BodyTuck>(); if (t == null) t = body.gameObject.AddComponent<BodyTuck>(); if (!plain.name.EndsWith(Inner)) t._plain = plain; body.sharedMesh = mesh;
+        }
+
+        private const string Inner = "_ici";
+
+        /// <summary>
+        /// Kapalı şapkanın içinde kalan baş içeri çekilir (24 Aralık 2026): şeritten, siperden, kubbeden taşmaz. Dinlenme duruşunda çağrılır; kulak ve boynuz
+        /// (ek_ kemikleri) yerinde kalır. h: karakterin boyu, from: kemikten yükseklik (boya oran), amount: çekme oranı. Aynı kural art/code3d/esya_delik.py cek().
+        /// </summary>
+        public static void Head(SkinnedMeshRenderer body, Transform bone, float h, float from, float amount)
+        {
+            if (body == null || bone == null || body.sharedMesh == null || !body.sharedMesh.isReadable || h <= 0f) return;
+            var plain = body.sharedMesh; var key = plain.GetInstanceID() + "/bas/" + from.ToString("0.0000") + "/" + amount.ToString("0.00");
+            if (!Cache.TryGetValue(key, out var mesh) || mesh == null)
+            {
+                var bones = body.bones; var i = System.Array.IndexOf(bones, bone); var bind = plain.bindposes; var bw = plain.boneWeights; var v = plain.vertices;
+                if (i < 0 || i >= bind.Length || bw.Length != v.Length) return;
+                var extra = new bool[bones.Length]; for (var k = 0; k < bones.Length; k++) extra[k] = bones[k] != null && bones[k].name.Contains("ek_");
+                var to = bone.localToWorldMatrix * bind[i]; var back = to.inverse; var c = bone.position; var y0 = c.y + from * h; var soft = 0.03f * h;
+                for (var k = 0; k < v.Length; k++)
+                {
+                    var p = to.MultiplyPoint3x4(v[k]); if (p.y <= y0) continue; var w = bw[k];
+                    var free = (extra[w.boneIndex0] ? w.weight0 : 0f) + (extra[w.boneIndex1] ? w.weight1 : 0f) + (extra[w.boneIndex2] ? w.weight2 : 0f) + (extra[w.boneIndex3] ? w.weight3 : 0f);
+                    var t = Mathf.Clamp01((p.y - y0) / soft) * Mathf.Clamp01(1f - free) * amount; if (t <= 0f) continue;
+                    p.x = c.x + (p.x - c.x) * (1f - t); p.z = c.z + (p.z - c.z) * (1f - t); p.y = y0 + (p.y - y0) * (1f - t * 2f / 3f); v[k] = back.MultiplyPoint3x4(p);
+                }
+                mesh = Object.Instantiate(plain); mesh.name = plain.name + Inner; mesh.vertices = v; if (Cache.Count >= Keep) Evict(); Cache[key] = mesh;
+            }
+            var tag = body.GetComponent<BodyTuck>(); if (tag == null) tag = body.gameObject.AddComponent<BodyTuck>(); if (!plain.name.EndsWith(Inner)) tag._plain = plain; body.sharedMesh = mesh;
         }
 
         /// <summary>Kimsenin giymediği ağlar bellekten silinir; üstünde olanlar kalır.</summary>
@@ -45,7 +73,7 @@ namespace Pofi.World
             var same = new Dictionary<long, int>(); var id = new int[v.Length]; for (var i = 0; i < v.Length; i++) { var k = Key(v[i], h * 0.0004f, 0, 0, 0); if (!same.TryGetValue(k, out id[i])) same[k] = id[i] = i; }
             var tri = plain.triangles; var a0 = Merge(cov, id); var a1 = Shrink(a0, tri, id); var a2 = Shrink(a1, tri, id); var sum = new Vector3[v.Length]; for (var i = 0; i < v.Length; i++) sum[id[i]] += n[i];
             for (var i = 0; i < v.Length; i++) { var k = id[i]; var d = a2[k] ? 0.022f : a1[k] ? 0.008f : 0f; if (d > 0f) v[i] -= sum[k].normalized * (h * d); }
-            var m = Object.Instantiate(plain); m.name = plain.name + "_ici"; m.vertices = v; return m;
+            var m = Object.Instantiate(plain); m.name = plain.name + Inner; m.vertices = v; return m;
         }
 
         private static bool[] Merge(bool[] c, int[] id) { var o = new bool[c.Length]; for (var i = 0; i < c.Length; i++) o[i] = true; for (var i = 0; i < c.Length; i++) if (!c[i]) o[id[i]] = false; return o; }

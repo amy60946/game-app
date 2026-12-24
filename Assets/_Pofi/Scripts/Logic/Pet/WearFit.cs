@@ -15,7 +15,9 @@ namespace Pofi.Logic.Pet
             public readonly string Bone;
             /// <summary>Eşyanın yatay genişliği ve kemikten uzaklıkları (karakterin sol yanı, önü, yukarısı); hepsi boya oranla.</summary>
             public readonly float Size, Left, Front, Up;
-            public Spot(string bone, float size, float left, float front, float up) { Bone = bone; Size = size; Left = left; Front = front; Up = up; }
+            /// <summary>Kapalı şapkada başın içeride kalan kısmı: kemikten bu yükseklikten sonrası bu oranda içeri çekilir (0 = çekilmez; art/code3d/esya_delik.py).</summary>
+            public readonly float TuckFrom, Tuck;
+            public Spot(string bone, float size, float left, float front, float up, float tuckFrom = 0f, float tuck = 0f) { Bone = bone; Size = size; Left = left; Front = front; Up = up; TuckFrom = tuckFrom; Tuck = tuck; }
             /// <summary>Çift eşyada elden kol boyunca uca doğru kayma.</summary>
             public float Reach => (float)Math.Sqrt(Left * Left + Front * Front + Up * Up);
         }
@@ -37,6 +39,7 @@ namespace Pofi.Logic.Pet
                 var i = p.Name.IndexOf(':'); if (i <= 0 || !(p.Value is JArray a)) continue;
                 if (p.Name.EndsWith(":_boy", StringComparison.Ordinal)) { if (a.Count == 2) fit._bodies[p.Name.Substring(0, i)] = (float)a[1]; continue; }
                 if (a.Count == 5) fit._spots[p.Name] = new Spot((string)a[0], (float)a[1], (float)a[2], (float)a[3], (float)a[4]);
+                else if (a.Count == 7) fit._spots[p.Name] = new Spot((string)a[0], (float)a[1], (float)a[2], (float)a[3], (float)a[4], (float)a[5], (float)a[6]);
             }
             return fit;
         }

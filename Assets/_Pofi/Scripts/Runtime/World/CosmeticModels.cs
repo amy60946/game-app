@@ -49,7 +49,7 @@ namespace Pofi.World
             var hold = rest != null ? rest.Hold() : default;
             try
             {
-                Capture(pet, root);
+                Capture(pet, root); _tuckBone = null; _tuck = 0f;
                 var list = new List<ItemDef>();
                 foreach (var item in items) if (item != null) list.Add(item);
                 BuildBase(pet, root, list);
@@ -60,6 +60,7 @@ namespace Pofi.World
                     if (!fit.Allowed) continue;
                     Build(pet, root, item, fit.Variant ?? "normal");
                 }
+                if (_tuck > 0f && _tuckBone != null) BodyTuck.Head(BodyOf(pet), _tuckBone, _geoBounds.size.y, _tuckFrom, _tuck);
             }
             finally { hold.Dispose(); }
             if (_body != null) { var wear = new List<SkinnedMeshRenderer>(); foreach (var tag in pet.GetComponentsInChildren<RealCosmetic>()) if (!gone.Contains(tag) && !SkinTrims.Contains(tag.name)) foreach (var sw in tag.GetComponentsInChildren<SkinnedMeshRenderer>()) if (!wear.Contains(sw)) wear.Add(sw); BodyTuck.Fit(BodyOf(pet), wear); }
@@ -309,6 +310,8 @@ namespace Pofi.World
         }
 
         /// <summary>Beş arkadaşa katı takı: yer ve boy ölçü dosyasından, kemiğe sert bağlı. Ölçüsü yoksa false.</summary>
+        private static Transform _tuckBone; private static float _tuckFrom, _tuck;   // takılan şapkanın içinde kalan baş (Apply sonunda çekilir)
+
         private static bool BuildFitted(Transform pet, Transform root, ItemDef item, string variant)
         {
             if (!_geoOk || !Fit.TryGet(_body, item.Id, out var spot) || !RealAssets.HasItem(item.Id)) return false;
@@ -331,6 +334,7 @@ namespace Pofi.World
             t.position = bone.position + (front * spot.Front - right * spot.Left + Vector3.up * (spot.Up + (variant == "raised" ? 0.05f : 0f))) * h - face * off;
             t.SetParent(bone, true);
             t.gameObject.AddComponent<RealCosmetic>();
+            if (spot.Tuck > 0f) { _tuckBone = bone; _tuckFrom = spot.TuckFrom + (variant == "raised" ? 0.05f : 0f); _tuck = spot.Tuck; }
             if (SpinSpeed.TryGetValue(item.Id, out var spin)) RealAssets.ArmSpin(t, spin);
             Note(item.Id, t, _geoBounds);
             return true;
