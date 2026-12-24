@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using Newtonsoft.Json;
 
@@ -22,6 +23,19 @@ namespace Pofi.Logic.Pet
             if (string.IsNullOrEmpty(json)) return null;
             var t = JsonConvert.DeserializeObject<FaceTrack>(json);
             return t == null || t.Shapes == null || t.Shapes.Length == 0 || t.Clips == null || t.Fps <= 0f ? null : t;
+        }
+
+        /// <summary>
+        /// Göz kapağı göz küresinin üstünde yay çizer. Yarı kapalı ve kapalı biçimler doğrudan karışınca kapak kirişten gider, göz bebeği
+        /// kapağın içinden çıkar (24 Aralık 2026). Kapanma payı (0 açık, 0,5 yarı, 1 kapalı) → iki biçimin yay ağırlığı (eksi olabilir).
+        /// </summary>
+        public static void Lid(float t, out float half, out float shut)
+        {
+            t = t < 0f ? 0f : t > 1f ? 1f : t;
+            const double arc = 110.0 * Math.PI / 180.0;   // kapağın ön kenarının açıktan kapalıya döndüğü açı
+            double f = t * arc, mid = arc * 0.5;
+            half = (float)(Math.Sin(f * 0.5) * Math.Sin((f - arc) * 0.5) / (Math.Sin(mid * 0.5) * Math.Sin((mid - arc) * 0.5)));
+            shut = (float)(Math.Sin(f * 0.5) * Math.Sin((f - mid) * 0.5) / (Math.Sin(arc * 0.5) * Math.Sin((arc - mid) * 0.5)));
         }
 
         /// <summary>Klibin o anki yüzünü <paramref name="into"/> üstüne ağırlıkla ekler. Klip yoksa false.</summary>

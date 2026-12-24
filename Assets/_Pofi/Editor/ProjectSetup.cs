@@ -48,6 +48,7 @@ namespace Pofi.EditorTools
         {
             PlayerSettings.companyName = "GameApp";
             PlayerSettings.productName = "Pofi Adası";
+            PlayerSettings.legacyClampBlendShapeWeights = false;   // göz kapağının yayı eksi ağırlık ister (PetFace.Lid)
             PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, AndroidBundleId);
             PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.iOS, BundleId);
             // Yatay oyun (14 Ekim 2026 kararı): iki yatay yöne döner, dikeye dönmez

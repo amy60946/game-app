@@ -128,5 +128,22 @@ namespace Pofi.Tests.Logic
                     }
             }
         }
-}
+
+        /// <summary>Göz kapağı açıkta, yarıda ve kapalıda aynen çizilen biçimde durur; aralarda gözün üstündeki yaydan inmez.</summary>
+        [Test]
+        public void Goz_kapagi_yayda_iner()
+        {
+            FaceTrack.Lid(0f, out var h, out var s); Assert.AreEqual(0f, h, 1e-4f); Assert.AreEqual(0f, s, 1e-4f);
+            FaceTrack.Lid(0.5f, out h, out s); Assert.AreEqual(1f, h, 1e-4f); Assert.AreEqual(0f, s, 1e-4f);
+            FaceTrack.Lid(1f, out h, out s); Assert.AreEqual(0f, h, 1e-4f); Assert.AreEqual(1f, s, 1e-4f);
+            const double arc = 110.0 * System.Math.PI / 180.0;
+            for (var t = 0f; t <= 1f; t += 0.05f)
+            {
+                FaceTrack.Lid(t, out h, out s);
+                // kapağın ön kenarı: üç biçimin (0, yarım, tam açı) ağırlıklı toplamı birim çemberde kalmalı
+                double o = 1.0 - h - s, x = o + h * System.Math.Cos(arc / 2) + s * System.Math.Cos(arc), y = h * System.Math.Sin(arc / 2) + s * System.Math.Sin(arc);
+                Assert.AreEqual(1.0, System.Math.Sqrt(x * x + y * y), 0.012, "pay " + t);
+            }
+        }
+    }
 }

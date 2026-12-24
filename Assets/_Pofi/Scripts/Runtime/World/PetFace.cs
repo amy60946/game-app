@@ -12,6 +12,7 @@ namespace Pofi.World
     {
         private static readonly Dictionary<string, FaceTrack> Tracks = new Dictionary<string, FaceTrack>();
         private FaceTrack _t; private Animation _anim; private SkinnedMeshRenderer _body; private int[] _index; private float[] _now;
+        private int _l5, _l0, _r5, _r0, _smile;   // kapak biçimleri: yarı ve tam (sol, sağ), gülerken kapalı
         private readonly List<AnimationState> _states = new List<AnimationState>();
         private readonly List<string> _names = new List<string>();
 
@@ -37,6 +38,8 @@ namespace Pofi.World
                 for (var k = 0; k < body.sharedMesh.blendShapeCount; k++)
                 { var n = body.sharedMesh.GetBlendShapeName(k); if (n == t.Shapes[i] || n.EndsWith("." + t.Shapes[i])) { f._index[i] = k; break; } }
             }
+            int At(string n) => System.Array.IndexOf(t.Shapes, n);
+            f._l5 = At("kL5"); f._l0 = At("kL0"); f._r5 = At("kR5"); f._r0 = At("kR0"); f._smile = At("gulK");
             foreach (AnimationState s in anim) { f._states.Add(s); f._names.Add(s.name); }   // ad her okunuşta bellek ayırır: bir kez al
         }
 
@@ -51,7 +54,18 @@ namespace Pofi.World
                 if (_t.Add(_names[k], s.time, s.wrapMode == WrapMode.Loop, s.weight, _now)) sum += s.weight;
             }
             if (sum < 0.01f) return;
-            for (var i = 0; i < _now.Length; i++) if (_index[i] >= 0) _body.SetBlendShapeWeight(_index[i], Mathf.Clamp(_now[i] / sum, 0f, 100f));
+            for (var i = 0; i < _now.Length; i++) _now[i] = Mathf.Clamp(_now[i] / sum, 0f, 100f);
+            Lid(_l5, _l0); Lid(_r5, _r0);
+            for (var i = 0; i < _now.Length; i++) if (_index[i] >= 0) _body.SetBlendShapeWeight(_index[i], _now[i]);
+        }
+
+        /// <summary>Kapak düz çizgide değil, gözün üstünde yayda iner; gülen kapalı göz (gulK) de aynı yaydan geçer.</summary>
+        private void Lid(int half, int shut)
+        {
+            if (half < 0 || shut < 0) return;
+            var smile = _smile >= 0 ? _now[_smile] : 0f;
+            FaceTrack.Lid((_now[half] * 0.5f + _now[shut] + smile) / 100f, out var h, out var s);
+            _now[half] = h * 100f; _now[shut] = s * 100f - smile;
         }
     }
 }
