@@ -58,7 +58,7 @@ def esya(kim, renk, H, bas):
     M = Matrix.Translation(bas + V((yan, -ileri, yuk)) * H) @ Matrix.Scale(w * H / w0, 4) @ Matrix.Translation(-(lo + hi) / 2)
     m = D.flat_material('camgoz', renk, rough=.3) if renk else P.tex_mat(kim, f'{RES}/Items/{kim}/{kim}_basecolor.jpg')
     dunya = [(o, o.matrix_world.copy()) for o in ms]
-    if kim.startswith('hat') or kim.endswith('hat'):         # şapkanın içinde kalan baş içeri çekilir: şeritten ve siperden taşmasın
+    if kim in SAPKA:         # şapkanın içinde kalan baş içeri çekilir: şeritten ve siperden taşmasın
         zb = min((M @ p).z for p in k) + SAPKA[kim]; g = bpy.data.objects['govde']; T, TI = g.matrix_world, g.matrix_world.inverted()
         for kb in g.data.shape_keys.key_blocks:
             for v in kb.data:

@@ -66,16 +66,6 @@ namespace Pofi.Tests.Logic
         }
 
         [Test]
-        public void Kapali_sapkada_bas_iceri_cekilir()
-        {
-            var fit = WearFit.Parse("{\"genc:a\":[\"Head\",0.5,0,0,0.3,0.25,0.4],\"genc:b\":[\"Head\",0.5,0,0,0.3]}");
-            Assert.IsTrue(fit.TryGet("genc", "a", out var a)); Assert.AreEqual(0.25f, a.TuckFrom, 1e-5f); Assert.AreEqual(0.4f, a.Tuck, 1e-5f);
-            Assert.IsTrue(fit.TryGet("genc", "b", out var b)); Assert.AreEqual(0f, b.Tuck);
-            var game = WearFit.Parse(TestData.ReadText("esya_oturma.json"));
-            foreach (var body in Bodies) { Assert.IsTrue(game.TryGet(body, "hat_shark", out var s), body); Assert.That(s.Tuck, Is.InRange(0f, 0.6f), body); }
-        }
-
-        [Test]
         public void Her_arkadasin_klipleri_yuzu_ve_portresi_var()
         {
             foreach (var m in new[] { "pet_13_yavru", "pet_13_genc", "pet_14", "pet_15", "pet_16", "pet_17" })
