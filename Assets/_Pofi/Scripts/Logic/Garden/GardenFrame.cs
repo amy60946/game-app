@@ -8,7 +8,7 @@ namespace Pofi.Logic.Garden
     /// </summary>
     public static class GardenFrame
     {
-        /// <summary>Arkadaşın yeri: arka sıradaki iki tabelanın arasındaki yolun ucunda; coin sayacının altına girmez.</summary>
+        /// <summary>Arkadaşın yeri: arka sıradaki iki tabelanın arasındaki yolun ucunda (dar ekranda sola kayar, <see cref="PetAt"/>).</summary>
         public const float PetX = 1.1f, PetZ = 2.55f;
         public const float Fov = 34f, Elevation = 34f, Bottom = 0.93f, Top = 0.035f, FrontZ = -2.25f;
         private const float LookY = 0.30f, LookZ = -0.20f, Near = 7.5f, Far = 11f, HalfWidth = 3.35f;
@@ -31,6 +31,16 @@ namespace Pofi.Logic.Garden
                 if (d >= Far || ScreenY(v, petTop, PetZ) >= Top) return v;
             }
         }
+
+        /// <summary>Arkadaşın x yeri: başı müzik düğmesinin altına girmez (düğmenin solu sağ kenardan ekran boyunun 0,47'si kadar içeride).</summary>
+        /// <param name="petHeight">Arkadaşın boyu (şapkasız); en geniş başın yarısı bunun 0,34'ü.</param>
+        public static float PetAt(View v, float aspect, float petHeight)
+        {
+            var perMetre = ScreenX(v, aspect, 1f, petHeight * 0.75f, PetZ) - 0.5f;
+            return Math.Max(0.3f, Math.Min(PetX, (MusicLeft(aspect) - 0.012f - 0.5f) / perMetre - petHeight * 0.34f));
+        }
+
+        public static float MusicLeft(float aspect) => 1f - 0.47f / Math.Max(0.5f, aspect);
 
         private static View At(float d)
         {

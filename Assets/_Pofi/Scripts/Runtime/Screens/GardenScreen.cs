@@ -41,7 +41,7 @@ namespace Pofi.Screens
 
         protected override void Build()
         {
-            G.EnsurePlots(App.Level); App.Stage.AllowDrag = false; _set = App.Stage.SetScene(GardenSet.Build); App.Stage.ShowPet(App.Data.Pet(App.State.PetId), App.Growth, App.State.Inventory.Equipped.Values); App.Stage.Perform(new Vector3(GardenFrame.PetX, 0f, GardenFrame.PetZ), 188f, 0f);
+            G.EnsurePlots(App.Level); App.Stage.AllowDrag = false; _set = App.Stage.SetScene(GardenSet.Build); App.Stage.ShowPet(App.Data.Pet(App.State.PetId), App.Growth, App.State.Inventory.Equipped.Values);
             _petTop = App.Stage.PetTop; Frame(); _can = GardenSet.Can(_set); _basket = GardenSet.Basket(_set); _can.position = _canHome; _basket.position = _basketAt;
             for (var i = 0; i < _drops.Length; i++) { _drops[i].T = Craft.Put(_set, "garden_drop", c => c.With("#7FD3EE", Craft.Shine, 1.05f, 0.25f).Ball(new Vector3(0.020f, 0.040f, 0.020f), 7, 6), null, false); _drops[i].T.gameObject.SetActive(false); }
             var pad = Ui.Fill(Root, "Pad"); var im = pad.gameObject.AddComponent<Image>(); im.color = new Color(0f, 0f, 0f, 0f); var tp = pad.gameObject.AddComponent<TouchPad>(); tp.Down = Down; tp.Move = Move; tp.Up = Up;
@@ -54,6 +54,7 @@ namespace Pofi.Screens
         private void Frame()
         {
             var a = _aspect = Cam.aspect; var tan = Mathf.Tan(GardenFrame.Fov * 0.5f * Mathf.Deg2Rad); var v = GardenFrame.For(a, _petTop); var d = v.Distance; App.Stage.SetCamera(new Vector3(0f, v.Y, v.Z), v.Pitch, GardenFrame.Fov);
+            App.Stage.Perform(new Vector3(GardenFrame.PetAt(v, a, App.Stage.PetHeight), 0f, GardenFrame.PetZ), 188f, 0f);
             var edge = (d - 1.5f) * tan * a; var x = Mathf.Min(2.55f, edge - 0.52f); _canHome = new Vector3(-x + 0.05f, 0.36f, -1.86f); _basketAt = new Vector3(x, 0.02f, -1.92f);
         }
 
@@ -65,7 +66,7 @@ namespace Pofi.Screens
                 float w = GardenSet.BedW * 0.5f, d = GardenSet.BedD * 0.5f; var p = new[] { new Vector3(-w, 0f, -d), new Vector3(w, 0f, -d), new Vector3(w, 0f, d), new Vector3(-w, 0f, d) }; for (var k = 0; k < 4; k++) { c.With("#9C6A3C", Craft.Wood).Tube(p[k] - Vector3.up * 0.05f, p[k] + Vector3.up * 0.30f, 0.036f, 0.030f, 8); var q = p[(k + 1) % 4]; c.With("#E9D7AE", Craft.Weave).Tube(new[] { p[k] + Vector3.up * 0.24f, (p[k] + q) * 0.5f + Vector3.up * 0.15f, q + Vector3.up * 0.24f }, _ => 0.014f, 6); }
                 for (var k = 0; k < 16; k++) { var a = k * 2.4f; var at = new Vector3(Mathf.Cos(a * 1.7f) * w * 0.8f, 0f, Mathf.Sin(a * 2.3f) * d * 0.75f); for (var j = 0; j < 3; j++) c.With(j % 2 == 0 ? "#79B354" : "#A5D274", Craft.Cloth).Leaf(at, new Vector3(Mathf.Cos(a + j * 2f) * 0.5f, 1f, Mathf.Sin(a + j * 2f) * 0.5f).normalized, Vector3.up, 0.17f, 0.026f, 0.6f, 4); }
             });
-            var tag = Tag("ui_lock", T("garden.opens", 6 + (i - 2) * 2), 210f); tag.gameObject.AddComponent<Follow>().Set(Cam, root, new Vector3(0f, 0.55f, 0.55f), Root);   // arka ipin üstünde: öndeki mısır ve domates tabelaya binmez
+            var tag = Tag("ui_lock", T("garden.opens", 6 + (i - 2) * 2), 210f); tag.gameObject.AddComponent<Follow>().Set(Cam, root, new Vector3(Mathf.Sign(root.localPosition.x - GardenFrame.PetX) * 0.34f, 0.55f, 0.55f), Root);   // arka ipin üstünde (öndeki mısır ve domates binmez), arkadaştan uzağa kaymış
         }
 
         private RectTransform Tag(string icon, string text, float w) { var r = Ui.Rect(Root, "Tag", new Vector2(0f, 0f), new Vector2(w, 66f), Vector2.zero); r.SetSiblingIndex(1); var bg = r.gameObject.AddComponent<Image>(); InfoBar.Paper(bg); bg.raycastTarget = false; Ui.IconImage(r, icon, new Vector2(0f, 0.5f), 62f, new Vector2(34f, 2f)); var t = Ui.Label(r, text, Th.Font(28), InfoBar.Ink, new Vector2(0.5f, 0.5f), new Vector2(w - 74f, 56f), FontStyle.Bold); t.raycastTarget = false; t.name = "Text";

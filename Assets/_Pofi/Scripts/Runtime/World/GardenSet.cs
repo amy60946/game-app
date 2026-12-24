@@ -86,7 +86,7 @@ namespace Pofi.World
 
         public static Transform Build(Transform parent)
         {
-            var root = new GameObject("GardenSet").transform; root.SetParent(parent, false); Craft.Put(root, "garden_ground", Ground, null, false); Craft.Put(root, "garden_fence", Fence); Craft.Put(root, "garden_house", Greenhouse).localPosition = P(-3.7f, 0f, 3.6f); Craft.Put(root, "garden_scare", Scarecrow, Craft.Sail).localPosition = P(-0.35f, 0f, 3.05f); var h = Craft.Put(root, "garden_hive", Hive); h.localPosition = P(3.65f, 0f, 3.0f); Craft.Put(root, "garden_barrel", Barrel).localPosition = P(-3.55f, 0f, 1.0f); Craft.Put(root, "garden_wild", Wild, Craft.Sail, false); Craft.Put(root, "garden_hills", Hills, null, false);
+            var root = new GameObject("GardenSet").transform; root.SetParent(parent, false); Craft.Put(root, "garden_ground", Ground, null, false); Craft.Put(root, "garden_fence", Fence); Craft.Put(root, "garden_house", Greenhouse).localPosition = P(-3.7f, 0f, 3.6f); Craft.Put(root, "garden_scare", Scarecrow, Craft.Sail).localPosition = P(-0.75f, 0f, 3.05f); var h = Craft.Put(root, "garden_hive", Hive); h.localPosition = P(3.65f, 0f, 3.0f); Craft.Put(root, "garden_barrel", Barrel).localPosition = P(-3.55f, 0f, 1.0f); Craft.Put(root, "garden_wild", Wild, Craft.Sail, false); Craft.Put(root, "garden_hills", Hills, null, false);
             for (var i = 0; i < 4; i++) { var b = Craft.Put(root, i == 3 ? "garden_bfly" : "garden_bee", i == 3 ? (System.Action<Craft>)Butterfly : Bee, Craft.Sail, false); b.gameObject.AddComponent<Flit>().Set(i == 3 ? P(-1.2f, 1.3f, 0.6f) : P(3.4f, 1.25f, 2.4f), i == 3 ? 2.6f : 0.75f, i); } return root;
         }
 

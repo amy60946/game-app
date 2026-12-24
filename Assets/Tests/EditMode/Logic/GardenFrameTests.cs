@@ -18,7 +18,9 @@ namespace Pofi.Tests
                 Assert.AreEqual(0.93f, GardenFrame.ScreenY(v, 0f, GardenFrame.FrontZ), 0.005f, "ön kenar, oran " + a);
                 Assert.Less(GardenFrame.ScreenY(v, 0f, -1.1f), 0.78f, "ön yatak tohum tepsisinin üstünde, oran " + a);
                 Assert.Less(GardenFrame.ScreenX(v, a, 2.97f, 0.3f, -0.55f), 1f, "sağ yatak, oran " + a);
-                Assert.Less(GardenFrame.ScreenX(v, a, GardenFrame.PetX + 0.55f, top, GardenFrame.PetZ), 0.735f, "coin sayacına girmez, oran " + a);
+                var tall = System.Math.Min(top, 2.05f); var x = GardenFrame.PetAt(v, a, tall);
+                Assert.Less(GardenFrame.ScreenX(v, a, x + tall * 0.34f, tall * 0.75f, GardenFrame.PetZ), GardenFrame.MusicLeft(a), "müzik düğmesine girmez, oran " + a);
+                Assert.Greater(x, 0.35f, "korkuluğa girmez, oran " + a);
             }
         }
 
