@@ -59,13 +59,13 @@ namespace Pofi.World
             for (var i = 0; i < _now.Length; i++) if (_index[i] >= 0) _body.SetBlendShapeWeight(_index[i], _now[i]);
         }
 
-        /// <summary>Kapak düz çizgide değil, gözün üstünde yayda iner; gülen kapalı göz (gulK) de aynı yaydan geçer.</summary>
+        /// <summary>Kapak düz çizgide değil, gözün üstünde yayda iner; gülen kapalı gözde (gulK) üst kapak yarı yola iner, alt kapak kalkar.</summary>
         private void Lid(int half, int shut)
         {
             if (half < 0 || shut < 0 || _index[half] < 0 || _index[shut] < 0) return;
             var smile = _smile >= 0 && _index[_smile] >= 0 ? _now[_smile] : 0f;
-            FaceTrack.Lid((_now[half] * 0.5f + _now[shut] + smile) / 100f, out var h, out var s);
-            _now[half] = h * 100f; _now[shut] = s * 100f - smile;
+            FaceTrack.Lid((_now[half] * 0.5f + _now[shut] + smile * 0.5f) / 100f, out var h, out var s);
+            _now[half] = h * 100f - smile; _now[shut] = s * 100f;
         }
     }
 }
