@@ -222,6 +222,9 @@ namespace Pofi.Core
                             if (arg != "state") app.Route();
                         }
                         break;
+                    case "friend":      // arkadaşların gelişi: friend arrive <pet> | add <onaylı macera> | all | state
+                        FriendCommand(app, arg);
+                        break;
                     case "grow":        // büyüme sahnesi denemesi (kayıt değişmez): grow genc | grow yetiskin
                         Object.FindAnyObjectByType<Screens.MapScreen>()?.PlayGrowUp(arg == "yetiskin" ? Logic.Progression.GrowthStage.Yetiskin : Logic.Progression.GrowthStage.Genc, null);
                         break;
@@ -321,6 +324,17 @@ namespace Pofi.Core
             {
                 Debug.Log("[PofiDebug] error " + cmd + ": " + e.Message);
             }
+        }
+
+        private static void FriendCommand(GameBootstrap app, string arg)
+        {
+            var st = app.State; var a = (arg ?? "").Split(' ');
+            if (st == null) return;
+            if (a[0] == "arrive" && a.Length > 1) Object.FindAnyObjectByType<Screens.MapScreen>()?.PlayFriendArrival(a[1]);
+            else if (a[0] == "add" && a.Length > 1 && int.TryParse(a[1], out var n)) { st.Skills.Approved = st.Skills.ApprovedTotal() + n; Logic.App.FriendArrivals.Sync(st, app.Data); app.Save(); }
+            else if (a[0] == "all") { Logic.App.FriendArrivals.OpenAll(st, app.Data); app.Save(); }
+            Debug.Log("FRIEND approved=" + Logic.App.FriendArrivals.Approved(st) + " pet=" + st.PetId + " met=" + string.Join(",", st.Friends.Met) + " greeted=" + string.Join(",", st.Friends.Greeted)
+                + " next=" + Logic.App.FriendArrivals.Next(st, app.Data));
         }
 
         /// <summary>story scene kimlik [cinema] (sahneyi oynatır) · story list n (Okti'nin listesi) · story until kimlik (o sahneye kadar yaşanmış say, adayı yeniden kur) · story state.</summary>

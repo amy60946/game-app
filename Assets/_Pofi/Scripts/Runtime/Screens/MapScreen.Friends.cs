@@ -1,0 +1,164 @@
+using System.Collections;
+using Pofi.Core;
+using Pofi.Logic.App;
+using Pofi.UI;
+using Pofi.World;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace Pofi.Screens
+{
+    /// <summary>
+    /// Yeni arkadaşın adaya gelişi (24 Aralık 2026, kullanıcı; <see cref="FriendArrivals"/>): onaylanan maceralar sayıyı doldurunca, adada
+    /// sakin bir anda arkadaş koşarak gelir, el sallar ve kendini tanıtır. "Onunla gez" hemen onunla sürdürür, "Daha sonra" bugünkü
+    /// arkadaşla kalır; ikisinde de seçim ekranında açık kalır. Karşılama bir kez oynar, kaçırılırsa sonraki sakin anda gelir.
+    /// </summary>
+    public sealed partial class MapScreen
+    {
+        private float _friendT = 3f, _friendWait;
+
+        private void UpdateFriendArrival(float dt)
+        {
+            if ((_friendT -= dt) > 0f) return;
+            _friendT = 0.5f;
+            if (!_built || App.State == null) return;
+            var id = FriendArrivals.ToGreet(App.State);
+            if (id == null) { _friendWait = 0f; return; }
+            var w = _world != null ? _world.Walker : null;
+            if (w == null || w.Gliding || w.Swimming || w.Under || w.Performing || w.Hop.Air || w.Moving || w.Steering) { _friendWait = 0f; return; }
+            if (_tray != null || _cine || _overview || _storyBusy || _play != null || _giftOpen || _pushCardOpen || StoryPlayer.Playing
+                || LevelUpCelebration.Showing || GrowUpCard.Showing || ChestMoment.AnyMoment || DayPathStrip.Showing) { _friendWait = 0f; return; }
+            _friendWait += 0.5f;
+            if (_friendWait < (_coach != null ? 12f : 1.5f)) return;   // ipucu açıkken çocuğa önce onu yapacak süre
+            PlayFriendArrival(id);
+        }
+
+        /// <summary>Karşılama sahnesini başlatır (ayıklama da buradan: <c>PofiDebug friend arrive</c>).</summary>
+        public bool PlayFriendArrival(string id)
+        {
+            var def = App.Data.Pet(id);
+            if (def == null) { FriendArrivals.MarkGreeted(App.State, id); return false; }
+            if (!_built || _cine || _world == null || _world.Walker == null || !gameObject.activeInHierarchy) return false;
+            _friendWait = 0f;
+            StartCoroutine(FriendArrival(def));
+            return true;
+        }
+
+        private IEnumerator FriendArrival(Logic.Data.PetSpeciesDef def)
+        {
+            _cine = true;
+            if (_hudGroup != null) _hudGroup.blocksRaycasts = false;
+            HideCare();
+            var w = _world.Walker; w.Steer(Vector2.zero); w.Stop();
+            var bars = new[] { Bar(true), Bar(false) };
+            var hgt = PetModels.RealHeight * PetModels.StageScale(App.Growth);
+            var rad = _camYaw * Mathf.Deg2Rad; var fwd = new Vector2(Mathf.Sin(rad), Mathf.Cos(rad)); var right = new Vector2(fwd.y, -fwd.x);
+            var gap = Mathf.Max(1.3f, hgt * 0.85f);
+            // gelen, yürünebilir yeri uzun olan yandan koşar
+            var side = FriendReach(w.Position, right, gap) >= FriendReach(w.Position, -right, gap) ? right : -right;
+            var run = Mathf.Max(0f, FriendReach(w.Position, side, gap) - gap);
+            var stand = w.Position + side * gap; var from = stand + side * run;
+            var mid = (_world.World(w.Position.x, w.Position.y) + _world.World(stand.x, stand.y)) * 0.5f;
+            _cinePos = mid - new Vector3(fwd.x, 0f, fwd.y) * Mathf.Max(5f, hgt * 3f) + Vector3.up * (hgt * 0.95f);
+            _cineLook = mid + Vector3.up * (hgt * 0.42f);
+            var cam = _world.Local(_cinePos);
+
+            var guest = new GameObject("FriendGuest").transform; guest.SetParent(_world.transform, false);
+            var pet = PetModels.Build(def, guest, App.Growth);
+            CosmeticModels.Apply(pet, def, null, App.Growth);
+            guest.localScale = Vector3.one * PetModels.StageScale(App.Growth);
+            Put(guest, from, stand - from + side * -0.01f);
+            w.Face(from.x, from.y);
+            for (var t = 0f; t < 1f; t += Time.deltaTime / 0.45f)
+            {
+                if (_hudGroup != null) _hudGroup.alpha = 1f - t;
+                foreach (var b in bars) b.sizeDelta = new Vector2(0f, Mathf.Lerp(0f, 96f, t));
+                yield return null;
+            }
+            if (_hudGroup != null) _hudGroup.alpha = 0f;
+            Audio.Sfx.Play(Audio.SfxKind.Chime);
+
+            if (run > 0.4f)
+            {
+                RealAssets.Play(pet, "run", false);
+                var len = run / 3.4f;
+                for (var t = 0f; t < 1f; t += Time.deltaTime / len) { Put(guest, Vector2.Lerp(from, stand, t), stand - from); yield return null; }
+            }
+            // kameraya döner, el sallar; yanındaki de sevinir
+            var turn = guest.localRotation; var face = Quaternion.Euler(0f, Mathf.Atan2(cam.x - stand.x, cam.y - stand.y) * Mathf.Rad2Deg, 0f);
+            RealAssets.Play(pet, "wave");
+            w.Face(cam.x, cam.y);
+            for (var t = 0f; t < 1f; t += Time.deltaTime / 0.35f) { Put(guest, stand, Vector2.zero); guest.localRotation = Quaternion.Slerp(turn, face, t); yield return null; }
+            guest.localRotation = face;
+            w.Celebrate();
+            Audio.Sfx.Play(Audio.SfxKind.Success); Audio.Haptics.Medium();
+
+            FriendArrivals.MarkGreeted(App.State, def.Id); App.Save();   // karşılandı: kart kapanmadan çıkılsa da yeniden oynamaz
+            var pick = 0;
+            var card = FriendCard(def, n => pick = n);
+            for (var beat = 0f; pick == 0; beat += Time.deltaTime)
+            {
+                if (beat > 5f) { beat = 0f; RealAssets.Play(pet, Random.value < 0.5f ? "happy" : "wave"); }
+                yield return null;
+            }
+            Audio.Voice.Stop();
+            Destroy(card.gameObject);
+            if (pick == 1 && App.State.PetId != def.Id)
+            {
+                PetChange.Choose(App.State, def.Id, App.Data, App.Starter); App.Save();
+                _cine = false;
+                App.Open(AppPage.Map);   // ada yeni arkadaşla, kaldığı yerden kurulur
+                yield break;
+            }
+            for (var t = 0f; t < 1f; t += Time.deltaTime / 0.4f)
+            {
+                foreach (var b in bars) b.sizeDelta = new Vector2(0f, Mathf.Lerp(96f, 0f, t));
+                if (_hudGroup != null) _hudGroup.alpha = t;
+                guest.localScale = Vector3.one * (PetModels.StageScale(App.Growth) * (1f - t));
+                yield return null;
+            }
+            Destroy(guest.gameObject);
+            foreach (var b in bars) Destroy(b.gameObject);
+            if (_hudGroup != null) { _hudGroup.alpha = 1f; _hudGroup.blocksRaycasts = true; }
+            _cine = false;
+        }
+
+        /// <summary>Bu yönde kesintisiz yürünebilen uzaklık (en çok 5,5 m).</summary>
+        private float FriendReach(Vector2 at, Vector2 dir, float gap)
+        {
+            var d = 0f;
+            while (d < 5.5f) { var p = at + dir * (d + 0.4f); if (!_world.Walker.CanStand(p.x, p.y)) break; d += 0.4f; }
+            return Mathf.Max(d, 0f);
+        }
+
+        private void Put(Transform t, Vector2 at, Vector2 dir)
+        {
+            t.localPosition = new Vector3(at.x, _world.Terrain.Height(at.x, at.y), at.y);
+            if (dir.sqrMagnitude > 1e-6f) t.localRotation = Quaternion.Euler(0f, Mathf.Atan2(dir.x, dir.y) * Mathf.Rad2Deg, 0f);
+        }
+
+        /// <summary>Altta kâğıt: arkadaşın kendi sözü (sesli) ve iki düğme; üstte adıyla kurdele.</summary>
+        private RectTransform FriendCard(Logic.Data.PetSpeciesDef def, System.Action<int> pick)
+        {
+            var root = Ui.Fill(Root, "FriendArrival");
+            root.gameObject.AddComponent<CanvasGroup>().ignoreParentGroups = true;
+            var veil = root.gameObject.AddComponent<Image>(); veil.color = Color.clear;   // dokunmayı tutar
+            var page = Ui.FitLayer(root, "Page", 1920f);
+            Candy.Ribbon(page, FriendText("friend.arrived", def.Name), new Vector2(0.5f, 1f), new Vector2(0f, -92f), 130f, 54);
+            var sheet = Ui.Rect(page, "Sheet", new Vector2(0.5f, 0f), new Vector2(1180f, 214f), new Vector2(0f, 292f));
+            Page.Sheet(sheet);
+            var why = Ui.Label(sheet, T("friend.why"), 30, Page.InkSoft, new Vector2(0.5f, 0.78f), new Vector2(1060f, 44f), FontStyle.Bold); why.raycastTarget = false;
+            var line = Ui.Label(sheet, def.Feature, 38, Page.Ink, new Vector2(0.5f, 0.38f), new Vector2(1040f, 104f), FontStyle.Bold); line.raycastTarget = false;
+            line.resizeTextForBestFit = true; line.resizeTextMinSize = 26; line.resizeTextMaxSize = 38; line.lineSpacing = 0.94f;
+            VoiceButton.Attach(line.rectTransform).SetText(def.Feature);
+            Candy.Pill(page, Candy.Orange, T("friend.later"), new Vector2(0.5f, 0f), new Vector2(400f, 120f), new Vector2(-270f, 104f), () => pick(2), null, 44);
+            Candy.Pill(page, Candy.Green, T("friend.go"), new Vector2(0.5f, 0f), new Vector2(480f, 132f), new Vector2(210f, 104f), () => pick(1), null, 52);
+            sheet.gameObject.AddComponent<PopIn>();
+            Audio.Voice.Say(def.Feature, true);
+            return root;
+        }
+
+        /// <summary>Metindeki {0} arkadaşın adı. Ad sonradan konur: "Okti" geçen metin çocuğun bugünkü arkadaşının adına çevrilir.</summary>
+        private string FriendText(string key, string name) => T(key).Replace("{0}", name);
+    }
+}

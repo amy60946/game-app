@@ -232,6 +232,27 @@ namespace Pofi.Screens
                 if (e.Routine != null) RoutineCard(e.Routine, local);
                 else Card(e.Task, local);
             }
+            NextFriend();
+        }
+
+        /// <summary>Listenin sonunda sıradaki arkadaş: portresi, adı ve kaç onaylı macera kaldığı (FriendArrivals). Hepsi geldiyse yok.</summary>
+        private void NextFriend()
+        {
+            var id = FriendArrivals.Next(App.State, App.Data);
+            if (id == null || Guide.WelcomeTaskOpen(App.State, App.Level)) return;
+            var row = Ui.Row(_list, "NextFriend", 104f);
+            var bg = Ui.Fill(row, "Bg"); Page.Note(bg, Page.Plain);
+            var sp = Ui.Portrait(id);
+            if (sp != null)
+            {
+                var pic = Ui.Rect(row, "Face", new Vector2(0f, 0.5f), new Vector2(84f, 84f), new Vector2(66f, 0f)).gameObject.AddComponent<Image>();
+                pic.sprite = sp; pic.preserveAspect = true; pic.raycastTarget = false;
+            }
+            var w = _evContentW - ListPadX * 2f - 150f;
+            var t1 = Ui.Label(row, T("friend.next").Replace("{0}", App.Data.Pet(id).Name), F(30), Page.Ink, new Vector2(0f, 0.5f), new Vector2(w, 42f), FontStyle.Bold, TextAnchor.MiddleLeft, new Vector2(126f, 19f));
+            t1.rectTransform.pivot = new Vector2(0f, 0.5f); Fit(t1, F(30));
+            var t2 = Ui.Label(row, T("friend.left", FriendArrivals.Left(App.State, App.Data, id)), F(26), Page.InkSoft, new Vector2(0f, 0.5f), new Vector2(w, 38f), FontStyle.Bold, TextAnchor.MiddleLeft, new Vector2(126f, -20f));
+            t2.rectTransform.pivot = new Vector2(0f, 0.5f); Fit(t2, F(26));
         }
 
         // ---- Güneş Taşı (Ö1): Ev Görevleri başlığının sağında sıradaki onarım noktası + "Adaya götür" ----

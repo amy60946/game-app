@@ -69,6 +69,11 @@ namespace Pofi.Logic.Tasks
         public Dictionary<string, int> Stars = new Dictionary<string, int>();
         public List<string> RewardedKeys = new List<string>();   // her görev örneği bir kez (en yeni ~200 tutulur)
 
+        public int Approved;   // onaylanan bütün maceralar (24 Aralık 2026); okumak için ApprovedTotal
+
+        /// <summary>Onaylı macera sayısı. Sayaçtan eski kayıtta ödüllenen örneklerin ya da yıldızların sayısı (büyük olan).</summary>
+        public int ApprovedTotal() => Math.Max(Approved, Math.Max(RewardedKeys?.Count ?? 0, Stars?.Values.Sum() ?? 0));
+
         public int StarsOf(string key) => key != null && Stars.TryGetValue(key, out var n) ? n : 0;
 
         /// <summary>Eski kayıt (23 Ekim 2026 öncesi beceri anahtarları) → yeni altı beceri; yıldızlar toplanır.</summary>
@@ -153,6 +158,7 @@ namespace Pofi.Logic.Tasks
         public static RealTaskReward Apply(SkillState s, ChildTask t)
         {
             if (t == null || t.Status != ChildTaskStatus.Approved || s.RewardedKeys.Contains(t.Key)) return null;
+            s.Approved = s.ApprovedTotal() + 1;
             s.RewardedKeys.Add(t.Key);
             if (s.RewardedKeys.Count > KeepKeys) s.RewardedKeys.RemoveRange(0, s.RewardedKeys.Count - KeepKeys);
             var basis = Xp(t.Difficulty);

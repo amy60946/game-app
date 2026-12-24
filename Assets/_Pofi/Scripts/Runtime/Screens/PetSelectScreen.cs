@@ -13,7 +13,9 @@ namespace Pofi.Screens
     /// Solda canlı koyda (<see cref="World.CoveSet"/>) seçilen arkadaş: kendiliğinden selam verir, dokununca ya da "Numaranı göster"
     /// ile kendi dansını yapar, parmakla çevrilir. Altında beşinin de yuvarlak portresi: hepsi birden görünür, tek dokunuşla değişir.
     /// Sağda Okti'nin masasındaki kâğıt (<see cref="Page"/>): adı ahşap levhada, türü ve kendi ağzından tek cümle. Tek yeşil düğme;
-    /// "emin misin" sorusu yok, çünkü arkadaş adadaki avatar menüsünden her zaman değişir (<see cref="AppPage.Friend"/>).
+    /// "emin misin" sorusu yok, çünkü adaya gelmiş arkadaşlar arasında avatar menüsünden her zaman geçilir (<see cref="AppPage.Friend"/>).
+    /// İlk seçim beşi arasından serbesttir; ötekiler onaylanan maceralarla gelir (<see cref="FriendArrivals"/>, 24 Aralık 2026): gelmemiş olanın
+    /// portresi soluktur, karaktere yine bakılır, düğmenin yerinde kaç macera kaldığı yazar.
     /// Çocuk ad yazmaz: ad karakterin kendi adıdır. İlk açılışta önce giriş filmi (F) oynar.
     /// </summary>
     public sealed class PetSelectScreen : ScreenBase
@@ -27,6 +29,7 @@ namespace Pofi.Screens
         private CanvasGroup[] _rings;
         private bool _going, _said, _change;
         private VoiceButton _voice;
+        private GameObject _pick; private RectTransform _left; private Text _leftText;   // gelmemiş arkadaşta düğmenin yerine "N macera sonra geliyor"
         private float _t = 9f;
 
         protected override void Build()
@@ -48,8 +51,9 @@ namespace Pofi.Screens
 
             BuildCard(page);
             BuildFaces(page);
-            Candy.Pill(page, Candy.Green, T(_change ? "pet.pick_change" : "pet.pick_button"), new Vector2(CardX, 0.15f), new Vector2(600f, 140f), Vector2.zero, Pick, null, 54)
-                .gameObject.AddComponent<Hover>();
+            var pill = (RectTransform)Candy.Pill(page, Candy.Green, T(_change ? "pet.pick_change" : "pet.pick_button"), new Vector2(CardX, 0.15f), new Vector2(600f, 140f), Vector2.zero, Pick, null, 54).transform;
+            pill.gameObject.AddComponent<Hover>(); _pick = pill.gameObject;
+            BuildLeft(page);
             if (_change) CloseRect = (RectTransform)CloseButton(Root, () => { if (!_going) App.Open(AppPage.Map); }).transform;
             if (_change) MusicButton.Place(MusicButton.BesideClose);
 
@@ -94,6 +98,7 @@ namespace Pofi.Screens
                     inner.gameObject.AddComponent<Mask>().showMaskGraphic = true;
                     var pic = Ui.Rect(inner, "Pic", new Vector2(0.5f, 0.5f), new Vector2(size * 0.96f, size * 0.96f), new Vector2(0f, -size * 0.02f)).gameObject.AddComponent<Image>();
                     pic.sprite = sp; pic.preserveAspect = true; pic.raycastTarget = false;
+                    if (!FriendArrivals.IsOpen(App.State, id)) pic.color = new Color(0.62f, 0.66f, 0.74f, 0.55f);   // daha gelmedi: soluk
                 }
                 var hit = Ui.Rect(rt, "Hit", new Vector2(0.5f, 0.5f), new Vector2(step, step)).gameObject.AddComponent<Image>(); hit.color = Color.clear;
                 var btn = rt.gameObject.AddComponent<Button>(); btn.targetGraphic = hit; btn.transition = Selectable.Transition.None;
@@ -128,6 +133,17 @@ namespace Pofi.Screens
             _voice?.SetText(_line.text);
             if (_said || greet) Audio.Voice.Say(_line.text, true);   // seçince kendini tanıtır; ilk açılışta film sürerken konuşmaz
             _said = true;
+            var open = FriendArrivals.IsOpen(App.State, def.Id);
+            _pick.SetActive(open); _left.gameObject.SetActive(!open);
+            if (!open) _leftText.text = T("friend.left", FriendArrivals.Left(App.State, App.Data, def.Id));
+        }
+
+        /// <summary>Gelmemiş arkadaş: düğmenin yerinde sakin bir kâğıt; düğme gibi durmaz, basılmaz.</summary>
+        private void BuildLeft(RectTransform page)
+        {
+            _left = Ui.Rect(page, "Left", new Vector2(CardX, 0.15f), new Vector2(620f, 112f));
+            Page.Note(_left, Page.Plain);
+            _leftText = Ui.Label(_left, "", 40, Page.Ink, new Vector2(0.5f, 0.5f), new Vector2(560f, 70f), FontStyle.Bold); _leftText.raycastTarget = false;
         }
 
         private void Update()
@@ -150,10 +166,10 @@ namespace Pofi.Screens
         /// <summary>Seçim tamam: ad karakterin kendi adı, hoş geldin hediyesi bir kez; kısa sevinçten sonra ada.</summary>
         private void Pick()
         {
-            if (_going) return;
+            if (_going || !FriendArrivals.IsOpen(App.State, _picker.Current)) return;
             _going = true;
             var id = _picker.Current;
-            if (!_change || id != App.State.PetId) { PetChange.Choose(App.State, id, App.Data, App.Starter); App.Save(); }
+            if (!_change || id != App.State.PetId) { PetChange.Choose(App.State, id, App.Data, App.Starter); FriendArrivals.Sync(App.State, App.Data); App.Save(); }
             App.Stage.Swiped = null;
             App.Stage.Tapped = null;
             App.Stage.AllowDrag = false;

@@ -554,6 +554,7 @@ namespace Pofi.Screens
             UpdateBoardBalloon(cam, scale, petPos);
             UpdateMaviNews();
             UpdatePushOffer(Time.deltaTime);   // çocuğa bildirim daveti (K7 B)
+            UpdateFriendArrival(Time.deltaTime);   // onaylı maceralarla gelen arkadaş (24 Aralık 2026)
             if (_world.Gate != null && _world.Gate.Approached == null) _world.Gate.Approached = OnGateNear;
             if (!_spotHooked) { _spotHooked = true; var me = this; Spotlight.Suppress = () => me != null && me._world != null && me._world.Walker != null && (me._world.Walker.Moving || me._world.Walker.Steering || me._cine || StoryPlayer.Playing || ChestMoment.AnyMoment); }
         }
