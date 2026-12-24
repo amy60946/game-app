@@ -73,9 +73,9 @@ namespace Pofi.World
 
         private static void Ground(Craft c)
         {
-            c.With("#FFFFFF", Craft.Cloth).Sheet(120, 76, (u, w) => { var x = Mathf.Lerp(-15f, 15f, u); var z = Mathf.Lerp(-4.5f, 13f, w); return P(x, Land(x, z), z); }, new Vector2(30f, 18f), false, null, (u, w) =>
+            c.With("#FFFFFF", Craft.Cloth).Sheet(120, 89, (u, w) => { var x = Mathf.Lerp(-15f, 15f, u); var z = Mathf.Lerp(-7.5f, 13f, w); return P(x, Land(x, z), z); }, new Vector2(30f, 21f), false, null, (u, w) =>
             {
-                var x = Mathf.Lerp(-15f, 15f, u); var z = Mathf.Lerp(-4.5f, 13f, w); var d = z - Shore(x); var n = N(x, z); var col = Color.Lerp(UI.Theme.Hex("#F0D9A6"), UI.Theme.Hex("#E3C68D"), n); col = Color.Lerp(col, UI.Theme.Hex("#C09A66"), Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(-1.25f, -0.25f, d + 0.2f * n)) * 0.8f); var green = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(-3.0f, -4.8f, x + n)) * Mathf.InverseLerp(-0.9f, -2.2f, d); return Color.Lerp(col, Color.Lerp(UI.Theme.Hex("#7FAE4E"), UI.Theme.Hex("#5E9244"), N(x * 2f, z * 2f)), green);
+                var x = Mathf.Lerp(-15f, 15f, u); var z = Mathf.Lerp(-7.5f, 13f, w); var d = z - Shore(x); var n = N(x, z); var col = Color.Lerp(UI.Theme.Hex("#F0D9A6"), UI.Theme.Hex("#E3C68D"), n); col = Color.Lerp(col, UI.Theme.Hex("#C09A66"), Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(-1.25f, -0.25f, d + 0.2f * n)) * 0.8f); var green = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(-3.0f, -4.8f, x + n)) * Mathf.InverseLerp(-0.9f, -2.2f, d); return Color.Lerp(col, Color.Lerp(UI.Theme.Hex("#7FAE4E"), UI.Theme.Hex("#5E9244"), N(x * 2f, z * 2f)), green);
             });
         }
 

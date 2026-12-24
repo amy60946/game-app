@@ -410,7 +410,7 @@ def headphones(s):
         t = n.cross(s.V((0, 0, 1))).normalized(); u = t.cross(n).normalized(); s.tube([c + n * .052 * H + t * x * .019 * H + u * math.sin(x * 3.1) * .009 * H for x in (-1, -.66, -.33, 0, .33, .66, 1)], .0042 * H, "dal", wf, 6); s.tube([c + u * .055 * H + n * .006 * H, c + u * .080 * H - n * .004 * H], .0135 * H, "altin", wf, 8)
 
 
-def eyes(stage, H, zmin): e = {"yavru": (.049, .817), "genc": (.037, .862), "yetiskin": (.034, .889)}[stage]; return e[0] * H, zmin + e[1] * H
+def eyes(stage, H, zmin): import json, os; q = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "vucut.json")))[stage if stage.startswith("pet_") else "pet_13_" + stage]; return q["goz"][0], q["goz"][2]      # ölçü art/arkadas/olcu.py
 
 
 def build(sid, arm, body, z, stage, cats, giyinik):

@@ -402,7 +402,7 @@ namespace Pofi.World
         {
             Audio.Sfx.Play(Audio.SfxKind.Pop);
             // gerçek modelde sevinç; evrede ek hareket varsa arada bir onlardan biri (dans, dönerek zıplama…)
-            var fun = new[] { "dance", "dance2", "spin", "genie" };
+            var fun = new[] { "dance", "dance2" };
             var pick = fun[UnityEngine.Random.Range(0, fun.Length)];
             if (UnityEngine.Random.value < 0.4f && RealAssets.Play(Pet, pick)) return;
             if (RealAssets.Play(Pet, "happy")) return;
@@ -413,7 +413,7 @@ namespace Pofi.World
         public void Dance()
         {
             Audio.Sfx.Play(Audio.SfxKind.Pop);
-            var dances = new[] { "dance", "dance2", "spin" };
+            var dances = new[] { "dance", "dance2" };
             var start = UnityEngine.Random.Range(0, dances.Length);
             for (var i = 0; i < dances.Length; i++) if (RealAssets.Play(Pet, dances[(start + i) % dances.Length])) return;
             if (RealAssets.Play(Pet, "happy")) return;

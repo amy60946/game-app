@@ -1,7 +1,6 @@
 using System.Collections;
 using System.Linq;
 using Pofi.Logic.App;
-using Pofi.Logic.Core;
 using Pofi.Logic.Progression;
 using Pofi.UI;
 using UnityEngine;
@@ -10,81 +9,96 @@ using UnityEngine.UI;
 namespace Pofi.Screens
 {
     /// <summary>
-    /// Pet seçme / tanışma ekranı. Arkada kumsal (<see cref="World.Stage.SetBeach"/>: tepecikli kum, ıslak kum şeridi, köpük izi,
-    /// denizde parıltı), önde canlı 3B pet (parmakla çevrilir). Görünüş oyun içi pencere dilinde (24 Ekim 2026): başlık mavi
-    /// kurdelede, bilgi krem kartta (adı kartın kurdelesinde), tek yeşil ana düğme. Tek pet (Okti) varken ok, küçük resim yok.
-    /// Ad sorulmaz (kullanıcı: "Ad hep Okti kalsın"): "Başlayalım!" ile ad Okti olur (26 Ekim 2026: Okti'ye dokununca dans eder, kartta kendi tanıtım cümlesi), hoş geldin hediyesi verilir, ada açılır.
-    /// Birden çok pet olursa karusel (oklar, kaydırma, küçük resimler) geri gelir. İlk açılışta önce giriş filmi (F) oynar.
+    /// Arkadaş seçme ekranı (24 Aralık 2026, kullanıcı: "oyun giriş ekranında ilgili tasarım diliyle karakter seçim ekranı").
+    /// Solda canlı koyda (<see cref="World.CoveSet"/>) seçilen arkadaş: kendiliğinden selam verir, dokununca ya da "Numaranı göster"
+    /// ile kendi dansını yapar, parmakla çevrilir. Altında beşinin de yuvarlak portresi: hepsi birden görünür, tek dokunuşla değişir.
+    /// Sağda Okti'nin masasındaki kâğıt (<see cref="Page"/>): adı ahşap levhada, türü ve kendi ağzından tek cümle. Tek yeşil düğme;
+    /// "emin misin" sorusu yok, çünkü arkadaş adadaki avatar menüsünden her zaman değişir (<see cref="AppPage.Friend"/>).
+    /// Çocuk ad yazmaz: ad karakterin kendi adıdır. İlk açılışta önce giriş filmi (F) oynar.
     /// </summary>
     public sealed class PetSelectScreen : ScreenBase
     {
-        private static readonly Color Ink = new Color(0.42f, 0.25f, 0.06f), InkSoft = new Color(0.6f, 0.42f, 0.19f);
+        private const float PetX = 0.34f, CardX = 0.765f, Face = 168f;
 
         private PetPicker _picker;
-        private RectTransform _card, _nameRibbon;
-        private Text _species, _feature;
-        private Image[] _dots;
-        private RectTransform _confirm;
-        private bool _going, _said;
+        private RectTransform _card, _plaque, _row;
+        private Text _name, _species, _line;
+        private RectTransform[] _faces;
+        private CanvasGroup[] _rings;
+        private bool _going, _said, _change;
         private VoiceButton _voice;
+        private float _t = 9f;
 
         protected override void Build()
         {
+            _change = App.State != null && !string.IsNullOrEmpty(App.State.PetId);   // adadan gelindi: arkadaşını değiştiriyor
             _picker = new PetPicker(App.Data.ActivePets.Select(p => p.Id).ToList());
-            if (!string.IsNullOrEmpty(App.State.PetId)) _picker.JumpTo(App.State.PetId);
+            if (_change) _picker.JumpTo(App.State.PetId);
             App.Stage.AllowDrag = true;
-            var single = _picker.Count <= 1;
             App.Stage.SetScene(World.CoveSet.Build);   // canlı koy (23 Aralık 2026; giriş ekranıyla aynı yer)
-            PetCamera(0.36f, 0.16f, 0.82f);   // yatay: pet sol-ortada kumda, bilgi kartı sağda
-            if (!single) App.Stage.Swiped = dir => { if (dir < 0) _picker.Next(); else _picker.Prev(); Show(); };
-            // Okti'ye dokun → dans eder (kullanıcı, 26 Ekim 2026)
-            App.Stage.Tapped = pos => { if (!_going && _confirm == null && App.Stage.PetHit(pos)) App.Stage.Dance(); };
+            var fit = Ui.FitScale(1920f, Root.rect.width > 1f ? Root.rect.width : 1920f);
+            PetCamera(PetX, Mathf.Lerp(0.36f, 0.27f, fit), Mathf.Lerp(0.68f, 0.83f, fit));             // karakter solda kumda, altında portreler, sağında kâğıt
+            App.Stage.Swiped = dir => { if (_going) return; if (dir < 0) _picker.Next(); else _picker.Prev(); Show(true); };
+            App.Stage.Tapped = pos => { if (!_going && App.Stage.PetHit(pos)) App.Stage.Dance(); };
 
-            var selection = Ui.FitLayer(Root, "Selection", 1920f);
-            // başlık: oyundaki pencere başlıkları gibi mavi kurdele; altında kısa ipucu. Petin çevresinde parıldayan yıldızlar
-            Candy.Ribbon(selection, T(single ? "pet.meet_title" : "pet.pick_title"), new Vector2(0.5f, 1f), new Vector2(0f, -84f), 130f, 54);
-            Candy.Caption(selection, T(single ? "pet.meet_hint" : "pet.pick_hint"), 34, new Vector2(0.5f, 0.835f), new Vector2(1300f, 50f));
-            StarSparkles.Around(Root, new Vector2(0.36f, 0.5f), new Vector2(0.16f, 0.26f), 9, 3, 0f);   // sahne süsü: kalıcı
+            // 1920 birim genişliğe göre kurulur: 4:3 iPad'de hep birlikte küçülür, geniş telefonda aynı boyda kalır
+            var page = Ui.FitLayer(Root, "Selection", 1920f);
+            Candy.Ribbon(page, T("pet.pick_title"), new Vector2(0.5f, 1f), new Vector2(0f, -84f), 130f, 54);
+            StarSparkles.Around(Root, new Vector2(PetX, 0.56f), new Vector2(0.15f, 0.24f), 7, 3, 0f);
 
-            if (!single)
+            BuildCard(page);
+            BuildFaces(page);
+            Candy.Pill(page, Candy.Green, T(_change ? "pet.pick_change" : "pet.pick_button"), new Vector2(CardX, 0.15f), new Vector2(600f, 140f), Vector2.zero, Pick, null, 54)
+                .gameObject.AddComponent<Hover>();
+            if (_change) CloseRect = (RectTransform)CloseButton(Root, () => { if (!_going) App.Open(AppPage.Map); }).transform;
+            if (_change) MusicButton.Place(MusicButton.BesideClose);
+
+            Show(false);
+            if (!_change && FirstDay.Current(App.State, App.LocalNow, App.UtcNow) == FirstDayStep.Story) IntroFilm();
+        }
+
+        /// <summary>Kâğıt: adı levhada, türü, tanıtım cümlesi, "Numaranı göster".</summary>
+        private void BuildCard(RectTransform page)
+        {
+            _card = Ui.Rect(page, "Info", new Vector2(CardX, 0.52f), new Vector2(720f, 470f));
+            Page.Sheet(_card);
+            _card.gameObject.AddComponent<ClickSink>();   // karta dokunuş karakteri çevirmez
+            _plaque = Ui.Rect(_card, "Plaque", new Vector2(0.5f, 1f), new Vector2(360f, 104f), new Vector2(0f, -8f));
+            Page.Plaque(_plaque);
+            _name = Ui.Label(_plaque, "", Th.Font(58), Page.Cream, new Vector2(0.5f, 0.53f), new Vector2(560f, 90f), FontStyle.Bold); _name.raycastTarget = false;
+            _species = Ui.Label(_card, "", 32, Page.InkSoft, new Vector2(0.5f, 0.785f), new Vector2(560f, 46f), FontStyle.Bold);
+            _line = Ui.Label(_card, "", 38, Page.Ink, new Vector2(0.5f, 0.525f), new Vector2(570f, 158f), FontStyle.Bold);
+            _line.resizeTextForBestFit = true; _line.resizeTextMinSize = 26; _line.resizeTextMaxSize = 38; _line.verticalOverflow = VerticalWrapMode.Truncate; _line.lineSpacing = 0.94f;
+            _voice = VoiceButton.Attach(_line.rectTransform);   // kaydı varsa hoparlör görünür
+            Candy.Pill(_card, Candy.Orange, T("pet.pick_show"), new Vector2(0.5f, 0.17f), new Vector2(430f, 92f), Vector2.zero, () => { if (!_going) App.Stage.Dance(); }, null, 38);
+        }
+
+        /// <summary>Beş portre karakterin altında yan yana; seçili olan büyür, altın halkası yanar.</summary>
+        private void BuildFaces(RectTransform page)
+        {
+            var n = _picker.Count; var step = Mathf.Min(Face + 18f, 960f / n); var size = step - 18f;
+            _row = Ui.Rect(page, "Faces", new Vector2(PetX, 0.135f), new Vector2(step * n, size));
+            _faces = new RectTransform[n]; _rings = new CanvasGroup[n];
+            for (var i = 0; i < n; i++)
             {
-                var prev = Candy.Round(selection, Candy.Orange, null, 140f, new Vector2(0.12f, 0.55f), Vector2.zero, () => { _picker.Prev(); Show(); });
-                Candy.Caption(prev.transform, "<", 80, new Vector2(0.5f, 0.52f), new Vector2(140f, 140f));
-                var next = Candy.Round(selection, Candy.Orange, null, 140f, new Vector2(0.6f, 0.55f), Vector2.zero, () => { _picker.Next(); Show(); });
-                Candy.Caption(next.transform, ">", 80, new Vector2(0.5f, 0.52f), new Vector2(140f, 140f));
+                var def = App.Data.ActivePets[i]; var id = def.Id;
+                var rt = _faces[i] = Ui.Rect(_row, "Pick " + id, new Vector2(0.5f, 0.5f), new Vector2(size, size), new Vector2((i - (n - 1) / 2f) * step, 0f));
+                var glow = Ui.Rect(rt, "Glow", new Vector2(0.5f, 0.5f), new Vector2(size * 1.16f, size * 1.16f));
+                var gi = glow.gameObject.AddComponent<Image>(); gi.sprite = GoldKit.Disc(Color.white, Theme.Hex("#FFE07A")); gi.raycastTarget = false;
+                _rings[i] = glow.gameObject.AddComponent<CanvasGroup>();
+                var tone = Theme.Hex(def.MainColor);
+                var inner = GoldKit.RimDisc(rt, Color.Lerp(tone, Color.white, 0.72f), Color.Lerp(tone, Color.white, 0.38f), 8f);
+                var sp = Ui.Portrait(id);
+                if (sp != null)
+                {
+                    inner.gameObject.AddComponent<Mask>().showMaskGraphic = true;
+                    var pic = Ui.Rect(inner, "Pic", new Vector2(0.5f, 0.5f), new Vector2(size * 0.96f, size * 0.96f), new Vector2(0f, -size * 0.02f)).gameObject.AddComponent<Image>();
+                    pic.sprite = sp; pic.preserveAspect = true; pic.raycastTarget = false;
+                }
+                var hit = Ui.Rect(rt, "Hit", new Vector2(0.5f, 0.5f), new Vector2(step, step)).gameObject.AddComponent<Image>(); hit.color = Color.clear;
+                var btn = rt.gameObject.AddComponent<Button>(); btn.targetGraphic = hit; btn.transition = Selectable.Transition.None;
+                btn.onClick.AddListener(() => { if (_going) return; if (_picker.Current == id) { App.Stage.Dance(); return; } _picker.JumpTo(id); Show(true); });
             }
-
-            // bilgi kartı: krem pencere kartı, adı üst kenardaki kurdelede; tür ve tek cümle
-            _card = Ui.Rect(selection, "Info", new Vector2(0.8f, single ? 0.53f : 0.6f), new Vector2(620f, 380f));
-            Candy.Shell(_card, new Color(1f, 0.99f, 0.96f));   // görünmez dokunma yüzeyi: karta dokunuş peti çevirmez
-            _species = Ui.Label(_card, "", Th.Font(34), InkSoft, new Vector2(0.5f, 0.72f), new Vector2(540f, 56f), FontStyle.Bold);
-            _feature = Ui.Label(_card, "", Th.Font(40), Ink, new Vector2(0.5f, 0.38f), new Vector2(530f, 170f), FontStyle.Bold);
-            _feature.resizeTextForBestFit = true; _feature.resizeTextMinSize = 24; _feature.resizeTextMaxSize = Th.Font(40);   // uzun yazı kutudan taşmasın
-            _feature.lineSpacing = 0.92f;
-            _voice = VoiceButton.Attach(_feature.rectTransform);   // Okti kendini tanıtır (kaydı varsa hoparlör görünür)
-
-            _dots = new Image[single ? 0 : _picker.Count];
-            // iri şeker çerçeveli küçük resimler (ekran genişliğine göre en çok 170): çocuk kolayca seçer
-            var step = Mathf.Min(176f, (Ui.CanvasWidth(selection) - 60f) / _picker.Count);
-            var size = step - 14f;
-            for (var i = 0; i < _dots.Length; i++)
-            {
-                var def = App.Data.ActivePets[i];
-                var x = (i - (_picker.Count - 1) / 2f) * step;
-                var frame = Ui.Rect(selection, "Pick " + def.Id, new Vector2(0.5f, 0.11f), new Vector2(size, size), new Vector2(x, 0f));
-                _dots[i] = Candy.Shell(frame, Color.Lerp(Theme.Hex(def.MainColor), Color.white, 0.45f));
-                Ui.PortraitIcon(frame, def.Id, new Color(1f, 1f, 1f, 0f), new Vector2(0.5f, 0.5f), size * 0.86f);
-                var btn = frame.gameObject.AddComponent<Button>();
-                btn.targetGraphic = _dots[i];
-                frame.gameObject.AddComponent<PressBounce>();
-                var id = def.Id;
-                btn.onClick.AddListener(() => { _picker.JumpTo(id); Show(); });
-            }
-
-            // tek yeşil ana düğme (oyundaki "Al", "Yaptım" ile aynı)
-            Candy.Pill(selection, Candy.Green, T(single ? "pet.meet_button" : "pet.pick_button"), new Vector2(0.8f, single ? 0.2f : 0.3f), new Vector2(540f, 136f), Vector2.zero, AskConfirm, null, 54).gameObject.AddComponent<Pulse>();
-            Show();
-            if (Logic.App.FirstDay.Current(App.State, App.LocalNow, App.UtcNow) == Logic.App.FirstDayStep.Story) IntroFilm();
         }
 
         /// <summary>İlk açılış (Ö5 + F): giriş filmi. Bir kez gösterilir; Defter → Hikâye'den yeniden izlenir.</summary>
@@ -94,93 +108,68 @@ namespace Pofi.Screens
             var intro = book != null ? book.Scenes.FirstOrDefault(s => s.Trigger == Logic.Story.StoryDirector.Intro) : null;
             UI.FilmPlayer.Play(App.Overlay.transform, Th, intro, Th.Band, PetRoster.Name, T("story.skip"), T("story.go"), () =>
             {
-                Logic.App.Onboarding.Done(App.State, Logic.App.Onboarding.Story);
+                Onboarding.Done(App.State, Onboarding.Story);
                 App.State.Story.IntroSeen = true; App.State.Story.Seen.Add(Logic.Story.StoryDirector.Intro);   // adada yeniden oynamasın
                 App.Save();
+                if (this != null && isActiveAndEnabled && _line != null) Audio.Voice.Say(_line.text, true);   // film bitti: karşıdaki arkadaş kendini tanıtır
             });
         }
 
-        private void Show()
+        private void Show(bool greet)
         {
             var def = App.Data.Pet(_picker.Current);
-            App.Stage.ShowPet(def, GrowthStage.Yavru);   // herkes çocuk Okti ile başlar (Sv 5 ergen, Sv 10 yetişkin)
-            // ad kurdelesi yazıya göre uzar: pet değişince yeniden kurulur
-            if (_nameRibbon != null) Destroy(_nameRibbon.gameObject);
-            _nameRibbon = (RectTransform)ModalTitle(_card, def.Name).transform.parent;
-            // tek arkadaş: tanıtım cümlesi kendi ağzından (kullanıcı, 26 Ekim 2026); tür satırı yok
-            var single = _picker.Count <= 1;
-            _species.text = single ? "" : def.Species;
-            _feature.text = single ? T("pet.meet_intro") : def.Feature;
-            _feature.rectTransform.anchoredPosition = new Vector2(0f, single ? 20f : 0f);
-            _voice?.SetText(_feature.text);
-            for (var i = 0; i < _dots.Length; i++)
-            {
-                var on = i == _picker.Index;
-                _dots[i].transform.parent.localScale = Vector3.one * (on ? 1.2f : 0.94f);
-                _dots[i].color = on ? Candy.Gold : Color.Lerp(Theme.Hex(App.Data.ActivePets[i].MainColor), Color.white, 0.45f);
-            }
+            App.Stage.ShowPet(def, _change ? App.Growth : GrowthStage.Yavru);   // herkes çocuk boyunda başlar (Sv 5 ve Sv 10'da büyür)
+            _t = 0f;
+            if (greet) { Audio.Sfx.Play(Audio.SfxKind.Pop); World.RealAssets.Play(App.Stage.Pet, "wave"); }
+            _name.text = def.Name;
+            _plaque.sizeDelta = new Vector2(Mathf.Clamp(_name.preferredWidth + 150f, 300f, 600f), 104f);
+            _species.text = def.Species;
+            _line.text = def.Feature;
+            _voice?.SetText(_line.text);
+            if (_said || greet) Audio.Voice.Say(_line.text, true);   // seçince kendini tanıtır; ilk açılışta film sürerken konuşmaz
+            _said = true;
         }
 
         private void Update()
         {
-            // giriş filmi bitince Okti tanıtım cümlesini bir kez söyler (filmin anlatımıyla üst üste binmesin)
-            if (_said || _feature == null || UI.FilmPlayer.Playing) return;
-            _said = true;
-            Audio.Voice.Say(_feature.text);
-        }
-
-        private void AskConfirm()
-        {
-            if (_confirm != null || _going) return;
-            var def = App.Data.Pet(_picker.Current);
-            if (_picker.Count <= 1)
+            if (_faces == null) return;
+            var dt = Mathf.Min(0.05f, Time.unscaledDeltaTime); _t += dt;
+            var k = Theme.ReduceMotion ? 1f : 1f - Mathf.Exp(-14f * dt);
+            for (var i = 0; i < _faces.Length; i++)
             {
-                // tek arkadaş: soru sormadan tanışma; ad Okti, hoş geldin hediyesi, Okti sevinir ve ada açılır (ad ekranı yok)
-                Meet(def.Id);
-                return;
+                var on = i == _picker.Index;
+                _faces[i].localScale = Vector3.Lerp(_faces[i].localScale, Vector3.one * (on ? 1.12f : 0.92f), k);
+                _rings[i].alpha = Mathf.Lerp(_rings[i].alpha, on ? 1f : 0f, k);
             }
-            App.Stage.AllowDrag = false;
-            App.Stage.Hop();
-            RectTransform box;
-            _confirm = Modal(620f, out box, true, CloseConfirm);
-            ModalTitle(box, def.Name);
-            ModalClose(box, CloseConfirm);
-            Ui.Label(box, T("pet.pick_confirm", TurkishSuffix.Accusative(def.Name)), 52, Ink, new Vector2(0.5f, 0.68f), new Vector2(840f, 180f), FontStyle.Bold);
-            Candy.Pill(box, Candy.Green, T("pet.pick_yes"), new Vector2(0.5f, 0.36f), new Vector2(520f, 130f), Vector2.zero, () => Meet(def.Id), null, 52);
-            Candy.Pill(box, new Color(1f, 0.96f, 0.86f), T("pet.pick_no"), new Vector2(0.5f, 0.14f), new Vector2(520f, 104f), Vector2.zero, CloseConfirm, null, 40);
+            // kâğıt değişince hafifçe yerleşir
+            var u = Theme.ReduceMotion ? 1f : Mathf.Clamp01(_t / 0.35f); u = 1f - (1f - u) * (1f - u);
+            _card.localScale = Vector3.one * Mathf.Lerp(0.96f, 1f, u);
+            _card.localRotation = Quaternion.Euler(0f, 0f, Mathf.Lerp(-1.6f, 0f, u));
         }
 
-        private void CloseConfirm()
-        {
-            if (_confirm == null) return;
-            Destroy(_confirm.gameObject);
-            _confirm = null;
-            App.Stage.AllowDrag = true;
-        }
-
-        /// <summary>Seçim tamam: ad <see cref="PetRoster.Name"/>, hediye bir kez; kısa sevinçten sonra ada.</summary>
-        private void Meet(string petId)
+        /// <summary>Seçim tamam: ad karakterin kendi adı, hoş geldin hediyesi bir kez; kısa sevinçten sonra ada.</summary>
+        private void Pick()
         {
             if (_going) return;
             _going = true;
-            PetChange.Choose(App.State, petId, App.Data, App.Starter);
-            App.Save();
+            var id = _picker.Current;
+            if (!_change || id != App.State.PetId) { PetChange.Choose(App.State, id, App.Data, App.Starter); App.Save(); }
             App.Stage.Swiped = null;
             App.Stage.Tapped = null;
             App.Stage.AllowDrag = false;
             App.Stage.Hop();
-            StartCoroutine(GoAfter(0.5f));
+            StartCoroutine(GoAfter(0.9f));
         }
 
         private IEnumerator GoAfter(float seconds)
         {
             yield return new WaitForSecondsRealtime(seconds);
-            App.Route();
+            if (_change) App.Open(AppPage.Map); else App.Route();
         }
 
         private void OnDisable()
         {
-            if (App != null && App.Stage != null) App.Stage.Tapped = null;
+            if (App != null && App.Stage != null) { App.Stage.Tapped = null; App.Stage.Swiped = null; }
             UI.FilmPlayer.Stop();
         }
     }

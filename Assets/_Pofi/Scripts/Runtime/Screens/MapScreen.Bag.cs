@@ -181,21 +181,23 @@ namespace Pofi.Screens
             _avatarMenu = Ui.Fill(Root, "AvatarMenu");
             var catcher = _avatarMenu.gameObject.AddComponent<Image>(); catcher.color = new Color(0f, 0f, 0f, 0f);
             var close = _avatarMenu.gameObject.AddComponent<Button>(); close.transition = Selectable.Transition.None; close.onClick.AddListener(CloseAvatarMenu);
-            // 1 Aralık listesi, Moyo Oyun 5: menüde "Posta" da var (okunmamışta kırmızı sayı); beş düğme, kart sola yaslı aynı kenarda
-            var pop = Ui.Rect(_avatarMenu, "Pop", new Vector2(0f, 1f), new Vector2(920f, 230f), new Vector2(480f, -420f));
+            // 1 Aralık listesi, Moyo Oyun 5: menüde "Posta" da var (okunmamışta kırmızı sayı); altı düğme, kart sola yaslı aynı kenarda
+            var pop = Ui.Rect(_avatarMenu, "Pop", new Vector2(0f, 1f), new Vector2(1100f, 230f), new Vector2(570f, -420f));
             CreamCard(pop, 230f);
             pop.gameObject.AddComponent<ClickSink>();
-            Item("ui_album", T("menu.diary"), -360f, () => { CloseAvatarMenu(); AlbumScreen.ShowBadges(); App.Open(AppPage.Album); });
-            var mail = Item("res_mavi_post", T("menu.mail"), -180f, () => { CloseAvatarMenu(); App.Open(AppPage.Mail); });
+            var friend = Item(null, T("menu.friend"), -450f, () => { CloseAvatarMenu(); App.Open(AppPage.Friend); });   // arkadaşını değiştir (24 Aralık 2026)
+            FriendFace(friend);
+            Item("ui_album", T("menu.diary"), -270f, () => { CloseAvatarMenu(); AlbumScreen.ShowBadges(); App.Open(AppPage.Album); });
+            var mail = Item("res_mavi_post", T("menu.mail"), -90f, () => { CloseAvatarMenu(); App.Open(AppPage.Mail); });
             var unread = App.MailUnread + App.PendingGifts.Count;
             if (unread > 0) Candy.Count(mail.transform).text = unread.ToString();
-            Item("ui_settings", T("menu.settings"), 0f, () => { CloseAvatarMenu(); ParentGate(() => App.Open(AppPage.Settings), msg => _toast.Say(msg)); });
-            var music = Item("ui_music", T("menu.music"), 180f, null);
+            Item("ui_settings", T("menu.settings"), 90f, () => { CloseAvatarMenu(); ParentGate(() => App.Open(AppPage.Settings), msg => _toast.Say(msg)); });
+            var music = Item("ui_music", T("menu.music"), 270f, null);
             var musicOff = Slash(music);
             musicOff.SetActive(!Audio.Music.On);
             music.onClick.AddListener(() => { MusicButton.ToggleMusic(); if (musicOff != null) musicOff.SetActive(!Audio.Music.On); });
             // sesli okuma aç/kapa (kullanıcı, 23 Ekim 2026): Müzik'in yanında; balon köşesindeki hoparlörle aynı ayar
-            var voice = Item("ui_voice", T("menu.voice"), 360f, null);
+            var voice = Item("ui_voice", T("menu.voice"), 450f, null);
             var voiceOff = Slash(voice);
             voiceOff.SetActive(!Audio.Voice.Enabled);
             voice.onClick.AddListener(() =>
@@ -212,6 +214,14 @@ namespace Pofi.Screens
             {
                 var b = Candy.Round(pop, Candy.White, icon, 128f, new Vector2(0.5f, 0.5f), new Vector2(x, 22f), act, label);
                 return b;
+            }
+
+            // simge yerine arkadaşın kendi portresi
+            void FriendFace(Button b)
+            {
+                var sp = Ui.Portrait(App.State.PetId); if (sp == null) return;
+                var pic = Ui.Rect(b.transform, "Face", new Vector2(0.5f, 0.5f), new Vector2(112f, 112f), new Vector2(0f, 4f)).gameObject.AddComponent<Image>();
+                pic.sprite = sp; pic.preserveAspect = true; pic.raycastTarget = false;
             }
         }
 

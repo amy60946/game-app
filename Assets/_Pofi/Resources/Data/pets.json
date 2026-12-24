@@ -259,7 +259,75 @@
    "species": "ahtapot",
    "mainColor": "#4DA6F2",
    "accentColor": "#E8F6FF",
-   "feature": "Meraklı ve şakacı. Seninle adayı keşfetmek istiyor!",
+   "feature": "Ben meraklı ve şakacı bir ahtapotum. Seninle adayı keşfetmek istiyorum.",
+   "voiceId": "pofi",
+   "personalityAnims": [],
+   "fit": {
+    "hat": "normal",
+    "glasses": "normal",
+    "body": "full",
+    "back": "normal",
+    "hands": "paw"
+   }
+  },
+  {
+   "id": "pet_14",
+   "name": "Çıt",
+   "species": "orman faresi",
+   "mainColor": "#B9793F",
+   "accentColor": "#8FC44A",
+   "feature": "Kuyruğum çam kozalağı! Yaprak kulaklarım her çıtırtıyı duyar.",
+   "voiceId": "pofi",
+   "personalityAnims": [],
+   "fit": {
+    "hat": "normal",
+    "glasses": "normal",
+    "body": "full",
+    "back": "normal",
+    "hands": "paw"
+   }
+  },
+  {
+   "id": "pet_15",
+   "name": "Seki",
+   "species": "güneş gekosu",
+   "mainColor": "#F0A93A",
+   "accentColor": "#FFF1D2",
+   "feature": "Güneşe bayılırım! Taştan taşa sekerim, yorulunca kuyruğuma yaslanırım.",
+   "voiceId": "pofi",
+   "personalityAnims": [],
+   "fit": {
+    "hat": "normal",
+    "glasses": "normal",
+    "body": "full",
+    "back": "normal",
+    "hands": "paw"
+   }
+  },
+  {
+   "id": "pet_16",
+   "name": "Tını",
+   "species": "yankı dostu",
+   "mainColor": "#E77E96",
+   "accentColor": "#FFE9C2",
+   "feature": "Boru kulaklarımla yankı toplarım. Şşt, sen de duyuyor musun?",
+   "voiceId": "pofi",
+   "personalityAnims": [],
+   "fit": {
+    "hat": "normal",
+    "glasses": "normal",
+    "body": "full",
+    "back": "normal",
+    "hands": "paw"
+   }
+  },
+  {
+   "id": "pet_17",
+   "name": "Kömür",
+   "species": "tünel kazıcısı",
+   "mainColor": "#5C6FA8",
+   "accentColor": "#F2E3C8",
+   "feature": "Kocaman ellerimle tünel kazarım. Toprağın altında neler saklı, bir bilsen!",
    "voiceId": "pofi",
    "personalityAnims": [],
    "fit": {

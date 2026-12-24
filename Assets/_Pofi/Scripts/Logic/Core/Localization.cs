@@ -17,9 +17,28 @@ namespace Pofi.Logic.Core
         public string Get(string key, params object[] args)
         {
             if (!_s.TryGetValue(key, out var v)) return "[" + key + "]";
-            var r = args == null || args.Length == 0 ? v : string.Format(v, args);
-            if (_s.TryGetValue(key + ".say", out var say)) Remember(r, args == null || args.Length == 0 ? say : string.Format(say, args));
+            var r = Named(args == null || args.Length == 0 ? v : string.Format(v, args));
+            if (_s.TryGetValue(key + ".say", out var say)) Remember(r, Named(args == null || args.Length == 0 ? say : string.Format(say, args)));
             return r;
+        }
+
+        // ------------------------------------------------------------------ çocuğun arkadaşının adı (24 Aralık 2026)
+        /// <summary>
+        /// Seçilen arkadaşın adı. Metinler Okti'ye göre yazılı ("Okti'ye dokun"); başka arkadaşta ad ve eki değişir ("Seki'ye dokun").
+        /// Hikâye metni buradan geçmez: orada kahraman Okti'dir.
+        /// </summary>
+        public System.Func<string> Hero;
+
+        private static readonly System.Text.RegularExpressions.Regex OktiWord = new System.Text.RegularExpressions.Regex("Okti(?:'(nin|ye|yi))?(?![A-Za-zçğıöşüÇĞİÖŞÜ'])");
+
+        private string Named(string text) => Named(text, Hero?.Invoke());
+
+        /// <summary>Metindeki "Okti"yi (ekiyle birlikte) verilen ada çevirir.</summary>
+        public static string Named(string text, string hero)
+        {
+            if (string.IsNullOrEmpty(hero) || hero == "Okti" || text.IndexOf("Okti", System.StringComparison.Ordinal) < 0) return text;
+            return OktiWord.Replace(text, m => m.Groups[1].Value == "nin" ? TurkishSuffix.Genitive(hero) : m.Groups[1].Value == "ye" ? TurkishSuffix.Dative(hero)
+                : m.Groups[1].Value == "yi" ? TurkishSuffix.Accusative(hero) : hero);
         }
 
         // ------------------------------------------------------------------ sesli okuma eşleri (GB20, 2 Kasım 2026)

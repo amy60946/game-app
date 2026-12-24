@@ -14,7 +14,7 @@ if HERE not in sys.path: sys.path.insert(0, HERE)
 PY = os.environ.get('POFI_BPY', '/tmp/claude-0/bpyenv/bin/python')
 OUTFITS = {'outfit_astro': ('hat_astro_helmet', 'back_astro_pack'), 'outfit_pilot': ('hat_pilot_goggles', 'back_pilot_jetpack'),
            'outfit_star': ('hat_star_antenna', 'back_star_cape')}
-STAGES = ('yavru', 'genc', 'yetiskin')
+STAGES = ('yavru', 'genc', 'pet_14', 'pet_15', 'pet_16', 'pet_17')
 RES = os.path.normpath(os.path.join(HERE, '..', '..', '..', 'Assets', '_Pofi', 'Resources'))
 
 
@@ -32,11 +32,11 @@ def cmd_suits(out, outfits=None, stages=None):
 
 
 def static_fallback(out):
-    """Kemiksiz yetişkin tulumu (Items/<id>/<id>.fbx): RealAssets.HasItem + dükkân simgesi. Doku yetişkininkinin kopyası."""
+    """Kemiksiz uzun beden tulumu (Items/<id>/<id>.fbx): RealAssets.HasItem + dükkân simgesi. Doku uzun bedeninkinin kopyası."""
     import space_kit as K, bpy
     for oid in OUTFITS:
         K.reset_scene()
-        new = K.import_fbx(os.path.join(out, 'suits', '%s_yetiskin.fbx' % oid))
+        new = K.import_fbx(os.path.join(out, 'suits', '%s_genc.fbx' % oid))
         ob = next(o for o in new if o.type == 'MESH')
         for m in list(ob.modifiers): ob.modifiers.remove(m)
         mw = ob.matrix_world.copy(); ob.parent = None; ob.matrix_world = mw
@@ -52,8 +52,8 @@ def install(out):
                 src = os.path.join(out, 'suits', '%s_%s%s' % (oid, st, suf))
                 dst = os.path.join(d, 'skin_%s%s' % (st, suf)); shutil.copy(src, dst); done.append(dst)
         for src, dst in ((os.path.join(out, 'suits', oid + '.fbx'), os.path.join(d, oid + '.fbx')),
-                         (os.path.join(out, 'suits', '%s_yetiskin_basecolor.png' % oid), os.path.join(d, oid + '_basecolor.png')),
-                         (os.path.join(out, 'suits', '%s_yetiskin_normal.png' % oid), os.path.join(d, oid + '_normal.png'))):
+                         (os.path.join(out, 'suits', '%s_genc_basecolor.png' % oid), os.path.join(d, oid + '_basecolor.png')),
+                         (os.path.join(out, 'suits', '%s_genc_normal.png' % oid), os.path.join(d, oid + '_normal.png'))):
             shutil.copy(src, dst); done.append(dst)
         for iid in (hat, back):
             d = os.path.join(RES, 'Items', iid); os.makedirs(d, exist_ok=True)
