@@ -70,7 +70,9 @@ for vk in SV:
         c = bpy.data.objects.new('c', bpy.data.cameras.new('c')); sc.collection.objects.link(c); sc.camera = c; c.data.type = 'ORTHO'; c.data.ortho_scale = 2.35
     for i, s, pair in IT:
         if i not in SI: continue
-        arm, ms = yukle(f'{R}/Items/{i}/{i}.fbx', i); 
+        arm, ms = yukle(f'{R}/Items/{i}/{i}.fbx', i)
+        ek = [q for q in (f'{R}/Items/{i}/{i}_{e}.fbx' for e in ('glass', 'spin')) if os.path.exists(q)]; ekm = [o for q in ek for o in yukle(q, i)[1]]; tam = koseler(ms + ekm) if ek else None      # oyun kutuyu cam ve dönen parçayla birlikte ölçer
+        for o in ekm: bpy.data.objects.remove(o)
         dd = mat(doku(f'{R}/Items/{i}/{i}'))
         for o in ms: o.data.materials.clear(); o.data.materials.append(dd)
         v = koseler(ms); lo, hi = v.min(0), v.max(0); c0 = (lo + hi) / 2; w0 = max(hi[0] - lo[0], hi[1] - lo[1]); bz = (hi - lo) / w0; ters = -1 if i == 'backpack_small' else 1
@@ -95,7 +97,7 @@ for vk in SV:
         else:
             W = t['boy'] * H * A[0]; p = B['k']['RightHand'] + np.array([0, 0, 0.])
             if pair: p = B['k']['RightHand'] + (B['k']['RightHand'] - B['k']['RightForeArm']) / np.linalg.norm(B['k']['RightHand'] - B['k']['RightForeArm']) * t['ileri'] * H
-        p = p + np.array([0, -A[2] * H, 0]); f = p - B['k'][kem]; SON[f'{vk}:{i}'] = [kem] + [round(float(x), 4) for x in (W / H, f[0] / H, -f[1] / H, f[2] / H)]
+        p = p + np.array([0, -A[2] * H, 0]); f = p - B['k'][kem]; f = f if tam is None else f + np.array([0, 0, ((tam.min(0) + tam.max(0)) / 2 - c0)[2] * W / w0]); SON[f'{vk}:{i}'] = [kem] + [round(float(x), 4) for x in (W / H, f[0] / H, -f[1] / H, f[2] / H)]
         if ON:
             from mathutils import Matrix, Vector as V
             M = Matrix.Translation(V(p)) @ Matrix.Diagonal((ters * W / w0, ters * W / w0, W / w0, 1)) @ Matrix.Translation(-V(c0))
