@@ -1,4 +1,4 @@
-# 3. yükleme görseli: kristal mağarası — ön planda ışıyan mantarlar, tek ay ışığı huzmesi, kristale uzanan Okti, durgun su (load_okti.jpg).
+# 3. yükleme görseli: kristal mağarası — ön planda ışıyan mantarlar, tek ay ışığı huzmesi, kristale uzanan Seki, durgun su (load_okti.jpg).
 import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from ortak import *
 import bitki as B

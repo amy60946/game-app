@@ -148,7 +148,10 @@ def catalog():
     out, seen, adli = [], set(), []
 
     def add(text, role, src, who):
-        if text and not src.startswith("story:intro:") and (talep_yardim.OKTI.search(text) or src.startswith("story:") and any(x in text for x, _ in KAHRAMAN)):   # giriş filminde kahraman hep Okti
+        if text and src.startswith("story:intro:"):   # giriş filminde kumsala gelen arkadaş Seki (24 Aralık 2026, PetRoster.FirstName)
+            for x, y in KAHRAMAN: text = text.replace(x, y)
+            text = talep_yardim.adla(text, "Seki")
+        if text and not src.startswith("story:intro:") and (talep_yardim.OKTI.search(text) or src.startswith("story:") and any(x in text for x, _ in KAHRAMAN)):
             adli.append((text, role, src, who))
         if not text or not re.search(r"[^\W\d_]", text):   # harfsiz satır ("...": susan adalı) okunmaz
             return

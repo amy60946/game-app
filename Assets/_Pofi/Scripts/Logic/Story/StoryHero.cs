@@ -4,7 +4,8 @@ namespace Pofi.Logic.Story
 {
     /// <summary>
     /// Hikâyenin kahramanı çocuğun seçtiği arkadaştır (24 Aralık 2026). Metin Okti'ye göre yazılıdır (docs/hikaye/senaryo.txt);
-    /// başka arkadaşta ad değişir, ahtapota özgü birkaç söz de ona uyan biçimine döner. Giriş filmi ayrı: resimlerinde Okti vardır.
+    /// başka arkadaşta ad değişir, ahtapota özgü birkaç söz de ona uyan biçimine döner. Giriş filminin
+    /// resimlerinde Seki vardır: orada ad hep onunki (<see cref="Pofi.Logic.App.PetRoster.FirstName"/>).
     /// </summary>
     public static class StoryHero
     {

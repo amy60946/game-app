@@ -1,4 +1,4 @@
-# Açılış filmi 4. kare: şafakta kumsala vurmuş dev tarak kabuğu; içinde uyanan Okti el sallıyor, arkada sisi dağılan ada (film_4_misafir.jpg).
+# Açılış filmi 4. kare: şafakta kumsala vurmuş dev tarak kabuğu; içinde uyanan Seki el sallıyor, arkada sisi dağılan ada (film_4_misafir.jpg).
 import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from f_ortak import *
 from ortak import _WG, _co
@@ -71,7 +71,6 @@ def main():
     okti('idle', 1, opt('oh', 1.42), (ox, oy, oz + opt('oz', .09)), yaw=opt('oyaw', 4.), pose=dict(LeftUpLeg=(-80, 0, 13), RightUpLeg=(-80, 0, -13), LeftLeg=(30, 0, 0), RightLeg=(30, 0, 0), RightArm=(0, 94, 0), LeftArm=(0, -8, 0), Head=(-4, 0, 7))); log('Okti')   # oturmuş, bir kolu havada
     for o in bpy.data.objects:                          # otururken karın kumaştan taşmasın: tişört biraz bollaşır
         if o.type == 'MESH' and any(m and m.name.startswith('base_top') for m in o.data.materials): md = o.modifiers.new('bol', 'DISPLACE'); md.strength = opt('bol', .017) * max((V(o.bound_box[6]) - V(o.bound_box[0]))); md.mid_level = 0
-    list(dudak())                                       # dudak kenarındaki ağ tırtığını örten pürüzsüz halka
     # ------------------------------------------------- yosun, midye, kabuk, deniz yıldızı
     def put(o, x, y, sink=0., rot=0., tilt=(0, 0)): o.location = (x, y, hk(x, y) + .006 - sink); o.rotation_euler = (tilt[0], tilt[1], rot); return o
     put(CS.scallop('sc1', .17, '#f29a8a', 1), -1.55, -1.15, .008, .5, (.1, 0)); put(CS.scallop('sc2', .11, '#f3dcc6', 2), -1.28, -1.38, .004, -.7); put(CS.scallop('sc3', .14, '#c9a2e8', 3), 1.72, -1.25, .006, .9, (.05, .1)); put(CS.scallop('sc4', .10, '#8fc6ee', 4), -.55, -1.75, .004, .2); put(CS.scallop('sc5', .12, '#ffd08a', 5), .72, -1.72, .005, 1.4)

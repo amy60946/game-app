@@ -32,7 +32,7 @@ namespace Pofi.Screens
         protected override void Build()
         {
             _change = App.State != null && !string.IsNullOrEmpty(App.State.PetId);   // adadan gelindi: arkadaşını değiştiriyor
-            _picker = new PetPicker(App.Data.ActivePets.Select(p => p.Id).ToList());
+            _picker = new PetPicker(PetRoster.PickList(App.Data).Select(p => p.Id).ToList());
             if (_change) _picker.JumpTo(App.State.PetId);
             App.Stage.AllowDrag = true;
             App.Stage.SetScene(World.CoveSet.Build);   // canlı koy (23 Aralık 2026; giriş ekranıyla aynı yer)
@@ -78,10 +78,10 @@ namespace Pofi.Screens
         {
             var n = _picker.Count; var step = Mathf.Min(Face + 18f, 960f / n); var size = step - 18f;
             _row = Ui.Rect(page, "Faces", new Vector2(PetX, 0.135f), new Vector2(step * n, size));
-            _faces = new RectTransform[n]; _rings = new CanvasGroup[n];
+            var pets = PetRoster.PickList(App.Data); _faces = new RectTransform[n]; _rings = new CanvasGroup[n];
             for (var i = 0; i < n; i++)
             {
-                var def = App.Data.ActivePets[i]; var id = def.Id;
+                var def = pets[i]; var id = def.Id;
                 var rt = _faces[i] = Ui.Rect(_row, "Pick " + id, new Vector2(0.5f, 0.5f), new Vector2(size, size), new Vector2((i - (n - 1) / 2f) * step, 0f));
                 var glow = Ui.Rect(rt, "Glow", new Vector2(0.5f, 0.5f), new Vector2(size * 1.16f, size * 1.16f));
                 var gi = glow.gameObject.AddComponent<Image>(); gi.sprite = GoldKit.Disc(Color.white, Theme.Hex("#FFE07A")); gi.raycastTarget = false;
@@ -106,7 +106,7 @@ namespace Pofi.Screens
         {
             var book = App.Data.Story;
             var intro = book != null ? book.Scenes.FirstOrDefault(s => s.Trigger == Logic.Story.StoryDirector.Intro) : null;
-            UI.FilmPlayer.Play(App.Overlay.transform, Th, intro, Th.Band, PetRoster.Name, T("story.skip"), T("story.go"), () =>
+            UI.FilmPlayer.Play(App.Overlay.transform, Th, intro, Th.Band, PetRoster.FirstName, T("story.skip"), T("story.go"), () =>
             {
                 Onboarding.Done(App.State, Onboarding.Story);
                 App.State.Story.IntroSeen = true; App.State.Story.Seen.Add(Logic.Story.StoryDirector.Intro);   // adada yeniden oynamasın

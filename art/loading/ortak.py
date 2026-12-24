@@ -223,9 +223,11 @@ def parts(root): return {o.name.split('/')[-1].split('.')[0]: o for o in root.ch
 
 # ------------------------------------------------------------------ Okti
 
-def okti_skin(name='okti_skin', glow=0.0):
+KIM = OPT.get('kim', 'pet_15')      # görsellerdeki arkadaş: çocuğun ilk gördüğü karakter Seki (kullanıcı, 24 Aralık 2026); kim=pet_13_yavru → Okti
+
+def okti_skin(name='okti_skin', glow=0.0, kim=KIM):
     """Vinil oyuncak ten: yumuşak yüzey altı saçılma + ince cila; doku oyundaki renk dokusu."""
-    m = tex_mat(name, os.path.join(PETS, 'pet_13_yavru', 'pet_13_yavru_basecolor.jpg'), rough=0.36, coat=0.35, sss=0.22, sss_col=(0.5, 0.75, 1.0), spec=0.45)
+    m = tex_mat(name, os.path.join(PETS, kim, kim + '_basecolor.jpg'), rough=0.36, coat=0.35, sss=0.22, sss_col=(0.5, 0.75, 1.0) if kim.startswith('pet_13') else (1.0, 0.62, 0.35), spec=0.45)
     b = m.node_tree.nodes['Principled BSDF']; b.inputs['Coat Roughness'].default_value = 0.1; b.inputs['Subsurface Scale'].default_value = 0.06
     if glow:
         lk = b.inputs['Base Color'].links[0].from_socket; m.node_tree.links.new(lk, b.inputs['Emission Color']); b.inputs['Emission Strength'].default_value = glow
@@ -241,14 +243,17 @@ def cloth_mat(name, png):
     g.b.inputs['Specular IOR Level'].default_value = 0.2
     return m
 
-def okti(clip='idle', frame=1, h=1.0, loc=(0, 0, 0), yaw=0.0, pose=None, root_tilt=(0, 0, 0), ground=True, glow=0.0, keep=None, lift=0.0):
-    """Oyundaki çocuk Okti (giyimli). pose: {kemik kısa adı: (x°, y°, z°)} iskelet uzayında ek dönüş, klip karesinin üstüne.
+def okti(clip='idle', frame=1, h=1.0, loc=(0, 0, 0), yaw=0.0, pose=None, root_tilt=(0, 0, 0), ground=True, glow=0.0, keep=None, lift=0.0, kim=KIM, yuz=None):
+    """Oyundaki arkadaş (kim: Pets klasörü; Okti giyimli). yuz: {yüz biçimi: 0..1} (gulA gülümseme, ahA şaşkın ağız, awG açık ağız, kL5/kR5 kısık göz, bakL/R/U/D). pose: {kemik kısa adı: (x°, y°, z°)} iskelet uzayında ek dönüş, klip karesinin üstüne.
     keep: {kemik: 0..1} klip yerine dinlenme duruşuna çekme (1 = klip aynen). h: baş tepesi–ayak boyu (dinlenmede)."""
-    d = os.path.join(PETS, 'pet_13_yavru', 'pet_13_yavru'); objs = import_fbx(d + '.fbx')
+    d = os.path.join(PETS, kim, kim); objs = import_fbx(d + '.fbx')
     arm = next(o for o in objs if o.type == 'ARMATURE'); body = [o for o in objs if o.type == 'MESH']
     H0 = max(v.co.z for o in body for v in o.data.vertices) - min(v.co.z for o in body for v in o.data.vertices)
-    wr = import_fbx(d + '_wear.fbx'); wm = [o for o in wr if o.type == 'MESH']
-    skin = okti_skin(glow=glow)
+    wr = import_fbx(d + '_wear.fbx') if os.path.exists(d + '_wear.fbx') else []; wm = [o for o in wr if o.type == 'MESH']
+    skin = okti_skin(glow=glow, kim=kim)
+    for o in body:
+        if o.data.shape_keys:
+            for k, v in (yuz or {'awG': .16, 'ahA': .45}).items(): o.data.shape_keys.key_blocks[k].value = v
     for o in body: o.data.materials.clear(); o.data.materials.append(skin)
     for o in wm:
         nm = 'base_top' if 'top' in o.name else 'base_bottom'
