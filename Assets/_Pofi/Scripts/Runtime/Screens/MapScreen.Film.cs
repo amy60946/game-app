@@ -189,12 +189,12 @@ namespace Pofi.Screens
         }
 
         /// <summary>Yakındaki ince uzun şeyler (direk, fener direği, tabela): yürünür yerde durabilirler ama yüzün önüne gelmemeli.</summary>
-        private List<Vector2> Posts(Vector2 at, float r)
+        private List<Vector2> Posts(Vector2 at, float r, float low = 1f)
         {
             var list = new List<Vector2>();
             foreach (var m in _world.GetComponentsInChildren<MeshRenderer>())
             {
-                var b = m.bounds; if (b.size.y < 1f || b.size.y > 9f || b.size.x > 1.2f || b.size.z > 1.2f) continue;
+                var b = m.bounds; if (b.size.y < low || b.size.y > 9f || b.size.x > 1.2f || b.size.z > 1.2f) continue;
                 var p = _world.transform.InverseTransformPoint(b.center); var q = new Vector2(p.x, p.z); if ((q - at).sqrMagnitude < r * r && m.GetComponentInParent<PetWalker>() == null && m.GetComponentInParent<Resident3D>() == null) list.Add(q);
             }
             return list;

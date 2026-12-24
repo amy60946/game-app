@@ -528,6 +528,7 @@ namespace Pofi.Core
             FirstDay.Start(State, UtcNow);   // ilk gün akışı (Ö5); pet'i olan eski oyuncuda kapanır
             var migrated = PetRoster.Migrate(State, Data);           // emekli pet → Okti (ilerleme korunur)
             migrated |= PetRoster.FixName(State, Starter, Data);     // ad karakterin kendi adı; eski kayıttaki ad da
+            migrated |= FriendArrivals.Sync(State, Data);            // adaya gelen arkadaşlar (onaylı macera sayısıyla)
             if (migrated) Save();
             Guide.Configure(Data);           // ilk aksesuar önerisi katalogdan
             Guide.Start(State, Level);       // rehberli zincir; Sv3'ü geçmiş ve hiç başlamamış oyuncuda kapanır
@@ -677,6 +678,7 @@ namespace Pofi.Core
             var approved = 0;
             foreach (var ev in report.TaskEvents) if (ev.Kind == Logic.Tasks.TaskEventKind.Approved) approved++;
             if (approved > 0) RecordActivity("tasks_approved", approved);
+            if (FriendArrivals.Sync(State, Data)) Save();   // yeni arkadaş geldi: adada sakin anda karşılanır (MapScreen.Friends)
             if (!report.Offline && !_welcomeRetried && !_welcomeBusy && WelcomeRetry.Due(State)) { _welcomeRetried = true; ClaimWelcome(); }   // çevrimdışı ilk beslemenin hoş geldin incisi
             if (report.RejectedSpends.Count > 0) Toast.Post(Overlay.transform, Theme, Loc.Get("shop.spend_rejected"));   // satın alma sunucuda reddedildi
             if (report.BackupLocked && !_backupWarned) { _backupWarned = true; Toast.Post(Overlay.transform, Theme, Loc.Get("save.update_needed")); }

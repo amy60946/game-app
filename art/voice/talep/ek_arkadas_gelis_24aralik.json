@@ -1,0 +1,36 @@
+[
+ {
+  "key": "08c0aa0546e72420",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "hikaye",
+  "src": "story:intro:4:text",
+  "text": "O sabah kumsala küçük Seki geldi. Bir solukta sekiz işe başladı!",
+  "tts": "O sabah kumsala küçük Seki geldi. Bir solukta sekiz işe başladı!",
+  "kaydi_var": false,
+  "sahne": "Bir sabah ada sise uyandı ve herkesin işi yarım kaldı.",
+  "yas": "herkes"
+ },
+ {
+  "key": "9cb767c697f731d0",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "hikaye",
+  "src": "story:intro:4:a",
+  "text": "Seki geldi. Sekiz işe birden başladı!",
+  "tts": "Seki geldi. Sekiz işe birden başladı!",
+  "kaydi_var": false,
+  "sahne": "Bir sabah ada sise uyandı ve herkesin işi yarım kaldı.",
+  "yas": "kucuk"
+ },
+ {
+  "key": "9f104dce31e2dc11",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "ipucu",
+  "src": "tr:friend.why",
+  "text": "Evde tamamladığın maceralar onu buraya getirdi.",
+  "tts": "Evde tamamladığın maceralar onu buraya getirdi.",
+  "kaydi_var": false
+ }
+]

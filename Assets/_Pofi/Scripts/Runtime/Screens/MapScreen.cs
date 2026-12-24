@@ -554,6 +554,7 @@ namespace Pofi.Screens
             UpdateBoardBalloon(cam, scale, petPos);
             UpdateMaviNews();
             UpdatePushOffer(Time.deltaTime);   // çocuğa bildirim daveti (K7 B)
+            UpdateFriendArrival(Time.deltaTime);   // onaylı maceralarla gelen arkadaş (24 Aralık 2026)
             if (_world.Gate != null && _world.Gate.Approached == null) _world.Gate.Approached = OnGateNear;
             if (!_spotHooked) { _spotHooked = true; var me = this; Spotlight.Suppress = () => me != null && me._world != null && me._world.Walker != null && (me._world.Walker.Moving || me._world.Walker.Steering || me._cine || StoryPlayer.Playing || ChestMoment.AnyMoment); }
         }
@@ -1698,6 +1699,7 @@ namespace Pofi.Screens
             StoryPlayer.Stop();   // sahne yalnız adada oynar
             if (_set != null) Strike(_set);   // film sırasında kapanırsa ışık, gök ve Okti'nin yeri geri gelir
             if (_play != null) _play.Finish(false);
+            if (_friendGuest != null) { Audio.Voice.Stop(); PetModels.Release(_friendGuest); _friendGuest = null; }
             if (App == null || _world == null || _world.Walker == null) return;
             var p = _world.Walker.Hop.Air ? _world.Walker.SafeSpot : _world.Walker.Position;      // havada kapanırsa son sağlam yer
             App.MapSpot = new Core.MapSpot(p.x, p.y, _world.Walker.Heading, _camYaw);

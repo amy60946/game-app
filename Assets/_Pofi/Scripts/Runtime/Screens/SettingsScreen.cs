@@ -55,6 +55,7 @@ namespace Pofi.Screens
                 Action(T("settings.test"), T("settings.test_hint"), async () =>
                 {
                     var added = Logic.App.TestAccess.GiveAllItems(App.Data, App.State.Inventory);
+                    Logic.App.FriendArrivals.OpenAll(App.State, App.Data);
                     App.Backend.TestGrantCoins(Logic.App.TestAccess.Coins);
                     App.Backend.TestGrantStones(Logic.App.TestAccess.SunStones);   // tüm onarım noktaları için yeterli taş
                     var xp = Logic.App.TestAccess.XpToMax(App.Levels, App.State.Xp.TotalXp);

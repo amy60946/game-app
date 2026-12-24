@@ -91,6 +91,8 @@ namespace Pofi.Logic.State
         public long FirstLaunchUtcTicks;  // ilk açılış: ilk gün akışı (App/FirstDay) en geç 24 saat sürer
         public Pofi.Logic.App.ChildPushState Push = new Pofi.Logic.App.ChildPushState();               // çocuğa anlık bildirim (K7 B): bu cihazdaki izin durumu
 
+        public Pofi.Logic.App.FriendState Friends = new Pofi.Logic.App.FriendState();                  // adaya gelen arkadaşlar (App/FriendArrivals)
+
         public bool HasPet => !string.IsNullOrEmpty(PetId) && !string.IsNullOrEmpty(PetName);
 
         /// <summary>
