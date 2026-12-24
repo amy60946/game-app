@@ -92,26 +92,26 @@
    "tts": "Sabah sis geldi. Her iş yarım kaldı."
   },
   {
-   "key": "88ba03876046867f",
-   "text": "O sabah kumsala küçük ahtapot Okti geldi. Sekiz koluyla sekiz işe başladı!",
+   "key": "08c0aa0546e72420",
+   "text": "O sabah kumsala küçük Seki geldi. Bir solukta sekiz işe başladı!",
    "role": "anlatici",
    "src": "story:intro:4:text",
    "who": "narrator",
-   "sec": 4.8,
+   "sec": 3.98,
    "seed": "film",
    "cer": 0.0,
-   "tts": "O sabah kumsala küçük ahtapot Okti geldi. Sekiz koluyla sekiz işe başladı!"
+   "tts": "O sabah kumsala küçük Seki geldi. Bir solukta sekiz işe başladı!"
   },
   {
-   "key": "0886c1c210f9111a",
-   "text": "Ahtapot Okti geldi. Sekiz işe birden başladı!",
+   "key": "9cb767c697f731d0",
+   "text": "Seki geldi. Sekiz işe birden başladı!",
    "role": "anlatici",
    "src": "story:intro:4:a",
    "who": "narrator",
-   "sec": 2.88,
+   "sec": 2.53,
    "seed": "film",
-   "cer": 0.027,
-   "tts": "Ahtapot Okti geldi. Sekiz işe birden başladı!"
+   "cer": 0.033,
+   "tts": "Seki geldi. Sekiz işe birden başladı!"
   },
   {
    "key": "74b048584d77f7b1",
@@ -6041,6 +6041,17 @@
    "seed": "film",
    "cer": 0.0,
    "tts": "Nur ile hep karpuz yerdik. 1 karpuz bulur muyuz?"
+  },
+  {
+   "key": "9f104dce31e2dc11",
+   "text": "Evde tamamladığın maceralar onu buraya getirdi.",
+   "role": "anlatici",
+   "src": "tr:friend.why",
+   "who": "narrator",
+   "sec": 2.66,
+   "seed": "film",
+   "cer": 0.0,
+   "tts": "Evde tamamladığın maceralar onu buraya getirdi."
   },
   {
    "key": "705b7ac91d197822",
