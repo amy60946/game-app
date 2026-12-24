@@ -97,9 +97,9 @@
    "role": "anlatici",
    "src": "story:intro:4:text",
    "who": "narrator",
-   "sec": 4.48,
+   "sec": 4.22,
    "seed": "film",
-   "cer": 0.0,
+   "cer": 0.019,
    "tts": "O sabah kumsala küçük Seki geldi. Bir solukta sekiz işe başladı!"
   },
   {
@@ -108,9 +108,9 @@
    "role": "anlatici",
    "src": "story:intro:4:a",
    "who": "narrator",
-   "sec": 2.78,
+   "sec": 2.38,
    "seed": "film",
-   "cer": 0.033,
+   "cer": 0.032,
    "tts": "Seki geldi. Sekiz işe birden başladı!"
   },
   {
@@ -6048,7 +6048,7 @@
    "role": "anlatici",
    "src": "tr:friend.why",
    "who": "narrator",
-   "sec": 3.63,
+   "sec": 3.1,
    "seed": "film",
    "cer": 0.0,
    "tts": "Evde tamamladığın maceralar onu buraya getirdi."

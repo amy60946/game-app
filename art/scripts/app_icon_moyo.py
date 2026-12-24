@@ -1,4 +1,6 @@
-"""Moyo Oyun uygulama simgesi: oyun görseli + sağ altta küçük Moyo Ebeveyn simgesi (rozet ölçüleri R2, 20 Kasım 2026).
+"""ESKİ (24 Aralık 2026'da yerini app_icon_seki.py aldı; yalnız çıktı yolu verilirse çalışır, AppIcon.png'ye yazmaz).
+
+Moyo Oyun uygulama simgesi: oyun görseli + sağ altta küçük Moyo Ebeveyn simgesi (rozet ölçüleri R2, 20 Kasım 2026).
 
 Oyun görseli 23 Kasım 2026'dan beri "M1 + kum + fener" (kullanıcı: "M1 kum fener ok uygula"): src_okti_m1.png, üretici
 art/scripts/app_icon_m1_ekle.py (M1 = kodla çizilen K1'in ayrıntılı tarifinden Meshy, art/icons/okti_kod/meshy_tarif.txt; kum öğeleri ve
@@ -14,7 +16,6 @@ Girdiler art/icons/moyo_oyun/: src_okti_m1.png (oyun görseli), moyo_ebeveyn_102
 assets/icon.png, 1 Aralık M1). Moyo Ebeveyn simgesi değişirse yeni dosyayı oraya kopyala ve betiği yeniden çalıştır.
 Seçenekler (R1–R6, M1–M3) ve dinleme/önizleme sayfası yalnız sohbette gösterildi; bu betik seçilen R2'yi üretir.
 
-    python3 -I art/scripts/app_icon_moyo.py            # → Assets/_Pofi/Art/AppIcon.png
     python3 -I art/scripts/app_icon_moyo.py <çıktı.png>
     python3 -I art/scripts/app_icon_moyo.py <çıktı.png> <oyun_görseli.png>   # başka bir oyun görseline aynı rozet
 """
@@ -24,7 +25,7 @@ from PIL import Image, ImageDraw, ImageFilter
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
 SRC = os.path.join(ROOT, "art", "icons", "moyo_oyun")
-OUT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, "Assets", "_Pofi", "Art", "AppIcon.png")
+OUT = sys.argv[1] if len(sys.argv) > 1 else sys.exit("Çıktı yolu ver; oyunun simgesi artık app_icon_seki.py ile üretilir.")
 BASE = sys.argv[2] if len(sys.argv) > 2 else os.path.join(SRC, "src_okti_m1.png")
 
 S = 1024
