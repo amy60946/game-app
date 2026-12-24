@@ -40,10 +40,11 @@ def draft_only(error: Exception) -> bool:
     return "status draft" in text and "draft app" in text
 
 
-def upload(edits, package: str, aab: str, media) -> tuple:
-    """(kanal, versionCode, durum) döndürür. Hata olursa açık düzenleme silinir, Play'de iz kalmaz."""
+def upload(edits, package: str, aab: str, media, name: str = "") -> tuple:
+    """(kanal, versionCode, durum) döndürür. name: Play Console'da görünen sürüm adı (boşsa Play sürüm numarasını yazar). Hata olursa açık düzenleme silinir, Play'de iz kalmaz."""
     edit = edits.insert(packageName=package, body={}).execute()["id"]
     done = False
+    named = {"name": name} if name else {}
     try:
         listed = [t["track"] for t in edits.tracks().list(packageName=package, editId=edit).execute().get("tracks", [])]
         track = pick_track(listed)
@@ -52,7 +53,7 @@ def upload(edits, package: str, aab: str, media) -> tuple:
 
         def release(status: str) -> None:
             edits.tracks().update(packageName=package, editId=edit, track=track, body={
-                "track": track, "releases": [{"versionCodes": [str(version)], "status": status}]}).execute()
+                "track": track, "releases": [{"versionCodes": [str(version)], "status": status, **named}]}).execute()
             # Varsayılan davranış, incelemedeki mağaza değişikliğini iptal edip yeniden gönderir; burada onun yerine hata verilir
             edits.commit(packageName=package, editId=edit, changesInReviewBehavior="ERROR_IF_IN_REVIEW").execute()
 
@@ -101,7 +102,7 @@ def main(argv: list) -> int:
         if not token:
             raise Dur("PLAY_ACCESS_TOKEN boş: Google girişi yapılmamış.")
         edits, media = connect(token)
-        track, version, status = upload(edits, package, aab, media)
+        track, version, status = upload(edits, package, aab, media, os.environ.get("PLAY_RELEASE_NAME", "").strip())
     except Dur as error:
         print(f"::error::{one_line(error, token)}")
         return 1
