@@ -67,8 +67,8 @@ oyuncu: okti 0 0; mavi 2.2 0 0.9; t1@plank 3.4 -1.2; t2@plank 0.6 -1.7; k1@log 1
 yer: hut
 oyuncu: okti 0 0; mavi 2 0; zil@bell 3 -0.1 1.25; liste@list 0 0.2 gizli; mektup@letter 1.8 0.2 gizli
 1: cam show hut; move push 0.8 3; mavi mood sevinc; sfx chime; until 0.5; mavi hop 0.3; cam two okti mavi; mavi look zil; zil shiver 1; zil hop 0.12; sfx chime; wait 0.5; zil hop 0.12; sfx chime; wait 0.6; zil shiver 0; mavi look okti
-2: cam close okti; okti look mavi; wait 0.5; liste ride okti 0.3 0 0.5; liste show; sfx pop; until 0.45; cam close liste; fx stars liste 2; until 0.95
-3: cam two okti mavi; liste hide; mektup ride mavi 0.3 0 0.42; mektup show; mavi nod; wait 0.9; mektup arc 0.3 0.4 0.6 0.8 0.8; wait 0.8; mektup ride okti 0.38 0 0.5; okti hop 0.25; until 0.95
+2: cam close okti; okti look mavi; wait 0.5; liste ride okti 0.12 0 0.72; liste show; sfx pop; until 0.45; cam close liste 1.45; fx stars liste 2; until 0.95
+3: cam two okti mavi; liste hide; mektup ride mavi 0.3 0 0.42; mektup show; mavi nod; wait 0.9; mektup arc 0.3 0.4 0.6 0.8 0.8; wait 0.8; mektup ride okti 0.28 0 0.68; okti hop 0.25; until 0.95
 4: cam close mavi; mavi look okti; mavi hop 0.12; wait 1; mavi nod
 5: cam wide 1; mektup hide; okti look back; until 0.55; fx leaves okti out; quake 1; sfx whoosh; mavi lean -14; okti hop 0.25; wait 0.6; mavi lean 0; mavi look back; said
 6: cam close okti 12; okti look cam; okti mood saskin; until 0.55; okti look mavi; move push -0.6 2; said; wait 0.4
@@ -198,7 +198,7 @@ oyuncu: okti 0 0; pus 2 0; mantar@mushroom 3.4 -0.8
 yer: grove
 oyuncu: okti 0 0; mavi 1.6 0.2; mektup@letter 1.6 0.4 gizli; kiskac 2.9 0.1; nur 4.4 0.1; pitir 3.3 -2; hisir 5.7 -1.7
 1: mektup ride mavi 0.35 0 0.42; mektup show; cam wide 1; move push 0.6 3; mavi mood sevinc; mavi hop 0.25; wait 0.9; mektup hop 0.15; mavi look okti; until 0.95
-2: mektup ride okti 0.3 0 0.5; okti look cam; cam close okti; okti look cam; okti mood sevinc; wait 0.9; okti nod
+2: mektup ride okti 0.24 0 0.68; okti look cam; cam close okti; okti look cam; okti mood sevinc; wait 0.9; okti nod
 3: mektup hide; cam close kiskac; kiskac look okti; wait 0.9; kiskac nod; until 0.95
 4: cam close nur; nur look okti; fx glow nur 3.5 1.4; sfx chime; wait 1; until 0.95
 5: cam low pitir; pitir mood kararli; until 0.6; pitir mood saskin; pitir hop 0.12; quake 0.7; fx leaves pitir out; sfx rustle; wait 0.8
@@ -250,5 +250,5 @@ oyuncu: okti 0 0; pus 1.9 0; nur 3.5 0; c1@flower 0.9 -0.7; c2@flower 2.6 -0.8; 
 2: cam wide 1; okti look pus; nur look pus; pus float 1.9; pus go 1.9 -0.5 1.1; wait 1; fx rain pus 9; sfx splash; pus puff 1.25; dusk 0.15 1; move push 0.7 4; wait 1; c1 puff 1.35; c2 puff 1.35; c3 puff 1.35; fx petals c2; until 0.95
 3: cam low pus; pus look cam; pus mood sevinc; pus hop 0.2; wait 0.9; until 0.95
 4: cam close nur; defter ride nur 0.18 0 0.5; defter show; sfx pop; nur look okti; nur nod; wait 0.9; until 0.95
-5: defter hide; liste ride okti 0.3 0 0.5; liste show; cam close liste; fx stars liste 2.5; sfx sparkle; okti mood sevinc; okti look cam; until 0.55; cam close okti; okti mood saskin; said; wait 0.4
+5: defter hide; liste ride okti 0.12 0 0.72; liste show; cam close liste 1.45; fx stars liste 2.5; sfx sparkle; okti mood sevinc; okti look cam; until 0.55; cam close okti; okti mood saskin; said; wait 0.4
 6: liste hide; cam wide 0.95; pus mood sevinc; fx rain pus 6; okti nod; until 0.45; okti hop 0.5; okti spin 1; pus spin 1; nur hop 0.15; fx confetti okti; until 0.95; okti react clap; okti hop 0.45; pus hop 0.3; wait 0.8

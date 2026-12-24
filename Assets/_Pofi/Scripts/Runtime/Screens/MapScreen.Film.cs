@@ -383,7 +383,7 @@ namespace Pofi.Screens
             void Group(List<FilmActor> g, float pad, float turn, float rise, out Vector3 p, out Vector3 l)
             {
                 float a0 = 1e9f, a1 = -1e9f, y0 = 1e9f, y1 = -1e9f, near = -1e9f; var c = Vector3.zero;
-                foreach (var a in g) { var r = a.At - Spot(0f, 0f); var al = Vector3.Dot(r, u); var ph = a.Height * Mathf.Max(1f, a.Puff); a0 = Mathf.Min(a0, al - ph * 0.4f); a1 = Mathf.Max(a1, al + ph * 0.4f); near = Mathf.Max(near, Vector3.Dot(r, v)); y0 = Mathf.Min(y0, a.At.y); y1 = Mathf.Max(y1, a.At.y + a.Lift + ph); c += a.At; }
+                foreach (var a in g) { var r = a.At - Spot(0f, 0f); var al = Vector3.Dot(r, u); var ph = a.Height * Mathf.Max(1f, a.Puff); a0 = Mathf.Min(a0, al - ph * 0.4f); a1 = Mathf.Max(a1, al + ph * 0.4f); near = Mathf.Max(near, Vector3.Dot(r, v)); y0 = Mathf.Min(y0, a.At.y); y1 = Mathf.Max(y1, a.At.y + a.Lift + ph + a.Hat); c += a.At; }
                 c /= g.Count; var mid = Spot(0f, 0f) + u * (a0 + a1) * 0.5f; mid.y = y0; y1 -= y0; mid += v * Vector3.Dot(c - mid, v);
                 var tall = y1 * 0.5f / 0.72f + pad * 0.35f; var wide = ((a1 - a0) * 0.5f + pad) / Mathf.Max(0.8f, cam.aspect);
                 var dist = Far(Mathf.Max(tall, wide), fov) + (near - Vector3.Dot(c - Spot(0f, 0f), v)) * 0.6f;
@@ -402,8 +402,8 @@ namespace Pofi.Screens
                     fov = kind == "low" ? 42f : 32f; var a = A(1); named.Add(a); s.Tight = true;
                     if (a.Prop) { var hp = (a.Height * a.Puff * 0.9f + 0.14f) * x.F(2, 1f); look = a.At + up * (a.Float + a.Height * a.Puff * 0.55f - hp * 0.07f); pos = look + v * Far(hp, fov) + up * hp * 0.25f; break; }
                     var f = Quaternion.Euler(0f, a.Yaw, 0f) * Vector3.forward; var d = (f * 0.55f + v * 0.85f).normalized; if (Vector3.Dot(d, v) < 0.3f) d = (d + v).normalized;
-                    d = Quaternion.AngleAxis(x.F(2, 0f), up) * d; var h = a.Height * a.Puff; var round = a.Id == "pus" || kind == "low"; var half = h * (round ? 0.66f : 0.5f) + 0.06f;   // Pus geniş ve yüzü altta: bütünü görünür
-                    var mid = a.At + up * (a.Float + h * (round ? 0.53f : 0.64f)); look = mid - up * half * 0.16f; pos = mid + d * Far(half, fov) + up * (kind == "low" ? -h * 0.32f : h * 0.12f); break;
+                    d = Quaternion.AngleAxis(x.F(2, 0f), up) * d; var h = a.Height * a.Puff; var round = a.Id == "pus" || kind == "low"; var hero = a.Id == "okti"; var half = h * (round ? 0.66f : hero ? 0.55f : 0.5f) + 0.06f + a.Hat * 0.5f;   // Pus geniş ve yüzü altta: bütünü görünür
+                    var mid = a.At + up * (a.Float + h * (round ? 0.53f : 0.64f) + a.Hat * 0.5f); look = mid - up * half * (hero ? 0.1f : 0.16f); pos = mid + d * Far(half, fov) + up * (kind == "low" ? -h * 0.32f : h * 0.12f); break;
                 }
                 case "over":
                 {

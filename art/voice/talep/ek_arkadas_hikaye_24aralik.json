@@ -1,0 +1,254 @@
+[
+ {
+  "key": "23c2578f934e5bfb",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "hikaye",
+  "tur": "ad",
+  "src": "story:ch5_close:4:text:cit",
+  "text": "Çıt ışığın önüne bir kristal tuttu. Işık yumuşadı, Pus küçüldü."
+ },
+ {
+  "key": "a2ab23c05c830580",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "hikaye",
+  "tur": "ad",
+  "src": "story:ch5_close:4:text:seki",
+  "text": "Seki ışığın önüne bir kristal tuttu. Işık yumuşadı, Pus küçüldü."
+ },
+ {
+  "key": "2acc07bec7de0b44",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "hikaye",
+  "tur": "ad",
+  "src": "story:ch5_close:4:text:tini",
+  "text": "Tını ışığın önüne bir kristal tuttu. Işık yumuşadı, Pus küçüldü."
+ },
+ {
+  "key": "12be3e82ec5988d0",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "hikaye",
+  "tur": "ad",
+  "src": "story:ch5_close:4:text:komur",
+  "text": "Kömür ışığın önüne bir kristal tuttu. Işık yumuşadı, Pus küçüldü."
+ },
+ {
+  "key": "71d5f64e099d0c68",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "hikaye",
+  "tur": "ad",
+  "src": "story:ch5_close:4:a:cit",
+  "text": "Çıt kristali tuttu. Işık yumuşadı, Pus küçüldü."
+ },
+ {
+  "key": "b0a32a2589b1e55d",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "hikaye",
+  "tur": "ad",
+  "src": "story:ch5_close:4:a:seki",
+  "text": "Seki kristali tuttu. Işık yumuşadı, Pus küçüldü."
+ },
+ {
+  "key": "e2d9017afff1a391",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "hikaye",
+  "tur": "ad",
+  "src": "story:ch5_close:4:a:tini",
+  "text": "Tını kristali tuttu. Işık yumuşadı, Pus küçüldü."
+ },
+ {
+  "key": "cf43c31a1109f14d",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "hikaye",
+  "tur": "ad",
+  "src": "story:ch5_close:4:a:komur",
+  "text": "Kömür kristali tuttu. Işık yumuşadı, Pus küçüldü."
+ },
+ {
+  "key": "96777ecc8be7341e",
+  "role": "adali",
+  "who": "pus",
+  "kalip": "hikaye",
+  "tur": "soz",
+  "src": "story:ch8_peak:2:c:cit",
+  "text": "Şu anda ikisi de meşgul mü?"
+ },
+ {
+  "key": "f06cfb82701a87d4",
+  "role": "okti",
+  "who": "okti",
+  "kalip": "hikaye",
+  "tur": "soz",
+  "src": "story:ch8_peak:3:text:cit",
+  "text": "Biri seni tutuyor. Öteki de manzarayı gösteriyor."
+ },
+ {
+  "key": "10eb314a197fe0e9",
+  "role": "okti",
+  "who": "okti",
+  "kalip": "hikaye",
+  "tur": "soz",
+  "src": "story:ch8_peak:3:a:cit",
+  "text": "Biri seni tutuyor. Öteki dinleniyor."
+ },
+ {
+  "key": "4a9a9f998ea8c987",
+  "role": "okti",
+  "who": "okti",
+  "kalip": "hikaye",
+  "tur": "soz",
+  "src": "story:ch8_peak:3:c:cit",
+  "text": "Biri seni tutuyor. Öteki izinde."
+ },
+ {
+  "key": "d10c1f6c72315409",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "hikaye",
+  "tur": "ad",
+  "src": "story:grow_genc:0:text:cit",
+  "text": "Çıt ışıl ışıl parladı. Işıklar çevresinde döndü!"
+ },
+ {
+  "key": "3d80e0536959b42e",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "hikaye",
+  "tur": "ad",
+  "src": "story:grow_genc:0:text:seki",
+  "text": "Seki ışıl ışıl parladı. Işıklar çevresinde döndü!"
+ },
+ {
+  "key": "e36f54f3f55f6e72",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "hikaye",
+  "tur": "ad",
+  "src": "story:grow_genc:0:text:tini",
+  "text": "Tını ışıl ışıl parladı. Işıklar çevresinde döndü!"
+ },
+ {
+  "key": "ee6a78e535e3aabe",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "hikaye",
+  "tur": "ad",
+  "src": "story:grow_genc:0:text:komur",
+  "text": "Kömür ışıl ışıl parladı. Işıklar çevresinde döndü!"
+ },
+ {
+  "key": "31fdfa4473d4e726",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "hikaye",
+  "tur": "ad",
+  "src": "story:grow_genc:0:a:cit",
+  "text": "Çıt parladı! Işıklar çevresinde döndü!"
+ },
+ {
+  "key": "8d64b00f52f4b771",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "hikaye",
+  "tur": "ad",
+  "src": "story:grow_genc:0:a:seki",
+  "text": "Seki parladı! Işıklar çevresinde döndü!"
+ },
+ {
+  "key": "9b980f8e7ad205ad",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "hikaye",
+  "tur": "ad",
+  "src": "story:grow_genc:0:a:tini",
+  "text": "Tını parladı! Işıklar çevresinde döndü!"
+ },
+ {
+  "key": "03fa94001b542001",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "hikaye",
+  "tur": "ad",
+  "src": "story:grow_genc:0:a:komur",
+  "text": "Kömür parladı! Işıklar çevresinde döndü!"
+ },
+ {
+  "key": "24687ca370120582",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "hikaye",
+  "tur": "ad",
+  "src": "story:grow_yetiskin:0:text:cit",
+  "text": "Çıt artık kocaman. Evi de büyüdü."
+ },
+ {
+  "key": "bc7826a6086e781b",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "hikaye",
+  "tur": "ad",
+  "src": "story:grow_yetiskin:0:text:seki",
+  "text": "Seki artık kocaman. Evi de büyüdü."
+ },
+ {
+  "key": "16b6a1930ed541ff",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "hikaye",
+  "tur": "ad",
+  "src": "story:grow_yetiskin:0:text:tini",
+  "text": "Tını artık kocaman. Evi de büyüdü."
+ },
+ {
+  "key": "cf3a5e33071175eb",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "hikaye",
+  "tur": "ad",
+  "src": "story:grow_yetiskin:0:text:komur",
+  "text": "Kömür artık kocaman. Evi de büyüdü."
+ },
+ {
+  "key": "a566bdb4b0eebf9a",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "hikaye",
+  "tur": "ad",
+  "src": "story:grow_yetiskin:0:a:cit",
+  "text": "Çıt yetişkin oldu!"
+ },
+ {
+  "key": "62f7af758b4d219f",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "hikaye",
+  "tur": "ad",
+  "src": "story:grow_yetiskin:0:a:seki",
+  "text": "Seki yetişkin oldu!"
+ },
+ {
+  "key": "15c93878c97a0703",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "hikaye",
+  "tur": "ad",
+  "src": "story:grow_yetiskin:0:a:tini",
+  "text": "Tını yetişkin oldu!"
+ },
+ {
+  "key": "80f46d788f552d2f",
+  "role": "anlatici",
+  "who": "narrator",
+  "kalip": "hikaye",
+  "tur": "ad",
+  "src": "story:grow_yetiskin:0:a:komur",
+  "text": "Kömür yetişkin oldu!"
+ }
+]
