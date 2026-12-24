@@ -16,6 +16,7 @@ namespace Pofi.Screens
     public sealed partial class MapScreen
     {
         private float _friendT = 3f, _friendWait;
+        private Transform _friendGuest;   // sahnedeki konuk; ekran sahne ortasında kapanırsa malzemeleri OnDisable bırakır
 
         private void UpdateFriendArrival(float dt)
         {
@@ -26,7 +27,7 @@ namespace Pofi.Screens
             if (id == null) { _friendWait = 0f; return; }
             var w = _world != null ? _world.Walker : null;
             if (w == null || w.Gliding || w.Swimming || w.Under || w.Performing || w.Hop.Air || w.Moving || w.Steering) { _friendWait = 0f; return; }
-            if (_tray != null || _cine || _overview || _storyBusy || _play != null || _giftOpen || _pushCardOpen || StoryPlayer.Playing
+            if (_tray != null || _cine || _overview || _tunnel || Root.Find("Modal") != null || _storyBusy || _play != null || _giftOpen || _pushCardOpen || StoryPlayer.Playing
                 || LevelUpCelebration.Showing || GrowUpCard.Showing || ChestMoment.AnyMoment || DayPathStrip.Showing) { _friendWait = 0f; return; }
             _friendWait += 0.5f;
             if (_friendWait < (_coach != null ? 12f : 1.5f)) return;   // ipucu açıkken çocuğa önce onu yapacak süre
@@ -37,7 +38,7 @@ namespace Pofi.Screens
         public bool PlayFriendArrival(string id)
         {
             var def = App.Data.Pet(id);
-            if (def == null) { FriendArrivals.MarkGreeted(App.State, id); return false; }
+            if (def == null) { FriendArrivals.MarkGreeted(App.State, id); App.Save(); return false; }
             if (!_built || _cine || _world == null || _world.Walker == null || !gameObject.activeInHierarchy) return false;
             _friendWait = 0f;
             StartCoroutine(FriendArrival(def));
@@ -62,7 +63,7 @@ namespace Pofi.Screens
             var cam = _world.Local(_cinePos);
             _cinePos.y = Mathf.Max(_cinePos.y, _world.World(cam.x, cam.y).y + 1.1f);   // yamaçta kamera toprağa girmez
 
-            var guest = new GameObject("FriendGuest").transform; guest.SetParent(_world.transform, false);
+            var guest = new GameObject("FriendGuest").transform; guest.SetParent(_world.transform, false); _friendGuest = guest;
             var pet = PetModels.Build(def, guest, App.Growth);
             CosmeticModels.Apply(pet, def, null, App.Growth);
             guest.localScale = Vector3.one * PetModels.StageScale(App.Growth);
@@ -109,7 +110,7 @@ namespace Pofi.Screens
             if (pick == 1 && App.State.PetId != def.Id)
             {
                 PetChange.Choose(App.State, def.Id, App.Data, App.Starter); FriendArrivals.Sync(App.State, App.Data); App.Save();
-                PetModels.Release(guest);
+                PetModels.Release(guest); _friendGuest = null;
                 _cine = false;
                 App.Open(AppPage.Map);   // ada yeni arkadaşla, kaldığı yerden kurulur
                 yield break;
@@ -121,7 +122,7 @@ namespace Pofi.Screens
                 guest.localScale = Vector3.one * (PetModels.StageScale(App.Growth) * (1f - t));
                 yield return null;
             }
-            PetModels.Release(guest); Destroy(guest.gameObject);
+            PetModels.Release(guest); Destroy(guest.gameObject); _friendGuest = null;
             foreach (var b in bars) Destroy(b.gameObject);
             if (_hudGroup != null) { _hudGroup.alpha = 1f; _hudGroup.blocksRaycasts = true; }
             _cine = false;

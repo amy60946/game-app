@@ -75,7 +75,9 @@ namespace Pofi.Logic.App
 
         public static void MarkGreeted(GameState s, string id)
         {
-            if (s?.Friends?.Greeted != null && id != null && !s.Friends.Greeted.Contains(id)) s.Friends.Greeted.Add(id);
+            if (s?.Friends == null || id == null) return;
+            if (s.Friends.Greeted == null) s.Friends.Greeted = new List<string>();
+            if (!s.Friends.Greeted.Contains(id)) s.Friends.Greeted.Add(id);
         }
 
         /// <summary>Deneme erişimi: hepsi gelmiş ve karşılanmış sayılır.</summary>

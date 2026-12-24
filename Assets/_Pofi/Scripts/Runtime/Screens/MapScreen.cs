@@ -1699,6 +1699,7 @@ namespace Pofi.Screens
             StoryPlayer.Stop();   // sahne yalnız adada oynar
             if (_set != null) Strike(_set);   // film sırasında kapanırsa ışık, gök ve Okti'nin yeri geri gelir
             if (_play != null) _play.Finish(false);
+            if (_friendGuest != null) { Audio.Voice.Stop(); PetModels.Release(_friendGuest); _friendGuest = null; }
             if (App == null || _world == null || _world.Walker == null) return;
             var p = _world.Walker.Hop.Air ? _world.Walker.SafeSpot : _world.Walker.Position;      // havada kapanırsa son sağlam yer
             App.MapSpot = new Core.MapSpot(p.x, p.y, _world.Walker.Heading, _camYaw);

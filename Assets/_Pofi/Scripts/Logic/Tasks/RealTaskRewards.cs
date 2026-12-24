@@ -70,6 +70,7 @@ namespace Pofi.Logic.Tasks
         public List<string> RewardedKeys = new List<string>();   // her görev örneği bir kez (en yeni ~200 tutulur)
 
         public int Approved;   // onaylanan bütün maceralar (24 Aralık 2026); okumak için ApprovedTotal
+        [Newtonsoft.Json.JsonExtensionData] public IDictionary<string, Newtonsoft.Json.Linq.JToken> Unknown;   // yeni sürümün alanları eski sürümde kaybolmaz
 
         /// <summary>Onaylı macera sayısı. Sayaçtan eski kayıtta ödüllenen örneklerin ya da yıldızların sayısı (büyük olan).</summary>
         public int ApprovedTotal() => Math.Max(Approved, Math.Max(RewardedKeys?.Count ?? 0, Stars?.Values.Sum() ?? 0));

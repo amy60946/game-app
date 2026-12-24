@@ -103,6 +103,14 @@ namespace Pofi.Tests.Logic
         }
 
         [Test]
+        public void Beceri_kaydinda_tanimadigi_alan_kaybolmaz()
+        {
+            var s = Newtonsoft.Json.JsonConvert.DeserializeObject<SkillState>("{\"Stars\":{\"focus\":2},\"RewardedKeys\":[],\"Approved\":7,\"Sonraki\":3}");
+            Assert.AreEqual(7, s.ApprovedTotal());
+            StringAssert.Contains("\"Sonraki\":3", Newtonsoft.Json.JsonConvert.SerializeObject(s));
+        }
+
+        [Test]
         public void Deneme_erisimi_hepsini_acar()
         {
             var d = TestData.Load();
