@@ -424,6 +424,29 @@ namespace Pofi.World
         public Transform PetAnchor => _holder;
         public float PetHeight => 1.75f * _baseScale;
 
+        /// <summary>Petin ayaktan en üst noktaya boyu: başının üstündeki takı da sayılır (elde tutulan ve sırttaki sayılmaz).</summary>
+        public float PetTop
+        {
+            get
+            {
+                var top = PetModels.RealHeight; if (Pet == null) return top * _baseScale;
+                var keep = _holder.localScale; _holder.localScale = Vector3.one;   // giriş büyümesi ölçüyü bozmasın
+                var toPet = _holder.worldToLocalMatrix;
+                foreach (var r in Pet.GetComponentsInChildren<MeshRenderer>())
+                {
+                    if (!r.enabled || r.GetComponentInParent<RealCosmetic>() == null) continue;
+                    var f = r.GetComponent<MeshFilter>(); if (f == null || f.sharedMesh == null) continue;
+                    var b = f.sharedMesh.bounds; var m = toPet * r.transform.localToWorldMatrix; var mid = m.MultiplyPoint3x4(b.center);
+                    if (new Vector2(mid.x, mid.z).magnitude > PetModels.RealHeight * 0.3f) continue;
+                    float lo = float.MaxValue, hi = float.MinValue;
+                    for (var i = 0; i < 8; i++) { var y = m.MultiplyPoint3x4(b.center + Vector3.Scale(b.extents, new Vector3((i & 1) * 2 - 1, (i & 2) - 1, (i & 4) / 2 - 1))).y; lo = Mathf.Min(lo, y); hi = Mathf.Max(hi, y); }
+                    if (lo > PetModels.RealHeight * 0.5f) top = Mathf.Max(top, hi);
+                }
+                _holder.localScale = keep;
+                return Mathf.Min(top, PetModels.RealHeight * 1.45f) * _baseScale;
+            }
+        }
+
         // "Oyna" oyunları (22 Aralık 2026): Okti'nin yeri ve yönü oyundan gelir
         private bool _performing;
         private Vector3 _performAt;

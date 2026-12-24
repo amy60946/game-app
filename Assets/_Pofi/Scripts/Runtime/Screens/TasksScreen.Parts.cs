@@ -302,7 +302,7 @@ namespace Pofi.Screens
         }
 
         /// <summary>Günlük sandık (S2): üç görev bitince bir kez açılır; şans oranları her zaman görünür.</summary>
-        private void ChestRow(RectTransform parent, int open)
+        private float ChestRow(RectTransform parent, int open)
         {
             var dq = App.State.DailyQuests;
             var ready = Logic.Meta.DailyChest.Ready(dq);
@@ -326,9 +326,10 @@ namespace Pofi.Screens
             odds.rectTransform.sizeDelta = new Vector2(textW, oh); odds.rectTransform.anchoredPosition = new Vector2(textX, -14f - th - 4f);
             var gift = Ui.IconImage(rt, "ui_gift", new Vector2(0f, 0.5f), 78f, new Vector2(12f + 39f, 0f));
             if (gift != null && ready) Hover.On(gift, 5f, 0.06f);
-            if (!ready) return;
+            if (!ready) return h;
             var b = GoBtn(rt, T("chest.open"), new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(btnW, 66f), new Vector2(-12f, 0f), OpenChest, 30);
             Hover.On(b, 5f, 0.06f);
+            return h;
         }
 
         // ------------------------------------------------------------------ düğmeler ve yardımcılar

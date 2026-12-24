@@ -402,13 +402,14 @@ namespace Pofi.Screens
             var dq = App.State.DailyQuests;
             var y = 0f;
             var open = 0;
+            var rows = Ui.Rect(_quests, "Rows", new Vector2(0.5f, 1f), new Vector2(_oyContentW, 0f)); rows.pivot = new Vector2(0.5f, 1f);
             foreach (var id in dq.Ids)
             {
                 var q = App.Data.DailyQuests.FirstOrDefault(x => x.Id == id);
                 if (q == null) continue;
                 var done = dq.Claimed.Contains(id);
                 if (!done) open++;
-                y += QuestRow(_quests, y, q, done, Logic.Meta.DailyQuests.Progress(q, App.State.Counters)) + 12f;
+                y += QuestRow(rows, y, q, done, Logic.Meta.DailyQuests.Progress(q, App.State.Counters)) + 12f;
             }
             if (_questVisit && !Guide.QuestsStep(App.State, App.Level) && _guideCoach != null && _guideCoach.Id == "guide_quests")
             {
@@ -416,7 +417,13 @@ namespace Pofi.Screens
             }
             _gem.transform.parent.gameObject.SetActive(open > 0);
             _gem.text = open.ToString();
-            ChestRow(_quests, open);
+            // sandık altta durur: kısa ekranda (iPad, tablet) görevler ona değecekse biraz küçülür
+            var room = _quests.rect.height - ChestRow(_quests, open) - 18f;
+            if (y - 12f > room && room > 0f)
+            {
+                var k = Mathf.Max(0.86f, room / (y - 12f));
+                rows.localScale = new Vector3(k, k, 1f); rows.sizeDelta = new Vector2(_oyContentW / k, 0f);
+            }
         }
 
         private void OpenChest()
