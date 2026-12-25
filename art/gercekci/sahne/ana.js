@@ -1,4 +1,4 @@
-import { golgeSec } from './golge.js'; import { oyun } from './oyun.js';
+import { uzakGolge } from './uzakgolge.js'; import { golgeSec } from './golge.js'; import { oyun } from './oyun.js';
 import * as T from 'three';
 import { U, GUN, doku, yukResmi, yukseklik } from './ortak.js'; import { zemin } from './zemin.js'; import { deniz } from './deniz.js'; import { gok, ortam } from './gok.js'; import { son } from './son.js'; import { bitkiler } from './bitki.js'; import { kayalar } from './kayalar.js'; import { seki } from './seki.js'; import { balina } from './balina.js'; import { ates } from './ates.js'; import { planor } from './planor.js';
 const q = new URLSearchParams(location.search), tuval = document.getElementById('c'), $ = k => document.getElementById(k), AZ = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -14,7 +14,7 @@ export const DURAK = { oyun: { p: [0, 0, 0], h: [0, 0, 0], f: 44, y: 1 }, kumsal
   seki: { p: [.55, 1.28, 6.3], h: [-.1, 1.02, 3.4], f: 40, y: 1 }, yuz: { p: [.35, 1.55, 4.75], h: [-.12, 1.42, 3.4], f: 34, y: 1 }, park: { p: [3.6, 1.35, 10.2], h: [6.4, 1.35, 6.2], f: 46, y: 1 }, kiyi: { p: [-2.5, .8, 3.2], h: [-9, -.1, -4.5], f: 42, y: 1 }, palmiye: { p: [1.5, 1.7, -1.5], h: [-6.5, 3.4, 8], f: 50, y: 1 }, genel: { p: [7, 3.2, 13], h: [-4, 1.2, -4], f: 48, y: 1 } };
 // dik tutulan telefonda çerçeve: Seki, ateş, balina ortada
 const DIK = { kumsal: { p: [1.05, 1.45, 9.9], h: [1.0, 1.05, 2.9] }, seki: { p: [-.1, 1.3, 7.0], h: [-.1, 1.0, 3.4] }, kaya: { p: [-6.0, 1.6, 6.4], h: [-13.2, 1.5, -3] }, ates: { p: [1.5, 1.15, 5.9], h: [2.45, .75, 2.75] }, balina: { p: [3.2, 1.9, -1.2], h: [11.2, 4.4, -34] } };
-let durak = q.get('durak') || 'oyun', cek = { x: 0, y: 0, hx: +(q.get('cx') || 0), hy: +(q.get('cy') || 0) };
+let durak = DURAK[q.get('durak')] ? q.get('durak') : 'oyun', cek = { x: 0, y: 0, hx: +(q.get('cx') || 0), hy: +(q.get('cy') || 0) };
 const okm = new T.Vector3(), okh = new T.Vector3(); let okv = 0;
 function oyunKam(t, dt, S, hv) {                                   // arkadan izler, 14° yukarıdan; zıplarken yarım yükselir
   const dik = kam.aspect < .8, u = dik ? 6.3 : 4.5, y0 = yukseklik(S.x, S.z), a = S.kam + cek.x; cek.x += (cek.hx - cek.x) * Math.min(1, dt * 9); cek.y += (cek.hy - cek.y) * Math.min(1, dt * 9); if (S.v > .3) { cek.hx *= 1 - Math.min(1, dt * 1.6); cek.hy *= 1 - Math.min(1, dt * 1.6); }
@@ -35,6 +35,7 @@ const V = 'v/';
   sahne.add(D.bitki = bitkiler(d)); sahne.add(D.kaya = await kayalar(V, d));
   // yukarıdan bakış: taş ve gövdelerin kuma değdiği yer yumuşakça koyulaşır
   { const k = U.temasK.value, b = 1 / k.z, oc = new T.OrthographicCamera(-b / 2, b / 2, b / 2, -b / 2, .1, 60); oc.position.set(k.x + b / 2, 30, k.y + b / 2); oc.up.set(0, 0, -1); oc.lookAt(k.x + b / 2, 0, k.y + b / 2); oc.updateMatrixWorld(); const rt = new T.WebGLRenderTarget(512, 512, { generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter }); const ts = new T.Scene(); ts.overrideMaterial = new T.MeshBasicMaterial({ color: 0xffffff }); const eb = D.kaya.parent; ts.add(D.kaya); r.setRenderTarget(rt); r.setClearColor(0, 1); r.clear(); r.render(ts, oc); dolu = new Uint8Array(512 * 512 * 4); r.readRenderTargetPixels(rt, 0, 0, 512, 512, dolu); r.setRenderTarget(null); eb.add(D.kaya); U.tTemas.value = rt.texture; }
+  uzakGolge(r, D.bitki.userData.uzak);
   const sk = D.seki = await seki(V); { const x = +(q.get('sx') || -.15), z = +(q.get('sz') || 3.4); sk.G.position.set(x, yukseklik(x, z) - .012, z); sk.G.rotation.y = .12; sahne.add(sk.G); U.ayak.value.set(x, z, sk.G.rotation.y, 1); }
   const bl = D.balina = await balina(V, d); sahne.add(bl.G, bl.su); const at = D.ates = ates(d, D.kaya); sahne.add(at.G, at.S); const pl = D.planor = planor(d); sahne.add(pl.G); const oy = oyun({ sahne, sk, ayak: U.ayak.value, doluluk, AZ }); D.iz = oy; oy.ekranKur(() => { const v = sk.G.position.clone(); v.y += 1.35; v.project(kam); return { x: (v.x + 1) / 2 * innerWidth, y: (1 - v.y) / 2 * innerHeight }; });
   let ucta = null; const saydam = [D.bitki, su, bl.su, at.S];

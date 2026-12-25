@@ -4,7 +4,7 @@ export const GUN = new T.Vector3(-.68,.60,.16).normalize();
 export const ALAN = { x0: -130, z0: -190, w: 260 };          // yükseklik resminin kapladığı kare (m)
 export const U = {                                            // ortak değişkenler
   zaman: { value: 0 }, gun: { value: GUN }, gunRenk: { value: new T.Color(1, .925, .80).multiplyScalar(4.6) }, yuk: { value: null }, alan: { value: new T.Vector4(ALAN.x0, ALAN.z0, 1 / ALAN.w, 0) },
-  tSu: { value: null }, tKopuk: { value: null }, tIsik: { value: null }, tGok: { value: null }, pusK: { value: 1 / 5200 }, gokG: { value: 1.0 }, tTemas: { value: null }, ayak: { value: new T.Vector4(0, 0, 0, 0) }, ates: { value: new T.Vector4(2.45, 2.75, .62, 1) }, bal1: { value: new T.Vector4(0, 0, 99, 0) }, bal2: { value: new T.Vector4(0, 0, 99, 0) }, temasK: { value: new T.Vector4(-26, -14, 1 / 44, 0) },
+  tSu: { value: null }, tKopuk: { value: null }, tIsik: { value: null }, tGok: { value: null }, pusK: { value: 1 / 5200 }, gokG: { value: 1.0 }, tTemas: { value: null }, tUzakG: { value: null }, uzakK: { value: new T.Vector4(-100, -45, 1 / 200, 1 / 110) }, ayak: { value: new T.Vector4(0, 0, 0, 0) }, ates: { value: new T.Vector4(2.45, 2.75, .62, 1) }, bal1: { value: new T.Vector4(0, 0, 99, 0) }, bal2: { value: new T.Vector4(0, 0, 99, 0) }, temasK: { value: new T.Vector4(-26, -14, 1 / 44, 0) },
 };
 // gürültü (işlemci)
 const h2 = (x, y) => { let n = Math.imul(x, 1597334673) ^ Math.imul(y, 3812015801 | 0); n = Math.imul(n ^ (n >>> 15), 2654435769 | 0); n ^= n >>> 13; n = Math.imul(n, 1540483477); return ((n ^ (n >>> 15)) >>> 0) / 4294967295; };

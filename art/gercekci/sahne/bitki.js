@@ -80,7 +80,7 @@ export function bitkiler(d) {
   const r = rast(77), dd = [], mt = new T.Matrix4(), qt = new T.Quaternion(), e = new T.Euler();
   const cok = (geo, mal, L, golgeli) => { const o = new T.InstancedMesh(geo, mal, L.length); L.forEach(([x, y, z, a, s, sy], i) => { e.set(0, a, 0); mt.compose(new V3(x, y, z), qt.setFromEuler(e), new V3(s, sy ?? s, s)); o.setMatrixAt(i, mt); }); o.computeBoundingSphere(); return golge(o, golgeli); };
   const uP = [[], []]; for (let i = 0; i < 74; i++) { const x = (r() < .62 ? -1 : 1) * kar(17, 95, Math.pow(r(), .8)), z = kiyi(x) + kar(11, i < 34 ? 30 : 52, r()); uP[i % 2].push([x, yukseklik(x, z), z, r() * 6.283, kar(.8, 1.25, r())]); }
-  uz.forEach((p, i) => { cok(p.govde, gm, uP[i], false); cok(p.yaprak, ym, uP[i], false); });
+  G.userData.uzak = uz.flatMap((p, i) => [cok(p.govde, gm, uP[i], false), cok(p.yaprak, ym, uP[i], false)]);
   const O = [[], []]; for (let i = 0; i < 5200 && O[0].length + O[1].length < 900; i++) { const x = kar(-34, 30, r()), z = kiyi(x) + kar(7.5, 24, r()), k = fbm(x * .16 + 3, z * .16, 3) + ss(9, 17, z - kiyi(x)) * .55; if (k < .22 + r() * .25) continue; O[i % 2].push([x, yukseklik(x, z), z, r() * 6.283, kar(.7, 1.5, r())]); }
   cok(otObegi(1), ym, O[0], false); cok(otObegi(2, 13, .7), ym, O[1], false);
   const C = [[], []]; for (let i = 0; i < 120; i++) { const x = kar(-70, 60, r()), z = kiyi(x) + kar(15, 30, r()), s = kar(.7, 1.9, r()); C[i % 2].push([x, yukseklik(x, z) + s * .12, z, r() * 6.283, s]); } for (const [x, z, s] of [[-10.5, 9.6, 1.1], [-12.4, 8.2, .8], [10.4, 7.4, .9], [13, 8.4, 1.3], [-7.6, 10.4, .7]]) C[0].push([x, yukseklik(x, z) + s * .1, z, x, s]);
