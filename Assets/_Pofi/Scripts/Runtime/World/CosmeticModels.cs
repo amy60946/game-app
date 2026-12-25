@@ -46,7 +46,7 @@ namespace Pofi.World
             var key = WearFit.BodyKey(_petId, stage == GrowthStage.Yavru); _body = Fit.Has(key) ? key : null;
             // yerleşim dinlenme duruşunda (kurallar bu duruşta ölçüldü); bitince o anki animasyon duruşu geri gelir
             var rest = pet.GetComponentInChildren<RestPose>();
-            var hold = rest != null ? rest.Hold() : default;
+            var hold = rest != null ? rest.Hold() : default; List<Vector3> hard = null; var hardKey = "";
             try
             {
                 Capture(pet, root);
@@ -60,9 +60,11 @@ namespace Pofi.World
                     if (!fit.Allowed) continue;
                     Build(pet, root, item, fit.Variant ?? "normal");
                 }
+                var fur = _body != null ? BodyOf(pet) : null;
+                if (FurLayers.Has(fur)) { hard = new List<Vector3>(); foreach (var tag in pet.GetComponentsInChildren<RealCosmetic>()) if (!gone.Contains(tag)) foreach (var mf in tag.GetComponentsInChildren<MeshFilter>()) { var c0 = hard.Count; BodyTuck.Sample(fur, mf, hard); if (hard.Count > c0) hardKey += "/" + tag.name; } }
             }
             finally { hold.Dispose(); }
-            if (_body != null) { var wear = new List<SkinnedMeshRenderer>(); foreach (var tag in pet.GetComponentsInChildren<RealCosmetic>()) if (!gone.Contains(tag) && !SkinTrims.Contains(tag.name)) foreach (var sw in tag.GetComponentsInChildren<SkinnedMeshRenderer>()) if (!wear.Contains(sw)) wear.Add(sw); BodyTuck.Fit(BodyOf(pet), wear); }
+            if (_body != null) { var wear = new List<SkinnedMeshRenderer>(); foreach (var tag in pet.GetComponentsInChildren<RealCosmetic>()) if (!gone.Contains(tag) && !SkinTrims.Contains(tag.name)) foreach (var sw in tag.GetComponentsInChildren<SkinnedMeshRenderer>()) if (!wear.Contains(sw)) wear.Add(sw); BodyTuck.Fit(BodyOf(pet), wear, hard, hardKey); }
             foreach (var c in root.GetComponentsInChildren<Collider>()) Object.Destroy(c);
         }
 

@@ -22,6 +22,7 @@ Shader "Pofi/Toon"
         _Pale ("Solgunluk (Mercan Koyu: 1 = rengi kaçmış)", Float) = 0
         _Bark ("Ağaç kabuğu (1 gövde, 2 kök)", Float) = 0
         _Skin ("Canlı deri (UV2.x parlaklık: 1 göz)", Float) = 0
+        _Tuy ("Tüylü arkadaş (renk dokusunun saydamlığı parlaklık: 1 göz)", Float) = 0
         _Frond ("Palmiye (UV2.x kuytuluk, 1 üstü yaprak; UV2.y salınma)", Float) = 0
         _Yapi ("Yapı (UV2: tahtanın eni + 16·ton, boyu + 64·malzeme; PofiMalzeme)", Float) = 0
         [Enum(UnityEngine.Rendering.CullMode)] _Cull ("Çizilen yüz", Float) = 2
@@ -44,6 +45,7 @@ Shader "Pofi/Toon"
         half _Pale;
         half _Bark;
         half _Skin;
+        half _Tuy;
         half _Frond;
         half _Yapi;
         half _Cull;
@@ -175,7 +177,7 @@ Shader "Pofi/Toon"
                     float dz = frac(52.9829189 * frac(dot(i.positionCS.xy, float2(0.06711056, 0.00583715))));
                     clip(vis - dz - 0.001);
                 }
-                half3 albedo = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv).rgb * _BaseColor.rgb;
+                half4 ham = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv); half3 albedo = ham.rgb * _BaseColor.rgb;
                 float3 n = normalize(i.normalWS);
                 // sonbahar: yeşil yapraklar ağaç ağaç altın/turuncu/kızıla döner (dörtte biri yeşil kalır)
                 if (_PofiAutumn * _Foliage > 0.001)
@@ -247,7 +249,7 @@ Shader "Pofi/Toon"
                 [branch] if (_PofiSky.w > 0.5)      // gerçekçi ışık (PofiDoga)
                 {
                     if (_Frond > 0.5) return half4(PofiReal(albedo, n, i.positionWS, lerp(0.88, 0.42, leaf), 0.04, leaf * 0.9, i.fog.y - leaf * 0.999, light.color, light.direction, light.shadowAttenuation), 1);
-                    if (_Skin > 0.5) return half4(PofiDeri(albedo, n, i.positionWS, saturate(i.fog.y), lerp(0.70, 1.0, saturate(n.y * 0.5 + 0.7)), light.color, light.direction, light.shadowAttenuation), 1);
+                    if (_Skin + _Tuy > 0.5) return half4(PofiDeri(albedo * (_Tuy > 0.5 ? lerp(0.42, 1.0, smoothstep(0.015, 0.08, ham.a)) : 1.0), n, i.positionWS, _Tuy > 0.5 ? smoothstep(0.08, 1.0, ham.a) : saturate(i.fog.y), lerp(0.70, 1.0, saturate(n.y * 0.5 + 0.7)), light.color, light.direction, light.shadowAttenuation), 1);
                     half3 r = PofiReal(lerp(albedo, PofiGreen(albedo) * 1.20, _Foliage), n, i.positionWS, pur, 0.04, max(_Foliage * 0.8, arka), kuytu, light.color, light.direction, light.shadowAttenuation);
                     return half4(lerp(r, dot(r, half3(0.3, 0.55, 0.15)) * half3(0.80, 0.86, 0.90) + 0.06, _Pale), 1);
                 }

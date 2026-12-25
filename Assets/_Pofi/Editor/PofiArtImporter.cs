@@ -13,7 +13,7 @@ namespace Pofi.EditorTools
     public sealed class PofiArtImporter : AssetPostprocessor
     {
         // Ayar değişince artırılır: CI'daki önbellekli Library varlıkları yeni ayarlarla yeniden içe aktarır.
-        public override uint GetVersion() => 26;   // 25: kabuk, çimen ve bitki resimleri   // 24: gökyüzü sıkışık   // 22: palmiye 2048   // 21: gerçekçi arkadaşın normali 2048   // 19: beş karakter (yüz biçimleri, 2048 doku)   // 18: kıyafetler   // 17: WebGL ASTC   // 16: normal haritaları en çok 512   // 15: uzay kıyafetleri 1024   // 14: koşu oyunu Env/rs_* dokuları 1024, Ay arazisi/krater 2048   // 13: eşyalar okunabilir (gövde giysisi vücuda deri olarak bağlanır)   // 12: evre petleri okunabilir (eşya yerleşimi gerçek ağı ölçer)   // 11: evre klasörleri (Okti) kırpılmaz   // 9: idle 2–98, 10: Resources/UI (v3 arayüz parçaları)
+        public override uint GetVersion() => 27;   // 27: tüylü arkadaşlar (ikinci ağ bölümü, _kurk)   // 25: kabuk, çimen ve bitki resimleri   // 24: gökyüzü sıkışık   // 22: palmiye 2048   // 21: gerçekçi arkadaşın normali 2048   // 19: beş karakter (yüz biçimleri, 2048 doku)   // 18: kıyafetler   // 17: WebGL ASTC   // 16: normal haritaları en çok 512   // 15: uzay kıyafetleri 1024   // 14: koşu oyunu Env/rs_* dokuları 1024, Ay arazisi/krater 2048   // 13: eşyalar okunabilir (gövde giysisi vücuda deri olarak bağlanır)   // 12: evre petleri okunabilir (eşya yerleşimi gerçek ağı ölçer)   // 11: evre klasörleri (Okti) kırpılmaz   // 9: idle 2–98, 10: Resources/UI (v3 arayüz parçaları)
 
         private static readonly string[] Loops = { "idle", "walk", "run", "sleep", "swim" };
 
@@ -50,6 +50,21 @@ namespace Pofi.EditorTools
 
         private bool IsPet => assetPath.Replace('\\', '/').Contains("/Resources/Pets/");
         private bool IsArt => IsPet || assetPath.Replace('\\', '/').Contains("/Resources/Env/") || assetPath.Replace('\\', '/').Contains("/Resources/Items/");
+
+        /// <summary>Tüylü arkadaş: tüyü olan yüzler ağın ikinci bölümüne de yazılır (World/FurLayers onu kat kat çizer). Harita 128 × 128, 1 = tüylü.</summary>
+        private void OnPostprocessModel(GameObject g)
+        {
+            if (!IsFriend || assetPath.Contains("@")) return;
+            var map = Path.ChangeExtension(assetPath, null) + "_tuy.bytes"; if (!File.Exists(map)) return;
+            var b = File.ReadAllBytes(map); const int N = 128; if (b.Length != N * N) return;
+            foreach (var r in g.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+            {
+                var m = r.sharedMesh; if (m == null || m.subMeshCount != 1) continue; var uv = m.uv; var tri = m.triangles; var o = new System.Collections.Generic.List<int>(tri.Length);
+                bool Fur(Vector2 q) => b[Mathf.Clamp((int)(q.y * N), 0, N - 1) * N + Mathf.Clamp((int)(q.x * N), 0, N - 1)] != 0;
+                for (var i = 0; i < tri.Length; i += 3) { Vector2 p = uv[tri[i]], q = uv[tri[i + 1]], s = uv[tri[i + 2]]; var c = (p + q + s) / 3f; if (Fur(c) || Fur((p + c) / 2f) || Fur((q + c) / 2f) || Fur((s + c) / 2f)) { o.Add(tri[i]); o.Add(tri[i + 1]); o.Add(tri[i + 2]); } }
+                if (o.Count == 0) continue; m.subMeshCount = 2; m.SetTriangles(tri, 0); m.SetTriangles(o, 1); r.sharedMaterials = new Material[2];
+            }
+        }
 
         private void OnPreprocessModel()
         {
@@ -136,13 +151,13 @@ namespace Pofi.EditorTools
 
         /// <summary>Gökyüzü 6x6 (içe alınırken 8192 × 2048'e büyür), kum ve su 4x4: geçişler ve ince taneler blok blok görünmesin.</summary>
         /// <summary>Kumaş, örgü, halat, taş (art/gercekci/model/malzeme.py): dört kanalı da sayı taşır.</summary>
-        private static bool Yuzey(string n) => n == "kumas" || n == "orgu" || n == "halat" || n == "tas";
+        private static bool Yuzey(string n) => n == "kumas" || n == "orgu" || n == "halat" || n == "tas" || n == "tel";
 
         private static TextureImporterFormat NatureFormat(string path)
         {
             var n = Path.GetFileNameWithoutExtension(path); if (n.StartsWith("sky_")) return TextureImporterFormat.ASTC_6x6;
             var wood = n.StartsWith("bark") || n.StartsWith("birch") || n.StartsWith("wood") || n.StartsWith("grass") || n.StartsWith("leaf_");      // ağaç takımı: sekiz doku, bellek için bir kademe sıkı
-            return Yuzey(n) ? TextureImporterFormat.ASTC_5x5 : !wood ? TextureImporterFormat.ASTC_4x4 : n.EndsWith("_n") ? TextureImporterFormat.ASTC_5x5 : TextureImporterFormat.ASTC_6x6;
+            return Yuzey(n) && n != "tel" ? TextureImporterFormat.ASTC_5x5 : !wood ? TextureImporterFormat.ASTC_4x4 : n.EndsWith("_n") ? TextureImporterFormat.ASTC_5x5 : TextureImporterFormat.ASTC_6x6;
         }
 
         /// <summary>
@@ -268,6 +283,14 @@ namespace Pofi.EditorTools
                 t.anisoLevel = 4;
                 t.textureCompression = TextureImporterCompression.Compressed;
                 t.crunchedCompression = false;
+                return;
+            }
+            if (IsFriend && Path.GetFileNameWithoutExtension(assetPath).EndsWith("_kurk"))
+            {
+                // tüy haritası (art/arkadas/kurk.py): RG yatış yönü, B boy, A öbek; renk değil, sayı
+                t.textureType = TextureImporterType.Default; t.sRGBTexture = false; t.alphaSource = TextureImporterAlphaSource.FromInput; t.alphaIsTransparency = false; t.maxTextureSize = 1024; t.mipmapEnabled = true; t.anisoLevel = 4;
+                t.textureCompression = TextureImporterCompression.CompressedHQ; t.crunchedCompression = false;
+                foreach (var pn in new[] { "iPhone", "Android", "WebGL" }) t.SetPlatformTextureSettings(new TextureImporterPlatformSettings { name = pn, overridden = true, maxTextureSize = 1024, format = TextureImporterFormat.ASTC_4x4, compressionQuality = 100 });
                 return;
             }
             var normal = Path.GetFileNameWithoutExtension(assetPath).EndsWith("_normal");

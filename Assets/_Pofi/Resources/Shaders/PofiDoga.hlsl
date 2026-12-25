@@ -118,13 +118,15 @@ float3 PofiReal(float3 c, float3 n, float3 ws, float rough, float f0, float tran
 // isl: 0 deri, 0,6 ağız içi, 1 göz
 float3 PofiDeri(float3 c, float3 n, float3 ws, float isl, float ao, float3 lightColor, float3 L, float sh)
 {
-    float3 sun = lightColor * _PofiSky.z, V = normalize(_WorldSpaceCameraPos.xyz - ws); float nl = dot(n, L), ndv = max(dot(n, V), 0.03), nd = saturate(nl) * sh, deri = saturate(1.0 - isl * 1.6), rough = lerp(0.48, 0.060, isl);
+    float3 sun = lightColor * _PofiSky.z, V = normalize(_WorldSpaceCameraPos.xyz - ws); float nl = dot(n, L), ndv = max(dot(n, V), 0.03), nd = saturate(nl) * sh, deri = 1.0 - smoothstep(0.72, 0.95, isl), rough = lerp(0.48, 0.060, isl);
     float3 col = c * (sun * nd / 3.14159 + PofiAmbient(n) * ao * (1.35 - 0.35 * sh)); float w = 0.42;
     col += c * sun / 3.14159 * (saturate((nl + w) / (1.0 + w)) - saturate(nl)) * float3(0.68, 0.21, 0.09) * deri * lerp(0.30, 1.0, sh);
     col += c * PofiAmbient(float3(0.0, 1.0, 0.0)) * pow(1.0 - ndv, 3.0) * 0.55 * deri * ao;
     float3 H = normalize(V + L); float f0 = 0.035, F = (f0 + (max(1.0 - rough, f0) - f0) * pow(1.0 - ndv, 5.0)) * ao;
     col += sun * min(PofiGGX(saturate(dot(n, H)), rough) * 0.25 / max(ndv, 0.25), 14.0) * nd * (f0 + (1.0 - f0) * pow(1.0 - saturate(dot(V, H)), 5.0));
     float3 R = reflect(-V, n); col = lerp(col, PofiSkyColor(normalize(R + float3(0.0, 0.05, 0.0)), 1.0 + rough * 6.0) * lerp(0.35 + 0.65 * sh, 1.0, isl) * lerp(1.0, saturate(R.y * 2.0 + 0.7), isl), F);
+    // gözde her yönden görünen gök penceresi: bakış canlı kalır
+    float3 K = normalize(V + float3(0.0, 0.62, 0.0) - normalize(cross(float3(0.0, 1.0, 0.0), V)) * 0.42); col += lerp(float3(1.0, 1.0, 1.0), PofiSkyColor(float3(0.0, 1.0, 0.0), 4.0), 0.25) * 1.1 * smoothstep(0.905, 0.985, dot(R, K)) * smoothstep(0.88, 0.97, isl);
     return PofiTon(PofiAir(PofiSubmerged(col, ws, V.y), ws));
 }
 

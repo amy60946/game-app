@@ -38,7 +38,7 @@ namespace Pofi.World
             var go = Object.Instantiate(prefab, root, false);
             go.name = "model";
             go.transform.localRotation = Quaternion.Euler(0f, 180f, 0f) * go.transform.localRotation;   // Meshy/Blender önü +Z → kameraya (−Z) dön
-            ApplyMaterial(go, $"Pets/{petId}/{petId}", 0.28f);
+            ApplyMaterial(go, $"Pets/{petId}/{petId}", 0.28f); FurLayers.Add(go, $"Pets/{petId}/{petId}");
             Fit(root, go.transform, height);
 
             RestPose.Capture(go);   // eşyalar bu duruşta yerleşir (animasyon başlamadan)
@@ -390,6 +390,7 @@ namespace Pofi.World
             {
                 // gerçekçi arkadaş (25 Aralık 2026): pul pul deri tam güçte, göz ve ağız ıslak parlar
                 var face = PetFace.Track(m.name.Substring(m.name.LastIndexOf('/') + 1));
+                if (face != null && (m.name.Contains("/pet_13_") || Resources.Load<Texture2D>(m.name + "_kurk") != null)) { m.SetFloat("_Tuy", 1f); m.SetFloat("_BumpScale", 1f); m.SetFloat("_Rim", 0.3f); }      // tüylü arkadaş ve ıslak derili Okti: göz, burun ve deri parlaklığı renk dokusunun saydamlığında (art/arkadas/kurk.py)
                 if (face != null && face.Real) { m.SetFloat("_Skin", 1f); m.SetFloat("_BumpScale", 1f); m.SetFloat("_Rim", 0.3f); }
             }
             // dış çizgi kapalı (kullanıcı kararı 15 Ekim 2026: yeni tasarımda nesne/karakter çevresinde çizgi olmayacak)
