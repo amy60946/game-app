@@ -52,26 +52,46 @@ def all_profiles(tok):
         path = ((r.get('links') or {}).get('next') or '').replace(API, '')
     return found
 
-def new_dist_cert(tok, body, bundle):
-    try:
-        return call(tok, 'POST', '/certificates', body)
-    except RuntimeError as e:
-        if '409' not in str(e) and 'maximum' not in str(e).lower(): raise
+# Sınır doluysa: önce bu hattın eski kalıntısı kaldırılır; kalıntı yoksa yer büyük olasılıkla aynı hesaptaki başka bir derlemede.
+# O derleme bitince kendi sertifikasını iptal eder: dakikada bir yeniden denenir, en çok 25 dakika. Beklerken hiçbir
+# sertifikaya dokunulmaz (Oguz onayı, 25 Aralık 2026). fresh: yeni belirteç veren işlev (belirteç 15 dakikada eskir).
+WAIT_STEP, WAIT_TRIES = 60, 25
+
+def limit_full(e): return '409' in str(e) or 'maximum' in str(e).lower()
+
+def new_dist_cert(fresh, body, bundle):
+    def attempt():
+        try:
+            return call(fresh(), 'POST', '/certificates', body)
+        except RuntimeError as e:
+            if not limit_full(e): raise
+            return None
+    cert = attempt()
+    if cert: return cert
+    tok = fresh()
     certs = call(tok, 'GET', '/certificates?filter[certificateType]=DISTRIBUTION,IOS_DISTRIBUTION&limit=200')['data']
     own = own_leftovers(certs, all_profiles(tok), bundle, time.time())
-    if not own:
-        sys.exit('::error::Dağıtım sertifikası sınırı dolu (%d sertifika) ve hiçbiri bu hattın yarım kalmış işinden değil; hiçbiri iptal '
-                 'edilmedi. Kullanılmayanı hesabın sahibi developer.apple.com › Certificates sayfasından kaldırmalı.' % len(certs))
-    for c in own: call(tok, 'DELETE', '/certificates/' + c['id'], ok_missing=True)
-    print('Sertifika sınırı doluydu; bu hattın yarım kalmış işlerinden %d sertifika iptal edildi.' % len(own))
-    return call(tok, 'POST', '/certificates', body)
+    if own:
+        for c in own: call(tok, 'DELETE', '/certificates/' + c['id'], ok_missing=True)
+        print('Sertifika sınırı doluydu; bu hattın yarım kalmış işlerinden %d sertifika iptal edildi.' % len(own), flush=True)
+        cert = attempt()
+        if cert: return cert
+    print('Dağıtım sertifikası sınırı dolu (%d sertifika). Başka bir derlemenin bitmesi bekleniyor: dakikada bir denenecek, en çok %d dakika.'
+          % (len(certs), WAIT_STEP * WAIT_TRIES // 60), flush=True)
+    for n in range(1, WAIT_TRIES + 1):
+        time.sleep(WAIT_STEP)
+        cert = attempt()
+        if cert:
+            print('Yer açıldı (%d. deneme).' % n, flush=True)
+            return cert
+    sys.exit('::error::Dağıtım sertifikası sınırı %d dakikadır dolu ve dolduranlar bu hattın yarım kalmış işinden değil; onlara '
+             'dokunulmadı. Kullanılmayanı hesabın sahibi developer.apple.com › Certificates sayfasından kaldırmalı.' % (WAIT_STEP * WAIT_TRIES // 60))
 
 def create(p8, bundle, out):
     from cryptography import x509
     from cryptography.hazmat.primitives import hashes, serialization
     from cryptography.hazmat.primitives.asymmetric import rsa
     from cryptography.x509.oid import NameOID
-    tok = token(p8)
     os.makedirs(out, exist_ok=True)
     key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
     csr = x509.CertificateSigningRequestBuilder().subject_name(x509.Name([
@@ -79,7 +99,8 @@ def create(p8, bundle, out):
     ).sign(key, hashes.SHA256())
     body = {'data': {'type': 'certificates', 'attributes': {
         'certificateType': 'DISTRIBUTION', 'csrContent': csr.public_bytes(serialization.Encoding.PEM).decode()}}}
-    cert = new_dist_cert(tok, body, bundle)
+    cert = new_dist_cert(lambda: token(p8), body, bundle)
+    tok = token(p8)   # beklemede eskimiş olabilir
     cid = cert['data']['id']
     open(os.path.join(out, 'cert.der'), 'wb').write(base64.b64decode(cert['data']['attributes']['certificateContent']))
     open(os.path.join(out, 'key.pem'), 'wb').write(key.private_bytes(

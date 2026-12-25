@@ -29,11 +29,18 @@ class Apple:
 
 
 class Dagitim(unittest.TestCase):
-    def yeni(self, apple):
-        with mock.patch.object(a, 'call', apple), mock.patch.object(a.time, 'time', lambda: NOW), contextlib.redirect_stdout(io.StringIO()):
-            return a.new_dist_cert('t', {}, B)
+    def yeni(self, apple, uyku=None):
+        """Gerçekte beklemez: self.bekleme uyunan süreler, self.belirtec alınan belirteç sayısı."""
+        self.bekleme, self.belirtec = [], 0
+        def uyu(sn):
+            self.bekleme.append(sn)
+            if uyku: uyku(len(self.bekleme))
+        def taze(): self.belirtec += 1; return 't%d' % self.belirtec
+        with mock.patch.object(a, 'call', apple), mock.patch.object(a.time, 'time', lambda: NOW), mock.patch.object(a.time, 'sleep', uyu), \
+                contextlib.redirect_stdout(io.StringIO()):
+            return a.new_dist_cert(taze, {}, B)
 
-    def test_taninmayan_silinmez_acik_hata(self):
+    def test_taninmayan_silinmez_bekler_sonra_acik_hata(self):
         for profiller in ([], [profil('Elle yapılmış', 'kisi')], [profil('CI com.baska %d' % ESKI, 'kisi')],
                           [profil('CI %s %d' % (B, ESKI), 'kisi'), profil('Elle yapılmış', 'kisi')],
                           [profil('CI %s %d' % (B, YENI), 'kisi')]):   # son: süren iş
@@ -41,11 +48,29 @@ class Dagitim(unittest.TestCase):
             with self.assertRaises(SystemExit) as hata: self.yeni(apple)
             self.assertIn('::error::', str(hata.exception))
             self.assertEqual(apple.silinen, [])
+            self.assertEqual(sum(self.bekleme), 25 * 60)
+            self.assertTrue(all(60 <= sn <= 120 for sn in self.bekleme))
+
+    def test_baska_derleme_bitince_devam_eder(self):
+        apple = Apple([cert('kisi'), cert('baska-is')])
+        def uyku(n):
+            if n == 20: apple.certs = [cert('kisi')]   # öteki derleme kendi sertifikasını iptal etti
+        self.assertEqual(self.yeni(apple, uyku)['data']['id'], 'yeni')
+        self.assertEqual((len(self.bekleme), apple.silinen), (20, []))
+        self.assertGreaterEqual(self.belirtec, 20)   # her denemede yeni belirteç (15 dakikada eskir)
+
+    def test_beklerken_baska_hata_hemen_duser(self):
+        apple = Apple([cert('kisi')])
+        def bozuk(tok, method, path, body=None, ok_missing=False):
+            if method == 'POST' and self.bekleme: raise RuntimeError('POST /certificates → 403')
+            return apple(tok, method, path, body, ok_missing)
+        with self.assertRaises(RuntimeError): self.yeni(bozuk)
+        self.assertEqual((len(self.bekleme), apple.silinen), (1, []))
 
     def test_yalniz_kendi_kalintisi_silinir(self):
         apple = Apple([cert('kisi'), cert('bizim')], [profil('Elle', 'kisi'), profil('CI %s %d' % (B, ESKI), 'bizim')])
         self.assertEqual(self.yeni(apple)['data']['id'], 'yeni')
-        self.assertEqual(apple.silinen, ['bizim'])
+        self.assertEqual((apple.silinen, self.bekleme), (['bizim'], []))
 
     def test_sinir_dolu_degilse_hicbir_sey_silinmez(self):
         apple = Apple([cert('kisi')], sinir=2)
@@ -54,7 +79,7 @@ class Dagitim(unittest.TestCase):
 
     def test_baska_hata_silme_yapmaz(self):
         with mock.patch.object(a, 'call', side_effect=RuntimeError('POST /certificates → 403')) as cagri, self.assertRaises(RuntimeError):
-            a.new_dist_cert('t', {}, B)
+            a.new_dist_cert(lambda: 't', {}, B)
         self.assertEqual(cagri.call_count, 1)
 
 
