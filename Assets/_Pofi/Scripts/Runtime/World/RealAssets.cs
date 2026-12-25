@@ -342,6 +342,10 @@ namespace Pofi.World
             }
         }
 
+        /// <summary>Malzeme ve uzak model kayıtlarını unutur (<see cref="Core.MemoryCare"/>): sahnede duran modeller malzemesini tutar,
+        /// kullanılmayanların dokuları bırakılabilir. Aynı model yeniden istenirse malzemesi yeniden kurulur.</summary>
+        internal static void ForgetModels() { Materials.Clear(); LookInfos.Clear(); LodPrefab.Clear(); }
+
         private struct LookInfo { public float LitSmooth, ToonSmooth, Outline; }
         private static readonly Dictionary<Material, LookInfo> LookInfos = new Dictionary<Material, LookInfo>();
 

@@ -84,6 +84,9 @@ namespace Pofi.UI
             return s;
         }
 
+        /// <summary>Simge, portre ve görsel kayıtlarını unutur (<see cref="Core.MemoryCare"/>): ekranda duranlar kalır, ötekiler bırakılabilir.</summary>
+        internal static void ForgetImages() { Portraits.Clear(); Icons.Clear(); Arts.Clear(); }
+
         /// <summary>Resources görseliyle Image (raycast kapalı); yoksa null.</summary>
         public static Image ArtImage(Transform parent, string path, Vector2 anchor, Vector2 size, Vector2 offset = default, bool keepAspect = true)
         {

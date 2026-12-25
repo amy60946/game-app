@@ -286,6 +286,7 @@ namespace Pofi.Core
         public event Action<SyncReport> Synced;
 
         private ScreenBase _screen;
+        private MemoryCare _memory;   // gezilen ekranların görselleri birikmesin (Android "Out of memory", 25 Aralık 2026)
         public AppScreen CurrentScreen { get; private set; }
         private float _autosave, _autosync;
 
@@ -369,6 +370,7 @@ namespace Pofi.Core
             Events = new EventBus();
             Instance = this;
             gameObject.AddComponent<AndroidBack>().Init(this);   // yalnız Android'de çalışır
+            _memory = gameObject.AddComponent<MemoryCare>();
 
             Data = GameData.Load(ReadData);
             Loc = new Localization(ReadData("tr.json")) { Hero = () => State?.PetName };
@@ -977,6 +979,7 @@ namespace Pofi.Core
                 _screen.gameObject.SetActive(false);   // Destroy kare sonunda olur; eski ekran bir kare bile görünmesin
                 Destroy(_screen.gameObject);
             }
+            if (_memory != null) _memory.ScreenChanging(next == AppScreen.Home ? Page : next == AppScreen.PetSelect ? AppPage.Friend : AppPage.Settings);
             Stage.SetPetVisible(true);
             Stage.SetHomeItems(null, false);   // ev eşyaları yalnızca ev ekranında
             Stage.SetSleeping(false);
