@@ -126,6 +126,17 @@ namespace Pofi.UI
     }
 
     /// <summary>
+    /// Ada şu an görünmüyor mu: açılış kapağı, hikâye ya da film. Bu sırada gelen ödül yazılır ama gösterisi sonraya kalır
+    /// (26 Aralık 2026: gece onaylanan adımların incisi oyunun açılışında gelmiş, kutlaması görülmemişti).
+    /// </summary>
+    public static class StageView
+    {
+        public static bool Hidden => LoadingCover.Showing || StoryPlayer.Playing || FilmPlayer.Playing;
+        /// <summary>Gösteri adımı: açılıştaki uzun bir kare kutlamanın içinden atlamasın.</summary>
+        public static float Step => Mathf.Min(Time.unscaledDeltaTime, 0.1f);
+    }
+
+    /// <summary>
     /// Ebeveyn onayı inci getirince: istiridye alt kenardan yükselir, dokununca (ya da az sonra kendiliğinden) açılır, inciler sayaca uçar.
     /// Dokunmayı yalnız istiridyenin kendisi alır; ada yürümeye devam eder.
     /// </summary>
@@ -168,9 +179,9 @@ namespace Pofi.UI
 
         private void Update()
         {
-            if (_open < 0f && StoryPlayer.Playing) { _group.alpha = 0f; return; }      // hikâye bitsin, istiridye sonra açılır
+            if (_open < 0f && StageView.Hidden) { _group.alpha = 0f; _t = 0f; return; }      // açılış, hikâye ya da film bitsin, istiridye sonra yükselir
             if (_open < 0f) _group.alpha = 1f;
-            var dt = Time.unscaledDeltaTime; _t += dt;
+            var dt = StageView.Step; _t += dt;
             if (_open < 0f)
             {
                 var k = Mathf.Clamp01(_t / 0.45f); var e = 1f - Mathf.Pow(1f - k, 3f);

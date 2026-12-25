@@ -45,7 +45,7 @@ namespace Pofi.UI
         {
             if (_bar.Showing) { _gap = 0.22f; return; }
             if (_gap > 0f) { _gap -= Time.unscaledDeltaTime; return; }
-            if (_queue.Count == 0 || StoryPlayer.Playing || FilmPlayer.Playing) return;      // hikâye konuşurken haber bekler (yazının üstüne biniyordu)
+            if (_queue.Count == 0 || StageView.Hidden) return;      // hikâye konuşurken haber bekler (yazının üstüne biniyordu)
             var it = _queue.Dequeue();
             var words = it.Text.Split(' ').Length;
             var secs = Mathf.Clamp(1.4f + words * 0.32f, 2.4f, 5f);           // okuyacak kadar; kuyruk uzunsa biraz kısalır
