@@ -69,7 +69,23 @@ namespace Pofi.World
         public static Transform Prop(string asset, Transform parent, float size, float yaw)
         {
             var seed = Mathf.Abs((int)(yaw * 97f) ^ (int)(size * 1013f));
+            if (asset == "p_log_v6") return Timber(parent, seed % 4, 3f, 0.34f, yaw, size);      // ateş başındaki oturma kütükleri
+            if (asset == "p_stump_v6") return Mat == null ? null : Scaled(Put(parent, "stump", Get("stump" + seed % 4, () => NatureShape.Stump(seed % 4))).transform, yaw, size);
             return NatureShape.Of(asset, size, seed, out var k) ? Stone(parent, k, seed / 5 % 5, size * (k == RockKind.Spire ? 0.80f : 0.64f), yaw) : null;
+        }
+
+        /// <summary>Toplanan kütük: adadaki dev kütüklerle aynı kabuk ve halkalar. Kökün ölçeği <paramref name="scale"/>.</summary>
+        public static Transform Timber(Transform parent, int variant, float length, float girth, float yaw, float scale = 1f)
+        {
+            if (Mat == null) return null; var root = new GameObject("timber").transform; root.SetParent(parent, false); root.localRotation = Quaternion.Euler(0f, yaw, 0f);
+            Put(root, "log", Get("timber" + variant + "_" + (int)(length * 10f), () => NatureShape.Log(variant, length, girth))); root.localScale = Vector3.one * scale; return root;
+        }
+
+        private static Transform Scaled(Transform t, float yaw, float scale) { t.localRotation = Quaternion.Euler(0f, yaw, 0f); t.localScale = Vector3.one * scale; return t; }
+
+        public static Transform BounceShroom(Transform parent)
+        {
+            if (Mat == null) return null; return Put(parent, "shroom", Get("bounceshroom", NatureShape.BounceShroom)).transform;
         }
 
         public static Transform Wild(Transform parent, WildSpot w)

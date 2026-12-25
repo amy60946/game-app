@@ -13,6 +13,9 @@
 import math, random, re
 import bpy, bmesh
 import numpy as np
+import os, sys
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '../bld'))
+import bld_kit as BK
 from mathutils import Vector as V
 
 TEX = 2048
@@ -81,7 +84,7 @@ def build_low(high, col=None):
         for f in bm.faces:
             nz = (mw3 @ f.normal).normalized().z if f.normal.length > 0 else 0.0
             f[lay] = w * (0.45 if nz < -0.5 else 1.0)
-        bm.to_mesh(me); bm.free()
+        bm.to_mesh(me); bm.free(); BK.yuzey_uv(c, me, len(out))      # oyunda kiremit, taş, boyalı ahşap dokusu (Pofi/Toon _Yapi)
         out.append(c)
     return out
 

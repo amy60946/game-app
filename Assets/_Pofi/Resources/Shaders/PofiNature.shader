@@ -121,6 +121,8 @@ Shader "Pofi/Nature"
                     float3 q = Noise3(w.xz * 1.15 + 0.3);
                     half3 red = lerp(half3(0.62, 0.075, 0.045), half3(0.86, 0.80, 0.70), smoothstep(0.60, 0.66, q.g) * step(i.uv.y, 0.8)), gold = lerp(half3(0.78, 0.42, 0.09), half3(0.55, 0.22, 0.05), i.uv.y);
                     c = (i.uv.x < 0.2 ? half3(0.74, 0.66, 0.52) : i.uv.x < 0.5 ? red : gold) * lerp(0.7, 1.05, tone) * _BaseColor.rgb;
+                    float3 lif = Noise3(w.xz * 7.0 + w.y * 5.0);      // şapkanın ve sapın ince lifi, lekesi: plastik gibi düz durmasın
+                    c *= lerp(0.50, 0.98, saturate(lif.r * 0.7 + q.r * 0.45)); if (i.uv.x > 0.2) c = lerp(c, c * half3(0.80, 1.9, 1.5), saturate(lif.g * 1.5 - 0.65)); bump = (lif - 0.5) * 0.22;
                 }
 
                 half3 green = RockMoss(w);
@@ -133,7 +135,7 @@ Shader "Pofi/Nature"
                 #endif
                 n = PofiTilt(normalize(n + bump * 0.75), ddx(w), ddy(w), ddx(i.uv), ddy(i.uv), e * (1.0 - moss * 0.5));
                 Light l = GetMainLight(TransformWorldToShadowCoord(w));
-                [branch] if (_PofiSky.w > 0.5) return half4(PofiReal(PofiGreen(c) * lerp(kind < 0.12 ? 1.15 : 1.30, 1.0, wet) * (1.0 - groove * 0.35), n, w, lerp(kind > 0.87 ? 0.42 : rrough, 0.22, wet), 0.04, 0.0, lerp(0.50, 1.0, ao) * cav, l.color, l.direction, l.shadowAttenuation), 1.0);
+                [branch] if (_PofiSky.w > 0.5) return half4(PofiReal(PofiGreen(c) * lerp(kind < 0.12 ? 1.15 : 1.30, 1.0, wet) * (1.0 - groove * 0.35), n, w, lerp(kind > 0.87 ? (i.uv.x < 0.2 ? 0.88 : 0.60) : rrough, 0.22, wet), 0.04, 0.0, lerp(0.50, 1.0, ao) * cav, l.color, l.direction, l.shadowAttenuation), 1.0);
                 half nl = saturate(dot(n, l.direction)) , wrap = saturate(dot(n, l.direction) * 0.65 + 0.35);
                 half lit = lerp(nl, wrap * wrap, 0.45) * lerp(1.0, l.shadowAttenuation, 0.92);
                 half3 col = c * (SampleSH(n) * lerp(0.70, 1.0, ao) + l.color * lit * (1.0 - groove * 0.45));

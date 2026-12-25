@@ -55,7 +55,7 @@ namespace Pofi.World
             var root = new GameObject("bounce_pad").transform;
             root.SetParent(world.transform, false);
             root.position = world.World(at.x, at.y);
-            var m = RealAssets.EnvFootprint("kr_shroom", root, 1.7f);
+            var m = NatureMeshes.BounceShroom(root) ?? RealAssets.EnvFootprint("kr_shroom", root, 1.7f);
             if (m == null) { Destroy(root.gameObject); return; }
             var p = root.gameObject.AddComponent<BouncePad>();
             p._world = world; p._at = at; p._scale = root.localScale;

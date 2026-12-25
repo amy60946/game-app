@@ -109,6 +109,7 @@ Shader "Pofi/Toon"
 
             #include "PofiBark.hlsl"
             #include "PofiMalzeme.hlsl"
+            TEXTURE2D(_PofiOt); SAMPLER(sampler_PofiOt);
             // foot: kökün ağacı (x, z) ve z = 1 ise kök; damar gövdede yukarı, kökte ağaçtan dışarı doğru akar. dn: kabuğun eğimi
             half3 Bark(half3 albedo, float3 ws, float3 n, float rootH, float nearK, half wood, float3 foot, out float3 dn)
             {
@@ -224,9 +225,22 @@ Shader "Pofi/Toon"
                 half pur = lerp(0.82, 0.24, _Smoothness), kuytu = lerp(0.75, 1.0, saturate(n.y * 0.5 + 0.7)), arka = 0.0;
                 [branch] if (_Yapi > 0.5)
                 {
-                    float2 ux = ddx(i.yapi), uy = ddy(i.yapi); half tur = floor(i.yapi.y / 64.0), ton = frac(floor(i.yapi.x / 16.0) * 0.618);
+                    float2 ux = ddx(i.yapi), uy = ddy(i.yapi); half tur = i.yapi.x + i.yapi.y < 0.01 ? M_YOK : floor(i.yapi.y / 64.0), ton = frac(floor(i.yapi.x / 16.0) * 0.618);
                     Yuzey y = PofiYuzey(tur, albedo, float2(i.yapi.x, i.yapi.y - tur * 64.0), ux, uy, ton);
-                    albedo = lerp(y.c, albedo, snow); n = PofiTilt(n, ddx(i.positionWS), ddy(i.positionWS), ux, uy, y.e * (1.0 - snow)); pur = tur > 9.5 ? pur : y.pur; kuytu *= y.gol; arka = y.isik;
+                    albedo = lerp(y.c, albedo, snow); if (tur < 9.5) n = PofiTilt(n, ddx(i.positionWS), ddy(i.positionWS), ux, uy, y.e * (1.0 - snow)); pur = tur > 9.5 ? pur : y.pur; kuytu *= y.gol; arka = y.isik;
+                    // avlu çimeni (tapınak terasları): düz yeşil yerine adanın zeminindeki çimen dokusu, aynı ölçüde (PofiGround ile aynı hesap)
+                    half ot = tur < 9.5 ? 0.0 : saturate((albedo.g - max(albedo.r, albedo.b)) / max(albedo.g, 0.02) * 5.0) * smoothstep(0.70, 0.92, n.y) * (1.0 - snow);
+                    [branch] if (ot > 0.01)
+                    {
+                        float2 p = i.positionWS.xz; half3 t = SAMPLE_TEXTURE2D(_PofiOt, sampler_PofiOt, p / 1.5).rgb, t2 = SAMPLE_TEXTURE2D(_PofiOt, sampler_PofiOt, float2(p.x * 0.8 + p.y * 0.6, p.y * 0.8 - p.x * 0.6) / 6.7 + 0.37).rgb;
+                        half yer = SAMPLE_TEXTURE2D(_PofiNoise, sampler_PofiNoise, p * 0.021).g; albedo = lerp(albedo, lerp(t, t2, 0.38) * lerp(half3(0.88, 0.90, 0.86), half3(1.30, 1.16, 1.02), yer) * lerp(0.8, 1.2, saturate(albedo.g * 3.0)), ot); pur = lerp(pur, 0.9, ot);
+                    }
+                    half golet = tur < 9.5 ? 0.0 : saturate((albedo.b - albedo.r * 1.8) * 6.0) * smoothstep(0.93, 0.985, n.y);      // avludaki gölet: düz turkuaz boya yerine koyu, parlak, kıpırdayan su
+                    [branch] if (golet > 0.01)
+                    {
+                        float2 p = i.positionWS.xz; half3 a = SAMPLE_TEXTURE2D(_PofiNoise, sampler_PofiNoise, p * 0.42 + _Time.y * float2(0.012, 0.017)).rgb, b = SAMPLE_TEXTURE2D(_PofiNoise, sampler_PofiNoise, p.yx * 0.61 - _Time.y * float2(0.015, 0.009)).rgb;
+                        n = normalize(n + half3(a.r - b.g, 0.0, a.g - b.r) * 0.16 * golet); albedo = lerp(albedo, albedo * half3(0.30, 0.34, 0.30) + half3(0.006, 0.016, 0.012), golet); pur = lerp(pur, 0.07, golet);
+                    }
                 }
 
                 Light light = GetMainLight(TransformWorldToShadowCoord(i.positionWS));

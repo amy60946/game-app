@@ -6,7 +6,7 @@ namespace Pofi.World
     /// <summary>
     /// Güneş Taşı bölgesinin yer sisi (kullanıcı GB18-5/6, 24 Ekim 2026: "sisler buluttan çok sise benzesin"; "koydaki sisin nerede
     /// olduğunu göremiyorum"). Eski sis yere konmuş opak bulut topaklarıydı. Bu sis tek ağ, tek çizim (Pofi/Fog):
-    /// araziye yapışık dört kat örtü (yerden 0,25 / 0,7 / 1,3 / 2,1 m, kenarda söner), bölgeyi saran 20 kameraya dönük tül perde,
+    /// araziye yapışık yedi ince, dalgalı kat örtü (yerden 0,2–2,6 m, kenarda söner), bölgeyi saran 20 kameraya dönük tül perde,
     /// içeride alçak sis öbekleri ve ortada uzaktan seçilen ince, yüksek bir sis sütunu (16 m'ye kadar; ağaçların üstünden görünür).
     /// 26 Ekim 2026 (kullanıcı: "sis detayını biraz daha yoğun yap"): katlar ve perdeler daha opak, içi boş kalmasın diye alçak öbekler.
     /// Taş yerleşince <see cref="SetLift"/> ile yükselip incelir ve söner (MapScreen.FogLift).
@@ -32,14 +32,16 @@ namespace Pofi.World
             var tris = new List<int>();
 
             // örtü: kutup ızgarası, her köşe yerel araziye (deniz 0) yapışık
-            const int Rings = 7, Segs = 28;
+            const int Rings = 11, Segs = 36;
             var blanket = radius * 1.35f;
-            var layers = new[] { (0.25f, 0.78f, new Color(0.92f, 0.94f, 1f)), (0.7f, 0.62f, new Color(0.95f, 0.97f, 1f)),
-                                 (1.3f, 0.46f, new Color(0.98f, 0.99f, 1f)), (2.1f, 0.3f, Color.white) };
+            // yedi ince, dalgalı kat (25 Aralık 2026; önceden dört düz kat): ağaç gövdesinde basamak basamak yatay çizgi bırakmasın
+            var layers = new[] { (0.20f, 0.50f, new Color(0.92f, 0.94f, 1f)), (0.45f, 0.46f, new Color(0.93f, 0.95f, 1f)), (0.76f, 0.42f, new Color(0.95f, 0.97f, 1f)),
+                                 (1.12f, 0.37f, new Color(0.97f, 0.98f, 1f)), (1.54f, 0.31f, new Color(0.98f, 0.99f, 1f)), (2.02f, 0.25f, Color.white), (2.6f, 0.18f, Color.white) };
+            float Wave(float x, float z, float lift) => Mathf.Min(0.75f, lift) * (0.34f * Mathf.Sin(x * 1.15f + z * 0.62f + seed + lift * 4.1f) + 0.30f * Mathf.Sin(z * 1.37f - x * 0.48f + lift * 7.3f));
             foreach (var (lift, alpha, tint) in layers)
             {
                 var b = verts.Count;
-                verts.Add(new Vector3(center.x, Ground(height, center.x, center.z) + lift, center.z));
+                verts.Add(new Vector3(center.x, Ground(height, center.x, center.z) + lift + Wave(center.x, center.z, lift), center.z));
                 cols.Add(new Color(tint.r, tint.g, tint.b, alpha)); uv.Add(Vector2.zero); size.Add(Vector2.zero);
                 for (var r = 1; r <= Rings; r++)
                 {
@@ -50,7 +52,7 @@ namespace Pofi.World
                         var wob = 1f + Mathf.Sin(a * 3f + seed) * 0.12f + Mathf.Sin(a * 5f + seed * 0.3f) * 0.06f;   // kenar yuvarlak değil
                         var x = center.x + Mathf.Cos(a) * blanket * k * wob;
                         var z = center.z + Mathf.Sin(a) * blanket * k * wob;
-                        verts.Add(new Vector3(x, Ground(height, x, z) + lift * Mathf.Lerp(1f, 0.6f, k), z));
+                        verts.Add(new Vector3(x, Ground(height, x, z) + lift * Mathf.Lerp(1f, 0.6f, k) + Wave(x, z, lift), z));
                         cols.Add(new Color(tint.r, tint.g, tint.b, alpha));
                         uv.Add(new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * k);
                         size.Add(Vector2.zero);

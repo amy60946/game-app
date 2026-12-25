@@ -35,6 +35,7 @@ internal static class Program
     private static void Main(string[] a)
     {
         if (a[0] == "alan") { Alan(float.Parse(a[1], CultureInfo.InvariantCulture), float.Parse(a[2], CultureInfo.InvariantCulture), float.Parse(a[3], CultureInfo.InvariantCulture), a[4]); return; }
+        if (a[0] == "doga") { Doga(a); return; }
         var o = new StringBuilder("["); var ilk = true; var yuva = new Color[4]; string F(float v) => v.ToString("0.####", CultureInfo.InvariantCulture);
         foreach (PlantKind k in Enum.GetValues(typeof(PlantKind)))
             for (var q = 0; q < Pofi.World.PlantMeshes.Variants * 2; q++)
@@ -46,6 +47,25 @@ internal static class Program
                 Console.WriteLine($"{k,-11} {(low ? "uzak" : "yakın")} {q % 2}: {v.Count} köşe, {t.Count / 3} üçgen, boy {v.Max(p => p.y):0.00} m, yarıçap {v.Max(p => MathF.Sqrt(p.x * p.x + p.z * p.z)):0.00} m");
             }
         File.WriteAllText(a[0], o.Append(']').ToString());
+    }
+
+    /// <summary>doga &lt;çıktı.ekag&gt; tür:x:z:yön … — kodla kurulan kaya, kütük ve mantarı oyundaki yerinde dener (Pofi/Nature).</summary>
+    private static void Doga(string[] a)
+    {
+        var t = Pofi.Tests.Logic.TestData.Terrain(); var ver = new List<float>(); var ix = new List<int>();
+        foreach (var s in a.Skip(2))
+        {
+            var q = s.Split(':'); float x = float.Parse(q[1], CultureInfo.InvariantCulture), z = float.Parse(q[2], CultureInfo.InvariantCulture), yon = float.Parse(q[3], CultureInfo.InvariantCulture) * MathF.PI / 180f; var ol = 1f; TreeMesh m;
+            switch (q[0]) { case "mantar": m = NatureShape.BounceShroom(); break; case "kutuk": m = NatureShape.Log(1, 1.55f, 0.17f); break; case "tomruk": m = NatureShape.Log(2, 2.7f, 0.30f); break; case "otur": m = NatureShape.Log(1, 3f, 0.34f); break; case "kutukdip": m = NatureShape.Stump(0); break; case "kutukdip1": m = NatureShape.Stump(1); break; case "obek": m = NatureShape.Mushrooms(0); break; default: m = NatureShape.Stone(RockKind.Boulder, 1, 3); ol = 0.52f; break; }
+            var ilk = ver.Count / 14; float c = MathF.Cos(yon), n = MathF.Sin(yon), y = t.Height(x, z);
+            for (var i = 0; i < m.Count; i++)
+            {
+                float px = m.V[i * 3] * ol, pz = m.V[i * 3 + 2] * ol, nx = m.N[i * 3], nz = m.N[i * 3 + 2];
+                ver.AddRange(new[] { x + px * c + pz * n + 200f, y + m.V[i * 3 + 1] * ol, z - px * n + pz * c, nx * c + nz * n, m.N[i * 3 + 1], -nx * n + nz * c, m.Uv[i * 2], m.Uv[i * 2 + 1], 0f, 0f, m.C[i * 4], m.C[i * 4 + 1], m.C[i * 4 + 2], m.C[i * 4 + 3] });
+            }
+            foreach (var k in m.T) ix.Add(ilk + k); Console.WriteLine($"{q[0]}: {m.Count} köşe, {m.T.Count / 3} üçgen");
+        }
+        using var w = new BinaryWriter(File.Create(a[1])); w.Write(ver.Count / 14); w.Write(ix.Count); foreach (var v in ver) w.Write(v); foreach (var k in ix) w.Write(k);
     }
 
     /// <summary>World/Undergrowth.Build ile aynı yerleşim, tek ağda, dünya konumunda (MapWorld.Origin x = 200): köşe başına 14 sayı (konum, yön, resim yeri, renk) + üçgenler.</summary>

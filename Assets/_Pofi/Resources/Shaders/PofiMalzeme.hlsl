@@ -70,7 +70,7 @@ Yuzey PofiYuzey(half tur, half3 c, float2 uv, float2 dx, float2 dy, half ton)
     else if (tur < 7.5)                   // taş
     {
         half4 q = SAMPLE_TEXTURE2D_GRAD(_PofiTas, sampler_PofiTas, uv * 0.8, dx * 0.8, dy * 0.8);
-        y.c = lerp(l * half3(1.05, 1.0, 0.92), c, 0.42) * lerp(0.46, 1.54, q.b); y.e = (q.rg * 2.0 - 1.0) * 0.85; y.pur = 0.82; y.gol = q.a;
+        y.c = lerp(l * half3(1.05, 1.0, 0.92), c, 0.42) * lerp(0.46, 1.54, q.b); y.c *= lerp(1.0, 0.72, saturate(l * 2.2 - 0.6)); y.e = (q.rg * 2.0 - 1.0) * 0.85; y.pur = 0.82; y.gol = q.a;
     }
     else if (tur < 8.5)                   // sepet, hasır örgü
     {

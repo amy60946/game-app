@@ -205,6 +205,10 @@ def build():
                     objs.append(rbox('shingle', (x + wdt / 2 + off[0], yy + off[1], zz), sz, m, rot=rot, bevel=0.012))
                 x += 0.32; xi += 1
     objs.append(cyl('ridge', (0, 0, TOP + RISE + 0.1), 0.09, W + 2 * OVX + 0.05, ROOF[1], rot=(0, 90, 0), verts=14))
+    # yan duvarın son tahtası ile alınlık arasındaki koyu boşluğu kapatan kiriş (25 Aralık 2026)
+    tepe = max(o.location.z + o.dimensions.z / 2 for o in objs if o.name.startswith('plank'))
+    print('kiriş', round(tepe, 3), TOP, flush=True)
+    for sx in (-1, 1): objs.append(rbox('gable', (sx * W / 2, 0, (tepe + TOP) / 2), (0.09, D - 0.1, TOP - tepe + 0.03), WOOD[2], bevel=0.015))
     # alınlıklar + yuvarlak tavan penceresi
     for sx in (-1, 1):
         k = 0; yy = -D / 2 + 0.1

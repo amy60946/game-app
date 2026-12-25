@@ -27,7 +27,7 @@ ASSETS = {
     'b_mountain': ('assets_town.py', 'c_mountain', 6000, 1024),
     'b_ski_hill': ('assets_town.py', 'c_ski', 7000, 1024),
     'b_hut': ('bld/b_hut.py', 'b_hut', 12000, 1024),
-    'p_site': ('assets_town.py', 'c_site', 3500, 512),
+    'p_site': ('bld/susler.py', 'c_site', 4200, 512),
     'island_chunk': ('assets_town.py', 'c_chunk', 5000, 1024),
     # süsler (adada çok sayıda)
     # palmiye v2 (24 Ekim 2026): ayrıntılı taslaktan pişmiş renk + AO + normal haritası (palm_v2.py, v6/proxy_bake); eski c_palm yedek
@@ -36,13 +36,14 @@ ASSETS = {
     'p_rock': ('assets_v3.py', 'c_rock', 1200, 512),
     'p_bush': ('assets_v3.py', 'c_bush', 1800, 512),
     'p_flowers': ('assets_v3.py', 'c_flowers', 1100, 512),
-    'p_fence': ('assets_town.py', 'c_fence', 2500, 512),
-    'p_lantern': ('assets_town.py', 'c_lantern', 3600, 512),   # 24 Ekim 2026: 1800'de cam önü çubukları, kelepçe ve kanca eriyordu
-    'p_sign': ('assets_town.py', 'c_sign', 2000, 512),
-    'p_crates': ('assets_town.py', 'c_crates', 4000, 512),
+    'p_fence': ('bld/susler.py', 'c_fence', 2500, 512),
+    'p_lantern': ('bld/susler.py', 'c_lantern', 3600, 512),   # 24 Ekim 2026: 1800'de cam önü çubukları, kelepçe ve kanca eriyordu
+    'p_sign': ('bld/susler.py', 'c_sign', 2000, 512),
+    'p_crates': ('bld/susler.py', 'c_crates', 4000, 512),
     'p_boat': ('assets_town.py', 'c_boat', 3500, 512),
     'p_log': ('assets_town.py', 'c_log', 1600, 512),
-    'p_coconut': ('assets_town.py', 'c_coconut', 1200, 512),   # yerde hindistan cevizi (GB17, GatherKind.Coconut)
+    'p_campfire': ('bld/susler.py', 'campfire', 3000, 512),
+    'p_coconut': ('bld/susler.py', 'c_coconut', 1600, 512),   # yerde hindistan cevizi (GB17, GatherKind.Coconut)
 }
 # ev eşyaları ve süsler (Resources/Items; kıyafetler ve petler Meshy'de kalır — iskelet/soket bağlı)
 ITEMS = {
