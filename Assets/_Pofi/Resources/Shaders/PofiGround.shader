@@ -283,6 +283,7 @@ Shader "Pofi/Ground"
                     // blok eğimi + oyuk gölgesi (normal aşağı/içe bükülür): tabaka altları ve çatlaklar ışık almaz
                     n = normalize(n + bend * 0.80 * steep);
                 }
+                if (_PofiSky.w > 0.5) steep = max(steep, smoothstep(0.76, 0.64, normalize(i.normalWS).y));      // dik yamaçta üstten serilen desen uzayıp çizgi olmasın: orası kaya
                 // kanyon tabanı kaldırım taşı (maske dokusu r), kameraya yakınken
                 float4 mk = SAMPLE_TEXTURE2D(_MaskMap, sampler_MaskMap, i.uv);
                 float cob = mk.r * _Cobble * (1.0 - steep);
@@ -315,7 +316,7 @@ Shader "Pofi/Ground"
                 [branch] if (i.positionWS.y > 8.0 && min(albedo.r, albedo.b) > 0.06)
                 {
                     float3 wide = SAMPLE_TEXTURE2D_LOD(_BaseMap, sampler_BaseMap, i.uv, 5.0).rgb;      // 3 m çevrede kar var mı: çıplak gri kaya etkilenmez
-                    snowK = smoothstep(0.40, 0.56, min(albedo.r, albedo.b) + (nz.g - 0.5) * 0.34 + (nz.b - 0.5) * 0.14) * (1.0 - sand);
+                    snowK = smoothstep(0.40, 0.56, min(albedo.r, albedo.b) + (nz.g - 0.5) * 0.34 + (nz.b - 0.5) * 0.14) * (1.0 - sand); if (_PofiSky.w > 0.5) snowK *= smoothstep(0.60, 0.80, normalize(i.normalWS).y + (nz.r - 0.5) * 0.16);      // kar dik yüzde tutunmaz
                     float3 sf = SnowForm(p, px, py, snowN); snowH = sf.x * snowK;
                     float3 powder = 0.80 * lerp(float3(0.90, 0.935, 0.98), float3(0.60, 0.72, 0.90), sf.y * 0.50 + sf.z * 0.75);
                     powder *= lerp(0.955, 1.03, nz.b) * lerp(0.94, 1.02, big);

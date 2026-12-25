@@ -360,7 +360,7 @@ namespace Pofi.World
         }
 
         /// <summary>İkinci UV'sinde malzeme bilgisi olan yapılar: bld_kit.yuzey_uv ile yeniden dışa aktarılanlar (yoksa Pofi/Toon _Yapi kapalı kalmalı).</summary>
-        private static readonly HashSet<string> Surfaced = new HashSet<string> { "b_home", "b_shop", "b_hut", "b_task_board", "b_garden", "b_pier", "b_lighthouse", "b_surf", "b_temple", "p_fence", "p_lantern", "p_sign", "p_crates", "p_site", "p_coconut", "p_campfire" };
+        private static readonly HashSet<string> Surfaced = new HashSet<string> { "b_home", "b_shop", "b_hut", "b_task_board", "b_garden", "b_pier", "b_lighthouse", "b_surf", "b_temple", "p_fence", "p_lantern", "p_sign", "p_crates", "p_site", "p_coconut", "p_campfire", "p_driftwood" };
 
         private struct LookInfo { public float LitSmooth, ToonSmooth, Outline; }
         private static readonly Dictionary<Material, LookInfo> LookInfos = new Dictionary<Material, LookInfo>();

@@ -30,7 +30,7 @@ def _lookup(table, name, default):
 # ---------------------------------------------------------------- yüzey bilgisi (25 Aralık 2026): her parça hangi malzeme, damarı ne yana
 # Oyunda gerçek ahşap / kumaş / taş dokusu bu bilgiyle döşenir (Shaders/PofiMalzeme.hlsl; Pofi/Toon _Yapi). Sayılar oradakiyle aynı.
 YOK = 10
-SINIF = [(1, r'^(sitew|lumber|sitesign|hammer|cf_char)$'), (7, r'^cf_st$'), (5, r'^(huskA|half2?_husk|calyx)$'), (9, r'^greennut$'),
+SINIF = [(1, r'^(sitew|lumber|sitesign|hammer|cf_char|dw.*)$'), (7, r'^cf_st$'), (5, r'^(huskA|half2?_husk|calyx)$'), (9, r'^greennut$'),
          (3, r'^tmp_(.*roof.*_[mr]|.*_wm|wall_m)$'), (7, r'^tmp_(s[0-9]_m|pave_m|joint_m|wall_c.*|rock.*)$'), (2, r'^tmp_(?!f[bdpy][0-9])(.*_c?[cb]?m|.*_dm|brk_m)$'), (YOK, r'^tmp_'),
          (YOK, r'^(glass|dark ?glass|shell|star(fish|dot|gold)|fruit|tom_|jar|pin|heart|p_|fcenter|paw|cheek|nut|ban|palmleaf|lich|moss|lush|grass|leaf|stem|beanf|cab|rose|baseleaf|boxleaf|petal|fc|glow|lhlens|hedge|rust|buoy|bobber|paper|note|ink|crown|sun|egg|fish)'),
          (9, r'^(brass|gold|bell)'), (0, r'^(iron|nail|lhiron|anchor|metal|steel|ribm|hinge)'),

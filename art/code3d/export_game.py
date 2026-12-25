@@ -42,6 +42,7 @@ ASSETS = {
     'p_crates': ('bld/susler.py', 'c_crates', 4000, 512),
     'p_boat': ('assets_town.py', 'c_boat', 3500, 512),
     'p_log': ('assets_town.py', 'c_log', 1600, 512),
+    'p_driftwood': ('bld/susler.py', 'driftwood', 1500, 512),
     'p_campfire': ('bld/susler.py', 'campfire', 3000, 512),
     'p_coconut': ('bld/susler.py', 'c_coconut', 1600, 512),   # yerde hindistan cevizi (GB17, GatherKind.Coconut)
 }
