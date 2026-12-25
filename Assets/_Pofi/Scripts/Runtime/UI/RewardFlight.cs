@@ -85,7 +85,7 @@ namespace Pofi.UI
 
         private void Update()
         {
-            _t += Time.unscaledDeltaTime;
+            _t += StageView.Step;
             var all = true;
             foreach (var p in _pieces)
             {

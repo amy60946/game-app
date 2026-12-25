@@ -672,7 +672,7 @@ namespace Pofi.Core
             if (report.SunStonesEarned > 0)
             {
                 Toast.Cheer(Overlay.transform, Theme, Loc.Get("stones.earned", report.SunStonesEarned));
-                RewardFlight.Fly(Overlay.transform, "sunstone", "ui_sunstone", report.SunStonesEarned, new Vector2(Screen.width * 0.5f, Screen.height * 0.42f));   // O1
+                StartCoroutine(FlyStones(report.SunStonesEarned));   // O1
             }
             var shown = 0;
             foreach (var rw in report.RealTaskRewards)
@@ -686,7 +686,7 @@ namespace Pofi.Core
             // görünmez günlük pay doldu (M7): sınır değil, ulaşılmış hedef gibi sıcak bir haber
             if (report.RealTaskGoalReached) Toast.Cheer(Overlay.transform, Theme, Loc.Get("tasks.xp_goal"));
             if (report.SelfStarted > 0) { Toast.Cheer(Overlay.transform, Theme, Loc.Get("tasks.self_started")); RecordActivity("self_started", report.SelfStarted); }
-            if (report.LevelUp != null) { Telemetry.Track("level.up", new System.Collections.Generic.Dictionary<string, object> { ["level"] = report.LevelUp.To }); Data.SunBook.FilterLevelUp(report.LevelUp); if (OysterMoment.Showing) _deferredUp = report.LevelUp; else LevelUpCelebration.Show(this, report.LevelUp); }
+            if (report.LevelUp != null) { Telemetry.Track("level.up", new System.Collections.Generic.Dictionary<string, object> { ["level"] = report.LevelUp.To }); Data.SunBook.FilterLevelUp(report.LevelUp); if (OysterMoment.Showing || StageView.Hidden) _deferredUp = report.LevelUp; else LevelUpCelebration.Show(this, report.LevelUp); }
             if (!string.IsNullOrEmpty(report.AgeBand)) ApplyAgeBand(Logic.Profile.AgeBandProfile.Parse(report.AgeBand), report.AgeBand);
             var approved = 0;
             foreach (var ev in report.TaskEvents) if (ev.Kind == Logic.Tasks.TaskEventKind.Approved) approved++;
@@ -779,10 +779,19 @@ namespace Pofi.Core
         private LevelUp _deferredUp;
         private static bool DefersLevelUp(AppPage p) => p == AppPage.MiniGame || p == AppPage.Cards || p == AppPage.Lighthouse;
 
+        /// <summary>Güneş Taşı uçuşu: ada görünene kadar bekler, o sırada sayaç eski sayıda kalır.</summary>
+        private System.Collections.IEnumerator FlyStones(int n)
+        {
+            RewardFlight.Reserve("sunstone", n);
+            while (StageView.Hidden) yield return null;
+            RewardFlight.Reserve("sunstone", -n);
+            if (State != null) RewardFlight.Fly(Overlay.transform, "sunstone", "ui_sunstone", n, new Vector2(Screen.width * 0.5f, Screen.height * 0.42f));
+        }
+
         /// <summary>Ertelenmiş seviye kutlaması (oyundan dönüşte).</summary>
         private void ShowDeferredLevelUp()
         {
-            if (_deferredUp == null || LevelUpCelebration.Showing || GrowUpCard.Showing || DefersLevelUp(Page) || OysterMoment.Showing || StoryPlayer.Playing || State == null) return;
+            if (_deferredUp == null || LevelUpCelebration.Showing || GrowUpCard.Showing || DefersLevelUp(Page) || OysterMoment.Showing || StageView.Hidden || State == null) return;
             var up = _deferredUp; _deferredUp = null;
             LevelUpCelebration.Show(this, up);
         }
