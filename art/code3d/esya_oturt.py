@@ -63,6 +63,7 @@ for vk in SV:
     for o in B['ms']: o.data.materials.clear(); o.data.materials.append(mm)
     sc = bpy.context.scene; g1 = dilim(B, B['k']['Spine1'][2], ['Spine', 'Spine1', 'Spine2']) or dilim(B, B['k']['Spine1'][2], GOV)
     SON[f'{vk}:_boy'] = ['Hips', round(float(np.linalg.norm(B['k']['Head'] - B['k']['Hips']) / H), 5)]      # oyunda petin boyu: |Head − Hips| / oran
+    g_ = O[VUC[vk]]; h_, q_ = B['k']['Head'][2], B['k']['Hips'][2]; SON[f'{vk}:_goz'] = ['Head', round(float((g_['goz'][2] + g_['gozr'] * 1.22 - h_) / (h_ - q_)), 4)]      # gözün üst çizgisi: şapka altında yalnız üstü çekilir (BodyTuck.UnderHat)
     if ON:
         sc.render.engine = 'CYCLES'; sc.cycles.samples = 10; sc.cycles.use_denoising = True; sc.render.resolution_x = 220; sc.render.resolution_y = 240; sc.view_settings.view_transform = 'Standard'
         w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; w.node_tree.nodes['Background'].inputs[0].default_value = (.8, .85, .9, 1); w.node_tree.nodes['Background'].inputs[1].default_value = .75
