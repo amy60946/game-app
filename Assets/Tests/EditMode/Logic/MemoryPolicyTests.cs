@@ -25,11 +25,11 @@ namespace Pofi.Tests.Logic
         [Test]
         public void Kucuk_telefonda_daha_sik_art_arda_degil()
         {
-            Assert.IsFalse(MemoryPolicy.ShouldSweep(true, 5f, 3900, false));
-            Assert.IsTrue(MemoryPolicy.ShouldSweep(true, 21f, 3900, false));
-            Assert.IsFalse(MemoryPolicy.ShouldSweep(true, 21f, 8000, false));
-            Assert.IsTrue(MemoryPolicy.ShouldSweep(true, 91f, 8000, false));
-            Assert.IsFalse(MemoryPolicy.ShouldSweep(true, 21f, 0, false), "bellek boyu bilinmiyorsa büyük telefon gibi");
+            Assert.IsFalse(MemoryPolicy.ShouldSweep(true, 30f, 3900, false));
+            Assert.IsTrue(MemoryPolicy.ShouldSweep(true, 61f, 3900, false));
+            Assert.IsFalse(MemoryPolicy.ShouldSweep(true, 61f, 8000, false));
+            Assert.IsTrue(MemoryPolicy.ShouldSweep(true, 181f, 8000, false));
+            Assert.IsFalse(MemoryPolicy.ShouldSweep(true, 61f, 0, false), "bellek boyu bilinmiyorsa büyük telefon gibi");
         }
 
         [Test]

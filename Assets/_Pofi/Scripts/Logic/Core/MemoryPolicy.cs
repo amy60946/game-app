@@ -11,7 +11,7 @@ namespace Pofi.Logic.Core
     {
         /// <summary>4 GB ve altı telefon (işletim sistemi bir kısmını ayırdığı için sınır biraz üstte).</summary>
         public const int SmallRamMb = 4600;
-        public const float SmallGap = 20f, NormalGap = 90f, LowGap = 5f;
+        public const float SmallGap = 60f, NormalGap = 180f, LowGap = 5f;
 
         /// <summary>Kendi modelleri ya da büyük görselleri olan sayfa: çıkınca bırakmaya değer.</summary>
         public static bool Heavy(AppPage page)
