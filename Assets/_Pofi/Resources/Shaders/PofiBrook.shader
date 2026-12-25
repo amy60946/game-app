@@ -79,6 +79,8 @@ Shader "Pofi/Brook"
                 float3 V = normalize(GetWorldSpaceViewDir(i.positionWS)); half water = smoothstep(-0.015, 0.03, d);
                 half3 fl = Flow(i.uv.xy, float2(1.0, 0.42) / 2.6, v, 0.0), ff = Flow(i.uv.xy + 3.7, float2(1.0, 0.50) / 1.1, v * 1.15, 0.3);
                 float2 slope = float2(fl.g - 0.5 + (ff.g - 0.5) * 0.7, fl.r - 0.5 + (ff.b - 0.5) * 0.6);
+                // yeni görünüm: uzakta ince dalga yatışır (benek benek titremesin)
+                float uzak = _PofiSky.w > 0.5 ? saturate((length(_WorldSpaceCameraPos - i.positionWS) - 6.0) / 20.0) : 0.0; slope *= lerp(1.0, 0.30, uzak);
                 // Okti'nin çevresinde açılan halkalar
                 float2 pd = i.positionWS.xz - _BrookPet.xz; float pr = length(pd), ring = sin(pr * 17.0 - _Time.y * 9.0) * smoothstep(1.5, 0.15, pr) * _BrookPet.w; slope += normalize(pd + 1e-4) * ring * 0.55;
                 // yatak: kırılma + su altında ışık ağı
@@ -108,10 +110,11 @@ Shader "Pofi/Brook"
                     float3 c = bed * light1 * exp(-float3(1.5, 0.35, 0.30) * dd * 2.0) + bed * web * sun * 0.16 * l.shadowAttenuation; c = lerp(c, lerp(float3(0.10, 0.30, 0.24), float3(0.035, 0.16, 0.15), saturate(d * 1.6)) * light1, dense * 0.75 * water);
                     float3 N = normalize(float3(slope.x * 0.62, 1.0, slope.y * 0.62)), R = reflect(-V, N), H = normalize(l.direction + V); float F = 0.02 + 0.98 * pow(1.0 - saturate(dot(N, V)), 5.0);
                     c = lerp(c, PofiSkyColor(normalize(float3(R.x, abs(R.y) + 0.03, R.z)), 2.5) * lerp(0.45, 1.0, l.shadowAttenuation), F * water * (1.0 - fall * 0.5));
-                    c += sun * min(PofiGGX(saturate(dot(N, H)), 0.14) * 0.012, 1.6) * water * l.shadowAttenuation; c = lerp(c, float3(0.80, 0.84, 0.84) * light1, foam * 0.90);
+                    c += sun * min(PofiGGX(saturate(dot(N, H)), lerp(0.14, 0.36, uzak)) * 0.012, 1.6) * water * l.shadowAttenuation; c = lerp(c, float3(0.80, 0.84, 0.84) * light1, foam * 0.90);
                     col = PofiTon(min(c, 14.0));
                 }
-                half a = max(water, smoothstep(-0.34, -0.10, d + (q.b - 0.5) * 0.16) * lerp(1.0, 0.75, sand)); a *= smoothstep(0.0, 1.0, saturate(i.uv.w * 1.35 - (1.0 - i.uv.w) * (ff.g - 0.15) * 0.9));      // ağızda parça parça denize karışır
+                float kar = _PofiSky.w > 0.5 ? min(i.uv.w, smoothstep(0.1, 2.6, i.uv.y)) : i.uv.w;      // yeni görünümde göl ucu da aynı parça parça geçişle
+                half a = max(water, smoothstep(-0.34, -0.10, d + (q.b - 0.5) * 0.16) * lerp(1.0, 0.75, sand)); a *= smoothstep(0.0, 1.0, saturate(kar * 1.35 - (1.0 - kar) * (ff.g - 0.15) * 0.9));      // ağızda parça parça denize karışır
                 if (_PofiSky.w < 0.5) col = PofiHaze(col, i.positionWS);
                 return half4(MixFog(col, i.fogCoord), a);
             }

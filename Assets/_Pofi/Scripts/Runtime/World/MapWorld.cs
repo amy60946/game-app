@@ -217,12 +217,19 @@ namespace Pofi.World
             _owned.Add(m);
             // GB20-9 (kullanıcı, 2 Kasım 2026: "göl su birikintisi gibi"): su yüzeyi gölün gerçek kıyısını izler (her 5°'de merkezden ilk kara,
             // IslandTerrain.LakeShore) + 0,45 m kıyının altına girer; eski 14,5 m'lik daire çanağın dışındaki alçak yerlere taşıyordu
-            const int seg = IslandTerrain.ShoreSteps;
+            // Çizilen yüzey 1°'lik adımlarla örülür ve derenin ağzına uzanır: şerit orada göle karışarak başlar (kıyı mantığı LakeShore'da aynı kalır)
+            const int seg = 360; var brook = Terrain.Stream; var bed = Terrain.Baked?.Field;
             var verts = new Vector3[seg + 1]; var tris = new int[seg * 3];
             for (var k = 0; k < seg; k++)
             {
                 var a = k * Mathf.PI * 2f / seg;
                 var rr = Terrain.LakeShore(a) + 0.45f;
+                for (var e = 0; brook != null && bed != null && e < 28; e++)
+                {
+                    var q = rr + 0.15f; float qx = lake.X + Mathf.Cos(a) * q, qz = lake.Z + Mathf.Sin(a) * q;
+                    if (bed.Height(qx, qz) >= lake.Level || brook.Edge(qx, qz, out var at) > 0.3f || at.S > 3.4f) break;
+                    rr = q;
+                }
                 verts[k + 1] = new Vector3(Mathf.Cos(a) * rr, 0f, Mathf.Sin(a) * rr);
                 tris[k * 3] = 0; tris[k * 3 + 1] = 1 + (k + 1) % seg; tris[k * 3 + 2] = 1 + k;
             }
