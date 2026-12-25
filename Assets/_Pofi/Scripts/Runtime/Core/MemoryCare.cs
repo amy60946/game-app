@@ -24,8 +24,7 @@ namespace Pofi.Core
 
         private void Low() { _low = true; }
 
-        /// <summary>Ekran değişiyor (yeni ekran kurulmadan önce çağrılır): bırakılacaksa önbellek kayıtları şimdi unutulur ki yeni ekran
-        /// kendi görsellerini baştan istesin ve onlar elde kalsın.</summary>
+        /// <summary>Ekran değişiyor (yeni ekran kurulmadan önce çağrılır).</summary>
         public void ScreenChanging(AppPage next)
         {
             _left |= MemoryPolicy.Heavy(_page);
@@ -43,10 +42,11 @@ namespace Pofi.Core
         private IEnumerator Sweep()
         {
             _busy = true; _left = _low = false;
-            UI.Ui.ForgetImages();
-            World.RealAssets.ForgetModels();
-            World.CosmeticModels.ForgetWear();
             yield return null; yield return null;      // eski ekran kare sonunda yok olur, yeni ekran kurulmuş olur
+            // Kayıtlar yeni ekran kurulduktan sonra unutulur: o arada hızla geçilen ekranınkiler de bırakılabilsin
+            UI.Ui.ForgetImages();
+            World.RealAssets.ForgetUnusedModels();
+            World.CosmeticModels.ForgetWear();
             yield return Resources.UnloadUnusedAssets();
             _last = Time.realtimeSinceStartup; Sweeps++;
             _busy = false;
