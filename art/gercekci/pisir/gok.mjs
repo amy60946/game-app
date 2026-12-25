@@ -19,7 +19,7 @@ float yog(vec3 p,bool ince){
   float tep=mix(.25,1.,ku);float hg=smoothstep(0.,.07,h)*(1.-smoothstep(tep*.55,tep,h));
   float a=pn(q*1.35)*.5+pn(q*2.9)*.27+pn(q*6.1)*.13;float w=wo(q*1.9)*.6+wo(q*4.1)*.28+wo(q*8.7)*.12;
   float d=rm(a*.5+.5+w*.38-.30,1.-ku*.86,1.,0.,1.)*hg;if(d<=0.)return 0.;
-  if(ince){float e=wo(q*17.+a)*.55+wo(q*37.)*.3+wo(q*79.)*.15;d=rm(d,mix(e,1.-e,clamp(h*3.,0.,1.))*.34,1.,0.,1.);}
+  if(ince){float e=wo(q*13.+a)*.62+wo(q*27.)*.28+wo(q*55.)*.10;d=rm(d,mix(e,1.-e,clamp(h*3.,0.,1.))*.27,1.,0.,1.);d*=smoothstep(0.,.075,d);}
   return max(d,0.)*mix(.55,1.35,h);}
 float hg(float c,float g){return (1.-g*g)/(4.*PI*pow(1.+g*g-2.*g*c,1.5));}
 const vec3 bR=vec3(5.8e-6,13.0e-6,31.5e-6),bO=vec3(.65e-6,1.88e-6,.085e-6);const float bM=4.2e-6;

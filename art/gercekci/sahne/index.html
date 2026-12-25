@@ -1,1 +1,27 @@
-<!DOCTYPE html><html lang="tr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Moyo Oyun önizleme</title><style>html,body{margin:0;height:100%;background:#0b1a22;overflow:hidden}canvas{position:fixed;inset:0;width:100%;height:100%;display:block}</style><canvas id="c"></canvas><script src="sahne.js"></script></html>
+<!DOCTYPE html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><title>Moyo Oyun: gerçekçi görünüm önizlemesi</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700&display=swap">
+<style>
+:root{color-scheme:light;--ink:#0d2a33;--krem:#fff6e2;--mercan:#e8562f;--cam:rgba(9,38,48,.58)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;height:100%;background:#0d2a33;overflow:hidden;font:500 15px/1.3 "Baloo 2",system-ui,sans-serif;color:var(--krem);-webkit-user-select:none;user-select:none;touch-action:none}
+canvas,#bugun,#perde,#acilis,#kayip{position:fixed;inset:0;width:100%;height:100%}canvas{display:block;touch-action:none}
+#bugun{object-fit:cover;opacity:0;visibility:hidden;transition:opacity .35s,visibility .35s}#bugun.ac{opacity:1;visibility:visible}
+#perde{background:#0d2a33;opacity:0;pointer-events:none;transition:opacity .22s}#perde.ac{opacity:1}
+.ust,.alt{position:fixed;left:0;right:0;display:flex;align-items:center;gap:10px;padding:0 max(14px,env(safe-area-inset-right)) 0 max(14px,env(safe-area-inset-left));pointer-events:none}.ust{top:max(12px,env(safe-area-inset-top));justify-content:space-between;align-items:flex-start}.alt{bottom:max(14px,env(safe-area-inset-bottom));justify-content:center}
+.grup{display:flex;gap:3px;padding:4px;border-radius:15px;background:var(--cam);pointer-events:auto;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+button{font:700 16px/1 "Baloo 2",system-ui,sans-serif;color:var(--krem);background:none;border:0;border-radius:11px;min-height:44px;padding:3px 15px 0;cursor:pointer;touch-action:manipulation}button[aria-pressed=true]{background:var(--krem);color:var(--ink)}button:focus-visible{outline:3px solid #ffc94d;outline-offset:1px}
+.yazi{text-shadow:0 1px 5px rgba(5,25,33,.75);max-width:44vw}.yazi b{display:block;font-size:17px}.yazi span{font-size:13.5px}.eski .yazi .y,.yazi .e{display:none}.eski .yazi .e{display:block}
+#ipucu{position:fixed;left:50%;top:max(14px,env(safe-area-inset-top));transform:translateX(-50%);width:max-content;max-width:88vw;text-align:center;background:var(--cam);border-radius:12px;padding:8px 14px 6px;pointer-events:none;transition:opacity .5s}#ipucu.git,.eski #ipucu{opacity:0}
+#acilis{background:#0d2a33;display:grid;place-content:center;justify-items:center;gap:14px;transition:opacity .7s,visibility .7s;padding:24px;text-align:center}.hazir #acilis{opacity:0;visibility:hidden}#acilis b{font-size:26px;line-height:1.15}.cubuk{width:min(260px,60vw);height:8px;border-radius:4px;background:rgba(255,246,226,.2);overflow:hidden}#cub{height:100%;background:#ffc94d;transform:scaleX(.02);transform-origin:left;transition:transform .25s}
+#kayip{background:rgba(9,38,48,.9);display:grid;place-content:center;justify-items:center;gap:16px;padding:24px;text-align:center}#kayip[hidden]{display:none}#kayip button{background:var(--krem);color:var(--ink)}
+@media (max-width:760px) and (orientation:portrait){#ipucu{top:calc(max(12px,env(safe-area-inset-top)) + 66px)}}
+@media (max-width:560px){.grup{gap:0}.alt button{padding:3px 10px 0;font-size:15px}.yazi{max-width:48vw}}
+@media (max-height:420px){.yazi b{font-size:16px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+<canvas id="c" aria-label="Seki'nin kumsalı, canlı üç boyutlu sahne"></canvas><img id="bugun" alt="Oyunun bugünkü görüntüsü"><div id="perde"></div>
+<div class="ust"><div class="yazi"><div class="y"><b>Önerilen görünüm</b><span id="durum">Bu ekranda canlı çiziliyor</span></div><div class="e"><b>Oyunun bugünkü hâli</b><span>Oyundan alınmış görüntü</span></div></div><div class="grup" role="group" aria-label="Karşılaştır"><button data-k="bugun">Bugün</button><button data-k="yeni" aria-pressed="true">Yeni</button></div></div>
+<div id="ipucu">Sürükle, etrafa bak. Seki'ye dokun, el sallasın.</div>
+<div class="alt"><div class="grup" role="group" aria-label="Duraklar"><button data-d="kumsal">Kumsal</button><button data-d="kaya">Kayalık</button><button data-d="balina">Balina</button><button data-d="planor">Planör</button><button data-d="ates">Ateş</button></div></div>
+<div id="acilis"><b>Seki kumsala iniyor</b><div class="cubuk"><div id="cub"></div></div><span id="yuk">Telefonunu yan çevirirsen sahne tam ekran olur.</span></div>
+<div id="kayip" hidden><span>Telefon belleği boşaltmak için sahneyi kapattı.</span><button onclick="location.reload()">Yeniden aç</button></div>
+<script src="sahne.js"></script></body></html>

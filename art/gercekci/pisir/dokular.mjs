@@ -30,13 +30,13 @@ const T = {
   isik: { w: 512, h: 512, q: .92, fs: son(`float ag(vec2 u,float s){vec2 w=vec2(fbm(u*4.,4.,s,3),fbm(u*4.,4.,s+20.,3))*.16;vec3 a=wor((u+w)*6.,6.,s,1.);vec3 b=wor((u+w.yx*.8)*11.,11.,s+4.,1.);return pow(1.-smoothstep(0.,.42,a.y-a.x),2.6)+.5*pow(1.-smoothstep(0.,.40,b.y-b.x),2.4);}
     void main(){vec2 u=gl_FragCoord.xy/R;o=vec4(ag(u,3.),ag(u,43.),0.,1.);o.rgb=clamp(o.rgb,0.,1.);}`) },
   // 2,4 m'lik kum: rüzgâr dalgası, ayak çukurcuğu, tane, kabuk kırığı. rg eğim, b pürüz
-  kum_n: { w: 1024, h: 1024, q: 1, fs: son(`KUM
+  kum_n: { w: 1024, h: 1024, q: .93, fs: son(`KUM
     void main(){vec2 u=gl_FragCoord.xy/R;float e=1./R.x;float a=kum(u),b=kum(u+vec2(e,0)),c=kum(u+vec2(0,e));vec3 n=nrm(a,b,c,R.x/2.4);vec3 kb=kabuk(u);o=vec4(n.xy*.5+.5,clamp(.90-kb.x*.35,0.,1.),1.);}`) },
   kum_c: { w: 1024, h: 1024, q: .9, fs: son(`KUM
     void main(){vec2 u=gl_FragCoord.xy/R;float t=h1(floor(u*R),3.),t2=wor(u*300.,300.,5.,1.).z;float le=fbm(u*3.,3.,61.,6);float hh=kum(u);vec3 c=mix(vec3(.63,.515,.365),vec3(.76,.655,.495),clamp(.5+le*.8+hh*22.,0.,1.));
       c*=.90+.20*t;c=mix(c,vec3(.30,.215,.14),.50*step(.972,t2));c=mix(c,vec3(.90,.86,.79),.60*step(t2,.055));c=mix(c,vec3(.55,.33,.20),.35*step(.5,t2)*step(t2,.53));vec3 kb=kabuk(u);vec3 kr=mix(vec3(.88,.83,.76),mix(vec3(.80,.56,.43),vec3(.42,.36,.33),step(.72,kb.z)),step(.45,kb.z));c=mix(c,kr*(.8+.35*kb.y),kb.x);o=vec4(sr(c),1.);}`) },
   // palmiye gövdesi: yatay halka izleri, dikey çatlak, liken. u çevre (1 tur), v 1,2 m
-  kabuk_n: { w: 512, h: 1024, q: 1, fs: son(`KABUK
+  kabuk_n: { w: 512, h: 1024, q: .92, fs: son(`KABUK
     void main(){vec2 u=gl_FragCoord.xy/R;vec3 n=normalize(vec3((kab(u)-kab(u+vec2(1./512.,0)))*512./1.0,(kab(u)-kab(u+vec2(0,1./1024.)))*1024./1.2,1.));o=vec4(n.xy*.5+.5,clamp(kab(u)*20.+.5,0.,1.),1.);}`) },
   kabuk_c: { w: 512, h: 1024, q: .88, fs: son(`KABUK
     void main(){vec2 u=gl_FragCoord.xy/R;float k=kab(u);float t=clamp(.5+k*26.,0.,1.);vec3 c=mix(vec3(.105,.078,.055),vec3(.40,.345,.275),t);float l=fbm(u*vec2(4.,4.),4.,81.,6);c=mix(c,vec3(.50,.47,.40),ss(.05,.45,l)*.55);c=mix(c,vec3(.23,.25,.14),ss(.10,.5,fbm(u*4.,4.,91.,5))*.35);c*=.82+.36*h1(floor(u*R),4.);o=vec4(sr(c),1.);}`) },
@@ -49,7 +49,7 @@ const T = {
   odun: { w: 512, h: 512, q: .94, fs: son(`float od(vec2 u){float w=fbm(u*vec2(4.,2.),4.,6.,4)*.10;vec3 k=wor(vec2((u.x+w)*9.,u.y*3.),9.,3.,.9).xyy;float y=ss(.0,.34,k.y-k.x);return y*.75+fbm(u*vec2(18.,6.),18.,8.,5)*.35+.12*pn(vec2(u.x*70.,u.y*8.),70.,2.);}
     void main(){vec2 u=gl_FragCoord.xy/R;float e=1./512.;float c=od(u);o=vec4(clamp((c-od(fract(u+vec2(e,0))))*1.5+.5,0.,1.),clamp((c-od(fract(u+vec2(0,e))))*1.5+.5,0.,1.),clamp(c,0.,1.),1.);}`) },
   // kaya yakın ayrıntısı (1,6 m)
-  kaya_n: { w: 1024, h: 1024, q: 1, fs: son(`KAYA
+  kaya_n: { w: 1024, h: 1024, q: .92, fs: son(`KAYA
     void main(){vec2 u=gl_FragCoord.xy/R;float e=1./R.x;vec3 n=nrm(kaya(u),kaya(u+vec2(e,0)),kaya(u+vec2(0,e)),R.x/1.6);float k=kaya(u);o=vec4(n.xy*.5+.5,clamp(k*14.+.5,0.,1.),1.);}`) },
 };
 const KUM = `

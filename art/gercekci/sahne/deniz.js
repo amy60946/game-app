@@ -1,7 +1,7 @@
 // Deniz: kıyıya yürüyüp kırılan dalgalar, gerçek derinliğe göre renk, dibin kırılmış görüntüsü, gök yansıması, güneş kırpıntısı, dantel köpük.
 import * as T from 'three'; import { U, G_ORTAK, G_DALGA } from './ortak.js';
 export function deniz(d, alt) {
-  const n = 250, P = new Float32Array((n + 1) * (n + 1) * 3), I = []; const e = u => Math.sign(u) * (Math.abs(u) * 20 + Math.pow(Math.abs(u), 7) * 3800);
+  const n = 210, P = new Float32Array((n + 1) * (n + 1) * 3), I = []; const e = u => Math.sign(u) * (Math.abs(u) * 20 + Math.pow(Math.abs(u), 7) * 3800);
   for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) { const k = (j * (n + 1) + i) * 3; P[k] = e(i / n * 2 - 1); P[k + 2] = e(j / n * 2 - 1); }
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const a = j * (n + 1) + i, b = a + 1, c = a + n + 1; I.push(a, c, b, b, c, c + 1); }
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(P, 3)); g.setIndex(I);

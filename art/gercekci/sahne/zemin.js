@@ -1,7 +1,7 @@
 // Kum, ıslak kıyı, deniz dibi ve kumulun arkası: tek arazi ağı, yakında sık uzakta seyrek.
 import * as T from 'three'; import { U, G_ORTAK, G_DALGA, yukseklik } from './ortak.js';
 export function zemin(d) {
-  const nx = 230, nz = 270, P = new Float32Array((nx + 1) * (nz + 1) * 3), I = []; const ex = u => Math.sign(u) * (Math.abs(u) * 22 + Math.pow(Math.abs(u), 4) * 105), ez = v => { const t = v * 2 - 1.15; return t < 0 ? -(-t * 22 + Math.pow(-t / 1.15, 4) * 160) : t * 24 + Math.pow(t / .85, 3) * 40; };
+  const nx = 190, nz = 230, P = new Float32Array((nx + 1) * (nz + 1) * 3), I = []; const ex = u => Math.sign(u) * (Math.abs(u) * 22 + Math.pow(Math.abs(u), 4) * 105), ez = v => { const t = v * 2 - 1.15; return t < 0 ? -(-t * 22 + Math.pow(-t / 1.15, 4) * 160) : t * 24 + Math.pow(t / .85, 3) * 40; };
   for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) { const x = ex(i / nx * 2 - 1), z = ez(j / nz), k = (j * (nx + 1) + i) * 3; P[k] = x; P[k + 1] = yukseklik(x, z); P[k + 2] = z; }
   for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const a = j * (nx + 1) + i, b = a + 1, c = a + nx + 1; I.push(a, c, b, b, c, c + 1); }
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(P, 3)); g.setIndex(I); g.computeVertexNormals();
@@ -24,6 +24,8 @@ vec2 don(vec2 p,float a){float c=cos(a),s=sin(a);return vec2(c*p.x-s*p.y,s*p.x+c
   float dip=smoothstep(-.10,-.9,wP.y);float res=smoothstep(.50,.62,gz(p*.052+3.)*.62+gz(p*.17)*.28+gz(p*.7)*.10)*smoothstep(-.75,-1.7,wP.y);c=mix(c,vec3(.70,.64,.50)*(.85+.3*le),dip*.75);c=mix(c,vec3(.075,.085,.050)*(.5+1.1*gz(p*2.3)),res*.90);
   // kumulun arkası: toprak ve otun altı
   otl=smoothstep(1.35,2.0,wP.y+(le-.5)*1.1);c=mix(c,vec3(.115,.105,.055)*(.6+.9*le),otl*.88);
+  // içeride alçak orman örtüsü: uçuştan bakınca çıplak toprak kalmaz
+  {float k1=gz(p*.42),k2=gz(p*1.15+5.),k3=gz(p*3.1);float tac=k1*.45+k2*.35+k3*.20;vec3 ye=mix(vec3(.018,.040,.012),vec3(.125,.190,.045),smoothstep(.22,.78,tac));ye=mix(ye,vec3(.17,.17,.05),smoothstep(.62,.80,gz(p*.09+2.))*.5);float o2=smoothstep(1.55,2.1,wP.y+(tac-.5)*.9);c=mix(c,ye,o2*.96);kPur=mix(kPur,.9,o2);eg=mix(eg,vec2(dFdx(tac),dFdy(tac))*0.,o2);}
   float ince=1.-smoothstep(9.,30.,uz);kNor=normalize(vec3(-eg.x*ince*1.15,1.,-eg.y*ince*1.15));
   if(altta>.01){vec2 q=wP.xz+gun.xz/gun.y*wP.y;float a=texture2D(tIsik,q*.19+zaman*vec2(.021,.013)).r,b=texture2D(tIsik,q*.23-zaman*vec2(.017,.024)+.4).g;float ag=min(a,b)*2.6+a*b*1.2;c*=1.+altta*(ag*1.5-.32)*smoothstep(.0,-.22,wP.y-kb)*exp(wP.y*.22);}
   {vec2 tu=(p-temasK.xy)*temasK.z;tu.y=1.-tu.y;if(tu.x>0.&&tu.y>0.&&tu.x<1.&&tu.y<1.){float t1=textureLod(tTemas,tu,2.).r,t2=textureLod(tTemas,tu,4.2).r;c*=1.-.52*smoothstep(.05,.9,t1*.6+t2*.6);}}

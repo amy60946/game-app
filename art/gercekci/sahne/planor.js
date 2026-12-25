@@ -29,7 +29,7 @@ export function planor(d) {
   const se = new T.Mesh(mergeGeometries(L), yuzey('vec3 t=texture2D(dk,oU).xyz;float ge=gz(oU*vec2(48.,3.))*.5+gz(oU*vec2(5.,30.))*.5;c=mix(vec3(.115,.060,.024),vec3(.62,.40,.185),smoothstep(.10,.95,t.z)*(.72+.42*ge));h=.017*t.z;float ic=smoothstep(.56,.50,length(oL.xz))*step(.05,oL.y);c*=1.-.45*ic*(1.-oL.y);', { dk: d.hasir, puruz: .72, cift: true }));
   const kn = []; for (const [y, r] of [[RY + .005, ru - .015], [.035, ra + .004]]) for (const k of [0, 1, 2]) kn.push(boru(Array.from({ length: 121 }, (_, i) => { const a = i / 120 * 6.2832, w = a * 26 + k * 2.094; return new V(Math.cos(a) * (r + Math.cos(w) * .020), y + Math.sin(w) * .020, Math.sin(a) * (r + Math.cos(w) * .020)); }), .0155, 260, 6)); const ke = new T.Mesh(mergeGeometries(kn), yuzey('float ge=gz(vec2(oU.x*30.,oU.y*9.));c=mix(vec3(.26,.14,.055),vec3(.64,.42,.20),.35+.65*ge);h=.0012*ge;', { puruz: .6 }));
   for (const o of [ah, ip, se, ke]) { o.castShadow = o.receiveShadow = true; g3.add(o); }
-  const kus = new T.Group(); kus.position.set(0, -.36, .06); kus.rotation.y = Math.PI; g3.add(kus); const yol = (t, o) => { const a = t * .105; return o.set(3 + 27 * Math.cos(a), 11.2 + 1.3 * Math.sin(a * 2.3) + .35 * Math.sin(t * .8), -14 + 17 * Math.sin(a)); };
+  const kus = new T.Group(); kus.position.set(0, -.10, .10); kus.rotation.y = Math.PI; g3.add(kus); const yol = (t, o) => { const a = t * .105; return o.set(3 + 27 * Math.cos(a), 11.2 + 1.3 * Math.sin(a * 2.3) + .35 * Math.sin(t * .8), -14 + 17 * Math.sin(a)); };
   const y1 = new V(), y2 = new V(), P0 = { x: 6.6, z: 6.4 };
   return { G, kus, yol, kare(t, ucus) {
     if (!ucus) { G.position.set(P0.x, yukseklik(P0.x, P0.z) - .03, P0.z); G.rotation.set(0, .62, 0); g3.rotation.set(.03, 0, .05); return 0; }
