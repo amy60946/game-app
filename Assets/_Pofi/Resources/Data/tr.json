@@ -778,6 +778,7 @@
     "routine.next_hint": "Sıradaki adım parlıyor",
     "routine.all_done": "Bütün adımlar bitti",
     "routine.later": "Sonra",
+    "routine.declined": "Yapamam dedin",
     "routine.complete": "{0} tamam! Harika iş çıkardın.",
     "routine.done_toast": "{0} tamam!",
     "routine.done_toast.say": "Rutin tamam!",
