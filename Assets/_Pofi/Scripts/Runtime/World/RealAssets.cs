@@ -310,6 +310,7 @@ namespace Pofi.World
 
         private static void ApplyMaterial(GameObject go, string texBase, float smoothness)
         {
+            if (texBase.StartsWith("Env/t_palm_")) texBase = "Env/palm/palm";      // palmiyeler tek dokuyu paylaşır (art/gercekci/oyun/palmiye.py)
             if (!Materials.TryGetValue(texBase, out var mat))
             {
                 if (_base == null) _base = Resources.Load<Material>("Materials/VinylPlaceholder");
@@ -379,6 +380,7 @@ namespace Pofi.World
                 // çevre: kenar ışığı az (soluk kaya "saydam" görünüyordu), taslaktan pişmiş normal tam güçte (22 Ekim 2026)
                 m.SetFloat("_Rim", 0.3f);
                 m.SetFloat("_BumpScale", 1f);
+                if (m.name == "Env/palm/palm") { m.SetFloat("_Frond", 1f); m.SetFloat("_Cull", 0f); }      // yaprakçıklar tek kat: iki yüzü de çizilir
             }
             if (stylized && m.name.StartsWith("Pets/"))
             {

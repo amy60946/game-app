@@ -70,6 +70,14 @@ Shader "Pofi/Craft"
             }
 
             half3 Noise3(float2 p) { return SAMPLE_TEXTURE2D(_PofiNoise, sampler_PofiNoise, p).rgb; }
+            // köz: kömürleşmiş odunun çatlaklarından süzülen kızıl ışık (ışık kanalı 1,3–1,7; büyüdükçe sıcak), ağır ağır nefes alır
+            half3 Kor(float2 uv, half k)
+            {
+                half s = saturate((k - 1.3) * 2.5) * step(1.25, k) * step(k, 1.75); if (s < 0.01) return half3(0.0, 0.0, 0.0);
+                half3 q = Noise3(uv * float2(1.9, 0.62)), r = Noise3(uv * float2(0.5, 0.21) + _Time.y * 0.012); half dam = min(abs(q.g - 0.5), abs(q.b - 0.47) * 1.3);
+                half h = s * smoothstep(0.30, 0.62, r.r + s * 0.18), ic = smoothstep(0.075, 0.0, dam) * h, hale = smoothstep(0.22, 0.0, dam) * h;
+                return half3(1.0, 0.24, 0.035) * hale * 0.42 + half3(1.0, 0.56, 0.16) * ic * (0.80 + 0.20 * sin(_Time.y * 2.3 + r.g * 20.0));
+            }
 
             half4 frag(Varyings i, half face : VFACE) : SV_Target
             {
@@ -122,8 +130,8 @@ Shader "Pofi/Craft"
                 Light l = GetMainLight(TransformWorldToShadowCoord(w));
                 [branch] if (_PofiSky.w > 0.5)
                 {
-                    half gl = i.uv.w < 1.5 ? i.uv.w * _Glow : saturate((_Glow - (i.uv.w - 2.0)) * 8.0) * 1.25;
-                    return half4(saturate(PofiReal(c, n, w, lerp(0.78, 0.16, gloss), lerp(0.04, 0.10, gloss), back, lerp(0.55, 1.0, ao), l.color, l.direction, l.shadowAttenuation) + i.color.rgb * gl), 1.0);
+                    half gl = i.uv.w < 1.25 ? i.uv.w * _Glow : i.uv.w < 1.75 ? 0.0 : saturate((_Glow - (i.uv.w - 2.0)) * 8.0) * 1.25;
+                    return half4(saturate(PofiReal(c, n, w, lerp(0.78, 0.16, gloss), lerp(0.04, 0.10, gloss), back, lerp(0.55, 1.0, ao), l.color, l.direction, l.shadowAttenuation) + i.color.rgb * gl + Kor(uv, i.uv.w)), 1.0);
                 }
                 half d = dot(n, l.direction), nl = saturate(d), wrap = saturate(d * 0.65 + 0.35);
                 half lit = (lerp(nl, wrap * wrap, 0.45) + back * saturate(-d) * 0.75) * lerp(1.0, l.shadowAttenuation, 0.92);
@@ -131,8 +139,8 @@ Shader "Pofi/Craft"
                 float3 v = normalize(GetWorldSpaceViewDir(w)); half sp = pow(saturate(dot(n, normalize(l.direction + v))), lerp(18.0, 90.0, gloss));
                 half fr = pow(1.0 - saturate(dot(n, v)), 4.0);
                 col += l.color * sp * gloss * 0.42 * l.shadowAttenuation + SampleSH(reflect(-v, n)) * c * fr * gloss * 0.8;
-                half em = i.uv.w < 1.5 ? i.uv.w * _Glow : saturate((_Glow - (i.uv.w - 2.0)) * 8.0) * 1.25;
-                col += i.color.rgb * em;
+                half em = i.uv.w < 1.25 ? i.uv.w * _Glow : i.uv.w < 1.75 ? 0.0 : saturate((_Glow - (i.uv.w - 2.0)) * 8.0) * 1.25;
+                col += i.color.rgb * em + Kor(uv, i.uv.w);
                 col = PofiHaze(col, w);
                 return half4(MixFog(col, i.fog), 1.0);
             }

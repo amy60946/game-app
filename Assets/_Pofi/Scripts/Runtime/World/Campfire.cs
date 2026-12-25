@@ -49,7 +49,7 @@ namespace Pofi.World
                 {
                     // kabuk → kömür: ağacın içe bakan ucu kararır, kesik yüzünde halkalar
                     var dir = (head - foot).normalized; var mid = Vector3.Lerp(foot, head, 0.55f); c.With("#7A5638", Craft.Wood).Tube(new[] { foot, Vector3.Lerp(foot, mid, 0.5f) + new Vector3(R(-0.01f, 0.01f), 0f, R(-0.01f, 0.01f)), mid }, k => r * Mathf.Lerp(1f, 0.93f, k), 11);
-                    c.With("#3A2A21", Craft.Wood, 0.7f).Tube(new[] { mid, Vector3.Lerp(mid, head, 0.6f), head }, k => r * Mathf.Lerp(0.94f, 0.55f, k), 11);
+                    c.With("#2A211C", Craft.Wood, 0.7f, 1.62f).Tube(new[] { mid, Vector3.Lerp(mid, head, 0.6f), head }, k => r * Mathf.Lerp(0.94f, 0.55f, k), 11);
                     c.With("#E0B982", Craft.Wood).Cap(foot, -dir, r * 0.99f, 14); c.With("#B98A55", Craft.Wood).Push(foot - dir * 0.004f, Quaternion.LookRotation(dir)).Ring(r * 0.62f, 0.006f, 16, 4).Ring(r * 0.34f, 0.006f, 12, 4).Pop();
                 }
                 for (var i = 0; i < 6; i++) { var a = i / 6f * Mathf.PI * 2f + R(-0.12f, 0.12f); var o = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)); Log(o * R(0.56f, 0.62f) + Vector3.up * 0.09f, new Vector3(-o.z * 0.05f, R(0.62f, 0.74f), o.x * 0.05f) - o * 0.03f, R(0.066f, 0.088f)); }

@@ -59,6 +59,7 @@ namespace Pofi.EditorTools
             PlayerSettings.allowedAutorotateToPortrait = false;
             PlayerSettings.allowedAutorotateToPortraitUpsideDown = false;
             PlayerSettings.colorSpace = ColorSpace.Linear;
+            PlayerSettings.stripUnusedMeshComponents = false;      // malzemeler çalışırken takılıyor: UV2 (göz ıslaklığı, rüzgâr) ve teğet derlemede atılmasın
             PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Gzip;
             // Sıkıştırmalı dosyalar, sunucu özel başlık göndermese de açılsın (statik barındırma).
             PlayerSettings.WebGL.decompressionFallback = true;

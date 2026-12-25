@@ -22,6 +22,8 @@ Shader "Pofi/Toon"
         _Pale ("Solgunluk (Mercan Koyu: 1 = rengi kaçmış)", Float) = 0
         _Bark ("Ağaç kabuğu (1 gövde, 2 kök)", Float) = 0
         _Skin ("Canlı deri (UV2.x parlaklık: 1 göz)", Float) = 0
+        _Frond ("Palmiye (UV2.x kuytuluk, 1 üstü yaprak; UV2.y salınma)", Float) = 0
+        [Enum(UnityEngine.Rendering.CullMode)] _Cull ("Çizilen yüz", Float) = 2
     }
 
     HLSLINCLUDE
@@ -41,7 +43,19 @@ Shader "Pofi/Toon"
         half _Pale;
         half _Bark;
         half _Skin;
+        half _Frond;
+        half _Cull;
     CBUFFER_END
+
+    // palmiye rüzgârı: dal ucuna doğru artan salınma; ışık ve gölge geçişi aynı işlevi kullanır
+    float3 PofiPalm(float3 ws, float sway)
+    {
+        float g = 0.6 + 0.4 * sin(_Time.y * 0.37 + ws.x * 0.05);
+        float3 k = float3(sin(_Time.y * 1.15 + ws.x * 0.22 + ws.z * 0.17) * 0.60 + sin(_Time.y * 2.9 + ws.x * 0.9 + ws.y * 0.7) * 0.18,
+                          sin(_Time.y * 1.7 + ws.z * 0.33 + ws.x * 0.21) * 0.32 + sin(_Time.y * 4.3 + ws.x * 1.7 + ws.z * 1.3) * 0.07,
+                          cos(_Time.y * 1.05 + ws.x * 0.13 + ws.z * 0.27) * 0.42);
+        return ws + k * (sway * g);
+    }
     // mevsim (H6, World/SeasonLook): 0..1, Shader.SetGlobalFloat; gerçek takvimden
     half _PofiAutumn;
     half _PofiSnow;
@@ -57,7 +71,7 @@ Shader "Pofi/Toon"
         {
             Name "ToonForward"
             Tags { "LightMode" = "UniversalForward" }
-            Cull Back
+            Cull [_Cull]
             HLSLPROGRAM
             #pragma vertex vert
             #pragma fragment frag
@@ -111,6 +125,7 @@ Shader "Pofi/Toon"
             {
                 Varyings o;
                 o.positionWS = TransformObjectToWorld(v.positionOS.xyz);
+                if (_Frond > 0.5) o.positionWS = PofiPalm(o.positionWS, v.uv2.y);
                 // ağaç ve çalı tacı rüzgârda ağır ağır salınır (22 Aralık 2026): kök sabit, yükseldikçe artar; ağaç başına ayrı evre
                 if (_Foliage * _Env > 0.001)
                 {
@@ -195,10 +210,13 @@ Shader "Pofi/Toon"
                 n = normalize(nts.x * t + nts.y * b + nts.z * n);
             #endif
                 float3 v = normalize(GetWorldSpaceViewDir(i.positionWS));
+                float leaf = _Frond * step(1.0, i.fog.y);
+                if (leaf > 0.5 && dot(n, v) < 0.0) n = -n;      // yaprağın iki yüzü de bakana döner
 
                 Light light = GetMainLight(TransformWorldToShadowCoord(i.positionWS));
                 [branch] if (_PofiSky.w > 0.5)      // gerçekçi ışık (PofiDoga)
                 {
+                    if (_Frond > 0.5) return half4(PofiReal(albedo, n, i.positionWS, lerp(0.88, 0.42, leaf), 0.04, leaf * 0.9, i.fog.y - leaf * 0.999, light.color, light.direction, light.shadowAttenuation), 1);
                     if (_Skin > 0.5) return half4(PofiDeri(albedo, n, i.positionWS, saturate(i.fog.y), lerp(0.70, 1.0, saturate(n.y * 0.5 + 0.7)), light.color, light.direction, light.shadowAttenuation), 1);
                     half3 r = PofiReal(lerp(albedo, PofiGreen(albedo) * 1.20, _Foliage), n, i.positionWS, lerp(0.82, 0.24, _Smoothness), 0.04, _Foliage * 0.8, lerp(0.75, 1.0, saturate(n.y * 0.5 + 0.7)), light.color, light.direction, light.shadowAttenuation);
                     return half4(lerp(r, dot(r, half3(0.3, 0.55, 0.15)) * half3(0.80, 0.86, 0.90) + 0.06, _Pale), 1);
@@ -298,7 +316,7 @@ Shader "Pofi/Toon"
             ZWrite On
             ZTest LEqual
             ColorMask 0
-            Cull Back
+            Cull [_Cull]
             HLSLPROGRAM
             #pragma vertex vert
             #pragma fragment frag
@@ -308,13 +326,14 @@ Shader "Pofi/Toon"
             float3 _LightDirection;
             float3 _LightPosition;
 
-            struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; };
+            struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; float2 uv2 : TEXCOORD1; };
             struct Varyings { float4 positionCS : SV_POSITION; };
 
             Varyings vert(Attributes v)
             {
                 Varyings o;
                 float3 pws = TransformObjectToWorld(v.positionOS.xyz);
+                if (_Frond > 0.5) pws = PofiPalm(pws, v.uv2.y);
                 float3 nws = TransformObjectToWorldNormal(v.normalOS);
             #if defined(_CASTING_PUNCTUAL_LIGHT_SHADOW)
                 float3 ld = normalize(_LightPosition - pws);
@@ -340,7 +359,7 @@ Shader "Pofi/Toon"
             Tags { "LightMode" = "DepthOnly" }
             ZWrite On
             ColorMask R
-            Cull Back
+            Cull [_Cull]
             HLSLPROGRAM
             #pragma vertex vert
             #pragma fragment frag
@@ -356,7 +375,7 @@ Shader "Pofi/Toon"
             Name "DepthNormals"
             Tags { "LightMode" = "DepthNormals" }
             ZWrite On
-            Cull Back
+            Cull [_Cull]
             HLSLPROGRAM
             #pragma vertex vert
             #pragma fragment frag
