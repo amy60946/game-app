@@ -142,17 +142,23 @@ body { margin: 0; background: var(--sky); color: var(--ink); font-family: -apple
     return out;
   }
   var isci = [], sira = 0, bekle = {};
+  function burada(b, n) { return new Promise(function (ok) { ok(lzma(new Uint8Array(b), n).buffer); }); }
   function ac(tur, b, n) {
     if (tur === 'g') return new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
-    if (!isci) return Promise.resolve(lzma(new Uint8Array(b), n).buffer);
+    if (!isci) return burada(b, n);
     try {
       if (!isci.length) {
-        var u = URL.createObjectURL(new Blob([lzma.toString() + ';onmessage=function(e){var o=lzma(new Uint8Array(e.data[1]),e.data[2]);postMessage([e.data[0],o.buffer],[o.buffer]);}'], { type: 'text/javascript' }));
-        for (var i = 0; i < 3; i++) { var w = new Worker(u); w.onmessage = function (e) { var q = bekle[e.data[0]]; delete bekle[e.data[0]]; q.ok(e.data[1]); };
-          w.onerror = function (e) { if (e.preventDefault) e.preventDefault(); var h = bekle; bekle = {}; isci = null; for (var j in h) h[j].ok(lzma(new Uint8Array(h[j].b), h[j].n).buffer); }; isci.push(w); }
+        // bozuk veri iş parçacığını düşürmez: hata geri yazılır, parça yeniden indirilir. İş parçacığı hiç açılmazsa (onerror) açma sayfada sürer.
+        var u = URL.createObjectURL(new Blob([lzma.toString() + ';onmessage=function(e){var o;try{o=lzma(new Uint8Array(e.data[1]),e.data[2])}catch(x){postMessage([e.data[0],null,String(x&&x.message||x)]);return}postMessage([e.data[0],o.buffer],[o.buffer]);}'], { type: 'text/javascript' }));
+        for (var i = 0; i < 3; i++) {
+          var w = new Worker(u);
+          w.onmessage = function (e) { var q = bekle[e.data[0]]; if (!q) return; delete bekle[e.data[0]]; if (e.data[1]) q.ok(e.data[1]); else q.no(new Error(e.data[2])); };
+          w.onerror = function (e) { if (e.preventDefault) e.preventDefault(); var h = bekle; bekle = {}; isci = null; for (var j in h) burada(h[j].b, h[j].n).then(h[j].ok, h[j].no); };
+          isci.push(w);
+        }
       }
-      return new Promise(function (ok) { var id = ++sira; bekle[id] = { ok: ok, b: b, n: n }; isci[id % isci.length].postMessage([id, b, n]); });
-    } catch (e) { isci = null; return ac(tur, b, n); }
+      return new Promise(function (ok, no) { var id = ++sira; bekle[id] = { ok: ok, no: no, b: b, n: n }; isci[id % isci.length].postMessage([id, b, n]); });
+    } catch (e) { isci = null; return burada(b, n); }
   }
   // Veri dosyası önizleme sayfasının dosya sınırı yüzünden parçalı yayınlanabilir (parts.json); parçalar indirilip birleştirilir.
   function loadData(done) {
@@ -160,14 +166,23 @@ body { margin: 0; background: var(--sky); color: var(--ink); font-family: -apple
       if (!info || !info.parts) { done(); return; }
       var got = 0, bufs = new Array(info.parts);
       msg.textContent = 'Ada indiriliyor… (ilk açılış biraz sürebilir)';
-      for (let i = 0; i < info.parts; i++) {
-        fetch('Build/PofiAdasi.data.part' + i + '.wasm').then(function (r) { return r.arrayBuffer(); }).then(function (b) { return info.k ? ac(info.k[i], b, info.n[i]) : b; }).then(function (b) {
-          if (info.n && b.byteLength !== info.n[i]) throw new Error('eksik parça');
+      // Aynı anda en çok 4 parça; gelmeyen ya da bozuk gelen parça önbelleği atlayarak yeniden istenir (25 Aralık 2026: tek parça yüzünden açılmıyordu).
+      var sonraki = 0, durdu = false;
+      function parca(i, k) {
+        return fetch('Build/PofiAdasi.data.part' + i + '.wasm', k ? { cache: 'reload' } : {}).then(function (r) { if (!r.ok) throw new Error('yanıt ' + r.status); return r.arrayBuffer(); })
+          .then(function (b) { var ham = b.byteLength; return Promise.resolve(info.k ? ac(info.k[i], b, info.n[i]) : b).then(function (o) { if (info.n && o.byteLength !== info.n[i]) throw new Error('boy ' + o.byteLength + '/' + info.n[i] + ' (gelen ' + ham + ')'); return o; }); })
+          .catch(function (e) { if (k >= 4 || durdu) throw e; return new Promise(function (ok) { setTimeout(ok, 600 << k); }).then(function () { return parca(i, k + 1); }); });
+      }
+      function sirada() {
+        if (durdu || sonraki >= info.parts) return; var i = sonraki++;
+        parca(i, 0).then(function (b) {
           bufs[i] = b; got++;
           fill.style.width = Math.round(got / info.parts * 50) + '%';
           if (got === info.parts) { (isci || []).forEach(function (w) { w.terminate(); }); config.dataUrl = URL.createObjectURL(new Blob(bufs)); bufs = null; done(); }   // parçalar bırakılır (iPhone belleği)
-        }).catch(function () { fail('Oyun dosyaları indirilemedi.'); });
+          else sirada();
+        }).catch(function (e) { if (durdu) return; durdu = true; fail('Oyun dosyaları indirilemedi (parça ' + i + ': ' + (e && e.message ? e.message : e) + ').'); });
       }
+      for (var q = 0; q < 4; q++) sirada();
     });
   }
   var s = document.createElement('script');
