@@ -1,5 +1,6 @@
 <meta charset="utf-8">
 <title>Moyo Oyun Önizleme</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <link rel="icon" href="load/sekme.png" type="image/png">
 <link rel="apple-touch-icon" href="load/simge.png">
 <meta name="theme-color" content="#5CC7FA">
@@ -9,6 +10,10 @@
 html, body { height: 100%; }
 body { margin: 0; background: var(--sky); color: var(--ink); font-family: -apple-system, "SF Pro Rounded", "Segoe UI", Roboto, sans-serif; overflow: hidden; }
 #stage { position: fixed; inset: 0; padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
+/* Unity'nin yazı kutusu 13 px yazıyla gelir: iPhone 16 px altındaki kutuya yakınlaşıyor, oyun ekranın dışına kayıyordu (26 Aralık 2026) */
+input, textarea { font-size: 18px !important; }
+/* telefon yan tutulunca klavye alt yarıyı kaplar: kutu üstte durur, yazılan görünür */
+body > div:has(> input), body > div:has(> textarea) { top: var(--ust, 0px) !important; bottom: auto !important; z-index: 9; box-sizing: border-box; padding-left: env(safe-area-inset-left, 0px) !important; padding-right: env(safe-area-inset-right, 0px) !important; }
 #unity-canvas { width: 100%; height: 100%; display: block; background: var(--sky); touch-action: none; }
 #loader { position: fixed; inset: 0; display: grid; align-items: start; justify-items: center; background: var(--sky) url('keyart.jpg') center 60% / cover no-repeat; padding: max(18px, env(safe-area-inset-top)) 24px 24px; text-align: center; overflow: hidden; transition: opacity .6s ease .45s; }
 /* Y1–Y5 (23 Ekim 2026, onaylı): her açılışta hikâyeyle eşleşen başka bir 3B görsel; yazı üstte, ipucu altta */
@@ -110,6 +115,12 @@ body { margin: 0; background: var(--sky); color: var(--ink); font-family: -apple
       return {};
     };
   }
+  // klavye açılınca Safari sayfayı kaydırır: yazı kutusu görünen alanın tepesini izler
+  if (window.visualViewport) { var ust = function () { document.documentElement.style.setProperty('--ust', Math.round(visualViewport.offsetTop) + 'px'); }; visualViewport.addEventListener('resize', ust); visualViewport.addEventListener('scroll', ust); }
+  // 6 haneli kod tamamlanınca klavye kendiliğinden kapanır, giriş başlar (kutunun OK düğmesi klavye çubuğunun altında kalıyor)
+  document.addEventListener('input', function (e) { var k = e.target; if (k && k.maxLength > 0 && k.maxLength <= 8 && k.value.length >= k.maxLength) setTimeout(function () { k.blur(); }, 250); });
+  // klavye kapanınca sayfa yerine döner
+  document.addEventListener('focusout', function () { setTimeout(function () { window.scrollTo(0, 0); }, 80); });
   // Sıkışık parçalar (tools/preview/sik.py): "g" gzip (tarayıcı açar), "x" LZMA (aşağıdaki açıcı, ayrı iş parçacığında).
   function lzma(src, n) {
     var out = new Uint8Array(n), P = new Uint16Array(8192).fill(1024), M = 0, REP = 192, R0 = 204, R1 = 216, R2 = 228, R0L = 240, SLOT = 432, SPEC = 688, ALIGN = 816, LEN = 832, RLEN = 1376, LIT = 1920;
