@@ -85,6 +85,7 @@ namespace Pofi.Screens
         private void Begin(string id)
         {
             _game = id;
+            App.GameStarted();
             _rng = new System.Random(Environment.TickCount);
             _difficulty = CardSession.Difficulty(App.State, id, App.Session.AgeBand).Level;
             var others = App.Data.Pets.Where(p => p.Id != App.State.PetId).ToList();

@@ -40,6 +40,8 @@ namespace Pofi.Core
 
         /// <summary>Açık mini oyunun kimliği (coconut, help_pet, swim, surf, ski).</summary>
         public string MiniGameId { get; private set; }
+        /// <summary>Oyun ekranları her turun başında çağırır (kullanım sayımı, ortak akislar.md §9.2).</summary>
+        public void GameStarted() => Telemetry.GameStarted(Logic.Analytics.UsageNames.Game(Page, MiniGameId));
         public StatDecayConfig Decay { get; } = StatDecayConfig.Default;
         public IAuthService Auth => Router;
         /// <summary>Giriş: deneme kodları sahte arka uca, diğer kodlar gerçek sunucuya (Resources/Data/server.json).</summary>
@@ -309,7 +311,6 @@ namespace Pofi.Core
         /// <summary>Birinci taraf kullanım ölçümü (canlıya alma §4; ortak akislar.md §9 GameApp olayları). Yalnız gerçek sunucuda gönderilir.</summary>
         public readonly Logic.Analytics.Telemetry Telemetry = new Logic.Analytics.Telemetry(() => DateTime.UtcNow);
         private bool _firstTouch;
-        private string _lastScreen;
 
         /// <summary>track_* için platform (sunucu yalnız ios/android/web kabul eder; düzenleyicide boş).</summary>
         private static string TelemetryPlatform =>
@@ -421,6 +422,7 @@ namespace Pofi.Core
             Telemetry.Track("app.open", new System.Collections.Generic.Dictionary<string, object>
             {
                 ["first_screen_ms"] = (int)(Time.realtimeSinceStartup * 1000f), ["signed_in"] = restored != null,
+                ["cv"] = Logic.Analytics.UsageNames.ContractVersion,
             });
 #if !UNITY_WEBGL || UNITY_EDITOR
             if (cover != null) cover.Close();
@@ -972,8 +974,7 @@ namespace Pofi.Core
             var next = AppFlow.Decide(Session, State);
             CurrentScreen = next;
             BottomStack.Floor = 0f;   // alt kenardaki yazılar: her ekran kendi alt düğmesi varsa yükseltir
-            var screen = "screen." + (next == AppScreen.Home ? Page.ToString() : next.ToString()).ToLowerInvariant();
-            if (screen != _lastScreen) { _lastScreen = screen; Telemetry.Track(screen); }
+            Telemetry.Screen(Logic.Analytics.UsageNames.Screen(next, Page));
             if (_screen != null)
             {
                 _screen.gameObject.SetActive(false);   // Destroy kare sonunda olur; eski ekran bir kare bile görünmesin
@@ -1093,7 +1094,7 @@ namespace Pofi.Core
         private void OnApplicationPause(bool paused)
         {
             if (paused) { Save(); Telemetry.Pause(); _ = FlushTelemetry(); return; }
-            Telemetry.Resume();                 // uzun aradan sonra yeni oturum (sonraki gönderimde bildirilir)
+            Telemetry.Resume();                 // uzun aradan sonra yeni oturum (sonraki gönderimde bildirilir), açık ekran yeniden yazılır
             if (State != null && State.HasPet) _ = SyncNow();   // öne gelince yeni görev/mesaj hemen gelsin
             Audio.Haptics.InitAudioSession();   // iOS: Unity öne gelince oturumu "ambient"e çeviriyor; playback'e geri al
             Audio.Music.Resume();

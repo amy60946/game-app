@@ -168,6 +168,7 @@ namespace Pofi.Screens
             _taught.Clear();
             _countdown = 3.2f;
             _playing = true; _ending = false;
+            App.GameStarted();
             RealAssets.Play(_pet, "idle", false);
         }
 

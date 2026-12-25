@@ -52,6 +52,7 @@ namespace Pofi.Logic.Analytics
         private int _today;
         private DateTime? _pausedAt;
         private bool _sending;
+        private string _screen;
 
         public string SessionId { get; private set; }
         /// <summary>Sunucuya bildirilmesi bekleyen oturum (açılış ya da uzun aradan sonra öne geliş).</summary>
@@ -118,6 +119,17 @@ namespace Pofi.Logic.Analytics
             if (_queue.Count > MaxQueue) _queue.RemoveRange(0, _queue.Count - MaxQueue);
         }
 
+        /// <summary>Açılan ekran (<c>screen.ad</c>). Aynı oturumda aynı ekran üst üste yazılmaz; öne gelişte yeni oturum açılınca açık ekran yeniden yazılır.</summary>
+        public void Screen(string name)
+        {
+            if (name == _screen) return;
+            _screen = name;
+            Track("screen." + name);
+        }
+
+        /// <summary>Bir küçük oyun başladı: yalnız oyunun sabit kimliği (skor, süre, başarı yok).</summary>
+        public void GameStarted(string game) => Track("game.play", new Dictionary<string, object> { ["game"] = game });
+
         private static bool OnlyCount(Dictionary<string, object> p) => p == null || (p.Count == 1 && p.ContainsKey("n"));
         private static int CountOf(Dictionary<string, object> p) => p != null && p.TryGetValue("n", out var v) && v is int k && k > 0 ? k : 1;
 
@@ -131,6 +143,7 @@ namespace Pofi.Logic.Analytics
             _pausedAt = null;
             if (at == null || _utcNow() - at.Value < NewSessionAfter) return false;
             NewSession();
+            if (_screen != null) Track("screen." + _screen);
             return true;
         }
 
@@ -139,6 +152,7 @@ namespace Pofi.Logic.Analytics
         {
             _queue.Clear();
             _pausedAt = null;
+            _screen = null;
             NewSession();
         }
 

@@ -89,6 +89,7 @@ namespace Pofi.Screens
                 default: StartLanes(seed); break;
             }
             _playing = true;
+            App.GameStarted();
         }
 
         private void Update()
