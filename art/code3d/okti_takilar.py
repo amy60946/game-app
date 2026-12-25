@@ -102,7 +102,7 @@ class Orgu:
     """Ağ kurucu: köşe (dünya konumu), karo dokusu, ağırlık."""
 
     def __init__(s, V, KD, BVH, body, arm, z, eye, doku, cats):
-        s.V, s.H, s.z, s.eye, s.d = V, z["H"], z, eye, doku; me = body.data; mw = body.matrix_world; s.P = [mw @ v.co for v in me.vertices]; s.W = [[(g.group, g.weight) for g in v.groups] for v in me.vertices]; s.me = me; s.cat = cats
+        s.V, s.H, s.z, s.eye, s.eye_r, s.d = V, z["H"], z, eye[:2], eye[2], doku; me = body.data; mw = body.matrix_world; s.P = [mw @ v.co for v in me.vertices]; s.W = [[(g.group, g.weight) for g in v.groups] for v in me.vertices]; s.me = me; s.cat = cats
         s.zmin = min(p.z for p in s.P); s.v, s.f, s.uv, s.w = [], [], [], []; s.BVH = BVH; s.KD = KD; s._b = {}; s._k = {}; s.grp = {g.name.split(":")[-1]: g.index for g in body.vertex_groups}
 
     def bvh(s, kinds):
@@ -274,7 +274,7 @@ def hat_leaf(s):
 @item
 def glasses_swim(s):
     """Dalgıç gözlüğü: iki yuvarlak halka göz hizasında yüze yatar, lastiği başın çevresini izler, yanda tokası var. Camı açık: gözler görünür."""
-    d = s.d; H = s.H; d.duz("cer", "#18A7B5", "#5FDCE0"); d.duz("las", "#F2673F", "#FF9A70"); d.duz("tok", "#FFD15C", "#FFF0B0"); d.duz("isik", "#FFFFFF", "#FFFFFF"); w = s.bas(); wf = lambda p: w; ex, ez = s.eye; r = max(ex * .94, .034 * H); bv = s.bvh("head")
+    d = s.d; H = s.H; d.duz("cer", "#18A7B5", "#5FDCE0"); d.duz("las", "#F2673F", "#FF9A70"); d.duz("tok", "#FFD15C", "#FFF0B0"); d.duz("isik", "#FFFFFF", "#FFFFFF"); w = s.bas(); wf = lambda p: w; ex, ez = s.eye; r = max(min(ex * .94, s.eye_r * 1.24), .034 * H); bv = s.bvh("head")
     def face(x, zz, g): h = bv.ray_cast(s.V((x, -3 * H, zz)), s.V((0, 1, 0))); return (h[0] if h[0] is not None else s.V((x, -.2 * H, zz))) + s.V((0, -g * H, 0))
     for q in (-1, 1):
         ring = [(math.cos(k * TAU / 36), math.sin(k * TAU / 36)) for k in range(36)]
@@ -410,7 +410,7 @@ def headphones(s):
         t = n.cross(s.V((0, 0, 1))).normalized(); u = t.cross(n).normalized(); s.tube([c + n * .052 * H + t * x * .019 * H + u * math.sin(x * 3.1) * .009 * H for x in (-1, -.66, -.33, 0, .33, .66, 1)], .0042 * H, "dal", wf, 6); s.tube([c + u * .055 * H + n * .006 * H, c + u * .080 * H - n * .004 * H], .0135 * H, "altin", wf, 8)
 
 
-def eyes(stage, H, zmin): import json, os; q = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "vucut.json")))[stage if stage.startswith("pet_") else "pet_13_" + stage]; return q["goz"][0], q["goz"][2]      # ölçü art/arkadas/olcu.py
+def eyes(stage, H, zmin): import json, os; q = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "vucut.json")))[stage if stage.startswith("pet_") else "pet_13_" + stage]; return q["goz"][0], q["goz"][2], q["gozr"]      # ölçü art/arkadas/olcu.py
 
 
 def build(sid, arm, body, z, stage, cats, giyinik):

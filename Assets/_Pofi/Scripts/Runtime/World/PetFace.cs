@@ -64,7 +64,7 @@ namespace Pofi.World
         {
             if (half < 0 || shut < 0 || _index[half] < 0 || _index[shut] < 0) return;
             var smile = _smile >= 0 && _index[_smile] >= 0 ? _now[_smile] : 0f;
-            FaceTrack.Lid((_now[half] * 0.5f + _now[shut] + smile * 0.5f) / 100f, out var h, out var s);
+            FaceTrack.Lid((_now[half] * 0.5f + _now[shut] + smile * 0.5f) / 100f, out var h, out var s, _t.LidArc);
             _now[half] = h * 100f - smile; _now[shut] = s * 100f;
         }
     }

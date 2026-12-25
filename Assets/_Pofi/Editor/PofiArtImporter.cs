@@ -13,7 +13,7 @@ namespace Pofi.EditorTools
     public sealed class PofiArtImporter : AssetPostprocessor
     {
         // Ayar değişince artırılır: CI'daki önbellekli Library varlıkları yeni ayarlarla yeniden içe aktarır.
-        public override uint GetVersion() => 20;   // 19: beş karakter (yüz biçimleri, 2048 doku)   // 18: kıyafetler   // 17: WebGL ASTC   // 16: normal haritaları en çok 512   // 15: uzay kıyafetleri 1024   // 14: koşu oyunu Env/rs_* dokuları 1024, Ay arazisi/krater 2048   // 13: eşyalar okunabilir (gövde giysisi vücuda deri olarak bağlanır)   // 12: evre petleri okunabilir (eşya yerleşimi gerçek ağı ölçer)   // 11: evre klasörleri (Okti) kırpılmaz   // 9: idle 2–98, 10: Resources/UI (v3 arayüz parçaları)
+        public override uint GetVersion() => 21;   // 21: gerçekçi arkadaşın normali 2048   // 19: beş karakter (yüz biçimleri, 2048 doku)   // 18: kıyafetler   // 17: WebGL ASTC   // 16: normal haritaları en çok 512   // 15: uzay kıyafetleri 1024   // 14: koşu oyunu Env/rs_* dokuları 1024, Ay arazisi/krater 2048   // 13: eşyalar okunabilir (gövde giysisi vücuda deri olarak bağlanır)   // 12: evre petleri okunabilir (eşya yerleşimi gerçek ağı ölçer)   // 11: evre klasörleri (Okti) kırpılmaz   // 9: idle 2–98, 10: Resources/UI (v3 arayüz parçaları)
 
         private static readonly string[] Loops = { "idle", "walk", "run", "sleep", "swim" };
 
@@ -273,7 +273,7 @@ namespace Pofi.EditorTools
             t.maxTextureSize = hero || runnerGround || (IsFriend && !normal) ? 2048 : (IsPet && !normal) || building || tree || resident || runnerPath || space ? 1024 : 512;
             // normal haritaları en çok 512 (26 Ekim 2026: veri 172 MB, önizleme iPhone'da belleğe sığmadı; 1024'lük 40 normal = 53 MB,
             // telefonda kabartma farkı görünmüyor)
-            if (normal) t.maxTextureSize = Mathf.Min(t.maxTextureSize, IsFriend ? 1024 : 512);
+            if (normal) t.maxTextureSize = Mathf.Min(IsFriend ? 2048 : t.maxTextureSize, IsFriend ? 2048 : 512);
             t.mipmapEnabled = true;
             t.textureCompression = TextureImporterCompression.Compressed;
             t.crunchedCompression = false;

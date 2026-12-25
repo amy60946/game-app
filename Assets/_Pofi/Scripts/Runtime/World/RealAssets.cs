@@ -380,6 +380,12 @@ namespace Pofi.World
                 m.SetFloat("_Rim", 0.3f);
                 m.SetFloat("_BumpScale", 1f);
             }
+            if (stylized && m.name.StartsWith("Pets/"))
+            {
+                // gerçekçi arkadaş (25 Aralık 2026): pul pul deri tam güçte, göz ve ağız ıslak parlar
+                var face = PetFace.Track(m.name.Substring(m.name.LastIndexOf('/') + 1));
+                if (face != null && face.Real) { m.SetFloat("_Skin", 1f); m.SetFloat("_BumpScale", 1f); m.SetFloat("_Rim", 0.3f); }
+            }
             // dış çizgi kapalı (kullanıcı kararı 15 Ekim 2026: yeni tasarımda nesne/karakter çevresinde çizgi olmayacak)
             m.SetShaderPassEnabled("SRPDefaultUnlit", false);
             if (m.GetTexture("_BumpMap") != null) m.EnableKeyword("_NORMALMAP");

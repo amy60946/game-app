@@ -21,6 +21,7 @@ Shader "Pofi/Toon"
         _Env ("Ada süsü/yapısı (kışın karlanır)", Float) = 0
         _Pale ("Solgunluk (Mercan Koyu: 1 = rengi kaçmış)", Float) = 0
         _Bark ("Ağaç kabuğu (1 gövde, 2 kök)", Float) = 0
+        _Skin ("Canlı deri (UV2.x parlaklık: 1 göz)", Float) = 0
     }
 
     HLSLINCLUDE
@@ -39,6 +40,7 @@ Shader "Pofi/Toon"
         half _Env;
         half _Pale;
         half _Bark;
+        half _Skin;
     CBUFFER_END
     // mevsim (H6, World/SeasonLook): 0..1, Shader.SetGlobalFloat; gerçek takvimden
     half _PofiAutumn;
@@ -74,6 +76,7 @@ Shader "Pofi/Toon"
                 float3 normalOS : NORMAL;
                 float4 tangentOS : TANGENT;
                 float2 uv : TEXCOORD0;
+                float2 uv2 : TEXCOORD1;
             };
             struct Varyings
             {
@@ -82,7 +85,7 @@ Shader "Pofi/Toon"
                 float3 normalWS : TEXCOORD1;
                 float4 tangentWS : TEXCOORD2;
                 float2 uv : TEXCOORD3;
-                float fog : TEXCOORD4;
+                float2 fog : TEXCOORD4;      // y: UV2.x (göz ve ağız parlaklığı)
             };
 
             TEXTURE2D(_PofiNoise); SAMPLER(sampler_PofiNoise);      // ortak gürültü (World/NoiseMap): r 8, g 28, b 80 göz / karo
@@ -122,7 +125,7 @@ Shader "Pofi/Toon"
                 o.normalWS = n.normalWS;
                 o.tangentWS = float4(n.tangentWS, v.tangentOS.w * GetOddNegativeScale());
                 o.uv = TRANSFORM_TEX(v.uv, _BaseMap);
-                o.fog = ComputeFogFactor(o.positionCS.z);
+                o.fog = float2(ComputeFogFactor(o.positionCS.z), v.uv2.x);
                 return o;
             }
 
@@ -196,6 +199,7 @@ Shader "Pofi/Toon"
                 Light light = GetMainLight(TransformWorldToShadowCoord(i.positionWS));
                 [branch] if (_PofiSky.w > 0.5)      // gerçekçi ışık (PofiDoga)
                 {
+                    if (_Skin > 0.5) return half4(PofiDeri(albedo, n, i.positionWS, saturate(i.fog.y), lerp(0.70, 1.0, saturate(n.y * 0.5 + 0.7)), light.color, light.direction, light.shadowAttenuation), 1);
                     half3 r = PofiReal(lerp(albedo, PofiGreen(albedo) * 1.20, _Foliage), n, i.positionWS, lerp(0.82, 0.24, _Smoothness), 0.04, _Foliage * 0.8, lerp(0.75, 1.0, saturate(n.y * 0.5 + 0.7)), light.color, light.direction, light.shadowAttenuation);
                     return half4(lerp(r, dot(r, half3(0.3, 0.55, 0.15)) * half3(0.80, 0.86, 0.90) + 0.06, _Pale), 1);
                 }
@@ -234,7 +238,7 @@ Shader "Pofi/Toon"
 
                 col = lerp(col, dot(col, half3(0.3, 0.55, 0.15)) * half3(0.80, 0.86, 0.90) + 0.06, _Pale);
                 col = PofiHaze(col, i.positionWS);
-                col = MixFog(col, i.fog);
+                col = MixFog(col, i.fog.x);
                 return half4(col, 1);
             }
             ENDHLSL
