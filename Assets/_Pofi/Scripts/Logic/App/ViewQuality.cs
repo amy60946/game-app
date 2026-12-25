@@ -1,0 +1,57 @@
+using System;
+
+namespace Pofi.Logic.App
+{
+    /// <summary>
+    /// Görüntü kademesi (25 Aralık 2026; Oguz: "yeni telefonlarda tam kalite, eskilerde kendiliğinden hafiflesin"). 2 tam · 1 orta · 0 hafif.
+    /// Cihazın belleğiyle başlar; ada akıcı değilse bir kademe iner ve orada kalır (oturum içinde çıkıp inmez: görüntü gidip gelmesin).
+    /// </summary>
+    public sealed class ViewQuality
+    {
+        public const int Full = 2, Middle = 1, Light = 0;
+        /// <summary>Ölçüm penceresi ve ısınma (sn): ada kurulurken ve yeni bölge yüklenirken ölçülmez.</summary>
+        public const float Window = 4f, WarmUp = 6f;
+        /// <summary>Art arda iki pencerede bu hızın altı "akıcı değil" sayılır.</summary>
+        public const float SlowFps = 42f;
+        private const float Hiccup = 0.25f;
+
+        public int Level { get; private set; }
+        private float _wait = WarmUp, _time; private int _frames, _slow;
+
+        /// <param name="memoryMb">Cihaz belleği (MB); bilinmiyorsa 0.</param>
+        /// <param name="saved">Bu cihazda daha önce inilen kademe; yoksa −1.</param>
+        public ViewQuality(int memoryMb, int saved)
+        {
+            Level = Start(memoryMb);
+            if (saved >= Light && saved < Level) Level = saved;
+        }
+
+        /// <summary>Bellekten ilk tahmin: 5 GB ve üstü tam, 3,5 GB ve üstü orta, altı hafif. Bilinmiyorsa tam (ölçüm indirir).</summary>
+        public static int Start(int memoryMb) => memoryMb <= 0 || memoryMb >= 5000 ? Full : memoryMb >= 3400 ? Middle : Light;
+
+        /// <summary>Çözünürlük payı.</summary>
+        public static float Scale(int level) => level >= Full ? 1f : level == Middle ? 0.85f : 0.72f;
+        public static int Samples(int level) => level >= Middle ? 4 : 2;
+        public static float Shadow(int level) => level >= Full ? 28f : level == Middle ? 24f : 18f;
+        /// <summary>Gölgelendiricilere giden sadelik (0 hepsi, 1 ince ayrıntılar kapalı).</summary>
+        public static float Plain(int level) => level >= Middle ? 0f : 1f;
+
+        /// <summary>Yeni yer ya da duraklama: ölçüm yeniden ısınır.</summary>
+        public void Rest() { _wait = WarmUp; _time = 0f; _frames = 0; }
+
+        /// <summary>Her karede (duraklamayan süreyle). Kademe değişirse true.</summary>
+        public bool Tick(float dt)
+        {
+            if (Level <= Light || dt <= 0f) return false;
+            if (dt > Hiccup) { _time = 0f; _frames = 0; return false; }      // tek takılma (yükleme) kaliteyi düşürmez
+            if (_wait > 0f) { _wait -= dt; return false; }
+            _time += dt; _frames++;
+            if (_time < Window) return false;
+            var fps = _frames / _time; _time = 0f; _frames = 0;
+            _slow = fps < SlowFps ? _slow + 1 : 0;
+            if (_slow < 2) return false;
+            _slow = 0; Level = Math.Max(Light, Level - 1); _wait = WarmUp;
+            return true;
+        }
+    }
+}

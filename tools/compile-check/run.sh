@@ -9,7 +9,7 @@ mkdir -p "$ref"
 get() { # paket sürüm
   [ -d "$ref/$1" ] && return
   curl -sfL -o "$ref/$1.nupkg" "https://api.nuget.org/v3-flatcontainer/$1/$2/$1.$2.nupkg"
-  unzip -oq "$ref/$1.nupkg" -d "$ref/$1"
+  unzip -oq "$ref/$1.nupkg" -d "$ref/$1"; chmod -R u+rwX "$ref/$1"      # paket izinsiz dosyalarla gelir (Mac)
 }
 get unityengine.modules 2021.3.33
 get unity3d.unityengine.ui 2020.3.21

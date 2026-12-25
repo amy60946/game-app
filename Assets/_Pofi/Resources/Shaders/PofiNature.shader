@@ -42,6 +42,7 @@ Shader "Pofi/Nature"
             #pragma multi_compile_fog
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             #include "PofiHaze.hlsl"
+            #define POFI_TAS
             #include "PofiDoga.hlsl"
             TEXTURE2D(_PofiNoise); SAMPLER(sampler_PofiNoise);
             #include "PofiRock.hlsl"
@@ -79,7 +80,9 @@ Shader "Pofi/Nature"
                 half kind = i.color.a, ao = i.color.r, tone = i.color.g, grow = i.color.b * _Moss;
                 float3 w = i.positionWS, n = normalize(i.normalWS);
                 half3 c; half moss = 0.0, groove = 0.0; float3 bump = float3(0.0, 0.0, 0.0);
-                if (kind < 0.12)
+                float cav = 1.0, rrough = 0.80; float3 n0 = n;
+                [branch] if (kind < 0.12 && _PofiSky.w > 0.5) { c = PofiStone(w, n, saturate(grow * 1.3), cav, rrough) * lerp(0.80, 1.12, tone); }
+                else if (kind < 0.12)
                 {
                     c = RockFace(w, n, _Scale, groove, bump, moss) * _BaseColor.rgb * lerp(0.86, 1.14, tone);
                     moss *= grow;
@@ -123,7 +126,7 @@ Shader "Pofi/Nature"
                 #endif
                 n = normalize(n + bump * 0.75);
                 Light l = GetMainLight(TransformWorldToShadowCoord(w));
-                [branch] if (_PofiSky.w > 0.5) return half4(PofiReal(c * lerp(1.45, 1.0, wet) * (1.0 - groove * 0.35), n, w, lerp(kind > 0.87 ? 0.42 : 0.80, 0.22, wet), 0.04, 0.0, lerp(0.50, 1.0, ao), l.color, l.direction, l.shadowAttenuation), 1.0);
+                [branch] if (_PofiSky.w > 0.5) return half4(PofiReal(PofiGreen(c) * lerp(kind < 0.12 ? 1.15 : 1.30, 1.0, wet) * (1.0 - groove * 0.35), n, w, lerp(kind > 0.87 ? 0.42 : rrough, 0.22, wet), 0.04, 0.0, lerp(0.50, 1.0, ao) * cav, l.color, l.direction, l.shadowAttenuation), 1.0);
                 half nl = saturate(dot(n, l.direction)) , wrap = saturate(dot(n, l.direction) * 0.65 + 0.35);
                 half lit = lerp(nl, wrap * wrap, 0.45) * lerp(1.0, l.shadowAttenuation, 0.92);
                 half3 col = c * (SampleSH(n) * lerp(0.70, 1.0, ao) + l.color * lit * (1.0 - groove * 0.45));

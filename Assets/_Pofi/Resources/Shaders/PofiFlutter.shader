@@ -21,6 +21,7 @@ Shader "Pofi/Flutter"
             #pragma vertex vert
             #pragma fragment frag
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+            #include "PofiDoga.hlsl"
 
             CBUFFER_START(UnityPerMaterial)
                 half4 _ColorA, _ColorB;
@@ -51,6 +52,7 @@ Shader "Pofi/Flutter"
                 c = lerp(c, half3(1.0, 0.98, 0.92), smoothstep(0.045, 0.03, length(float2(x - 0.88, frac(i.uv.y * 3.0) * 0.3 - 0.15))));   // kenarda açık benekler
                 c = lerp(_ColorB.rgb, c, smoothstep(0.02, 0.10, x));
                 Light l = GetMainLight();
+                [branch] if (_PofiSky.w > 0.5) return half4(PofiTon(c * (l.color * _PofiSky.z * (0.10 + 0.24 * i.lit) + PofiAmbient(float3(0.0, 1.0, 0.0)))), 1);
                 return half4(c * (l.color * 0.62 * i.lit + 0.36), 1);
             }
             ENDHLSL

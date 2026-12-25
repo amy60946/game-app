@@ -28,6 +28,7 @@ Shader "Pofi/Brook"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             #include "PofiHaze.hlsl"
+            #include "PofiDoga.hlsl"
             CBUFFER_START(UnityPerMaterial)
                 half4 _Shallow;
                 half4 _Deep;
@@ -101,8 +102,17 @@ Shader "Pofi/Brook"
                 half lace = ff.g * 0.62 + fl.b * 0.38; half foam = smoothstep(0.10, 0.0, abs(d - 0.012)) * 0.40 + smoothstep(0.20, 0.02, stone) * 0.62 + fall * 0.68 + smoothstep(0.55, 1.0, i.color.g) * 0.12 + ring * 0.14;
                 foam = smoothstep(0.44, 0.66, foam * 0.62 + lace * 0.62 - 0.10) * water * saturate(foam * 3.5);
                 col = lerp(col, half3(0.88, 0.96, 0.97) * (lightc * 0.66 + 0.14), foam * 0.88);
+                [branch] if (_PofiSky.w > 0.5)
+                {
+                    float3 sun = l.color * _PofiSky.z, up = PofiAmbient(float3(0.0, 1.0, 0.0)), light1 = sun * l.direction.y / 3.14159 * l.shadowAttenuation + up; float dd = max(d, 0.0) * 0.8, dense = 1.0 - exp(-dd * 2.6 / max(0.35, V.y));
+                    float3 c = bed * light1 * exp(-float3(1.5, 0.35, 0.30) * dd * 2.0) + bed * web * sun * 0.16 * l.shadowAttenuation; c = lerp(c, lerp(float3(0.10, 0.30, 0.24), float3(0.035, 0.16, 0.15), saturate(d * 1.6)) * light1, dense * 0.75 * water);
+                    float3 N = normalize(float3(slope.x * 0.62, 1.0, slope.y * 0.62)), R = reflect(-V, N), H = normalize(l.direction + V); float F = 0.02 + 0.98 * pow(1.0 - saturate(dot(N, V)), 5.0);
+                    c = lerp(c, PofiSkyColor(normalize(float3(R.x, abs(R.y) + 0.03, R.z)), 2.5) * lerp(0.45, 1.0, l.shadowAttenuation), F * water * (1.0 - fall * 0.5));
+                    c += sun * min(PofiGGX(saturate(dot(N, H)), 0.14) * 0.012, 1.6) * water * l.shadowAttenuation; c = lerp(c, float3(0.80, 0.84, 0.84) * light1, foam * 0.90);
+                    col = PofiTon(min(c, 14.0));
+                }
                 half a = max(water, smoothstep(-0.34, -0.10, d + (q.b - 0.5) * 0.16) * lerp(1.0, 0.75, sand)); a *= smoothstep(0.0, 1.0, saturate(i.uv.w * 1.35 - (1.0 - i.uv.w) * (ff.g - 0.15) * 0.9));      // ağızda parça parça denize karışır
-                col = PofiHaze(col, i.positionWS);
+                if (_PofiSky.w < 0.5) col = PofiHaze(col, i.positionWS);
                 return half4(MixFog(col, i.fogCoord), a);
             }
             ENDHLSL

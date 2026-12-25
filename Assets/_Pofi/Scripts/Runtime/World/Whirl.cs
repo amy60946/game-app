@@ -30,6 +30,7 @@ namespace Pofi.World
         public static Whirl Play(Transform around, float tall = 1.6f, string[] tones = null, int count = 54, float wide = 1f)
         {
             if (around == null) return null;
+            if (tones == Spray && Splash.Play(around.position + Vector3.up * 0.05f, Mathf.Clamp(tall * 1.1f, 0.6f, 1.6f))) return null;
             if (Theme.ReduceMotion) count = count / 3;
             var go = new GameObject("whirl");
             var w = go.AddComponent<Whirl>();

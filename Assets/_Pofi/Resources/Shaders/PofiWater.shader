@@ -48,6 +48,8 @@ Shader "Pofi/Water"
             TEXTURECUBE(_EnvCube); SAMPLER(sampler_EnvCube);
             TEXTURE2D(_PofiNoise); SAMPLER(sampler_PofiNoise);
             #include "PofiHaze.hlsl"
+            #define POFI_HALKA
+            #include "PofiDoga.hlsl"
 
             struct Attributes { float4 positionOS : POSITION; };
             struct Varyings { float4 positionCS : SV_POSITION; float3 positionWS : TEXCOORD0; float3 normalWS : TEXCOORD1; float4 shore : TEXCOORD2; };
@@ -115,6 +117,24 @@ Shader "Pofi/Water"
                 float swimRing = sin(sr * 13.0 - _Time.y * 7.0) * swim; rip += sd / max(sr, 0.05) * swimRing * 0.30;
                 float3 n = normalize(i.normalWS + float3(-rip.x, 0, -rip.y));
                 float swell = a0.r * 0.5 + b0.a * 0.5;
+
+                [branch] if (_PofiSky.w > 0.5)      // gerçek ışık: dibi görünen kıyı, derinleşen renk, gökyüzü ve kıyının yansıması
+                {
+                    float deep = pow(1.0 - saturate(i.shore.r), 1.4) * 2.6; float3 sun = light.color * _PofiSky.z, L = light.direction, N; float2 hk = PofiHalka(i.positionWS.xz); N = normalize(float3(-rip.x * 0.75 - hk.x, 1.0, -rip.y * 0.75 - hk.y));
+                    float ndv = max(dot(N, viewDir), 0.03), path = deep / max(viewDir.y * 0.75 + 0.25, 0.10), F = 0.02 + 0.98 * pow(1.0 - ndv, 5.0), dense = 1.0 - exp(-path * 1.25);
+                    float3 inner = lerp(float3(0.045, 0.190, 0.140), float3(0.012, 0.085, 0.090), smoothstep(0.3, 1.9, deep)) * (sun * L.y * 0.20 + PofiSkyColor(float3(0.0, 1.0, 0.0), 6.0) * 0.75);
+                    float3 R = reflect(-viewDir, N); R = normalize(float3(R.x, abs(R.y) + 0.02, R.z)); float3 mirror = PofiSkyColor(R, 1.5), H = normalize(viewDir + L);
+                    float glint = min(PofiGGX(saturate(dot(N, H)), 0.13) * 0.25 / max(ndv, 0.15), 26.0) * (0.02 + 0.98 * pow(1.0 - saturate(dot(viewDir, H)), 5.0));
+                    float ringF = smoothstep(0.55, 0.95, swimRing) * 0.35 + smoothstep(0.62, 0.34, sr) * _PofiSwim.w * 0.25, rim = smoothstep(0.80, 1.0, i.shore.g) * smoothstep(0.42, 0.72, a0.g * 0.6 + b0.b * 0.4) * 0.40, white = saturate(ringF + rim);
+                    float a1 = 1.0 - (1.0 - dense) * (1.0 - F); float3 own = PofiTon(min((inner * dense * (1.0 - F) + mirror * F) / max(a1, 0.02) + sun * glint, 14.0));
+                    [branch] if (_Reflect > 0.01)
+                    {
+                        float3 r1 = normalize(float3(R.x, max(R.y, 0.03), R.z)), q1 = i.positionWS - _EnvAt.xyz; float b1 = dot(q1, r1), c1 = dot(q1, q1) - _EnvAt.w * _EnvAt.w;
+                        own = lerp(own, SAMPLE_TEXTURECUBE_LOD(_EnvCube, sampler_EnvCube, q1 + r1 * (-b1 + sqrt(max(b1 * b1 - c1, 0.0))), 0.0).rgb, saturate(F / max(a1, 0.02) * 0.92) * _Reflect);
+                    }
+                    float shoreFade = 1.0 - smoothstep(0.985, 1.0, i.shore.r);
+                    return half4(lerp(own, float3(0.86, 0.90, 0.90), white * 0.8), saturate(max(a1, white * 0.8) * shoreFade));
+                }
 
                 // derinlik: petrol mavisi → turkuaz → kıyıda dibin kumu
                 float shallow = i.shore.r, band = i.shore.g, wave = i.shore.a;

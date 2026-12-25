@@ -57,6 +57,7 @@ namespace Pofi.Screens
             if (_terrain == null) _terrain = new IslandTerrain(App.Map.Regions, App.Map.Terrain, App.Island);
             _views = App.Map.View(App.Level, App.State.VisitedRegions, App.Data.SunBook, App.State.SunStones);
             World.PropCuller.Radius = 95f; QualitySettings.lodBias = 1f;
+            Nature.Begin(App.Stage); World.ViewCare.Begin();
             _world = MapWorld.Create(_views, _terrain);
             SeasonLook.Apply(_world, App.LocalNow);   // H6: gerçek takvimle mevsim
 
@@ -495,6 +496,7 @@ namespace Pofi.Screens
         private void Update()
         {
             if (!_built) return;
+            World.ViewCare.Tick();
             // hikâye sahnesi ve sis kalkışı sırasında adanın arayüzü (göstergeler, yer adları, baloncuklar, ipucu) çekilir; bitince geri gelir
             if (_rootGroup == null) { _rootGroup = Root.gameObject.GetComponent<CanvasGroup>(); if (_rootGroup == null) _rootGroup = Root.gameObject.AddComponent<CanvasGroup>(); }
             var hide = StoryPlayer.Playing || _cine;
@@ -1700,6 +1702,7 @@ namespace Pofi.Screens
             if (_set != null) Strike(_set);   // film sırasında kapanırsa ışık, gök ve Okti'nin yeri geri gelir
             if (_play != null) _play.Finish(false);
             if (_friendGuest != null) { Audio.Voice.Stop(); PetModels.Release(_friendGuest); _friendGuest = null; }
+            Nature.End(App != null ? App.Stage : null);
             if (App == null || _world == null || _world.Walker == null) return;
             var p = _world.Walker.Hop.Air ? _world.Walker.SafeSpot : _world.Walker.Position;      // havada kapanırsa son sağlam yer
             App.MapSpot = new Core.MapSpot(p.x, p.y, _world.Walker.Heading, _camYaw);

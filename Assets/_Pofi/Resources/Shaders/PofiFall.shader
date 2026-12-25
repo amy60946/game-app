@@ -22,6 +22,8 @@ Shader "Pofi/Fall"
             #pragma vertex vert
             #pragma fragment frag
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+            #include "PofiDoga.hlsl"
             CBUFFER_START(UnityPerMaterial)
                 float4 _Water, _Foam;
                 float _Speed;
@@ -55,6 +57,11 @@ Shader "Pofi/Fall"
                 float side = min(u, 1.0 - u) + (q.g - 0.5) * 0.16 + (SAMPLE_TEXTURE2D(_PofiNoise, sampler_PofiNoise, float2(u > 0.5 ? 0.7 : 0.2, i.uv.y * 0.10 - _Time.y * 0.30)).g - 0.5) * 0.12;
                 float hole = smoothstep(0.30, 0.42, body + rope * 0.10 + i.k.y);      // arada kaya görünen boşluklar
                 float a = smoothstep(0.02, 0.10, side) * lerp(0.62, 0.95, white) * lerp(0.62, 1.0, hole) * smoothstep(0.0, 0.25, 1.0 - i.k.y * 0.75);
+                [branch] if (_PofiSky.w > 0.5)      // gerçek ışık: dökülen su köpüklü beyaz, aralarında camgöbeği
+                {
+                    Light l = GetMainLight(); float3 c = lerp(float3(0.13, 0.27, 0.29), float3(0.90, 0.93, 0.94), saturate(white * 0.85 + body * 0.18)) * lerp(0.72, 1.0, smoothstep(0.0, 0.22, min(u, 1.0 - u))) * lerp(0.80, 1.06, rope);
+                    return half4(PofiTon(c * (l.color * _PofiSky.z * 0.20 + PofiAmbient(float3(0.0, 0.45, -0.89)))), a);
+                }
                 return half4(col, a);
             }
             ENDHLSL

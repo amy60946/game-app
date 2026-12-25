@@ -196,7 +196,7 @@ Shader "Pofi/Toon"
                 Light light = GetMainLight(TransformWorldToShadowCoord(i.positionWS));
                 [branch] if (_PofiSky.w > 0.5)      // gerçekçi ışık (PofiDoga)
                 {
-                    half3 r = PofiReal(albedo, n, i.positionWS, lerp(0.82, 0.24, _Smoothness), 0.04, _Foliage * 0.8, lerp(0.75, 1.0, saturate(n.y * 0.5 + 0.7)), light.color, light.direction, light.shadowAttenuation);
+                    half3 r = PofiReal(lerp(albedo, PofiGreen(albedo) * 1.20, _Foliage), n, i.positionWS, lerp(0.82, 0.24, _Smoothness), 0.04, _Foliage * 0.8, lerp(0.75, 1.0, saturate(n.y * 0.5 + 0.7)), light.color, light.direction, light.shadowAttenuation);
                     return half4(lerp(r, dot(r, half3(0.3, 0.55, 0.15)) * half3(0.80, 0.86, 0.90) + 0.06, _Pale), 1);
                 }
                 float ndl = dot(n, light.direction);

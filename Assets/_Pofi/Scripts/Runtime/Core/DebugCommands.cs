@@ -252,6 +252,11 @@ namespace Pofi.Core
                     case "sealife":     // kıyıda deniz dostu: sealife [dolphin|whale|turtle|fish]
                         Debug.Log("[PofiDebug] sealife " + Object.FindAnyObjectByType<World.SeaLife>()?.Now(arg));
                         break;
+                    case "nature":      // görünüm: nature 0 eski · 1 yeni (ada yeniden açılınca) | nature level [0-2] görüntü kademesi | nature state
+                        if (arg.StartsWith("level ")) World.ViewCare.Force(int.Parse(arg.Substring(6)));
+                        else if (arg == "0" || arg == "1") World.Nature.Enabled = arg == "1";
+                        Debug.Log("[PofiDebug] nature " + (World.Nature.On ? "yeni" : "eski") + " kademe " + World.ViewCare.Level);
+                        break;
                     case "wind":        // yukarı esen rüzgâr: wind [0-2] (yanına, yarına dönük) | wind state | wind caravan (yengeçlerin yanına)
                         Debug.Log("[PofiDebug] wind " + Object.FindAnyObjectByType<Screens.MapScreen>()?.DebugWind(arg));
                         break;

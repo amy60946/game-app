@@ -33,6 +33,7 @@ Shader "Pofi/Sea"
             float4 _PofiSwim;      // yüzen Okti: xyz yer, w güç
             TEXTURE2D(_Waves); SAMPLER(sampler_Waves);
             TEXTURE2D(_FoamTex); SAMPLER(sampler_FoamTex);
+            #define POFI_HALKA
             #include "PofiDoga.hlsl"
 
             struct Attributes { float4 positionOS : POSITION; };
@@ -96,8 +97,8 @@ Shader "Pofi/Sea"
                 float2 r2 = (SAMPLE_TEXTURE2D(_Waves, sampler_Waves, PofiDon(p, 1.3) * 0.021 + t * float2(0.006, 0.009)).xy - 0.5) * 1.5 + (SAMPLE_TEXTURE2D(_Waves, sampler_Waves, p * 0.0057 + t * float2(-0.002, 0.003)).xy - 0.5) * 1.3;
                 eg += (r * 0.52 * lerp(0.18, 1.0, 1.0 - smoothstep(25.0, 170.0, far)) + r2 * 0.26) * lerp(0.20, 1.0, smoothstep(0.05, 1.6, D));
                 // yüzen arkadaşın çevresinde açılan halkalar
-                float2 sd = p - _PofiSwim.xz; float sr = length(sd), swim = _PofiSwim.w * smoothstep(2.6, 0.2, sr), ring = sin(sr * 13.0 - t * 7.0) * swim; eg += sd / max(sr, 0.05) * ring * 0.22;
-                float3 N = normalize(float3(-eg.x, 1.0, -eg.y)); float ndv = dot(N, V); if (ndv < 0.02) { N = normalize(N + V * (0.02 - ndv)); ndv = 0.02; }
+                float2 sd = p - _PofiSwim.xz; float sr = length(sd), swim = _PofiSwim.w * smoothstep(2.6, 0.2, sr), ring = sin(sr * 13.0 - t * 7.0) * swim; eg += sd / max(sr, 0.05) * ring * 0.22 + PofiHalka(p);
+                eg *= min(1.0, 0.80 / max(length(eg), 0.001)); float3 N = normalize(float3(-eg.x, 1.0, -eg.y)); float ndv = dot(N, V); if (ndv < 0.02) { N = normalize(N + V * (0.02 - ndv)); ndv = 0.02; }
                 // suyun içi: derinlikle koyulaşan turkuaz, saçılan ışık
                 float path = min(d0 / max(V.y * 0.75 + 0.25, 0.08), 60.0); path = max(path, D);
                 float3 skyUp = PofiSkyColor(float3(0.0, 1.0, 0.0), 6.0), glow = sun * L.y * 0.20 + skyUp * 0.75;

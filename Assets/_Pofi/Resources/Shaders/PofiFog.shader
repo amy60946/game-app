@@ -28,6 +28,7 @@ Shader "Pofi/Fog"
             #pragma fragment frag
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
 
+            float4 _PofiSky;
             CBUFFER_START(UnityPerMaterial)
                 float4 _Lit, _Shade, _Wind;
                 float _Alpha, _Fade;
@@ -107,6 +108,7 @@ Shader "Pofi/Fog"
                 float3 col = lerp(_Shade.rgb, _Lit.rgb, lit) * i.color.rgb;
                 float sun = saturate(_MainLightPosition.y) * 0.08;
                 col += sun;
+                if (_PofiSky.w > 0.5) col = lerp(float3(0.30, 0.37, 0.44), float3(0.60, 0.62, 0.62), lit) * lerp(float3(1.0, 1.0, 1.0), i.color.rgb, 0.5);      // gerçek ışıkta sis: parlamayan, gölgesi mavimsi
                 float d = distance(GetCameraPositionWS(), i.positionWS);
                 alpha *= saturate((d - 1.5) / 4.0);            // kameraya çok yakınsa sil
                 alpha *= i.color.a * _Alpha * (1.0 - _Fade);

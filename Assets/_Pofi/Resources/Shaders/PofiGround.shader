@@ -39,6 +39,7 @@ Shader "Pofi/Ground"
             TEXTURE2D(_PofiNoise); SAMPLER(sampler_PofiNoise);      // ortak gürültü (World/NoiseMap)
             #include "PofiRock.hlsl"
             #define POFI_KUM
+            #define POFI_TAS
             #include "PofiDoga.hlsl"
 
             struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; float2 uv : TEXCOORD0; };
@@ -191,10 +192,15 @@ Shader "Pofi/Ground"
             }
 
             // gerçekçi ışık (25 Aralık 2026): gerçek kum, kıyıda ıslak cilalı bant, deniz dibi ve ışık ağı; güneş + gökyüzü + film eğrisi (PofiDoga)
-            float3 Real(float3 albedo, float3 n, float3 ws, float sand, float snowK, float camd, float3 nz)
+            float3 Real(float3 albedo, float3 n, float3 ws, float sand, float snowK, float camd, float3 nz, float rockK)
             {
                 Light light = GetMainLight(TransformWorldToShadowCoord(ws)); float3 sun = light.color * _PofiSky.z, L = light.direction, V = normalize(GetCameraPositionWS() - ws);
-                float2 p = ws.xz; float rough = 0.9, wet = 0.0, under = 0.0, depth = 0.0; float3 c = albedo * lerp(1.45, 1.0, sand);
+                float2 p = ws.xz; float rough = 0.9, wet = 0.0, under = 0.0, depth = 0.0; float cav = 1.0, sheen = 0.0; float3 c = PofiGreen(albedo) * lerp(1.30, 1.0, sand);
+                [branch] if (rockK > 0.01)
+                {
+                    float3 rn = n; float ra, rr; float3 rc = PofiStone(ws, rn, smoothstep(0.6, 2.4, ws.y), ra, rr); float low = 1.0 - smoothstep(0.25, 1.1, ws.y + nz.r * 0.5); rc *= lerp(1.0, 0.55, low * step(0.5, _PofiLandRect.w * 1000.0)); rr = lerp(rr, 0.35, low);
+                    c = lerp(c, rc, rockK); n = normalize(lerp(n, rn, rockK)); rough = lerp(rough, rr, rockK); cav = lerp(1.0, ra, rockK); sheen = rockK;
+                }
                 [branch] if (sand > 0.01)
                 {
                     float2 slope, hs = _PofiLandRect.w > 0.0 ? PofiLandSoft(p) : float2(1.0, -20.0); float y = _PofiLandRect.w > 0.0 ? ws.y : 1.0, r;
@@ -208,16 +214,16 @@ Shader "Pofi/Ground"
                     c = lerp(albedo, k * float3(0.98, 0.91, 0.81), sand); rough = lerp(rough, r, sand); wet *= sand; under *= sand;
                     n = normalize(lerp(n, float3(0.0, 1.0, 0.0), wet * 0.75) + float3(-slope.x, 0.0, -slope.y) * 1.15 * sand);
                 }
-                float ndl = saturate(dot(n, L)), sh = light.shadowAttenuation; float3 amb = PofiAmbient(n);
+                float ndl = saturate(dot(n, L)), sh = light.shadowAttenuation; float3 amb = PofiAmbient(n) * cav; sh *= lerp(1.0, cav, 0.35);
                 float2 cp = p * 0.022 + _Time.y * float2(0.012, 0.007); sh *= 1.0 - 0.18 * smoothstep(0.50, 0.74, vnoise(cp) * 0.7 + vnoise(cp * 2.3 + 4.0) * 0.3) * (1.0 - under);
-                float3 col = c * (sun * ndl * sh / 3.14159 * lerp(1.12, 1.0, under) + amb * lerp(0.66, 1.0, under));
+                float3 col = c * (sun * ndl * sh / 3.14159 * lerp(1.12, 1.0, under) + amb * lerp(lerp(1.25, 0.66, sand), 1.0, under));
                 // ıslak kumda gökyüzü ve güneş; kuru kumda hafif parlaklık
                 float ndv = max(dot(n, V), 0.02), F = (0.04 + 0.96 * pow(1.0 - ndv, 5.0)) * lerp(0.0, 1.0, wet) * (1.0 - under);
                 float3 H = normalize(V + L); float a2 = rough * rough * rough * rough, nh = saturate(dot(n, H)), dd = nh * nh * (a2 - 1.0) + 1.0;
-                col = lerp(col, PofiSkyColor(normalize(reflect(-V, n) + float3(0.0, 0.02, 0.0)), lerp(2.0, 6.0, rough)), F * (1.0 - rough)) + sun * min(a2 / (3.14159 * dd * dd) * 0.05, 4.0) * ndl * sh * (1.0 - under) * (sand + snowK * 0.3);
+                col = lerp(col, PofiSkyColor(normalize(reflect(-V, n) + float3(0.0, 0.02, 0.0)), lerp(2.0, 6.0, rough)), F * (1.0 - rough)) + sun * min(a2 / (3.14159 * dd * dd) * 0.05, 4.0) * ndl * sh * (1.0 - under) * (sand + snowK * 0.3 + sheen * 0.5);
                 [branch] if (under > 0.01)
                 {
-                    col *= 1.0 + under * (PofiCaustics(ws, L) * 0.58 - 0.10) * smoothstep(0.02, 0.30, depth) * exp(-depth * 0.22) * (1.0 - smoothstep(14.0, 60.0, camd)) * lerp(0.35, 1.0, sh);
+                    [branch] if (_PofiPlain < 0.5) col *= 1.0 + under * (PofiCaustics(ws, L) * 0.36 - 0.07) * smoothstep(0.04, 0.45, depth) * exp(-depth * 0.20) * (1.0 - smoothstep(7.0, 38.0, camd)) * lerp(0.35, 1.0, sh);
                     col *= lerp(float3(1.0, 1.0, 1.0), PofiAbsorb(depth, V.y), under);
                 }
                 return PofiTon(PofiAir(col, ws));
@@ -241,14 +247,19 @@ Shader "Pofi/Ground"
                 float steep = smoothstep(0.84, 0.60, n.y) * _RockStrata;
                 // yamaç: üstten pişen doku eğimde çizgi çizgi uzuyordu. Bulanık rengi alınır, ayrıntısı yüzeye yatık gürültüden gelir
                 float slope = smoothstep(0.95, 0.80, n.y) * _RockStrata;
-                if (slope > 0.001)
+                [branch] if (_PofiSky.w > 0.5)
+                {
+                    float2 sp = i.positionWS.xz; float3 sg = SAMPLE_TEXTURE2D(_PofiNoise, sampler_PofiNoise, sp / 6.5 + 0.21).rgb;
+                    steep = smoothstep(0.80, 0.68, n.y + (sg.r - 0.5) * 0.10 + (sg.b - 0.5) * 0.10) * _RockStrata; albedo = lerp(albedo, SAMPLE_TEXTURE2D_LOD(_BaseMap, sampler_BaseMap, i.uv, 4.0).rgb * (0.74 + 0.30 * sg.g + 0.26 * sg.b), slope);
+                }
+                else if (slope > 0.001)
                 {
                     float2 q = float2(i.positionWS.x * n.z - i.positionWS.z * n.x, i.positionWS.y / max(0.35, sqrt(1.0 - n.y * n.y)));      // yamacın kendi düzlemi (metre)
                     float3 gr = SAMPLE_TEXTURE2D(_PofiNoise, sampler_PofiNoise, q / 6.5 + 0.21).rgb;
                     float3 calm = SAMPLE_TEXTURE2D_LOD(_BaseMap, sampler_BaseMap, i.uv, 4.5).rgb * (0.80 + 0.26 * gr.g + 0.16 * gr.b);
                     albedo = lerp(albedo, calm, slope);
                 }
-                if (steep > 0.001)
+                [branch] if (steep > 0.001 && _PofiSky.w < 0.5)
                 {
                     // 23 Aralık 2026: tek tek kayalarla aynı taş (PofiRock.hlsl) — eğik, renk renk tabakalar, yarıklar, çıkıntılarda yosun
                     half groove, rmoss; float3 bend;
@@ -303,7 +314,7 @@ Shader "Pofi/Ground"
                 float3 sx = ddx(i.positionWS), sy = ddy(i.positionWS), s1 = cross(sy, n), s2 = cross(n, sx); float sdet = dot(sx, s1);
                 float hx = ddx(snowH), hy = ddy(snowH);
                 if (snowK > 0.01) n = normalize(abs(sdet) * n - sign(sdet) * lerp(0.70, 1.10, snowN) * (hx * s1 + hy * s2) + n * 1e-9);
-                [branch] if (_PofiSky.w > 0.5) return half4(Real(albedo, n, i.positionWS, sand * (1.0 - steep), snowK, camd, nz), 1.0);
+                [branch] if (_PofiSky.w > 0.5) return half4(Real(albedo, n, i.positionWS, sand * (1.0 - steep), snowK, camd, nz, steep), 1.0);
                 // ıslak kum: suya yakın alçak kum koyulaşır
                 float wet = saturate((_WetLevel - i.positionWS.y) / _WetLevel) * sand;
                 albedo *= lerp(1.0, 0.72, wet);

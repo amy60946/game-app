@@ -480,6 +480,7 @@ namespace Pofi.Screens
         {
             foreach (var l in s.Lights) if (l.L != null) { l.L.color = Color.Lerp(l.C, new Color(0.62f, 0.68f, 1f), k); l.L.intensity = l.I * Mathf.Lerp(1f, 0.42f, k); }
             RenderSettings.ambientSkyColor = Color.Lerp(s.AmbSky, new Color(0.36f, 0.4f, 0.72f), k); RenderSettings.ambientEquatorColor = Color.Lerp(s.AmbEq, new Color(0.46f, 0.38f, 0.58f), k); RenderSettings.ambientGroundColor = Color.Lerp(s.AmbGround, new Color(0.24f, 0.26f, 0.44f), k);
+            Nature.Dusk(k);
             if (k <= 0f) { App.Stage.SetSky(Th.Sky); return; }
             App.Stage.SetSkyTones(Color.Lerp(new Color(0.23f, 0.56f, 0.94f), new Color(0.09f, 0.12f, 0.34f), k), Color.Lerp(new Color(0.43f, 0.74f, 0.99f), new Color(0.27f, 0.25f, 0.55f), k),
                 Color.Lerp(new Color(0.76f, 0.92f, 1f), new Color(0.98f, 0.6f, 0.46f), k), Color.Lerp(new Color(0.45f, 0.75f, 0.95f), new Color(0.2f, 0.24f, 0.46f), k), Mathf.Lerp(0.62f, 0.3f, k), 1f - k);

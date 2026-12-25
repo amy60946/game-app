@@ -5,6 +5,8 @@
 #define POFI_DOGA_INCLUDED
 TEXTURE2D(_PofiSkyTex); SAMPLER(sampler_PofiSkyTex);
 TEXTURE2D(_PofiLand); SAMPLER(sampler_PofiLand);
+float4 _PofiDusk;        // akşam: rgb gökyüzünün boyası, w 0 gündüz … 1 alacakaranlık (World/Nature.Dusk)
+float _PofiPlain;      // 1: hafif görüntü (eski telefon), ince ayrıntılar kapalı (World/ViewCare)
 float4 _PofiSky;         // x: gökyüzünün dönüşü (tur), y: parlaklığı, z: güneşin gücü, w: 1 = resim var
 float4 _PofiLandRect;    // x, z: başlangıç (dünya), z, w: 1 / boy
 
@@ -24,7 +26,8 @@ float3 PofiSkyColor(float3 d, float lod)
     float k = asin(clamp(d.y, 0.0, 1.0)) / 1.5707963;
     float2 u = float2(atan2(d.x, d.z) / 6.2831853 + _PofiSky.x, clamp((-0.45 + sqrt(0.2025 + 2.2 * k)) / 1.1, 0.010, 0.998));
     float3 c = SAMPLE_TEXTURE2D_LOD(_PofiSkyTex, sampler_PofiSkyTex, u, lod).rgb * 2.0; float l = dot(c, float3(0.2126, 0.7152, 0.0722));
-    return max(lerp(float3(l, l, l), c, 1.22), 0.0) * _PofiSky.y;
+    c = max(lerp(float3(l, l, l), c, 1.22), 0.0) * _PofiSky.y;
+    return lerp(c, c * _PofiDusk.rgb + float3(0.55, 0.20, 0.10) * exp(-max(d.y, 0.0) * 9.0), _PofiDusk.w);
 }
 
 float PofiH(float2 p) { p = frac(p * float2(123.34, 456.21)); p += dot(p, p + 45.32); return frac(p.x * p.y); }
@@ -77,6 +80,12 @@ float3 PofiAir(float3 c, float3 ws)
     return lerp(c, PofiSkyColor(normalize(float3(d.x, max(d.y, 0.012), d.z)), 5.0), saturate(1.0 - exp(-m * k * (1.0 + m * k * 0.6))));
 }
 
+// bitki rengi: boyalı parlak yeşil yerine güneşte zeytin-sarı, gölgede koyu yeşil (yalnız yeşilin payı değişir)
+float3 PofiGreen(float3 c)
+{
+    float ex = saturate((c.g - max(c.r, c.b)) / max(c.g, 0.02) * 2.2); return lerp(c, float3(c.g * 0.60 + c.r * 0.22, c.g * 0.86, c.g * 0.20 + c.b * 0.25), ex * 0.85);
+}
+
 // suyun içinden geçen ışık (dibe inen ve göze gelen yol): önce kırmızı söner
 float3 PofiAbsorb(float depth, float vy) { return exp(-float3(0.40, 0.062, 0.040) * (min(depth / max(vy * 0.75 + 0.25, 0.08), 60.0) + depth * 0.9)); }
 // denizin içinde kalan parça (yüzen arkadaş, kazık, taş): suyun rengine girer
@@ -90,7 +99,7 @@ float PofiGGX(float nh, float rough) { float a = rough * rough, a2 = max(a * a, 
 float3 PofiReal(float3 c, float3 n, float3 ws, float rough, float f0, float trans, float ao, float3 lightColor, float3 L, float sh)
 {
     float3 sun = lightColor * _PofiSky.z, V = normalize(_WorldSpaceCameraPos.xyz - ws); float nl = dot(n, L), ndv = max(dot(n, V), 0.03), nd = saturate(nl) * sh;
-    float3 col = c * (sun * nd / 3.14159 + PofiAmbient(n) * ao);
+    float3 col = c * (sun * nd / 3.14159 + PofiAmbient(n) * ao * (1.35 - 0.35 * sh));
     col += c * float3(1.10, 1.05, 0.55) * sun * trans * sh * (0.10 + 0.22 * saturate(-nl) + 0.40 * pow(saturate(dot(-V, L)), 4.0)) * lerp(0.5, 1.0, ao);
     float3 H = normalize(V + L); float fr = pow(1.0 - ndv, 5.0), F = (f0 + (max(1.0 - rough, f0) - f0) * fr) * ao;
     col += sun * min(PofiGGX(saturate(dot(n, H)), rough) * 0.25 / max(ndv, 0.25), 6.0) * nd * (f0 + (1.0 - f0) * pow(1.0 - saturate(dot(V, H)), 5.0));
@@ -116,6 +125,54 @@ float PofiCaustics(float3 ws, float3 L)
     float2 q = ws.xz + L.xz / max(L.y, 0.2) * ws.y;
     float a = SAMPLE_TEXTURE2D(_PofiCaustic, sampler_PofiCaustic, q * 0.34 + _Time.y * float2(0.032, 0.021)).r, b = SAMPLE_TEXTURE2D(_PofiCaustic, sampler_PofiCaustic, q * 0.41 - _Time.y * float2(0.027, 0.036) + 0.4).g;
     return min(a, b) * 2.6 + a * b * 1.2;
+}
+#endif
+#ifdef POFI_TAS
+// gerçek kaya (art/gercekci/pisir/dokular.mjs tas_c, tas_n): iki yönden izdüşüm, yakında ikinci ince boy; üstte yosun. n yerinde bükülür, ao oyuk gölgesi
+TEXTURE2D(_PofiRock); SAMPLER(sampler_PofiRock);
+TEXTURE2D(_PofiRockN); SAMPLER(sampler_PofiRockN);
+float3 PofiStone(float3 ws, inout float3 n, float mossy, out float ao, out float rough)
+{
+    float3 a = abs(n), g = normalize(n); float2 dither = float2(PofiG(ws.xz * 0.11 + ws.y * 0.07), PofiG(ws.zx * 0.09 + 5.0)) * 0.35;      // yineleme seçilmesin
+    // en az bakan eksen atılır: kalan iki düzlemden okunur
+    float3 w = a - min(a.x, min(a.y, a.z)); w = w * w * w; bool noX = a.x <= a.y && a.x <= a.z, noY = !noX && a.y <= a.z;
+    float2 u1 = noX ? ws.xz : ws.zy, u2 = noX ? ws.xy : (noY ? ws.xy : ws.xz); float w1 = noX ? w.y : w.x, w2 = noX ? w.z : (noY ? w.z : w.y); float k = w1 / max(w1 + w2, 1e-5);
+    float3 c1 = float3(0.0, 0.0, 0.0), c2 = c1, s1 = c1, s2 = c1, d1 = float3(0.5, 0.5, 1.0), d2 = d1; float2 x1 = ddx(u1), y1 = ddy(u1), x2 = ddx(u2), y2 = ddy(u2);
+    float m1 = max(dot(x1, x1), dot(y1, y1)), m2 = max(dot(x2, x2), dot(y2, y2)); float near = saturate(1.6 - length(_WorldSpaceCameraPos.xyz - ws) / 9.0) * (1.0 - _PofiPlain);
+    [branch] if (k > 0.03)
+    {
+        c1 = SAMPLE_TEXTURE2D_GRAD(_PofiRock, sampler_PofiRock, u1 / 5.2 + dither, x1 / 5.2, y1 / 5.2).rgb; s1 = SAMPLE_TEXTURE2D_GRAD(_PofiRockN, sampler_PofiRockN, u1 / 5.2 + dither, x1 / 5.2, y1 / 5.2).xyz;
+        [branch] if (near > 0.01) d1 = SAMPLE_TEXTURE2D_GRAD(_PofiRockN, sampler_PofiRockN, u1 / 1.15, x1 / 1.15, y1 / 1.15).xyz;
+    }
+    [branch] if (k < 0.97)
+    {
+        c2 = SAMPLE_TEXTURE2D_GRAD(_PofiRock, sampler_PofiRock, u2 / 5.2 + dither, x2 / 5.2, y2 / 5.2).rgb; s2 = SAMPLE_TEXTURE2D_GRAD(_PofiRockN, sampler_PofiRockN, u2 / 5.2 + dither, x2 / 5.2, y2 / 5.2).xyz;
+        [branch] if (near > 0.01) d2 = SAMPLE_TEXTURE2D_GRAD(_PofiRockN, sampler_PofiRockN, u2 / 1.15, x2 / 1.15, y2 / 1.15).xyz;
+    }
+    // oyukluğa göre keskin geçiş
+    k = saturate((k - 0.5) * 2.2 + 0.5 + (s1.z - s2.z) * 0.6); float3 c = lerp(c2, c1, k); float cav = lerp(s2.z, s1.z, k), fine = lerp(d2.z, d1.z, k);
+    float2 e1 = (s1.xy - 0.5) * 2.0 + (d1.xy - 0.5) * 1.1 * near, e2 = (s2.xy - 0.5) * 2.0 + (d2.xy - 0.5) * 1.1 * near;
+    float3 b1 = noX ? float3(e1.x, 0.0, e1.y) : float3(0.0, e1.y, e1.x), b2 = noX ? float3(e2.x, e2.y, 0.0) : (noY ? float3(e2.x, e2.y, 0.0) : float3(e2.x, 0.0, e2.y));
+    n = normalize(g - lerp(b2, b1, k) * 0.95); ao = lerp(0.35, 1.0, cav) * lerp(1.0, 0.55 + 0.45 * fine, near); rough = lerp(0.62, 0.86, cav);
+    float big = PofiG(ws.xz * 0.16 + ws.y * 0.11); c *= lerp(float3(0.80, 0.80, 0.82), float3(1.14, 1.09, 1.00), big);
+    // yosun: üst yüzlerde ve oyuklarda, parça parça
+    float mk = smoothstep(0.50, 0.78, n.y * 0.55 + g.y * 0.25 + (PofiG(ws.xz * 0.9 + ws.y * 0.6) - 0.5) * 0.55 + (0.75 - cav) * 0.35) * mossy;
+    float3 mc = lerp(float3(0.030, 0.046, 0.010), float3(0.110, 0.135, 0.036), saturate(cav * 0.6 + fine * 0.5 - 0.1)) * lerp(0.8, 1.25, big);
+    c = lerp(c, mc, mk * 0.92); rough = lerp(rough, 0.95, mk); return c;
+}
+#endif
+#ifdef POFI_HALKA
+// su yüzünde açılan halkalar (World/Nature.Ring): x, z, başlangıç, güç → eğim
+float4 _PofiRings[4];
+float2 PofiHalka(float2 p)
+{
+    float2 e = float2(0.0, 0.0);
+    for (int k = 0; k < 4; k++)
+    {
+        float4 g = _PofiRings[k]; float t = _Time.y - g.z; float2 d = p - g.xy; float r = length(d), R = t * 1.25;
+        if (t > 0.0 && t < 3.2 && r < R + 0.6 && r > R - 1.3) { float s = (r - R + 0.35) / 0.42; e += d / max(r, 0.05) * cos((r - R) * 15.0) * exp(-s * s) * exp(-t * 1.25) * g.w * smoothstep(0.0, 0.25, r) * 0.42; }
+    }
+    return e;
 }
 #endif
 #endif

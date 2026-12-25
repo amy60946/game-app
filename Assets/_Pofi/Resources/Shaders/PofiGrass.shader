@@ -79,7 +79,7 @@ Shader "Pofi/Grass"
                 }
                 Light light = GetMainLight(TransformWorldToShadowCoord(i.positionWS));
                 float lit = light.shadowAttenuation * (1.0 - i.bloom.y * 0.32);
-                [branch] if (_PofiSky.w > 0.5) return half4(PofiReal(albedo, normalize(float3(0.0, 1.0, 0.0) + light.direction * 0.15), i.positionWS, 0.62, 0.03, 0.7 * i.h, lerp(0.45, 1.0, i.h), light.color, light.direction, lit), 1);
+                [branch] if (_PofiSky.w > 0.5) return half4(PofiReal(PofiGreen(albedo) * 1.15, normalize(float3(0.0, 1.0, 0.0) + light.direction * 0.15), i.positionWS, 0.62, 0.03, 0.7 * i.h, lerp(0.45, 1.0, i.h), light.color, light.direction, lit), 1);
                 float3 col = albedo * (SampleSH(float3(0, 1, 0)) + float3(0.10, 0.135, 0.19) * (1.0 - lit) + light.color * 0.75 * lit);
                 return half4(PofiHaze(col, i.positionWS), 1);
             }

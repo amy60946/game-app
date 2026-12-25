@@ -79,6 +79,7 @@ namespace Pofi.World
             sun.intensity = 1.25f;
             sun.shadows = LightShadows.Soft;
             sun.transform.rotation = Quaternion.Euler(42f, -32f, 0f);
+            _sun = sun; _sunColor = sun.color;
             var rim = new GameObject("Rim").AddComponent<Light>();
             rim.transform.SetParent(transform, false);
             rim.type = LightType.Directional;
@@ -217,6 +218,19 @@ namespace Pofi.World
             _skyMat.SetColor("_Ground", ground);
             _skyMat.SetFloat("_Clouds", clouds);
             _skyMat.SetFloat("_Sun", sun);
+        }
+
+        private Light _sun;
+        private Color _sunColor;
+        private Material _dayMat;
+
+        /// <summary>Gerçek gökyüzü ve güneş rengi (World/Nature); kapanınca boyalı gökyüzü geri gelir.</summary>
+        public void Daylight(bool on, Color sun)
+        {
+            if (on && _dayMat == null) { var sh = Shader.Find("Pofi/Daylight"); if (sh != null) _dayMat = new Material(sh); }
+            if (_sun != null) _sun.color = on ? sun : _sunColor;
+            var sky = on && _dayMat != null ? _dayMat : _skyMat;
+            if (sky != null) RenderSettings.skybox = sky;
         }
 
         private GrowthStage _petStage = GrowthStage.Genc;

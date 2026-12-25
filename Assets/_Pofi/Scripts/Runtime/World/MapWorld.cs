@@ -90,7 +90,7 @@ namespace Pofi.World
                 StreamView.Create(this);
                 BuildWilds();
                 // büyük ada (v6): bulut halkası ve kuşlar adayı çevreler; zirve 38 m, bulutlar üstünde
-                Clouds.Spawn(transform, new Vector3(0f, 0f, 0f), 135f, 16, 46f, 70f, 16f, 5);
+                if (!Nature.On) Clouds.Spawn(transform, new Vector3(0f, 0f, 0f), 135f, 16, 46f, 70f, 16f, 5);      // gerçek gökyüzünde bulut resmin içinde
                 Birds.Spawn(transform, new Vector3(0f, 0f, -10f), 105f, 4, 9);
             }
             else
@@ -366,6 +366,8 @@ namespace Pofi.World
         private void BuildWater()
         {
             var t = Terrain;
+            Nature.Land(t, transform.position);
+            if (Nature.Sea(transform, -0.02f, _owned) != null) return;      // gerçekçi deniz (Pofi/Sea)
             var sh = Shader.Find("Pofi/Water");
             Material m;
             if (sh != null)

@@ -167,6 +167,7 @@ namespace Pofi.World
 
         private static void Make(Vector3 at, float size, int order, Color tint, float alpha)
         {
+            if (tint == Color.white && Nature.Wet(at)) { if (order == 0) Nature.Ring(at, size * alpha * 1.2f); return; }
             var go = new GameObject("ripple");
             go.transform.position = at + Vector3.up * 0.03f;
             var r = go.AddComponent<Ripple>();

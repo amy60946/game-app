@@ -49,9 +49,29 @@ const T = {
   odun: { w: 512, h: 512, q: .94, fs: son(`float od(vec2 u){float w=fbm(u*vec2(4.,2.),4.,6.,4)*.10;vec3 k=wor(vec2((u.x+w)*9.,u.y*3.),9.,3.,.9).xyy;float y=ss(.0,.34,k.y-k.x);return y*.75+fbm(u*vec2(18.,6.),18.,8.,5)*.35+.12*pn(vec2(u.x*70.,u.y*8.),70.,2.);}
     void main(){vec2 u=gl_FragCoord.xy/R;float e=1./512.;float c=od(u);o=vec4(clamp((c-od(fract(u+vec2(e,0))))*1.5+.5,0.,1.),clamp((c-od(fract(u+vec2(0,e))))*1.5+.5,0.,1.),clamp(c,0.,1.),1.);}`) },
   // kaya yakın ayrıntısı (1,6 m)
+  // yar ve iri kaya (25 Aralık 2026): eğik tortul tabakalar, düşey çatlaklar, kırık yüzler. _c renk, _n xy eğim + z oyukluk. Bir karo ~5 m
+  tas_c: { w: 1024, h: 1024, q: .92, fs: son(`TAS
+    void main(){vec2 u=gl_FragCoord.xy/R;vec4 t=tas(u);float g=h1(floor(u*1024.),3.),f1=fbm(u*3.,3.,61.,6),f2=fbm(u*7.,7.,67.,6);float or=0.,o2=0.;for(int i=0;i<8;i++){float k=float(i)*.7854;vec2 d=vec2(cos(k),sin(k));or+=tas(u+d*.008).x;o2+=tas(u+d*.030).x;}float ucu=t.x-or/8.,cuk=t.x-o2/8.;
+      vec3 c=mix(vec3(.225,.205,.180),vec3(.400,.365,.310),ss(-.40,.45,f1+t.y*.28+t.w*.4));c=mix(c,vec3(.375,.275,.180),ss(.05,.50,f2)*.42);c=mix(c,vec3(.150,.140,.128),ss(.10,.55,-f1*.6+f2*.4)*.45);
+      c*=1.+clamp(ucu*16.,-.45,.42)+clamp(cuk*5.,-.35,.22);c*=mix(.40,1.,t.z);c*=.88+.24*g;
+      vec3 l=wor(u*19.+vec2(pn(u*60.,60.,8.),pn(u*60.,60.,9.))*.35,19.,81.,1.);float lk=(1.-ss(.10,.36,l.x+pn(u*120.,120.,7.)*.14))*step(.72,l.z)*ss(-.05,.30,f1);c=mix(c,mix(vec3(.46,.45,.37),vec3(.42,.36,.16),step(.93,l.z)),lk*.45);
+      o=vec4(sr(clamp(c,0.,1.)),1.);}`) },
+  tas_n: { w: 1024, h: 1024, q: .92, fs: son(`TAS
+    void main(){vec2 u=gl_FragCoord.xy/R;float e=1./R.x;float a=tas(u).x;vec3 n=nrm(a,tas(u+vec2(e,0)).x,tas(u+vec2(0,e)).x,R.x/4.2);float o1=0.;for(int i=0;i<12;i++){float g=float(i)*.5236;vec2 d=vec2(cos(g),sin(g));o1+=max(tas(u+d*.010).x-a,0.)+max(tas(u+d*.028).x-a,0.)*.6;}
+      o=vec4(n.xy*.5+.5,clamp(1.06-o1*1.5,0.,1.)*mix(.55,1.,tas(u).z),1.);}`) },
   kaya_n: { w: 1024, h: 1024, q: .92, fs: son(`KAYA
     void main(){vec2 u=gl_FragCoord.xy/R;float e=1./R.x;vec3 n=nrm(kaya(u),kaya(u+vec2(e,0)),kaya(u+vec2(0,e)),R.x/1.6);float k=kaya(u);o=vec4(n.xy*.5+.5,clamp(k*14.+.5,0.,1.),1.);}`) },
 };
+// kırık kaya yüzü: her hücrede rastgele eğik düzlem, en öndeki kazanır → çizgisiz, keskin kırıklar. Üç boy + tortul basamak + aşınma + seyrek çatlak
+// x yükseklik (m), y tabakanın tonu, z çatlak dışı (1) / içi (0), w ıslak/kir akıntısı
+const TAS = `
+float duz(vec2 p,float P,float s,float eg){vec2 i=floor(p),f=fract(p);float m=-9.;for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 g=vec2(x,y),q=mod(i+g,P);vec2 r=f-(g+.5+(h2(q,s)-.5)*.9);vec2 e=(h2(q,s+7.)-.5)*2.;float v=h1(q,s+3.)*.45+dot(e,r)*eg-dot(r,r)*.62;m=max(m,v);}return m;}
+vec4 tas(vec2 u){vec2 w=vec2(fbm(u*4.,4.,5.,5),fbm(u*4.,4.,11.,5));float ey=u.y*7.+w.x*1.7+sin(u.x*6.2831853+1.)*.45;float b=floor(ey),f=ey-b,r1=h1(vec2(mod(b,7.),0.),3.),r2=h1(vec2(mod(b+1.,7.),0.),3.);
+  float gv=.35+.65*ss(-.25,.30,pn(u*3.,3.,77.));float ken=ss(.70,.99,f+w.y*.35);float h=mix(r1,r2,ken)*.16*gv;
+  vec2 q=u+w*.045;float a1=duz(q*vec2(5.,5.),5.,19.,.80),a2=duz(q*13.+3.,13.,29.,.85),a3=duz((u+w*.02)*31.,31.,37.,.9);h+=a1*.30+a2*.105*(.5+gv)+a3*.036;
+  float er=fbm(u*8.,8.,33.,8);h+=er*.085-pow(1.-abs(pn(u*11.+w*1.6,11.,41.)),9.)*.040*ss(-.05,.3,pn(u*4.,4.,43.));
+  vec3 v=wor(u*4.+w*.9,4.,19.,1.);float cm=ss(.02,.35,pn(u*5.,5.,47.));float cat=1.-(1.-ss(.0,.030,v.y-v.x))*cm;h-=(1.-cat)*.05;
+  h+=(wor(u*140.,140.,55.,1.).x-.45)*-.0050+(h1(floor(u*1024.),1.)-.5)*.0012;return vec4(h,(r1-.5)*2.,cat,er);}`;
 const KUM = `
 vec3 kabuk(vec2 u){vec3 r=vec3(0);for(int i=0;i<2;i++){float s=i==0?13.:29.;vec3 w=wor(u*s,s,17.+float(i),.7);if(w.z>(i==0?.955:.86)){float ra=(i==0?.15:.10)*(.45+.9*fract(w.z*37.));float an=fract(w.z*91.);float d=w.x*(1.+.35*pn(u*s*5.,s*5.,3.));float m=1.-smoothstep(ra*.82,ra,d);if(m>r.x)r=vec3(m,1.-d/ra,an);}}return r;}
 float kum(vec2 u){float w=fbm(u*4.,4.,5.,3);float y=u.y*17.+w*2.1+pn(u*2.,2.,9.)*1.2;float g=fract(y);float dal=g<.68?smoothstep(0.,.68,g):1.-smoothstep(.68,1.,g);float gu=smoothstep(-.15,.35,fbm(u*3.,3.,21.,3));
@@ -63,5 +83,5 @@ float kab(vec2 u){float w=fbm(u*vec2(4.,4.),4.,1.,4)*.05+sin(u.x*6.2831853)*.012
 const KAYA = `
 float kaya(vec2 u){vec2 w=vec2(fbm(u*4.,4.,1.,5),fbm(u*4.,4.,11.,5));vec3 a=wor((u+w*.16)*5.,5.,3.,1.),b=wor((u+w*.12)*13.,13.,7.,1.);float c1=smoothstep(.0,.07,a.y-a.x),c2=smoothstep(0.,.09,b.y-b.x);float t=fbm(u*9.,9.,21.,6);float cuk=wor(u*48.,48.,31.,1.).x,c3=wor(u*120.,120.,33.,1.).x;
   return -(1.-c1)*.0060*smoothstep(-.1,.3,fbm(u*3.,3.,51.,3))-(1.-c2)*.0024*smoothstep(-.05,.3,fbm(u*5.,5.,61.,3))+(a.z-.5)*.007+t*.016-(1.-smoothstep(.0,.36,cuk))*.0024*smoothstep(-.1,.2,fbm(u*6.,6.,71.,3))+(c3-.4)*.0012;}`;
-for (const [k, v] of Object.entries(T)) { if (AD.length && !AD.includes(k)) continue; await pisir({ ...v, fs: v.fs.replace('KUM\n', KUM + '\n').replace('KAYA\n', KAYA + '\n').replace('KABUK\n', KABUK + '\n').replaceAll('smoothstep(', 'ss('), cikti: `${O}/${k}.${process.env.UZ || 'webp'}`, karo: 256 }); }
+for (const [k, v] of Object.entries(T)) { if (AD.length && !AD.includes(k)) continue; await pisir({ ...v, fs: v.fs.replace('TAS\n', TAS + '\n').replace('KUM\n', KUM + '\n').replace('KAYA\n', KAYA + '\n').replace('KABUK\n', KABUK + '\n').replaceAll('smoothstep(', 'ss('), cikti: `${O}/${k}.${process.env.UZ || 'webp'}`, karo: 256 }); }
 await kapat();
