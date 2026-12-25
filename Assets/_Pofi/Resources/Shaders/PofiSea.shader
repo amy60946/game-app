@@ -98,7 +98,9 @@ Shader "Pofi/Sea"
                 eg += (r * 0.52 * lerp(0.18, 1.0, 1.0 - smoothstep(25.0, 170.0, far)) + r2 * 0.26) * lerp(0.20, 1.0, smoothstep(0.05, 1.6, D));
                 // yüzen arkadaşın çevresinde açılan halkalar
                 float2 sd = p - _PofiSwim.xz; float sr = length(sd), swim = _PofiSwim.w * smoothstep(2.6, 0.2, sr), ring = sin(sr * 13.0 - t * 7.0) * swim; eg += sd / max(sr, 0.05) * ring * 0.22 + PofiHalka(p);
-                eg *= min(1.0, 0.80 / max(length(eg), 0.001)); float3 N = normalize(float3(-eg.x, 1.0, -eg.y)); float ndv = dot(N, V); if (ndv < 0.02) { N = normalize(N + V * (0.02 - ndv)); ndv = 0.02; }
+                eg *= min(1.0, 0.80 / max(length(eg), 0.001));
+                // yüksekten bakınca komşu pikseller göğün uzak yerlerini yansıtıp leke yapmasın: eğim yatışır, dalga gölgeyle okunur
+                float2 e0 = eg; float du = smoothstep(2.5, 8.0, far) * smoothstep(0.10, 0.42, V.y); eg *= lerp(1.0, 0.38, du); float3 N = normalize(float3(-eg.x, 1.0, -eg.y)); float ndv = dot(N, V); if (ndv < 0.02) { N = normalize(N + V * (0.02 - ndv)); ndv = 0.02; }
                 // suyun içi: derinlikle koyulaşan turkuaz, saçılan ışık
                 float path = min(d0 / max(V.y * 0.75 + 0.25, 0.08), 60.0); path = max(path, D);
                 float3 skyUp = PofiSkyColor(float3(0.0, 1.0, 0.0), 6.0), glow = sun * L.y * 0.20 + skyUp * 0.75;
@@ -108,7 +110,9 @@ Shader "Pofi/Sea"
                 inner += float3(0.03, 0.42, 0.36) * back * sun * 0.32;
                 // yansıma
                 float3 R = reflect(-V, N); R.y = abs(R.y) + 0.02 + 0.20 * smoothstep(12.0, 140.0, far); float rough = lerp(0.035, 0.20, smoothstep(10.0, 400.0, far));
-                float3 sky = PofiSkyColor(normalize(R), lerp(1.5, 5.5, smoothstep(8.0, 140.0, far))); float F = (0.02 + 0.98 * pow(1.0 - ndv, 5.0)) * lerp(1.0, 0.62, smoothstep(60.0, 900.0, far));
+                float3 sky = PofiSkyColor(normalize(R), lerp(1.5, 5.5, smoothstep(8.0, 140.0, far))); // dalganın kameradan kaçan yüzünü tepe gizler: düz sudan çok ayna olmaz (kıyıda mavi çizgi yapıyordu)
+                float low = 1.0 - smoothstep(0.6, 2.6, _WorldSpaceCameraPos.y); float nf = max(ndv, V.y * 0.92); float F = lerp(0.02 + 0.98 * pow(1.0 - nf, 5.0), 0.02 + 0.98 * pow(1.0 - max(nf, 0.10), 3.8) / 1.9, low) * lerp(1.0, 0.62, smoothstep(60.0, 900.0, far));
+                inner *= clamp(1.0 - dot(e0, normalize(L.xz)) * 0.9 * du, 0.62, 1.5);
                 float3 H = normalize(V + L); float vh = saturate(dot(V, H));
                 float glint = min(GGX(saturate(dot(N, H)), max(rough, 0.055) * 1.25 + 0.02) * 0.25 / max(ndv, 0.12) * (0.02 + 0.98 * pow(1.0 - vh, 5.0)), 22.0) * saturate(dot(N, L));
                 // köpük: dantel doku eşikle açılır; kıyı çizgisinde ince kenar, kırılan tepede yoğun
@@ -119,7 +123,10 @@ Shader "Pofi/Sea"
                 float lace = saturate(max(f1.r, f2.r * 0.9) * 0.74 + f1.g * 0.10 + f3.r * 0.16 + f3.g * 0.08), ko = smoothstep(1.0 - ka, 1.42 - ka * 0.95, lace) * smoothstep(0.0, 0.05, ka) * 0.93;
                 float3 foam = (sun * (0.30 + 0.70 * saturate(dot(normalize(N + float3(eg.x, 0.0, eg.y) * 0.6), L))) * 0.27 + skyUp * 0.62) * float3(0.95, 0.97, 0.97) * (0.66 + 0.46 * lace);
                 // yüzeyin üstüne ekleme: dip görünürken saydam, derinde ve harita dışında dibi de kendisi çizer
-                float own = smoothstep(1.1, 2.6, d0), a = lerp(F, 1.0, own); float3 col = lerp(inner + bed * own, sky, F) + sun * glint;
+                // kabaran dalganın içi su doludur: alçaktan bakınca tepenin içinden arkadaki dip görünmez
+                // harita ağının bittiği yerde dip yoktur: son birkaç metrede dibi deniz kendisi çizer (yoksa kenar düz çizgi, arkası gök)
+                float2 ue = abs((p - _PofiLandRect.xy) * _PofiLandRect.zw - 0.5); float edge = smoothstep(0.468, 0.496, max(ue.x, ue.y)) * step(0.0000001, _PofiLandRect.w);
+                float own = max(max(smoothstep(1.1, 2.6, d0), edge), smoothstep(0.10, 0.55, d0 + w0.x) * (1.0 - smoothstep(0.15, 0.50, V.y))), a = lerp(F, 1.0, own); float3 col = lerp(inner + bed * own, sky, F) + sun * glint;
                 col = lerp(col, foam, ko); a = lerp(a, 1.0, ko); float seen = smoothstep(0.0, 0.012, D);
                 float3 hd = normalize(float3(-V.x, 0.012, -V.z)); float fog = 1.0 - exp(-far / 5200.0 * (1.0 + far / 5200.0 * 0.6)); col = lerp(col, PofiSkyColor(hd, 5.0), fog); 
                 col = lerp(col, PofiSkyColor(hd, 2.0), smoothstep(1800.0, 3300.0, far));
