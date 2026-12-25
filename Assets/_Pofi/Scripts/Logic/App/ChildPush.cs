@@ -15,6 +15,7 @@ namespace Pofi.Logic.App
         public long LastShownUtcTicks;
         public string Token;            // sunucuya en son kaydedilen cihaz anahtarı (çıkışta silmek için)
         public bool Denied;             // cihazın kendi izni kapalıydı (Refused ile birlikte): izin Ayarlar'dan açılırsa kendiliğinden kaydedilir
+        public bool Known;              // bu durum bu cihazdaki gerçek izinle karşılaştırıldı (eski kurulumun yedeğinden gelen durum false kalır)
         public bool ParentOn;           // ebeveynin Moyo'daki anahtarının son görülen hâli (kapalıdan açığa geçince davet yeniden çıkabilir)
     }
 
@@ -59,10 +60,10 @@ namespace Pofi.Logic.App
         }
 
         /// <summary>Veli kabul etti ve iOS izni verildi.</summary>
-        public static void Accept(ChildPushState st) { st.Allowed = true; st.Refused = false; st.Denied = false; }
+        public static void Accept(ChildPushState st) { st.Known = true; st.Allowed = true; st.Refused = false; st.Denied = false; }
 
         /// <summary>Veli istemedi ya da iOS izni reddedildi.</summary>
-        public static void Refuse(ChildPushState st) { st.Allowed = false; st.Refused = true; st.Denied = false; }
+        public static void Refuse(ChildPushState st) { st.Known = true; st.Allowed = false; st.Refused = true; st.Denied = false; }
 
         /// <summary>iOS / Android izni reddedilmiş: kart kendiliğinden çıkmaz ama izin cihaz ayarından açılırsa anahtar kaydedilir.</summary>
         public static void Deny(ChildPushState st) { Refuse(st); st.Denied = true; }
@@ -72,6 +73,25 @@ namespace Pofi.Logic.App
         {
             if (!st.Allowed) return false;
             st.Allowed = false; st.Shown = 0; st.LastShownUtcTicks = 0;
+            return true;
+        }
+
+        /// <summary>
+        /// Durum bu cihazın gerçek izniyle bir kez karşılaştırılır (25 Aralık 2026: yeniden kurulumda yedek "izin verildi / istenmedi /
+        /// 3 kez gösterildi" bilgisini de getiriyor, izin hiç sorulmuyordu). <paramref name="why"/>: PushBridge yanıtı; null = izin var.
+        /// "unasked" → izin bu cihazda hiç sorulmamış: eski durum silinir, davet kartı baştan çıkar. true = durum kaydedilmeli.
+        /// </summary>
+        public static bool Check(ChildPushState st, string why)
+        {
+            if (st == null || st.Known) return false;
+            if (why == "failed" || why == "unavailable") return false;   // yanıt yok: sonraki oturumda yeniden
+            if (why == "unasked" && (st.Allowed || st.Refused || st.Shown >= MaxOffers))
+            {
+                st.Allowed = false; st.Refused = false; st.Denied = false; st.Token = null;
+                st.Shown = 0; st.LastShownUtcTicks = 0;
+            }
+            else if (why == "off" && st.Allowed) Deny(st);               // cihaz ayarından kapatılmış: oradan açılınca kendiliğinden kaydedilir
+            st.Known = true;
             return true;
         }
 
