@@ -387,6 +387,7 @@ namespace Pofi.World
                 if (m.name.StartsWith("Env/res_")) m.SetFloat("_Tuy", 1f);      // adalı: renk dokusunun saydamlığı parlaklıktır (göz ıslak, kabuk cilalı, kumaş mat; art/code3d/adali/yuzey.py)
                 if (m.name == "Env/palm/palm") { m.SetFloat("_Frond", 1f); m.SetFloat("_Cull", 0f); }      // yaprakçıklar tek kat: iki yüzü de çizilir
             }
+            if (stylized && m.name.StartsWith("Items/")) { ItemWeave.Kind(m, m.name); m.SetFloat("_BumpScale", 1f); }      // kumaş, hasır, cila: boyanın üstünde yakından görünen doku
             if (stylized && m.name.StartsWith("Pets/"))
             {
                 // gerçekçi arkadaş (25 Aralık 2026): pul pul deri tam güçte, göz ve ağız ıslak parlar

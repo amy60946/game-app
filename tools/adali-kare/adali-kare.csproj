@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Oyundaki hareket kurallarını (ResidentPose, Companion) Unity'siz çalıştırır, kare kare JSON yazar; art/code3d/adali/oynat.py çizer. -->
+  <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net8.0</TargetFramework><LangVersion>9.0</LangVersion><Nullable>disable</Nullable><EnableDefaultCompileItems>false</EnableDefaultCompileItems></PropertyGroup>
+  <ItemGroup>
+    <Compile Include="Program.cs" />
+    <Compile Include="../../Assets/_Pofi/Scripts/Logic/App/ResidentPose.cs" />
+    <Compile Include="../../Assets/_Pofi/Scripts/Logic/Island/Companion.cs" />
+    <Compile Include="../../Assets/_Pofi/Scripts/Logic/App/PortraitFit.cs" />
+    <Compile Include="../../Assets/_Pofi/Scripts/Logic/App/ResidentShape.cs" />
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
+  </ItemGroup>
+</Project>

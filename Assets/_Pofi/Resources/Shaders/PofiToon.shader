@@ -24,6 +24,8 @@ Shader "Pofi/Toon"
         _Skin ("Canlı deri (UV2.x parlaklık: 1 göz)", Float) = 0
         _Tuy ("Tüylü arkadaş (renk dokusunun saydamlığı parlaklık: 1 göz)", Float) = 0
         _Frond ("Palmiye (UV2.x kuytuluk, 1 üstü yaprak; UV2.y salınma)", Float) = 0
+        _Esya ("Giyilen (0 yok; PofiMalzeme türü + 1, ItemSurface)", Float) = 0
+        _EsyaOlcek ("Giyilen: dokunun bir birimi kaç metre", Float) = 1
         _Yapi ("Yapı (UV2: tahtanın eni + 16·ton, boyu + 64·malzeme; PofiMalzeme)", Float) = 0
         [Enum(UnityEngine.Rendering.CullMode)] _Cull ("Çizilen yüz", Float) = 2
     }
@@ -47,6 +49,8 @@ Shader "Pofi/Toon"
         half _Skin;
         half _Tuy;
         half _Frond;
+        half _Esya;
+        float _EsyaOlcek;
         half _Yapi;
         half _Cull;
     CBUFFER_END
@@ -225,6 +229,12 @@ Shader "Pofi/Toon"
 
                 // yapı: boyalı, pişmiş renk uzaktan aynı; yakında üstünde gerçek ahşap damarı, dokuma, sıva (25 Aralık 2026)
                 half pur = lerp(0.82, 0.24, _Smoothness), kuytu = lerp(0.75, 1.0, saturate(n.y * 0.5 + 0.7)), arka = 0.0;
+                // giyilen: boyası aynı kalır, yakında ipliği, hasırı, cilası görünür (26 Aralık 2026)
+                [branch] if (_Esya > 0.5 && _PofiSky.w > 0.5)
+                {
+                    float2 p = i.uv * _EsyaOlcek * 2.6, ux = ddx(p), uy = ddy(p); Yuzey y = PofiYuzey(_Esya - 1.0, albedo, p, ux, uy, 0.5);
+                    albedo = lerp(albedo, y.c, 0.55); n = PofiTilt(n, ddx(i.positionWS), ddy(i.positionWS), ux, uy, y.e * 0.8); pur = y.pur; kuytu *= lerp(1.0, y.gol, 0.6); arka = y.isik * 0.15;
+                }
                 [branch] if (_Yapi > 0.5)
                 {
                     float2 ux = ddx(i.yapi), uy = ddy(i.yapi); half tur = i.yapi.x + i.yapi.y < 0.01 ? M_YOK : floor(i.yapi.y / 64.0), ton = frac(floor(i.yapi.x / 16.0) * 0.618);

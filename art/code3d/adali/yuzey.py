@@ -92,7 +92,7 @@ def bulut(P, N, c):
 def govde(P, N, c):
     """Palmiye gövdesi: boyuna lif, derin çatlak, gri eskime."""
     a = np.arctan2(P[:, 0], P[:, 1]) * .16; Q = np.stack([a, 0 * a, P[:, 2] * .13], 1); t = f_(Q, .0048, 3); t2 = f_(Q * [1, 1, .6], .016, 7); ct = smooth(.10, .0, np.abs(f_(Q * [1, 1, .7], .020, 11))); n = f_(P, .12, 5)
-    q = sat(c, .72) * (1 + .22 * t + .14 * t2)[:, None]; q = mix(q, hexc('8E857A'), np.clip(.30 + .6 * n + .2 * t2, 0, 1) * .55); q = mix(q, q * [.36, .31, .28], ct * .80); return q, .0016 * t + .0018 * t2 - .0038 * ct, .15 + .05 * t
+    q = sat(c, .72) * (1 + .22 * t + .14 * t2)[:, None]; q = mix(q, hexc('8E857A'), np.clip(.30 + .6 * n + .2 * t2, 0, 1) * .34); q = mix(q, q * [.50, .43, .38], ct * .62); return q, .0016 * t + .0018 * t2 - .0038 * ct, .15 + .05 * t
 
 
 def ceviz(P, N, c):
@@ -122,8 +122,8 @@ def kumas(ip=.0056, asin=.45, dokuma='dimi', kir='6B5A48'):
 
 def lastik(P, N, c):
     """Yağmurluk: cilalı muşamba; ince kırışık, damla izi, kıvrımda koyulaşan boya."""
-    w = P + .012 * np.stack([f_(P, .06, k) for k in (1, 2, 3)], 1); k1 = np.abs(f_(w, .085, 5)); n = f_(P, .10, 9); n2 = f_(P, .016, 12); a, _ = voro(P, .030, 7); da = smooth(.26, .16, a) * smooth(.55, .75, _h(np.floor(P / .030), 9)); q = sat(c, .90); q = mix(q, q * [.74, .60, .42], smooth(.10, .0, k1) * .26); q = mix(q, np.clip(q * 1.06, 0, 1), smooth(.0, .8, n) * .4); q = mix(q, hexc('8A6A34'), smooth(.55, 1.05, -n + .3 * n2) * .16)
-    return q * (1 + .03 * n2)[:, None], -.0022 * smooth(.16, .0, k1) + .0003 * n2 + .0014 * da, .52 + .08 * n + .12 * da
+    w = P + .012 * np.stack([f_(P, .06, k) for k in (1, 2, 3)], 1); k1 = np.abs(f_(w, .085, 5)); n = f_(P, .10, 9); n2 = f_(P, .016, 12); a, _ = voro(P, .030, 7); da = smooth(.26, .16, a) * smooth(.55, .75, _h(np.floor(P / .030), 9)); q = sat(c, .90); q = mix(q, q * [.74, .60, .42], smooth(.08, .0, k1) * .10); q = mix(q, np.clip(q * 1.06, 0, 1), smooth(.0, .8, n) * .25); q = mix(q, hexc('8A6A34'), smooth(.6, 1.1, -n + .3 * n2) * .10)
+    return q * (1 + .03 * n2)[:, None], -.0014 * smooth(.16, .0, k1) + .0003 * n2 + .0014 * da, .52 + .08 * n + .12 * da
 
 
 def deri(P, N, c):
@@ -168,7 +168,7 @@ def boya(g):
 
 TABLO = dict(
     res_kiskac=dict(govde=yengec, kol=yengec, kiskac=yengec, parmak=yengec, bacak=yengec, kapak=yengec, altkapak=yengec, tulum=kumas(.0066, .55), kabuk=sedef, tente=kumas(.0052, .25, 'bez'), sepet=hasir, patlican=duzgun(.62), kas=killar),
-    res_tosbi=dict(govde=pul(.030), bas=pul(.015, .60), kol=pul(.022), bacak=pul(.026), kuyruk=pul(.018), kapak=pul(.011, .66), altkapak=pul(.011, .66), kabuk=baga, kas=killar, sakal=killar, gozluk=pirinc, atki=orgu, atkiuc=orgu, baston=odun),
+    res_tosbi=dict(govde=pul(.030, .68), bas=pul(.013, .82), kol=pul(.022, .70), bacak=pul(.026, .68), kuyruk=pul(.018, .72), kapak=pul(.009, .86), altkapak=pul(.009, .86), kabuk=baga, kas=killar, sakal=killar, gozluk=pirinc, atki=orgu, atkiuc=orgu, baston=odun),
     res_mavi=dict(govde=telek(26, 15), bas=pufla, kapak=pufla, altkapak=pufla, kas=pufla, gaga=gaga, altgaga=gaga, kuyruk=telek(0, 0, 0, True), kapali=telek(0, 0, 0, True), ickanat=telek(0, 0, 0, True), diskanat=telek(0, 0, 0, True), bacak=ayak, ayak=ayak, kasket=kumas(.0048, .15, 'bez', '2B3040'), rozet=pirinc, kayis=deri, canta=deri),
     res_nur=dict(govde=fok, bas=fok, yuzgec=fok, ayak=fok, kapak=fok, altkapak=fok, kas=killar, yagmurluk=lastik, yaka=lastik, yen=lastik, sapka=lastik, burun=burun, biyik=killar, fener=pirinc, isik=boya(.70)),
     res_pus=dict(govde=bulut, kol=bulut, kapak=bulut, altkapak=bulut, kas=bulut, yay=boya(.12), damlalar=boya(.66)),
@@ -184,8 +184,11 @@ def bul(model, parca):
 def goz(P, g):
     """Gerçek göz: ışınsal lifli iris, koyu dış halka, bebeğe doğru açılan ton, damarlı ak; parıltı oyunun gök yansımasından gelir."""
     from yuz import eye_frame
-    fw, lf, u = eye_frame(g['c'], g['out'], g['up']); q = (P - A(g['c'])) / g['r']; q = np.stack([q @ lf, q @ u / 1.03, q @ fw / .94], 1); q /= np.linalg.norm(q, axis=1)[:, None] + 1e-9; ro = np.arccos(np.clip(q[:, 2], -1, 1)); th = np.arctan2(q[:, 1], q[:, 0]); AI, AB = g.get('ai', .90), g.get('ab', .40)
+    fw, lf, u = eye_frame(g['c'], g['out'], g['up']); q = (P - A(g['c'])) / g['r']; q = np.stack([q @ lf, q @ u / 1.03, q @ fw / .94], 1); q /= np.linalg.norm(q, axis=1)[:, None] + 1e-9; ro = np.arccos(np.clip(q[:, 2], -1, 1)); th = np.arctan2(q[:, 1], q[:, 0]); AI, AB = g.get('ai', .98), g.get('ab', .56)
     ce = np.stack([np.cos(th), np.sin(th), 0 * th], 1); L1 = np.clip(fbm(ce + ro[:, None] * .09, .077, 3, 4), 0, 1); L2 = np.clip(fbm(ce + ro[:, None] * .06, .026, 5), 0, 1); L1 = np.clip((L1 - .5) * 1.9 + .5, 0, 1); L2 = np.clip((L2 - .5) * 1.8 + .5, 0, 1); t = np.clip((ro - AB) / (AI - AB), 0, 1); bb, ir = [hexc(x) for x in g['iris'][:2]][::-1]
     i_ = mix(bb, ir, smooth(.10, .95, t + .35 * (L1 - .5))) * (.50 + .95 * L1 * (.45 + .55 * L2))[:, None]; i_ = mix(i_, np.clip(bb * 1.12, 0, 1), np.exp(-((t - .16) / .10) ** 2) * .45 * L2); i_ = i_ * mix(A([.62]), A([1.25]), smooth(.5, -.7, q[:, 1])); i_ = mix(i_, ir * .16, smooth(.80, 1., t))
     ak = mix(hexc('EDE7E0'), hexc('CFA39A'), smooth(AI + .05, 2., ro) * .8); dm = np.abs(fbm(ce + ro[:, None] * .4, .14, 9, 4) * 2 - 1); ak = mix(ak, hexc('B4504A'), smooth(.035, .0, dm) * smooth(AI + .1, 1.9, ro) * .5); ak = ak * mix(A([1.]), A([.70]), smooth(.25, .95, q[:, 1]))
-    e = mix(i_, ak, smooth(AI - .02, AI + .035, ro)); return np.clip(mix(np.tile(hexc('07060A'), (len(P), 1)), e, smooth(AB - .025, AB + .04, ro + .03 * (L1 - .5))), 0, 1)
+    e = mix(i_, ak, smooth(AI - .02, AI + .035, ro)); e = mix(np.tile(hexc('07060A'), (len(P), 1)), e, smooth(AB - .025, AB + .04, ro + .03 * (L1 - .5)))
+    # gözde ışık: küçük portrede ve gölgede de canlı baksın (iki gözde aynı yanda, pencere gibi yumuşak kenar)
+    w = P[:, 0] * 0 + 1; e = mix(e, hexc('FFFFFF'), w * smooth(.23, .16, np.hypot(q[:, 0] - .24, (q[:, 1] - .34) * .85)) * .92); e = mix(e, hexc('E6F1FF'), w * smooth(.12, .06, np.hypot(q[:, 0] + .26, q[:, 1] + .32)) * .55)
+    return np.clip(e, 0, 1)

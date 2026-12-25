@@ -66,6 +66,7 @@ namespace Pofi.World
             finally { hold.Dispose(); }
             if (_body != null) { var wear = new List<SkinnedMeshRenderer>(); foreach (var tag in pet.GetComponentsInChildren<RealCosmetic>()) if (!gone.Contains(tag) && !SkinTrims.Contains(tag.name)) foreach (var sw in tag.GetComponentsInChildren<SkinnedMeshRenderer>()) if (!wear.Contains(sw)) wear.Add(sw); BodyTuck.Fit(BodyOf(pet), wear, hard, hardKey); }
             foreach (var c in root.GetComponentsInChildren<Collider>()) Object.Destroy(c);
+            foreach (var tag in pet.GetComponentsInChildren<RealCosmetic>()) if (!gone.Contains(tag)) foreach (var x in tag.GetComponentsInChildren<Renderer>()) ItemWeave.Fit(x);
         }
 
         // ---- temel giysi (kullanıcı, 23 Ekim 2026: "karakter kıyafetsiz kalmasın"): Okti hep sarı tişört + mercan şortla görünür.
