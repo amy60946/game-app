@@ -32,7 +32,7 @@ namespace Pofi.World
             for (var i = 0; i < Surfaces.Length; i++) if (_wood[i] != null) Shader.SetGlobalTexture(Surfaces[i].Name, _wood[i]);
         }
 
-        private static readonly (string Name, string File)[] Surfaces = { ("_PofiBark", "bark"), ("_PofiBarkN", "bark_n"), ("_PofiWood", "wood"), ("_PofiWoodN", "wood_n") };
+        private static readonly (string Name, string File)[] Surfaces = { ("_PofiBark", "bark"), ("_PofiBarkN", "bark_n"), ("_PofiWood", "wood"), ("_PofiWoodN", "wood_n"), ("_PofiOt", "grass"), ("_PofiOtN", "grass_n") };
         private static Texture2D[] _wood;
 
         private static byte[] Layer(int n, int cells, int seed)

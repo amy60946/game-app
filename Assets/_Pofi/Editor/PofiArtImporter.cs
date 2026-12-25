@@ -138,7 +138,7 @@ namespace Pofi.EditorTools
         private static TextureImporterFormat NatureFormat(string path)
         {
             var n = Path.GetFileNameWithoutExtension(path); if (n.StartsWith("sky_")) return TextureImporterFormat.ASTC_6x6;
-            var wood = n.StartsWith("bark") || n.StartsWith("birch") || n.StartsWith("wood") || n.StartsWith("leaf_");      // ağaç takımı: sekiz doku, bellek için bir kademe sıkı
+            var wood = n.StartsWith("bark") || n.StartsWith("birch") || n.StartsWith("wood") || n.StartsWith("grass") || n.StartsWith("leaf_");      // ağaç takımı: sekiz doku, bellek için bir kademe sıkı
             return !wood ? TextureImporterFormat.ASTC_4x4 : n.EndsWith("_n") ? TextureImporterFormat.ASTC_5x5 : TextureImporterFormat.ASTC_6x6;
         }
 
@@ -179,7 +179,7 @@ namespace Pofi.EditorTools
                 var nt = (TextureImporter)assetImporter; var n = Path.GetFileNameWithoutExtension(assetPath); var sky = n.StartsWith("sky_");
                 nt.textureType = TextureImporterType.Default; nt.alphaSource = TextureImporterAlphaSource.None; nt.mipmapEnabled = true;
                 nt.npotScale = TextureImporterNPOTScale.ToLarger;      // boyu ikinin kuvveti olmayan ve ara boylu doku sıkışmaz: 6144'lük gökyüzü derlemede 48 MB tutuyordu
-                nt.sRGBTexture = sky || n == "sand" || n == "rock" || n == "bark" || n == "birch" || n == "wood"; nt.maxTextureSize = sky ? 8192 : 1024; nt.anisoLevel = sky ? 1 : 8; nt.filterMode = FilterMode.Trilinear;
+                nt.sRGBTexture = sky || n == "sand" || n == "rock" || n == "bark" || n == "birch" || n == "wood" || n == "grass"; nt.maxTextureSize = sky ? 8192 : 1024; nt.anisoLevel = sky ? 1 : 8; nt.filterMode = FilterMode.Trilinear;
                 nt.wrapModeU = TextureWrapMode.Repeat; nt.wrapModeV = sky ? TextureWrapMode.Clamp : TextureWrapMode.Repeat;
                 nt.textureCompression = TextureImporterCompression.CompressedHQ;
                 foreach (var pn in new[] { "iPhone", "Android" })

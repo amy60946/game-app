@@ -33,10 +33,11 @@ Shader "Pofi/Grass"
             CBUFFER_END
             half _PofiAutumn;   // mevsim (H6): çimen biraz kurur, altın tona kayar
             half _PofiSnow;
+            TEXTURE2D(_PofiZemin); SAMPLER(sampler_PofiZemin); float4 _PofiZeminRect;      // adanın zemin resmi (x, z başlangıç; 1 / boy): tel bittiği yerin rengini alır
             float4 _PofiFoot;      // Okti'nin ayağı: xyz + etki yarıçapı
 
             struct Attributes { float4 positionOS : POSITION; float2 uv : TEXCOORD0; float4 color : COLOR; UNITY_VERTEX_INPUT_INSTANCE_ID };
-            struct Varyings { float4 positionCS : SV_POSITION; float3 positionWS : TEXCOORD0; float h : TEXCOORD1; float3 tint : TEXCOORD2; float2 bloom : TEXCOORD3; };
+            struct Varyings { float4 positionCS : SV_POSITION; float3 positionWS : TEXCOORD0; float h : TEXCOORD1; float3 tint : TEXCOORD2; float2 bloom : TEXCOORD3; float3 ground : TEXCOORD4; };
 
             // geçen bulut gölgesi: PofiGround ile aynı desen (değişirse ikisi birlikte)
             float hash12(float2 p) { float3 p3 = frac(p.xyx * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return frac((p3.x + p3.y) * p3.z); }
@@ -63,6 +64,8 @@ Shader "Pofi/Grass"
                 o.positionCS = TransformWorldToHClip(w);
                 o.h = h;
                 float mode = v.uv.x;
+                o.ground = float3(0.0, 0.0, 0.0);
+                if (_PofiSky.w > 0.5 && _PofiZeminRect.w > 0.0) { float3 z = SAMPLE_TEXTURE2D_LOD(_PofiZemin, sampler_PofiZemin, (w.xz - _PofiZeminRect.xy) * _PofiZeminRect.zw, 1.0).rgb; o.ground = PofiGreen(z) * 1.30; }
                 o.tint = mode >= 2.5 ? v.color.rgb : (mode >= 1.5 ? v.color.aaa : v.color.rgb);   // öbek başına ton (GrassField köşe rengi)
                 float2 cp = w.xz * 0.022 + _Time.y * float2(0.012, 0.007);
                 o.bloom = float2(mode >= 2.5 ? 1.0 : 0.0, smoothstep(0.50, 0.74, vnoise(cp) * 0.7 + vnoise(cp * 2.3 + 4.0) * 0.3));
@@ -79,7 +82,16 @@ Shader "Pofi/Grass"
                 }
                 Light light = GetMainLight(TransformWorldToShadowCoord(i.positionWS));
                 float lit = light.shadowAttenuation * (1.0 - i.bloom.y * 0.32);
-                [branch] if (_PofiSky.w > 0.5) return half4(PofiReal(PofiGreen(albedo) * 1.15, normalize(float3(0.0, 1.0, 0.0) + light.direction * 0.15), i.positionWS, 0.62, 0.03, 0.7 * i.h, lerp(0.45, 1.0, i.h), light.color, light.direction, lit), 1);
+                [branch] if (_PofiSky.w > 0.5)
+                {
+                    float3 g = max(PofiGreen(albedo) * 1.15, 0.0); float gl = i.ground.g;
+                    if (i.bloom.x < 0.5 && gl > 0.01)
+                    {   // dipte zeminle aynı ton ve gölge, uca doğru güneş alan canlı yeşil
+                        float3 hue = lerp(float3(0.652, 1.0, 0.128), i.ground / gl, 0.42);
+                        g = hue * gl * 0.80 * lerp(0.42, 1.75, i.h * i.h * 0.35 + i.h * 0.65) * i.tint; g = lerp(g, g.g * float3(1.05, 1.0, 0.36), 0.35 * i.h);
+                    }
+                    return half4(PofiReal(g, normalize(float3(0.0, 1.0, 0.0) + light.direction * 0.15), i.positionWS, 0.55, 0.03, 0.8 * i.h, lerp(0.50, 1.0, i.h), light.color, light.direction, lit), 1);
+                }
                 float3 col = albedo * (SampleSH(float3(0, 1, 0)) + float3(0.10, 0.135, 0.19) * (1.0 - lit) + light.color * 0.75 * lit);
                 return half4(PofiHaze(col, i.positionWS), 1);
             }

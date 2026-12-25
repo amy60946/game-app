@@ -35,6 +35,8 @@ Shader "Pofi/Ground"
             CBUFFER_END
             TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
             TEXTURE2D(_MaskMap); SAMPLER(sampler_MaskMap);
+            TEXTURE2D(_PofiOt); SAMPLER(sampler_PofiOt);          // gerçek çimen, üstten (art/gercekci/model/cimen.py)
+            TEXTURE2D(_PofiOtN); SAMPLER(sampler_PofiOtN);
             TEXTURE2D(_DetailMap); SAMPLER(sampler_DetailMap);
             TEXTURE2D(_PofiNoise); SAMPLER(sampler_PofiNoise);      // ortak gürültü (World/NoiseMap)
             #include "PofiRock.hlsl"
@@ -196,6 +198,17 @@ Shader "Pofi/Ground"
             {
                 Light light = GetMainLight(TransformWorldToShadowCoord(ws)); float3 sun = light.color * _PofiSky.z, L = light.direction, V = normalize(GetCameraPositionWS() - ws);
                 float2 p = ws.xz; float rough = 0.9, wet = 0.0, under = 0.0, depth = 0.0; float cav = 1.0, sheen = 0.0; float3 c = PofiGreen(albedo) * lerp(1.30, 1.0, sand);
+                // çimen: adanın yeşili nerede ve ne tondaysa orada gerçek çimen yaprakları; toprağa geçişte önce uzun tutamlar kalır
+                float ot = saturate((albedo.g - max(albedo.r, albedo.b)) / max(albedo.g, 0.02) * 5.0) * (1.0 - sand) * (1.0 - snowK) * (1.0 - rockK);
+                [branch] if (ot > 0.01)
+                {
+                    float3 t = SAMPLE_TEXTURE2D(_PofiOt, sampler_PofiOt, p / 1.5).rgb, on = SAMPLE_TEXTURE2D(_PofiOtN, sampler_PofiOtN, p / 1.5).rgb;
+                    float3 t2 = SAMPLE_TEXTURE2D(_PofiOt, sampler_PofiOt, float2(p.x * 0.8 + p.y * 0.6, p.y * 0.8 - p.x * 0.6) / 6.7 + 0.37).rgb;
+                    float w2 = 0.30 + 0.35 * smoothstep(6.0, 26.0, camd); t = lerp(t, t2, w2);
+                    float k = smoothstep(0.0, 0.22, ot - 0.55 + (on.z - 0.35) * 1.1); float3 hue = c / max(c.g, 0.02) / float3(0.652, 1.0, 0.128);
+                    float3 oc = t * (c.g * 0.80 / 0.115) * lerp(float3(1.0, 1.0, 1.0), hue, 0.42) * lerp(0.86, 1.14, nz.g);
+                    c = lerp(c, oc, k); cav = lerp(1.0, lerp(0.50, 1.10, on.z), k * (1.0 - w2)); float2 e = (on.xy * 2.0 - 1.0) * k * (1.0 - w2) * 0.75; n = normalize(n - float3(e.x, 0.0, e.y));
+                }
                 [branch] if (rockK > 0.01)
                 {
                     float3 rn = n; float ra, rr; float3 rc = PofiStone(ws, rn, smoothstep(0.6, 2.4, ws.y), ra, rr); float low = 1.0 - smoothstep(0.25, 1.1, ws.y + nz.r * 0.5); rc *= lerp(1.0, 0.55, low * step(0.5, _PofiLandRect.w * 1000.0)); rr = lerp(rr, 0.35, low);

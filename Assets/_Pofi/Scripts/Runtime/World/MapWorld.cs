@@ -134,7 +134,13 @@ namespace Pofi.World
             var gsh = Shader.Find("Pofi/Ground");
             var mat = gsh != null ? new Material(gsh) : PetModels.NewMaterial(Color.white, 0.12f);
             var tex = Resources.Load<Texture2D>("Env/ground_v6/ground_v6");
-            if (tex != null) mat.SetTexture("_BaseMap", tex);
+            if (tex != null)
+            {
+                mat.SetTexture("_BaseMap", tex);
+                // çimen telleri bittikleri yerin rengini aynı resimden alır (Pofi/Grass)
+                var o = transform.position; Shader.SetGlobalTexture("_PofiZemin", tex);
+                Shader.SetGlobalVector("_PofiZeminRect", new Vector4(f.X0 + o.x, f.Z0 + o.z, 1f / ((f.Nx - 1) * f.Step), 1f / ((f.Nz - 1) * f.Step)));
+            }
             mat.SetFloat("_RockStrata", 1f);   // dik yüzlerde tabaka bantları + dikey oluklar (taslaktaki kaya)
             var mask = Resources.Load<Texture2D>("Env/ground_v6/ground_v6_mask");   // r: kanyon kaldırımı (bake_game.py)
             if (mask != null) { mat.SetTexture("_MaskMap", mask); mat.SetFloat("_Cobble", 1f); }
