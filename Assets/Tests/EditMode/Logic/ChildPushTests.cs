@@ -215,5 +215,49 @@ namespace Pofi.Tests.Logic
             ChildPush.Accept(st);
             Assert.IsTrue(st.Allowed); Assert.IsFalse(st.Refused); Assert.IsFalse(st.Denied);
         }
+
+        [Test]
+        public void Yeniden_kurulumda_izin_hic_sorulmadiysa_eski_durum_silinir_ve_kart_cikar()
+        {
+            var now = new DateTime(2026, 12, 26, 9, 0, 0, DateTimeKind.Utc);
+            foreach (var old in new[]
+            {
+                new ChildPushState { Allowed = true, Token = "eski" },
+                new ChildPushState { Refused = true, Shown = 1 },
+                new ChildPushState { Shown = ChildPush.MaxOffers, LastShownUtcTicks = now.Ticks },
+            })
+            {
+                Assert.IsFalse(ChildPush.ShouldOffer(old, now));
+                Assert.IsTrue(ChildPush.Check(old, "unasked"));
+                Assert.IsTrue(ChildPush.ShouldOffer(old, now));
+                Assert.IsNull(old.Token);
+                Assert.IsFalse(ChildPush.Check(old, "unasked"), "yalnız bir kez");
+            }
+        }
+
+        [Test]
+        public void Cihaz_denetimi_bu_cihazdaki_karari_bozmaz()
+        {
+            var now = new DateTime(2026, 12, 26, 9, 0, 0, DateTimeKind.Utc);
+            var refused = new ChildPushState();
+            ChildPush.Refuse(refused);
+            Assert.IsFalse(ChildPush.Check(refused, "unasked"));
+            Assert.IsTrue(refused.Refused, "veli bu cihazda istemedi: yeniden sorulmaz");
+
+            var shown = new ChildPushState();
+            ChildPush.MarkShown(shown, now);
+            Assert.IsTrue(ChildPush.Check(shown, "unasked"));
+            Assert.AreEqual(1, shown.Shown, "kart bugün çıktı: hemen yeniden çıkmaz");
+
+            var ok = new ChildPushState { Allowed = true };
+            Assert.IsFalse(ChildPush.Check(ok, "failed"));
+            Assert.IsFalse(ok.Known, "yanıt yoksa sonraki oturumda yeniden");
+            Assert.IsTrue(ChildPush.Check(ok, null));
+            Assert.IsTrue(ok.Allowed);
+
+            var closed = new ChildPushState { Allowed = true };
+            Assert.IsTrue(ChildPush.Check(closed, "off"));
+            Assert.IsTrue(closed.Denied); Assert.IsFalse(closed.Allowed);
+        }
     }
 }

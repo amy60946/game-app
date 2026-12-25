@@ -16,7 +16,7 @@ namespace Pofi.Core
         private const string Receiver = "PofiPush";
         private const float Timeout = 20f;
         private static PushBridge _inst;
-        private Action<string, string> _done;   // (anahtar, neden: "denied" | "failed" | "off" | "unavailable")
+        private Action<string, string> _done;   // (anahtar, neden: "denied" | "failed" | "off" | "unasked" | "unavailable")
         private Coroutine _wait;
 
 #if UNITY_IOS && !UNITY_EDITOR
@@ -68,7 +68,7 @@ namespace Pofi.Core
                 {
                     if (c.CallStatic<bool>("needsPermission", a))
                     {
-                        if (!ask) { Finish(null, "off"); return; }
+                        if (!ask) { Finish(null, "unasked"); return; }   // Android "sorulmadı" ile "reddedildi"yi ayırmaz; yeniden istenince "denied" döner
                         var cb = new UnityEngine.Android.PermissionCallbacks();
                         cb.PermissionGranted += _ => _main.Enqueue(Token);
                         cb.PermissionDenied += _ => _main.Enqueue(() => Finish(null, "denied"));
@@ -94,7 +94,7 @@ namespace Pofi.Core
 
         /// <summary>
         /// <paramref name="ask"/> true: izin henüz sorulmadıysa iOS sorusu açılır (yalnız veli kabul ettikten sonra çağrılır).
-        /// false: soru açılmaz; izin zaten verilmişse anahtar alınır, verilmemişse "off". Sonuç ana iş parçacığında.
+        /// false: soru açılmaz; izin zaten verilmişse anahtar alınır; kapalıysa "off", hiç sorulmadıysa "unasked". Sonuç ana iş parçacığında.
         /// </summary>
         public static void Request(bool ask, Action<string, string> done)
         {

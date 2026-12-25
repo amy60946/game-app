@@ -122,6 +122,15 @@ namespace Pofi.Core
         {
             if (!PushAvailable || State == null || UtcNow - _pushReadAt < TimeSpan.FromMinutes(10)) return;
             _pushReadAt = UtcNow;
+            var mine = State.Push ?? (State.Push = new Logic.App.ChildPushState());
+            if (!mine.Known)   // izin durumu eski kurulumdan kalmış olabilir: ebeveynin anahtarını beklemeden cihaza sorulur (soru açılmaz)
+            {
+                var answer = new TaskCompletionSource<string>();
+                PushBridge.Request(false, (token, why) => answer.TrySetResult(token != null ? null : why));
+                var state = await answer.Task;
+                if (State == null || State.Push != mine) return;
+                if (Logic.App.ChildPush.Check(mine, state)) Save();
+            }
             bool? on;
             try { on = await _remote.ChildPushEnabledAsync(); }
             catch (Exception e) { Debug.LogException(e); return; }
@@ -165,7 +174,7 @@ namespace Pofi.Core
             if (token == null)
             {
                 if (why == "denied") { Logic.App.ChildPush.Deny(st); Save(); done?.Invoke("denied"); return; }
-                if (why == "off") { if (Logic.App.ChildPush.Lost(st)) Save(); done?.Invoke("denied"); return; }   // bu cihazda izin yok: davet yeniden çıkabilir
+                if (why == "off" || why == "unasked") { if (Logic.App.ChildPush.Lost(st)) Save(); done?.Invoke("denied"); return; }   // bu cihazda izin yok: davet yeniden çıkabilir
                 if (done != null) { Logic.App.ChildPush.Accept(st); Save(); }   // izin verildi, anahtar gelmedi (ağ): sonraki oturumda yeniden
                 done?.Invoke("later");
                 return;
