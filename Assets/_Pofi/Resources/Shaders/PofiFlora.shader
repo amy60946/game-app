@@ -24,6 +24,7 @@ Shader "Pofi/Flora"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             #include "PofiHaze.hlsl"
+            #include "PofiDoga.hlsl"
             #include "PofiStage.hlsl"
 
             CBUFFER_START(UnityPerMaterial)
@@ -89,6 +90,7 @@ Shader "Pofi/Flora"
                 albedo = lerp(albedo, half3(0.88, 0.93, 1.0), 0.32 * _PofiSnow * saturate(n.y) * i.k.y);
                 Light light = GetMainLight(TransformWorldToShadowCoord(i.positionWS));
                 float sh = light.shadowAttenuation * (1.0 - i.k.z * 0.32);
+                [branch] if (_PofiSky.w > 0.5) return half4(PofiReal(albedo, n, i.positionWS, 0.55, 0.04, 0.9, lerp(0.35, 1.0, i.tint.a), light.color, light.direction, sh), 1);
                 float ndl = dot(n, light.direction);
                 float lit = saturate(ndl * 0.65 + 0.35) * sh;
                 float thru = pow(saturate(dot(-v, light.direction)), 2.0) * saturate(0.6 - ndl) * sh;      // arkadan gelen güneş

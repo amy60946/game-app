@@ -45,6 +45,7 @@ Shader "Pofi/Craft"
             #pragma multi_compile_fog
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             #include "PofiHaze.hlsl"
+            #include "PofiDoga.hlsl"
             TEXTURE2D(_PofiNoise); SAMPLER(sampler_PofiNoise);
 
             struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; float2 uv : TEXCOORD0; float2 extra : TEXCOORD1; half4 color : COLOR; };
@@ -119,6 +120,11 @@ Shader "Pofi/Craft"
                 half sn = smoothstep(0.45, 0.80, n.y + (Noise3(w.xz / 6.0).g - 0.5) * 0.5) * _PofiSnow * _Env; c = lerp(c, half3(0.86, 0.90, 0.96), sn);
                 #endif
                 Light l = GetMainLight(TransformWorldToShadowCoord(w));
+                [branch] if (_PofiSky.w > 0.5)
+                {
+                    half gl = i.uv.w < 1.5 ? i.uv.w * _Glow : saturate((_Glow - (i.uv.w - 2.0)) * 8.0) * 1.25;
+                    return half4(saturate(PofiReal(c, n, w, lerp(0.78, 0.16, gloss), lerp(0.04, 0.10, gloss), back, lerp(0.55, 1.0, ao), l.color, l.direction, l.shadowAttenuation) + i.color.rgb * gl), 1.0);
+                }
                 half d = dot(n, l.direction), nl = saturate(d), wrap = saturate(d * 0.65 + 0.35);
                 half lit = (lerp(nl, wrap * wrap, 0.45) + back * saturate(-d) * 0.75) * lerp(1.0, l.shadowAttenuation, 0.92);
                 half3 col = c * (SampleSH(n) * lerp(0.70, 1.0, ao) + l.color * lit);

@@ -63,5 +63,5 @@ float kab(vec2 u){float w=fbm(u*vec2(4.,4.),4.,1.,4)*.05+sin(u.x*6.2831853)*.012
 const KAYA = `
 float kaya(vec2 u){vec2 w=vec2(fbm(u*4.,4.,1.,5),fbm(u*4.,4.,11.,5));vec3 a=wor((u+w*.16)*5.,5.,3.,1.),b=wor((u+w*.12)*13.,13.,7.,1.);float c1=smoothstep(.0,.07,a.y-a.x),c2=smoothstep(0.,.09,b.y-b.x);float t=fbm(u*9.,9.,21.,6);float cuk=wor(u*48.,48.,31.,1.).x,c3=wor(u*120.,120.,33.,1.).x;
   return -(1.-c1)*.0060*smoothstep(-.1,.3,fbm(u*3.,3.,51.,3))-(1.-c2)*.0024*smoothstep(-.05,.3,fbm(u*5.,5.,61.,3))+(a.z-.5)*.007+t*.016-(1.-smoothstep(.0,.36,cuk))*.0024*smoothstep(-.1,.2,fbm(u*6.,6.,71.,3))+(c3-.4)*.0012;}`;
-for (const [k, v] of Object.entries(T)) { if (AD.length && !AD.includes(k)) continue; await pisir({ ...v, fs: v.fs.replace('KUM\n', KUM + '\n').replace('KAYA\n', KAYA + '\n').replace('KABUK\n', KABUK + '\n').replaceAll('smoothstep(', 'ss('), cikti: `${O}/${k}.webp`, karo: 256 }); }
+for (const [k, v] of Object.entries(T)) { if (AD.length && !AD.includes(k)) continue; await pisir({ ...v, fs: v.fs.replace('KUM\n', KUM + '\n').replace('KAYA\n', KAYA + '\n').replace('KABUK\n', KABUK + '\n').replaceAll('smoothstep(', 'ss('), cikti: `${O}/${k}.${process.env.UZ || 'webp'}`, karo: 256 }); }
 await kapat();

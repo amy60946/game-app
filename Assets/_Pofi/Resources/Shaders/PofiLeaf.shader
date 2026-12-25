@@ -68,6 +68,7 @@ Shader "Pofi/Leaf"
             #pragma multi_compile_fog
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             #include "PofiHaze.hlsl"
+            #include "PofiDoga.hlsl"
             TEXTURE2D(_PofiNoise); SAMPLER(sampler_PofiNoise);
 
             struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; float2 uv : TEXCOORD0; float3 root : TEXCOORD1; float3 kind : TEXCOORD2; half4 color : COLOR; };
@@ -170,6 +171,7 @@ Shader "Pofi/Leaf"
                 }
 
                 Light light = GetMainLight(TransformWorldToShadowCoord(i.positionWS));
+                [branch] if (_PofiSky.w > 0.5) return half4(PofiReal(albedo * lerp(1.25, 1.0, leaf), n, i.positionWS, lerp(0.85, 0.46, leaf), 0.04, 0.85 * leaf * step(kind, 0.25), lerp(0.34, 1.0, ao), light.color, light.direction, light.shadowAttenuation), alpha);
                 float shadow = light.shadowAttenuation, ndl = dot(n, light.direction);
                 float lit = smoothstep(-0.20, 0.62, ndl) * shadow * lerp(0.55, 1.0, ao);
                 half3 amb = SampleSH(n) * lerp(0.62, 1.0, saturate(n.y * 0.5 + 0.5)) * lerp(0.55, 1.0, ao);

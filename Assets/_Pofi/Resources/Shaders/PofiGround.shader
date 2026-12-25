@@ -38,6 +38,8 @@ Shader "Pofi/Ground"
             TEXTURE2D(_DetailMap); SAMPLER(sampler_DetailMap);
             TEXTURE2D(_PofiNoise); SAMPLER(sampler_PofiNoise);      // ortak gürültü (World/NoiseMap)
             #include "PofiRock.hlsl"
+            #define POFI_KUM
+            #include "PofiDoga.hlsl"
 
             struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; float2 uv : TEXCOORD0; };
             struct Varyings { float4 positionCS : SV_POSITION; float3 positionWS : TEXCOORD0; float3 normalWS : TEXCOORD1; float2 uv : TEXCOORD2; };
@@ -188,6 +190,39 @@ Shader "Pofi/Ground"
                 return float3(h * (1.0 - tr * 0.6) - tr * 0.045, hollow, tr);
             }
 
+            // gerçekçi ışık (25 Aralık 2026): gerçek kum, kıyıda ıslak cilalı bant, deniz dibi ve ışık ağı; güneş + gökyüzü + film eğrisi (PofiDoga)
+            float3 Real(float3 albedo, float3 n, float3 ws, float sand, float snowK, float camd, float3 nz)
+            {
+                Light light = GetMainLight(TransformWorldToShadowCoord(ws)); float3 sun = light.color * _PofiSky.z, L = light.direction, V = normalize(GetCameraPositionWS() - ws);
+                float2 p = ws.xz; float rough = 0.9, wet = 0.0, under = 0.0, depth = 0.0; float3 c = albedo * lerp(1.45, 1.0, sand);
+                [branch] if (sand > 0.01)
+                {
+                    float2 slope, hs = _PofiLandRect.w > 0.0 ? PofiLandSoft(p) : float2(1.0, -20.0); float y = _PofiLandRect.w > 0.0 ? ws.y : 1.0, r;
+                    float3 k = PofiSandColor(p, 1.0 - smoothstep(9.0, 30.0, camd), nz.b, slope, r);
+                    float swash = PofiSwash(PofiPhase(p)), film = 1.0 - smoothstep(swash, swash + 0.10, y); wet = 1.0 - smoothstep(0.08, 0.20, y + (nz.r - 0.5) * 0.07); under = 1.0 - smoothstep(-0.06, 0.03, y - swash);
+                    depth = max(PofiDepth(hs) + swash * under, 0.0) * step(0.0, hs.y + 0.5);
+                    k = lerp(k, k * k * float3(0.92, 0.86, 0.80) * 1.02, wet * lerp(0.93, 0.40, smoothstep(0.0, 0.25, depth) * under)); r = lerp(r, lerp(0.52, 0.17, film), wet); slope *= lerp(1.0, lerp(0.42, 0.10, film), wet);
+                    // deniz dibi: açık renk kum, çayır ve resif lekeleri
+                    float reef = smoothstep(0.50, 0.62, PofiG(p * 0.052 + 3.0) * 0.62 + PofiG(p * 0.17) * 0.28 + PofiG(p * 0.7) * 0.10) * smoothstep(0.75, 1.5, depth);
+                    k = lerp(k, float3(0.70, 0.64, 0.50) * (0.85 + 0.3 * nz.r), smoothstep(0.03, 0.6, depth) * under * 0.75); k = lerp(k, float3(0.075, 0.085, 0.050) * (0.5 + 1.1 * nz.g), reef * 0.90);
+                    c = lerp(albedo, k * float3(0.98, 0.91, 0.81), sand); rough = lerp(rough, r, sand); wet *= sand; under *= sand;
+                    n = normalize(lerp(n, float3(0.0, 1.0, 0.0), wet * 0.75) + float3(-slope.x, 0.0, -slope.y) * 1.15 * sand);
+                }
+                float ndl = saturate(dot(n, L)), sh = light.shadowAttenuation; float3 amb = PofiAmbient(n);
+                float2 cp = p * 0.022 + _Time.y * float2(0.012, 0.007); sh *= 1.0 - 0.18 * smoothstep(0.50, 0.74, vnoise(cp) * 0.7 + vnoise(cp * 2.3 + 4.0) * 0.3) * (1.0 - under);
+                float3 col = c * (sun * ndl * sh / 3.14159 * lerp(1.12, 1.0, under) + amb * lerp(0.66, 1.0, under));
+                // ıslak kumda gökyüzü ve güneş; kuru kumda hafif parlaklık
+                float ndv = max(dot(n, V), 0.02), F = (0.04 + 0.96 * pow(1.0 - ndv, 5.0)) * lerp(0.0, 1.0, wet) * (1.0 - under);
+                float3 H = normalize(V + L); float a2 = rough * rough * rough * rough, nh = saturate(dot(n, H)), dd = nh * nh * (a2 - 1.0) + 1.0;
+                col = lerp(col, PofiSkyColor(normalize(reflect(-V, n) + float3(0.0, 0.02, 0.0)), lerp(2.0, 6.0, rough)), F * (1.0 - rough)) + sun * min(a2 / (3.14159 * dd * dd) * 0.05, 4.0) * ndl * sh * (1.0 - under) * (sand + snowK * 0.3);
+                [branch] if (under > 0.01)
+                {
+                    col *= 1.0 + under * (PofiCaustics(ws, L) * 0.58 - 0.10) * smoothstep(0.02, 0.30, depth) * exp(-depth * 0.22) * (1.0 - smoothstep(14.0, 60.0, camd)) * lerp(0.35, 1.0, sh);
+                    col *= lerp(float3(1.0, 1.0, 1.0), PofiAbsorb(depth, V.y), under);
+                }
+                return PofiTon(PofiAir(col, ws));
+            }
+
             half4 frag(Varyings i) : SV_Target
             {
                 float4 tex = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv);
@@ -268,6 +303,7 @@ Shader "Pofi/Ground"
                 float3 sx = ddx(i.positionWS), sy = ddy(i.positionWS), s1 = cross(sy, n), s2 = cross(n, sx); float sdet = dot(sx, s1);
                 float hx = ddx(snowH), hy = ddy(snowH);
                 if (snowK > 0.01) n = normalize(abs(sdet) * n - sign(sdet) * lerp(0.70, 1.10, snowN) * (hx * s1 + hy * s2) + n * 1e-9);
+                [branch] if (_PofiSky.w > 0.5) return half4(Real(albedo, n, i.positionWS, sand * (1.0 - steep), snowK, camd, nz), 1.0);
                 // ıslak kum: suya yakın alçak kum koyulaşır
                 float wet = saturate((_WetLevel - i.positionWS.y) / _WetLevel) * sand;
                 albedo *= lerp(1.0, 0.72, wet);

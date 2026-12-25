@@ -25,5 +25,5 @@ export async function ac() {
   });
   return p;
 }
-export async function pisir({ cikti, ...a }) { const pg = await ac(); const t = Date.now(); const s = await pg.evaluate(x => window.pisir(x), a); fs.writeFileSync(cikti, Buffer.from(s, 'base64')); console.log(cikti.split('/').pop(), a.w + 'x' + a.h, Math.round(fs.statSync(cikti).size / 1024) + ' KB', Date.now() - t + ' ms'); }
+export async function pisir({ cikti, ...a }) { if (cikti.endsWith('.png')) a.tip = 'image/png'; const pg = await ac(); const t = Date.now(); const s = await pg.evaluate(x => window.pisir(x), a); fs.writeFileSync(cikti, Buffer.from(s, 'base64')); console.log(cikti.split('/').pop(), a.w + 'x' + a.h, Math.round(fs.statSync(cikti).size / 1024) + ' KB', Date.now() - t + ' ms'); }
 export async function kapat() { await b?.close(); }

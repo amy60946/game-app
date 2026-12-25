@@ -50,5 +50,5 @@ void main(){
   col*=1.02;vec3 e=clamp(col*.5,0.,1.);e=mix(e*12.92,1.055*pow(e,vec3(1./2.4))-.055,step(.0031308,e));
   o=vec4(e+(hs(gl_FragCoord.xy+3.1)+hs(gl_FragCoord.xy+7.7)-1.)/255.,1);}`;
 const g = [-.68,.60,.16], l = Math.hypot(...g);
-await pisir({ fs, w: EN, h: EN / 4, uni: { G: g.map(v => v / l) }, q: .86, cikti: `${O}/gok.webp`, karo: 192 });
+await pisir({ fs, w: EN, h: EN / 4, uni: { G: g.map(v => v / l) }, q: .86, cikti: `${O}/gok.${process.env.UZ || 'webp'}`, karo: 192 });
 await kapat();
