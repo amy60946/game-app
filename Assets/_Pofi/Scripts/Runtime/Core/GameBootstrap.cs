@@ -127,6 +127,7 @@ namespace Pofi.Core
             catch (Exception e) { Debug.LogException(e); return; }
             if (on == null || State == null) return;
             PushEnabledByParent = on.Value;
+            if (Logic.App.ChildPush.ParentSwitch(State.Push ?? (State.Push = new Logic.App.ChildPushState()), on.Value)) Save();
             if (!on.Value) { _pushRegistered = false; return; }   // ebeveyn kapattı: sunucu anahtarları sildi, yeniden açarsa yeniden kaydedilir
             var st = State.Push ?? (State.Push = new Logic.App.ChildPushState());
             if (!_pushRegistered && Logic.App.ChildPush.ShouldRegister(st, true))
@@ -163,8 +164,8 @@ namespace Pofi.Core
             var st = State.Push ?? (State.Push = new Logic.App.ChildPushState());
             if (token == null)
             {
-                if (why == "denied") { Logic.App.ChildPush.Refuse(st); Save(); done?.Invoke("denied"); return; }
-                if (why == "off") { done?.Invoke("denied"); return; }   // sessiz yenilemede izin kapatılmış: dokunma
+                if (why == "denied") { Logic.App.ChildPush.Deny(st); Save(); done?.Invoke("denied"); return; }
+                if (why == "off") { if (Logic.App.ChildPush.Lost(st)) Save(); done?.Invoke("denied"); return; }   // bu cihazda izin yok: davet yeniden çıkabilir
                 if (done != null) { Logic.App.ChildPush.Accept(st); Save(); }   // izin verildi, anahtar gelmedi (ağ): sonraki oturumda yeniden
                 done?.Invoke("later");
                 return;
@@ -556,6 +557,7 @@ namespace Pofi.Core
             // Yanıt beklenirken çocuk XP kazandıysa karar eski anlık görüntüye göreydi: yedek alınmaz, sonraki açılışta yeniden bakılır
             if (r.Adopt != null && State.Xp.TotalXp == xpBefore)
             {
+                r.Adopt.Push = State.Push ?? new Logic.App.ChildPushState();   // bildirim izni bu cihazındır, yedekten gelmez
                 Adopt(r.Adopt);
                 // Zaman ancak alınan yedek yerele gerçekten yazıldıysa işlenir (kapanma ya da dolu depolama: yeniden karşılaştırılır)
                 if (SaveChecked() && r.AdoptedUpdatedAt != null && _remote is ISaveServerClock clock)
