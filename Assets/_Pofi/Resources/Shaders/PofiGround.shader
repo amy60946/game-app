@@ -287,10 +287,10 @@ Shader "Pofi/Ground"
                 float4 mk = SAMPLE_TEXTURE2D(_MaskMap, sampler_MaskMap, i.uv);
                 float cob = mk.r * _Cobble * (1.0 - steep);
                 float camd = distance(GetCameraPositionWS(), i.positionWS);
-                // çiçek tarlası (maske g: çan çiçeği, b: turuncu): yakında 3B öbekler (GrassField) var, uzakta zemin rengi olarak
-                float farF = smoothstep(7.0, 13.0, camd) * _Cobble * (1.0 - steep);
+                // çiçek tarlası (maske g: çan çiçeği, b: turuncu): 45 metreye kadar gerçek çiçekler var (GrassField, Undergrowth), ötesinde seyrek renk olarak
+                float farF = (_PofiSky.w > 0.5 ? lerp(0.22, 0.75, smoothstep(26.0, 52.0, camd)) * smoothstep(6.0, 12.0, camd) : smoothstep(7.0, 13.0, camd)) * _Cobble * (1.0 - steep);
                 float speck = smoothstep(0.35, 0.75, vnoise(p * 2.3) * 0.6 + vnoise(p * 7.0) * 0.4);
-                albedo = lerp(albedo, lerp(Lin(float3(0.26, 0.29, 0.72)), Lin(float3(0.40, 0.37, 0.82)), speck), saturate(mk.g * 1.4) * lerp(0.55, 0.9, speck) * farF);
+                albedo = lerp(albedo, lerp(Lin(float3(0.36, 0.33, 0.66)), Lin(float3(0.52, 0.46, 0.80)), speck), saturate(mk.g * 1.4) * lerp(0.55, 0.9, speck) * farF);
                 albedo = lerp(albedo, Lin(float3(0.90, 0.56, 0.26)), saturate(mk.b * 1.2) * speck * 0.6 * farF);
                 float3 dm = SAMPLE_TEXTURE2D(_DetailMap, sampler_DetailMap, i.uv).rgb;
                 float big = SAMPLE_TEXTURE2D(_PofiNoise, sampler_PofiNoise, p / 94.0 + 0.4).r;

@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace Pofi.Logic.Island
 {
-    public enum PlantKind { Fern, TallGrass, Lupin, Daisy, Poppy, Broadleaf, Reed, Shrub, Clover, Clod, SnowTuft, SnowStone, SnowSprig, SnowDrift }
+    public enum PlantKind { Fern, TallGrass, Lupin, Daisy, Poppy, Broadleaf, Reed, Shrub, Clover, Bluebell, Marigold, Clod, SnowTuft, SnowStone, SnowSprig, SnowDrift }
 
     /// <summary>Tek bitki öbeği: yer (ada metresi), yön (derece), boy çarpanı, ton (0..1; renk çeşidi).</summary>
     public struct Plant
@@ -112,7 +112,10 @@ namespace Pofi.Logic.Island
             var shore = lake < 2.4f ? Smooth(2.4f, 1.0f, lake) : 0f;
             d = Math.Max(d * clump, shore * 0.75f * (0.5f + 0.5f * clump));
             d *= Village(x, z);
-            var carpet = roll > d;                                       // ağaç altında boş kalan yer yonca halısıyla dolar: koyu, sık orman zemini
+            // çan çiçeği ve turuncu çiçek tarlaları (zemin maskesiyle aynı yerler): uzakta da boya değil gerçek çiçek görünür
+            float bell = _t.Bluebell(x, z), orange = _t.OrangeFlower(x, z);
+            var field = path > PathClearTall && shore <= 0f && Math.Max(bell, orange) > 0.12f && roll < Math.Min(0.88f, Math.Max(bell, orange) * 1.5f);
+            var carpet = !field && roll > d;                                       // ağaç altında boş kalan yer yonca halısıyla dolar: koyu, sık orman zemini
             if (carpet && (shade < 0.30f || roll > 0.25f + shade * 0.75f)) return false;
 
             foreach (var (kx, kz, kr) in _keep)
@@ -127,6 +130,7 @@ namespace Pofi.Logic.Island
             var pick = Hash(gx - 31, gz + 47);
             var kind = Pick(x, z, pick, shade, edge, shore);
             if (carpet) kind = PlantKind.Clover;
+            else if (field) kind = bell >= orange ? PlantKind.Bluebell : PlantKind.Marigold;
             if (kind == PlantKind.Shrub && (path < 1.9f || Hash(gx - 31, gz + 47) < 0.90f && TooClose(gx, gz))) kind = PlantKind.TallGrass;
             if ((kind == PlantKind.Lupin || kind == PlantKind.Reed || kind == PlantKind.Fern) && path < PathClearTall) kind = PlantKind.Daisy;
             var size = Hash(gx + 5, gz - 13);
@@ -172,10 +176,10 @@ namespace Pofi.Logic.Island
         {
             if (shore > 0.3f) return pick < 0.6f ? PlantKind.Reed : PlantKind.TallGrass;
             if (shade > 0.42f)
-                return pick < 0.50f ? PlantKind.Fern : pick < 0.72f ? PlantKind.Broadleaf : pick < 0.82f ? PlantKind.TallGrass : pick < 0.90f ? PlantKind.Shrub : PlantKind.Lupin;
+                return pick < 0.48f ? PlantKind.Fern : pick < 0.68f ? PlantKind.Broadleaf : pick < 0.77f ? PlantKind.TallGrass : pick < 0.85f ? PlantKind.Shrub : pick < 0.94f ? PlantKind.Bluebell : PlantKind.Lupin;
             // çiçekler tek tek değil, tür tür öbeklenir
             var s = Noise(x * 0.13f + 40f, z * 0.13f + 9f);
-            var flower = s < 0.38f ? PlantKind.Daisy : s < 0.5f ? PlantKind.Poppy : s < 0.68f ? PlantKind.Lupin : PlantKind.Daisy;
+            var flower = s < 0.38f ? PlantKind.Daisy : s < 0.5f ? PlantKind.Poppy : s < 0.66f ? PlantKind.Lupin : s < 0.72f ? PlantKind.Marigold : PlantKind.Daisy;
             if (edge > 0.4f) return pick < 0.52f ? PlantKind.TallGrass : pick < 0.84f ? flower : pick < 0.92f ? PlantKind.Shrub : PlantKind.Fern;
             return pick < 0.34f ? PlantKind.TallGrass : pick < 0.86f ? flower : pick < 0.95f ? PlantKind.Shrub : PlantKind.Broadleaf;
         }

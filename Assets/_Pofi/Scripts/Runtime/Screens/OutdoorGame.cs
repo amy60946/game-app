@@ -85,7 +85,7 @@ namespace Pofi.Screens
         /// <summary>Çiçek, eğrelti, uzun ot… tek ağda (adanın bitki kalıpları).</summary>
         protected Transform Plants(IEnumerable<Plant> list, Func<float, float, float> h, bool low = false)
         {
-            var v = new List<Vector3>(); var n = new List<Vector3>(); var u = new List<Vector2>(); var c = new List<Color>(); var t = new List<int>(); var slots = new Color[4]; var k = 0;
+            var v = new List<Vector3>(); var n = new List<Vector3>(); var u = new List<Vector4>(); var c = new List<Color>(); var t = new List<int>(); var slots = new Color[4]; var k = 0;
             foreach (var p in list)
             {
                 var m = PlantMeshes.Get(p.Kind, k++ % PlantMeshes.Variants, low); PlantMeshes.Palette(p.Kind, p.Tone, slots); var q = Quaternion.Euler(0f, p.Yaw, 0f); var at = new Vector3(p.X, h(p.X, p.Z) - 0.02f, p.Z); var b = v.Count;

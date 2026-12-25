@@ -23,16 +23,16 @@ namespace Pofi.World
                 _tex.SetPixels32(px); _tex.Apply(true, true);
             }
             Shader.SetGlobalTexture(Id, _tex);
-            // kabuk ve tahta (art/gercekci/model/kabuk.py): ağaç, kök, kütük, köprü aynı resimleri kullanır
+            // kabuk, tahta, çimen ve bitki resimleri (art/gercekci/model: kabuk.py, cimen.py, bitki.py): bütün ada aynılarını kullanır
             if (_wood == null)
             {
                 _wood = new Texture2D[Surfaces.Length];
-                for (var i = 0; i < Surfaces.Length; i++) _wood[i] = Resources.Load<Texture2D>("Nature/" + Surfaces[i].File);
+                for (var i = 0; i < Surfaces.Length; i++) _wood[i] = Resources.Load<Texture2D>(Surfaces[i].File);
             }
             for (var i = 0; i < Surfaces.Length; i++) if (_wood[i] != null) Shader.SetGlobalTexture(Surfaces[i].Name, _wood[i]);
         }
 
-        private static readonly (string Name, string File)[] Surfaces = { ("_PofiBark", "bark"), ("_PofiBarkN", "bark_n"), ("_PofiWood", "wood"), ("_PofiWoodN", "wood_n"), ("_PofiOt", "grass"), ("_PofiOtN", "grass_n") };
+        private static readonly (string Name, string File)[] Surfaces = { ("_PofiBark", "Nature/bark"), ("_PofiBarkN", "Nature/bark_n"), ("_PofiWood", "Nature/wood"), ("_PofiWoodN", "Nature/wood_n"), ("_PofiOt", "Nature/grass"), ("_PofiOtN", "Nature/grass_n"), ("_PofiBitki", "Env/leaf_flora"), ("_PofiBitkiN", "Nature/leaf_flora_n") };
         private static Texture2D[] _wood;
 
         private static byte[] Layer(int n, int cells, int seed)

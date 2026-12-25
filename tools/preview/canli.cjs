@@ -9,7 +9,7 @@ const oku = f => fs.readFileSync(path.join(SH, f), 'utf8');
 function ac(s, g = new Set()) { return s.replace(/^[ \t]*#include\s+"([^"]+)".*$/gm, (_, f) => { if (f.startsWith('Packages/')) return ''; if (g.has(f)) return ''; g.add(f); return ac(oku(f), g); }); }
 const sayi = s => s.split('\n').map(l => /^\s*#/.test(l) ? l : l.replace(/for\s*\([^)]*\)|\bint\d?\b[^;]*;|\[[^\]]*\]|(?<![\w.])(\d+)(?![\w.])/g, (m, d, i) => d === undefined ? m : /[eE][-+]$/.test(l.slice(0, i)) && /\d/.test(l[i - 3] || '') ? m : d + '.0')).join('\n');
 function cevir(ad) {
-  const t = oku('Pofi' + ad + '.shader'); const oz = {}; for (const m of t.slice(0, t.indexOf('SubShader')).matchAll(/^\s*(?:\[[^\]]*\]\s*)*(_\w+)\s*\("[^"]*",\s*([^)]*(?:\([^)]*\))?)\)\s*=\s*(\([^)]*\)|[-\d.]+|"[^"]*")/gm)) oz[m[1]] = { tur: m[2], v: m[3].startsWith('"') ? m[3] : m[3].replace(/[()]/g, '').split(',').map(Number) };
+  let t = oku('Pofi' + ad + '.shader'); if ((process.env.EKAG || '').startsWith(ad + ':')) t = t.replace(/TransformObjectToWorld\((v\.positionOS\.xyz)\)/, '$1').replace(/TransformObjectToWorldNormal\((v\.normalOS)\)/, '$1'); const oz = {}; for (const m of t.slice(0, t.indexOf('SubShader')).matchAll(/^\s*(?:\[[^\]]*\]\s*)*(_\w+)\s*\("[^"]*",\s*([^)]*(?:\([^)]*\))?)\)\s*=\s*(\([^)]*\)|[-\d.]+|"[^"]*")/gm)) oz[m[1]] = { tur: m[2], v: m[3].startsWith('"') ? m[3] : m[3].replace(/[()]/g, '').split(',').map(Number) };
   const hi = t.indexOf('HLSLINCLUDE'), hp = t.indexOf('HLSLPROGRAM'); let h = (hi >= 0 ? t.slice(hi + 11, t.indexOf('ENDHLSL', hi)) : '') + '\n' + t.slice(hp + 11, t.indexOf('ENDHLSL', hp)); h = ac(h).replace(/UNITY_VERTEX_INPUT_INSTANCE_ID|UNITY_SETUP_INSTANCE_ID\([^)]*\);?|UNITY_TRANSFER_INSTANCE_ID\([^)]*\);?/g, '').replace(/UNITY_MATRIX_M\._m(\d)(\d)/g, '_O2W[$2][$1]').replace(/TRANSFORM_TEX\(([^,]+),\s*(\w+)\)/g, '(($1)*$2_ST.xy+$2_ST.zw)').replace(/,\s*half face\s*:\s*VFACE/, '').replace(/\bface\b/g, '(gl_FrontFacing?1.0:-1.0)').replace(/^\s*#pragma.*$/gm, ''); const U = [], D = [];
   const al = (blok) => { for (const m of blok.replace(/\/\/.*$/gm, '').matchAll(/\b(float|half)([234]?)\s+(_[\w\s,\[\]]+);/g)) for (const n of m[3].split(',')) U.push([n.trim(), m[2] ? 'vec' + m[2] : 'float']); };
   h = h.replace(/CBUFFER_START\(\w+\)([\s\S]*?)CBUFFER_END/g, (_, b) => { al(b); return ''; });
@@ -100,11 +100,22 @@ float GetMainLightShadowFade(vec3 w){vec3 d=w-_WorldSpaceCameraPos;return 0.0;}
   }
   P.linkProgram = function (p) {
     const s = p.__s || [], vs = s.find(x => /gl_Position/.test(kay.get(x) || '')), fs = s.find(x => x !== vs); let y = null;
-    if (vs && fs) { const a = kay.get(vs) + kay.get(fs), f = kay.get(fs); y = Y.find(y => new RegExp('\\b(Xhlslcc_UnusedX)?' + y.im + '\\b').test(a) && /SV_Target0/.test(f) && /_MainLight(Position|Color)/.test(f)); if (y) { const n = kur(this, y, vs, fs); if (n) { this.detachShader(p, vs); this.detachShader(p, fs); o.attachShader.call(this, p, n[0]); o.attachShader.call(this, p, n[1]); } else y = null; } }
+    if (vs && fs) { const a = kay.get(vs) + kay.get(fs), f = kay.get(fs); y = Y.find(y => y.im.split('&').every(q => new RegExp('\\b(Xhlslcc_UnusedX)?' + q + '\\b').test(a)) && /SV_Target0/.test(f) && /_MainLight(Position|Color)/.test(f)); if (y) { const n = kur(this, y, vs, fs); if (n) { this.detachShader(p, vs); this.detachShader(p, fs); o.attachShader.call(this, p, n[0]); o.attachShader.call(this, p, n[1]); } else y = null; } }
     const r = o.linkProgram.call(this, p); if (y) { if (!this.getProgramParameter(p, this.LINK_STATUS)) console.log('YAMA BAĞ HATASI ' + y.ad + ' ' + this.getProgramInfoLog(p)); else { prog.set(p, { y, ilk: true }); window.__yama.push(y.ad); } } return r;
   };
   const tex = {}; let suan = null;
-  for (const n of ['drawElements', 'drawArrays', 'drawElementsInstanced']) { const e = P[n]; P[n] = function (...a) { const k = suan && prog.get(suan); if (!k) return e.apply(this, a); kurY(this, suan, k); if (!k.y.karisim) return e.apply(this, a); const g = this, s = [g.BLEND_SRC_RGB, g.BLEND_DST_RGB, g.BLEND_SRC_ALPHA, g.BLEND_DST_ALPHA].map(x => g.getParameter(x)); g.blendFunc(g.ONE, g.ONE_MINUS_SRC_ALPHA); e.apply(g, a); g.blendFuncSeparate(...s); }; }
+  // EKAG=<Ad>:<dosya.ekag>: o gölgelendiricinin çizdiği ağların yerine, dünya konumundaki tek ağ çizilir (derlemesiz biçim denemesi)
+  let ekag = window.__ekag || null, ekKare = -1, ekVao = new WeakMap(), ekBuf = null;
+  function ekCiz(gl, p, k) {
+    if (window.__ekKare === ekKare) return; ekKare = window.__ekKare;      // karede bir kez
+    const vao0 = gl.getParameter(gl.VERTEX_ARRAY_BINDING), ab0 = gl.getParameter(gl.ARRAY_BUFFER_BINDING);
+    if (!ekBuf) { const b = atob(ekag.veri), u = new Uint8Array(b.length); for (let i = 0; i < u.length; i++) u[i] = b.charCodeAt(i); const [nv, ni] = new Int32Array(u.buffer, 0, 2); ekBuf = { nv, ni, v: gl.createBuffer(), i: gl.createBuffer() }; gl.bindVertexArray(null); gl.bindBuffer(gl.ARRAY_BUFFER, ekBuf.v); gl.bufferData(gl.ARRAY_BUFFER, new Uint8Array(u.buffer, 8, nv * 56), gl.STATIC_DRAW); ekBuf.ix = new Uint8Array(u.buffer.slice(8 + nv * 56)); }
+    let va = ekVao.get(p); if (!va) { va = gl.createVertexArray(); ekVao.set(p, va); gl.bindVertexArray(va); gl.bindBuffer(gl.ARRAY_BUFFER, ekBuf.v); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ekBuf.i); if (ekBuf.ix) { gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, ekBuf.ix, gl.STATIC_DRAW); ekBuf.ix = null; } for (const [n, b, y] of [['in_POSITION0', 3, 0], ['in_NORMAL0', 3, 12], ['in_TEXCOORD0', 4, 24], ['in_COLOR0', 4, 40]]) { const l = gl.getAttribLocation(p, n); if (l >= 0) { gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, b, gl.FLOAT, false, 56, y); } } }
+    gl.bindVertexArray(va); hamCiz.call(gl, gl.TRIANGLES, ekBuf.ni, gl.UNSIGNED_INT, 0);
+    gl.bindVertexArray(vao0); gl.bindBuffer(gl.ARRAY_BUFFER, ab0);
+  }
+  const hamCiz = P.drawElements; (function say() { window.__ekKare = (window.__ekKare || 0) + 1; requestAnimationFrame(say); })();
+  for (const n of ['drawElements', 'drawArrays', 'drawElementsInstanced']) { const e = P[n]; P[n] = function (...a) { const k = suan && prog.get(suan); if (!k) return e.apply(this, a); kurY(this, suan, k); if (ekag && ekag.ad === k.y.ad && this.getParameter(this.FRAMEBUFFER_BINDING) !== undefined) { ekCiz(this, suan, k); return; } if (!k.y.karisim) return e.apply(this, a); const g = this, s = [g.BLEND_SRC_RGB, g.BLEND_DST_RGB, g.BLEND_SRC_ALPHA, g.BLEND_DST_ALPHA].map(x => g.getParameter(x)); g.blendFunc(g.ONE, g.ONE_MINUS_SRC_ALPHA); e.apply(g, a); g.blendFuncSeparate(...s); }; }
   P.useProgram = function (p) {
     suan = p; return o.useProgram.call(this, p);
   };
@@ -121,6 +132,7 @@ const sv = http.createServer((q, r) => { const f = path.join(K, decodeURICompone
   const deger = {}; for (const x of (process.env.DEGER || '').split(';').filter(Boolean)) { const [n, v] = x.split('='); deger[n.trim()] = v.trim().split(/\s+/).map(Number); }
   const { chromium } = require(process.env.PW || 'playwright'); const b = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--mute-audio'] }); const p = await b.newPage({ viewport: { width: +(process.env.W || 844), height: +(process.env.H || 390) }, deviceScaleFactor: +(process.env.DPR || 2) });
   p.on('console', m => { const t = m.text(); if (t.startsWith('YAMA') || (process.env.LOG && t.includes('PofiDebug'))) console.log(t.slice(0, 1800)); }); p.on('pageerror', e => console.log('HATA', String(e).slice(0, 300)));
+  if (process.env.EKAG) { const [ad, ...r] = process.env.EKAG.split(':'); await p.addInitScript(`window.__ekag=${JSON.stringify({ ad, veri: fs.readFileSync(r.join(':')).toString('base64') })}`); }
   await p.addInitScript(`window.__deger={};(${takac.toString()})(${JSON.stringify(Y)},${JSON.stringify(doku)},${JSON.stringify(deger)},${JSON.stringify(SIM)},${JSON.stringify(TUR)})`);
   await p.goto('http://127.0.0.1:' + sv.address().port + '/index.html'); await p.waitForFunction(() => window.unityInstance, null, { timeout: 60000 }); await p.waitForTimeout(1200);
   const bas = process.env.BAS ?? 'dbg showall 1;dbg season summer;dbg login B2B2B2;wait 2500;dbg pick pet_15;wait 4500;dbg story;wait 500;dbg hud 0';

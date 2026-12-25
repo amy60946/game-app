@@ -13,7 +13,7 @@ namespace Pofi.EditorTools
     public sealed class PofiArtImporter : AssetPostprocessor
     {
         // Ayar değişince artırılır: CI'daki önbellekli Library varlıkları yeni ayarlarla yeniden içe aktarır.
-        public override uint GetVersion() => 24;   // 24: gökyüzü sıkışık   // 22: palmiye 2048   // 21: gerçekçi arkadaşın normali 2048   // 19: beş karakter (yüz biçimleri, 2048 doku)   // 18: kıyafetler   // 17: WebGL ASTC   // 16: normal haritaları en çok 512   // 15: uzay kıyafetleri 1024   // 14: koşu oyunu Env/rs_* dokuları 1024, Ay arazisi/krater 2048   // 13: eşyalar okunabilir (gövde giysisi vücuda deri olarak bağlanır)   // 12: evre petleri okunabilir (eşya yerleşimi gerçek ağı ölçer)   // 11: evre klasörleri (Okti) kırpılmaz   // 9: idle 2–98, 10: Resources/UI (v3 arayüz parçaları)
+        public override uint GetVersion() => 25;   // 25: kabuk, çimen ve bitki resimleri   // 24: gökyüzü sıkışık   // 22: palmiye 2048   // 21: gerçekçi arkadaşın normali 2048   // 19: beş karakter (yüz biçimleri, 2048 doku)   // 18: kıyafetler   // 17: WebGL ASTC   // 16: normal haritaları en çok 512   // 15: uzay kıyafetleri 1024   // 14: koşu oyunu Env/rs_* dokuları 1024, Ay arazisi/krater 2048   // 13: eşyalar okunabilir (gövde giysisi vücuda deri olarak bağlanır)   // 12: evre petleri okunabilir (eşya yerleşimi gerçek ağı ölçer)   // 11: evre klasörleri (Okti) kırpılmaz   // 9: idle 2–98, 10: Resources/UI (v3 arayüz parçaları)
 
         private static readonly string[] Loops = { "idle", "walk", "run", "sleep", "swim" };
 
@@ -225,7 +225,7 @@ namespace Pofi.EditorTools
             }
             if (Path.GetFileName(assetPath).StartsWith("leaf_"))
             {
-                // dal ve yaprak kartları (art/gercekci/model/yaprak.py): küçülen resimde dallar incelip kaybolmasın (kapsama korunur)
+                // dal ve yaprak kartları (art/gercekci/model/yaprak.py, bitki.py): küçülen resimde dallar incelip kaybolmasın (kapsama korunur)
                 t.maxTextureSize = 2048;
                 t.mipmapEnabled = true;
                 t.mipMapsPreserveCoverage = true;

@@ -14,13 +14,6 @@ float BarkRings(float t, float w) { return smoothstep(0.62, 0.95, abs(frac(t) * 
 TEXTURE2D(_PofiBark); SAMPLER(sampler_PofiBark);
 TEXTURE2D(_PofiBarkN); SAMPLER(sampler_PofiBarkN);
 
-// Dokunun eğimi (e) dünya yönüne: ux, uy uv'nin; px, py konumun ekran türevi (dalın dışında alınır)
-float3 PofiTilt(float3 n, float3 px, float3 py, float2 ux, float2 uy, float2 e)
-{
-    float s = sign(ux.x * uy.y - ux.y * uy.x + 1e-20);
-    return normalize(n + normalize((px * uy.y - py * ux.y) * s + 1e-9) * e.x + normalize((py * ux.x - px * uy.x) * s + 1e-9) * e.y);
-}
-
 // p: x çevre, y boy (m). col renk; s: xy eğim, z yükseklik 0..1, w budağın içi. Damarlar budağın çevresinden dolanır.
 void BarkFace(float2 p, float wob, float px, out float3 col, out float4 s)
 {

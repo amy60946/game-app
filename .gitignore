@@ -54,3 +54,5 @@ art/meshy/out/**/*.log
 Assets/_Pofi/Plugins/Android/PofiNative.androidlib/src/main/res/values/firebase.xml
 /tools/flora-bake/bin/
 /tools/flora-bake/obj/
+/tools/bitki-bak/bin/
+/tools/bitki-bak/obj/

@@ -1,5 +1,5 @@
 // Çim telleri (URP): kökten uca koyudan açığa, öbek tonu köşe renginden, rüzgârda sallanma (uca doğru artar).
-// Çiçek öbekleri (22 Ekim 2026, GrassField): uv.x 0..1 çim teli (ton = köşe rengi), 2 sap (ton = köşe alfası), 3 çiçek (renk = köşe rengi).
+// Köşe (GrassField.Clump): uv.x telin tohumu (ton, yön ve kuru tel), uv.y boy; renk = öbeğin tonu. Çiçekler Pofi/Flora ile çizilir.
 Shader "Pofi/Grass"
 {
     Properties
@@ -37,7 +37,7 @@ Shader "Pofi/Grass"
             float4 _PofiFoot;      // Okti'nin ayağı: xyz + etki yarıçapı
 
             struct Attributes { float4 positionOS : POSITION; float2 uv : TEXCOORD0; float4 color : COLOR; UNITY_VERTEX_INPUT_INSTANCE_ID };
-            struct Varyings { float4 positionCS : SV_POSITION; float3 positionWS : TEXCOORD0; float h : TEXCOORD1; float3 tint : TEXCOORD2; float2 bloom : TEXCOORD3; float3 ground : TEXCOORD4; };
+            struct Varyings { float4 positionCS : SV_POSITION; float3 positionWS : TEXCOORD0; float h : TEXCOORD1; float3 tint : TEXCOORD2; float2 bloom : TEXCOORD3; float3 ground : TEXCOORD4; float3 nrm : TEXCOORD5; };
 
             // geçen bulut gölgesi: PofiGround ile aynı desen (değişirse ikisi birlikte)
             float hash12(float2 p) { float3 p3 = frac(p.xyx * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return frac((p3.x + p3.y) * p3.z); }
@@ -63,19 +63,19 @@ Shader "Pofi/Grass"
                 o.positionWS = w;
                 o.positionCS = TransformWorldToHClip(w);
                 o.h = h;
-                float mode = v.uv.x;
+                float seed = v.uv.x, s2 = frac(seed * 7.31), dry = step(0.93, frac(seed * 13.7));      // telin tohumu: açıklık, sarılık, arada kuru tel
                 o.ground = float3(0.0, 0.0, 0.0);
                 if (_PofiSky.w > 0.5 && _PofiZeminRect.w > 0.0) { float3 z = SAMPLE_TEXTURE2D_LOD(_PofiZemin, sampler_PofiZemin, (w.xz - _PofiZeminRect.xy) * _PofiZeminRect.zw, 1.0).rgb; o.ground = PofiGreen(z) * 1.30; }
-                o.tint = mode >= 2.5 ? v.color.rgb : (mode >= 1.5 ? v.color.aaa : v.color.rgb);   // öbek başına ton (GrassField köşe rengi)
+                o.tint = v.color.rgb * lerp(0.78, 1.20, seed) * lerp(float3(0.90, 1.0, 1.08), float3(1.16, 1.02, 0.86), s2) * lerp(float3(1.0, 1.0, 1.0), float3(2.1, 1.12, 1.9), dry);
                 float2 cp = w.xz * 0.022 + _Time.y * float2(0.012, 0.007);
-                o.bloom = float2(mode >= 2.5 ? 1.0 : 0.0, smoothstep(0.50, 0.74, vnoise(cp) * 0.7 + vnoise(cp * 2.3 + 4.0) * 0.3));
+                o.nrm = normalize(float3(cos(seed * 43.0) * 0.55, 1.0, sin(seed * 43.0) * 0.55));
+                o.bloom = float2(0.0, smoothstep(0.50, 0.74, vnoise(cp) * 0.7 + vnoise(cp * 2.3 + 4.0) * 0.3));
                 return o;
             }
 
             half4 frag(Varyings i) : SV_Target
             {
-                float3 albedo = i.bloom.x > 0.5 ? i.tint * (0.8 + 0.2 * i.h) : lerp(_Root.rgb, _Tip.rgb, i.h) * i.tint;
-                if (i.bloom.x < 0.5)
+                float3 albedo = lerp(_Root.rgb, _Tip.rgb, i.h) * i.tint;
                 {
                     albedo = lerp(albedo, albedo.ggg * float3(1.05, 0.88, 0.45), 0.28 * _PofiAutumn);
                     albedo = lerp(albedo, float3(0.9, 0.94, 1.0), 0.45 * _PofiSnow * i.h);
@@ -85,12 +85,12 @@ Shader "Pofi/Grass"
                 [branch] if (_PofiSky.w > 0.5)
                 {
                     float3 g = max(PofiGreen(albedo) * 1.15, 0.0); float gl = i.ground.g;
-                    if (i.bloom.x < 0.5 && gl > 0.01)
+                    if (gl > 0.01)
                     {   // dipte zeminle aynı ton ve gölge, uca doğru güneş alan canlı yeşil
                         float3 hue = lerp(float3(0.652, 1.0, 0.128), i.ground / gl, 0.42);
                         g = hue * gl * 0.80 * lerp(0.42, 1.75, i.h * i.h * 0.35 + i.h * 0.65) * i.tint; g = lerp(g, g.g * float3(1.05, 1.0, 0.36), 0.35 * i.h);
                     }
-                    return half4(PofiReal(g, normalize(float3(0.0, 1.0, 0.0) + light.direction * 0.15), i.positionWS, 0.55, 0.03, 0.8 * i.h, lerp(0.50, 1.0, i.h), light.color, light.direction, lit), 1);
+                    return half4(PofiReal(g, normalize(i.nrm + light.direction * 0.15), i.positionWS, 0.55, 0.03, 0.8 * i.h, lerp(0.50, 1.0, i.h), light.color, light.direction, lit), 1);
                 }
                 float3 col = albedo * (SampleSH(float3(0, 1, 0)) + float3(0.10, 0.135, 0.19) * (1.0 - lit) + light.color * 0.75 * lit);
                 return half4(PofiHaze(col, i.positionWS), 1);

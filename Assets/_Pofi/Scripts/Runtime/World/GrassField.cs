@@ -15,10 +15,11 @@ namespace Pofi.World
     {
         private const float Radius = 11f, Cell = 0.28f, Rebuild = 3f, BitCell = 0.55f;   // taslaktaki sık çimene yakın (önce 10 m, 0,32 m)
         private MapWorld _world;
-        private Mesh _clump, _pebble, _blob, _bell, _daisy;
-        private Material _mat, _bitsMat;
-        private Mesh _field, _bits;
-        private Transform _holder, _bitsHolder;
+        private const float Near = 4.8f;      // bu kadar yakında teller sık ve kıvrımlı, ötesinde yalın
+        private Mesh _clump, _far, _pebble, _blob;
+        private Material _mat, _bitsMat, _flowerMat;
+        private Mesh _field, _bits, _flowers;
+        private Transform _holder, _bitsHolder, _flowerHolder;
         private Vector2 _center = new Vector2(float.MaxValue, 0f);
 
         public void Init(MapWorld world)
@@ -27,10 +28,11 @@ namespace Pofi.World
             var sh = Shader.Find("Pofi/Grass");
             if (sh == null) { enabled = false; return; }
             _mat = new Material(sh);
-            _clump = Clump();
-            _bell = Bluebell();
-            _daisy = Daisy();
+            _clump = Clump(18, 3, 0.0042f, 11);
+            _far = Clump(11, 1, 0.0068f, 12);
             _field = Layer("GrassMesh", _mat, out _holder);
+            var fsh = Shader.Find("Pofi/Flora");
+            if (fsh != null) { _flowerMat = new Material(fsh); _flowerMat.SetVector("_Far", new Vector4(Radius - 2f, Radius + 0.3f, 0f, 0f)); _flowers = Layer("Flowers", _flowerMat, out _flowerHolder); }
             var bsh = Shader.Find("Pofi/Bits");
             if (bsh != null)
             {
@@ -56,97 +58,25 @@ namespace Pofi.World
             return m;
         }
 
-        /// <summary>Bir öbek: 14 kıl gibi ince tel, rastgele yön ve boy (0,08–0,17 m).</summary>
-        private static Mesh Clump()
+        /// <summary>Bir öbek: rastgele yön ve boyda, uca doğru incelip kıvrılan teller (0,07–0,17 m). uv.x = telin tohumu (ton ve ışık), uv.y = boy.</summary>
+        private static Mesh Clump(int blades, int seg, float half, int seed)
         {
-            var rnd = new System.Random(11);
+            var rnd = new System.Random(seed); float R(float a, float b) => a + (float)rnd.NextDouble() * (b - a);
             var v = new List<Vector3>(); var uv = new List<Vector2>(); var t = new List<int>();
-            for (var b = 0; b < 14; b++)
+            for (var b = 0; b < blades; b++)
             {
-                var a = (float)rnd.NextDouble() * Mathf.PI * 2f;
-                var r = Mathf.Sqrt((float)rnd.NextDouble()) * 0.17f;
-                var root = new Vector3(Mathf.Cos(a) * r, 0f, Mathf.Sin(a) * r);
-                var face = (float)rnd.NextDouble() * Mathf.PI;
-                var side = new Vector3(Mathf.Cos(face), 0f, Mathf.Sin(face)) * 0.009f;
-                var h = 0.08f + (float)rnd.NextDouble() * 0.09f;
-                var lean = new Vector3((float)rnd.NextDouble() - 0.5f, 0f, (float)rnd.NextDouble() - 0.5f) * 0.07f;
-                var i0 = v.Count;
-                v.Add(root - side); v.Add(root + side); v.Add(root + lean + Vector3.up * h);
-                uv.Add(new Vector2(0f, 0f)); uv.Add(new Vector2(1f, 0f)); uv.Add(new Vector2(0.5f, 1f));
-                t.Add(i0); t.Add(i0 + 1); t.Add(i0 + 2);
+                var a = R(0f, 6.283f); var root = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * (Mathf.Sqrt(R(0f, 1f)) * 0.18f); var tone = R(0f, 0.999f);
+                var bend = R(0f, 6.283f); var dir = new Vector3(Mathf.Cos(bend), 0f, Mathf.Sin(bend)); var face = bend + 1.571f + R(-0.5f, 0.5f); var side = new Vector3(Mathf.Cos(face), 0f, Mathf.Sin(face));
+                var h = R(0.07f, 0.17f); var lean = h * R(0.12f, 0.75f); var w = half * R(0.75f, 1.3f); var i0 = v.Count;
+                for (var i = 0; i < seg; i++)
+                {
+                    var s = i / (float)seg; var p = root + dir * (lean * s * s) + Vector3.up * (h * (s - 0.18f * s * s * lean / h)); var k = w * (1f - 0.55f * s * s);
+                    v.Add(p - side * k); v.Add(p + side * k); uv.Add(new Vector2(tone, s)); uv.Add(new Vector2(tone, s));
+                    if (i > 0) { var q = i0 + i * 2; t.Add(q - 2); t.Add(q - 1); t.Add(q); t.Add(q - 1); t.Add(q + 1); t.Add(q); }
+                }
+                v.Add(root + dir * lean + Vector3.up * (h * (1f - 0.18f * lean / h))); uv.Add(new Vector2(tone, 1f)); var e = v.Count - 1; t.Add(e - 2); t.Add(e - 1); t.Add(e);
             }
             return Make("GrassClump", v, uv, t);
-        }
-
-        /// <summary>
-        /// Mavi çan çiçeği öbeği (taslaktaki çayır, 22 Ekim 2026): 4 ince sap, her sapın üst kısmında 5 küçük sarkık çan.
-        /// Saplar uv.x = 2 (çim tonu köşe alfasından), çanlar uv.x = 3 (renk köşe renginden; Pofi/Grass).
-        /// </summary>
-        private static Mesh Bluebell()
-        {
-            var rnd = new System.Random(23);
-            var v = new List<Vector3>(); var uv = new List<Vector2>(); var t = new List<int>();
-            for (var b = 0; b < 4; b++)
-            {
-                var a = (float)rnd.NextDouble() * Mathf.PI * 2f; var r = (float)rnd.NextDouble() * 0.09f;
-                var root = new Vector3(Mathf.Cos(a) * r, 0f, Mathf.Sin(a) * r);
-                var h = 0.2f + (float)rnd.NextDouble() * 0.12f;
-                var lean = new Vector3((float)rnd.NextDouble() - 0.5f, 0f, (float)rnd.NextDouble() - 0.5f) * 0.08f;
-                var face = (float)rnd.NextDouble() * Mathf.PI;
-                var side = new Vector3(Mathf.Cos(face), 0f, Mathf.Sin(face)) * 0.006f;
-                var top = root + lean + Vector3.up * h;
-                var i0 = v.Count;
-                v.Add(root - side); v.Add(root + side); v.Add(top);
-                uv.Add(new Vector2(2f, 0f)); uv.Add(new Vector2(2f, 0f)); uv.Add(new Vector2(2f, 1f));
-                t.Add(i0); t.Add(i0 + 1); t.Add(i0 + 2);
-                for (var k = 0; k < 5; k++)
-                {
-                    var f = 0.6f + k * 0.08f;
-                    var c = root + (top - root) * f;
-                    var da = (float)rnd.NextDouble() * Mathf.PI * 2f;
-                    var dir = new Vector3(Mathf.Cos(da), 0f, Mathf.Sin(da));
-                    var s = 0.022f * (1.1f - k * 0.08f);
-                    var p0 = c + dir * 0.012f; var p1 = p0 + dir * s * 0.6f + Vector3.down * s;   // sarkık çan: dışa ve aşağı
-                    var w = Vector3.Cross(dir, Vector3.up) * s * 0.55f;
-                    var j0 = v.Count;
-                    v.Add(p0); v.Add(p1 - w); v.Add(p1 + w); v.Add(p1 + Vector3.down * s * 0.25f);
-                    for (var q = 0; q < 4; q++) uv.Add(new Vector2(3f, q == 0 ? 1f : 0.4f));
-                    t.Add(j0); t.Add(j0 + 1); t.Add(j0 + 2);
-                    t.Add(j0 + 1); t.Add(j0 + 3); t.Add(j0 + 2);
-                }
-            }
-            return Make("Bluebell", v, uv, t);
-        }
-
-        /// <summary>Turuncu çiçek öbeği: 3 sap, tepede beş taç yapraklı yatık disk (uv.x = 3) ve koyu göbek.</summary>
-        private static Mesh Daisy()
-        {
-            var rnd = new System.Random(29);
-            var v = new List<Vector3>(); var uv = new List<Vector2>(); var t = new List<int>();
-            for (var b = 0; b < 3; b++)
-            {
-                var a = (float)rnd.NextDouble() * Mathf.PI * 2f; var r = (float)rnd.NextDouble() * 0.08f;
-                var root = new Vector3(Mathf.Cos(a) * r, 0f, Mathf.Sin(a) * r);
-                var h = 0.14f + (float)rnd.NextDouble() * 0.1f;
-                var top = root + new Vector3((float)rnd.NextDouble() - 0.5f, 0f, (float)rnd.NextDouble() - 0.5f) * 0.05f + Vector3.up * h;
-                var side = new Vector3(0.006f, 0f, 0f);
-                var i0 = v.Count;
-                v.Add(root - side); v.Add(root + side); v.Add(top);
-                uv.Add(new Vector2(2f, 0f)); uv.Add(new Vector2(2f, 0f)); uv.Add(new Vector2(2f, 1f));
-                t.Add(i0); t.Add(i0 + 1); t.Add(i0 + 2);
-                var c0 = v.Count; v.Add(top + Vector3.up * 0.006f); uv.Add(new Vector2(3f, 1f));
-                const int n = 10;
-                var tilt = new Vector3((float)rnd.NextDouble() - 0.5f, 0f, (float)rnd.NextDouble() - 0.5f) * 0.5f;
-                for (var k = 0; k < n; k++)
-                {
-                    var pa = k * Mathf.PI * 2f / n;
-                    var rad = k % 2 == 0 ? 0.034f : 0.018f;              // beş taç yaprak ucu
-                    var d = new Vector3(Mathf.Cos(pa), 0f, Mathf.Sin(pa));
-                    v.Add(top + d * rad + Vector3.up * Vector3.Dot(d, tilt) * rad); uv.Add(new Vector2(3f, 0.7f));
-                }
-                for (var k = 0; k < n; k++) { t.Add(c0); t.Add(c0 + 1 + (k + 1) % n); t.Add(c0 + 1 + k); }
-            }
-            return Make("Daisy", v, uv, t);
         }
 
         /// <summary>Çakıl taşı: basık, düşük çokgenli yuvarlak (8 dilim × 2 kat), yaklaşık 1 birim çap.</summary>
@@ -223,12 +153,28 @@ namespace Pofi.World
         private readonly List<Placed> _grass = new List<Placed>(4096);
         private readonly List<Vector3> _v = new List<Vector3>(); private readonly List<Vector2> _u = new List<Vector2>(); private readonly List<Color> _c = new List<Color>(); private readonly List<int> _t = new List<int>();
 
+        private struct Bloom { public Logic.Island.PlantKind Kind; public Vector3 At; public float Yaw, Scale, Tone; }
+        private readonly List<Bloom> _blooms = new List<Bloom>(1024); private readonly List<Vector3> _fn = new List<Vector3>(); private readonly List<Vector4> _fu = new List<Vector4>(); private readonly Color[] _slots = new Color[4];
+
+        /// <summary>Tarladaki çan çiçekleri ve turuncu çiçekler: Undergrowth ile aynı kalıplar, tek ağda.</summary>
+        private IEnumerator Flowers()
+        {
+            _v.Clear(); _fn.Clear(); _fu.Clear(); _c.Clear(); _t.Clear(); var done = 0;
+            foreach (var b in _blooms)
+            {
+                if (++done % 300 == 0) yield return null;
+                PlantMeshes.Append(b.Kind, done, false, _flowerHolder.InverseTransformPoint(b.At), b.Yaw, b.Scale, b.Tone, _slots, _v, _fn, _fu, _c, _t);
+            }
+            yield return null;
+            _flowers.Clear(); _flowers.SetVertices(_v); _flowers.SetNormals(_fn); _flowers.SetUVs(0, _fu); _flowers.SetColors(_c); _flowers.SetTriangles(_t, 0);
+        }
+
         private struct Placed { public Matrix4x4 M; public Color C; public Mesh Mesh; }
 
         private IEnumerator Build(Vector2 c)
         {
             var t = _world.Terrain;
-            var grass = _grass; grass.Clear();
+            var grass = _grass; grass.Clear(); _blooms.Clear();
             var steps = Mathf.CeilToInt(Radius / Cell);
             for (var j = -steps; j <= steps; j++)
             {
@@ -256,29 +202,18 @@ namespace Pofi.World
                 // çiçek öbeği (taslaktaki çan çiçeği tarlaları ve turuncu benekler): yoğunluğa göre çimin yerine
                 var bell = t.Bluebell(x, z); var orange = t.OrangeFlower(x, z);
                 var hf = Hash(gx - 17, gz + 23);
-                if (bell > 0.05f && hf < Mathf.Min(0.95f, bell * 1.8f))
-                {
-                    // taslaktaki koyu mavi-mor çan çiçeği (köşe rengi doğrusal uzayda: sRGB tonu .linear ile)
-                    var hue = Hash(gx + 41, gz - 3);
-                    var bc = Color.Lerp(new Color(0.24f, 0.28f, 0.78f), new Color(0.40f, 0.36f, 0.86f), hue).linear;
-                    var tone = 0.86f + Hash(gx - 2, gz + 9) * 0.2f;
-                    grass.Add(new Placed { M = Matrix4x4.TRS(pos, Quaternion.Euler(0f, hsh * 360f, 0f), Vector3.one * (0.85f + hf * 0.5f)), C = new Color(bc.r, bc.g, bc.b, tone), Mesh = _bell });
-                    if (hf < bell * 1.1f) continue;   // yoğun tarlada çimin yerini çiçek alır
-                }
-                else if (orange > 0.05f && hf < Mathf.Min(0.8f, orange * 1.2f))
-                {
-                    var hue = Hash(gx + 41, gz - 3);
-                    var oc = Color.Lerp(new Color(0.92f, 0.50f, 0.22f), new Color(0.96f, 0.70f, 0.32f), hue).linear;
-                    grass.Add(new Placed { M = Matrix4x4.TRS(pos, Quaternion.Euler(0f, hsh * 360f, 0f), Vector3.one * (0.9f + hf * 0.4f)), C = new Color(oc.r, oc.g, oc.b, 0.95f), Mesh = _daisy });
-                }
+                var bloom = Mathf.Max(bell, orange);
+                if (bloom > 0.05f && hf < Mathf.Min(0.60f, bloom * 1.1f) && _flowers != null)
+                    _blooms.Add(new Bloom { Kind = bell >= orange ? Logic.Island.PlantKind.Bluebell : Logic.Island.PlantKind.Marigold, At = pos, Yaw = hsh * 360f, Scale = 0.80f + hf * 0.55f, Tone = Hash(gx + 41, gz - 3) });
                 var tall = (0.75f + Hash(gx + 7, gz) * 0.5f) * Mathf.Lerp(0.6f, 1f, edge)
                     * (1f + 0.85f * edge * Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.42f, 0.72f, Mathf.PerlinNoise(gx * 0.045f + 11f, gz * 0.045f + 5f))));   // çayırda yer yer uzun çimen (göz hizası kamerada boy farkı görünür)
                 var tint = 0.86f + Hash(gx - 2, gz + 9) * 0.22f;
-                grass.Add(new Placed { M = Matrix4x4.TRS(pos, Quaternion.Euler(0f, hsh * 360f, 0f), new Vector3(s, s * tall, s)), C = new Color(tint, tint, tint * 0.95f, 1f), Mesh = _clump });
+                grass.Add(new Placed { M = Matrix4x4.TRS(pos, Quaternion.Euler(0f, hsh * 360f, 0f), new Vector3(s, s * tall, s)), C = new Color(tint, tint, tint * 0.95f, 1f), Mesh = dx * dx + dz * dz < Near * Near ? _clump : _far });
             }
             }
             var m = Merge(_field, _holder, grass);
             while (m.MoveNext()) yield return null;
+            if (_flowers != null) { yield return null; m = Flowers(); while (m.MoveNext()) yield return null; }
             if (_bits == null) yield break;
             yield return null;               // çim ağının yüklendiği karede taş hesabı da yapılmasın
             m = Bits(c, t, _stones);
@@ -394,7 +329,7 @@ namespace Pofi.World
         private void OnDestroy()
         {
             Cache.Clear();
-            foreach (var o in new Object[] { _mat, _bitsMat, _clump, _pebble, _blob, _bell, _daisy, _field, _bits })
+            foreach (var o in new Object[] { _mat, _bitsMat, _flowerMat, _clump, _far, _pebble, _blob, _field, _bits, _flowers })
                 if (o != null) Destroy(o);
         }
     }

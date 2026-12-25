@@ -70,7 +70,7 @@ namespace Pofi.World
             if (!Clumps.TryGetValue(id, out var mesh) || mesh == null)
             {
                 var rnd = new System.Random(id.Length * 31 + n); float R(float a, float b) => a + (float)rnd.NextDouble() * (b - a);
-                var v = new List<Vector3>(); var no = new List<Vector3>(); var u = new List<Vector2>(); var c = new List<Color>(); var t = new List<int>(); var slots = new Color[4];
+                var v = new List<Vector3>(); var no = new List<Vector3>(); var u = new List<Vector4>(); var c = new List<Color>(); var t = new List<int>(); var slots = new Color[4];
                 for (var i = 0; i < n; i++)
                 {
                     var kind = kinds[i % kinds.Length]; var m = PlantMeshes.Get(kind, i % PlantMeshes.Variants, false); PlantMeshes.Palette(kind, Mathf.Repeat(tone + R(0f, 0.3f), 1f), slots);

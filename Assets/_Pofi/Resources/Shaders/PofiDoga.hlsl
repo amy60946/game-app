@@ -80,6 +80,13 @@ float3 PofiAir(float3 c, float3 ws)
     return lerp(c, PofiSkyColor(normalize(float3(d.x, max(d.y, 0.012), d.z)), 5.0), saturate(1.0 - exp(-m * k * (1.0 + m * k * 0.6))));
 }
 
+// Dokunun eğimi (e) dünya yönüne: ux, uy uv'nin; px, py konumun ekran türevi (dalın dışında alınır)
+float3 PofiTilt(float3 n, float3 px, float3 py, float2 ux, float2 uy, float2 e)
+{
+    float s = sign(ux.x * uy.y - ux.y * uy.x + 1e-20);
+    return normalize(n + normalize((px * uy.y - py * ux.y) * s + 1e-9) * e.x + normalize((py * ux.x - px * uy.x) * s + 1e-9) * e.y);
+}
+
 // bitki rengi: boyalı parlak yeşil yerine güneşte zeytin-sarı, gölgede koyu yeşil (yalnız yeşilin payı değişir)
 float3 PofiGreen(float3 c)
 {
