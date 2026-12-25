@@ -29,12 +29,16 @@ namespace Pofi.World
             }
         }
 
+        /// <summary>Kat malzemelerinin kaydı unutulur; ekrandaki arkadaşın malzemeleri çizicisinde durur, ötekiler bellekten kalkar.</summary>
+        public static void Forget() => Sets.Clear();
+
         private void LateUpdate() { if (_body != null && _body.isVisible) Refresh(); }
 
         private void Refresh()
         {
             var cam = Camera.main; var d = cam != null ? Vector3.Distance(cam.transform.position, _body.bounds.center) / Mathf.Max(0.2f, transform.lossyScale.y) : 0f;
-            var near = _tier == 0 ? 6.5f : 5.8f; var tier = d < near ? 0 : d < (_tier == 2 ? 13f : 15f) ? 1 : 2; if (ViewCare.Level <= ViewQuality.Light) tier = Mathf.Min(2, tier + 1);
+            var near = (_tier == 0 ? 6.5f : 5.8f) * (ViewCare.Level == ViewQuality.Middle ? 0.6f : 1f);      // orta kademede (iPhone 13) en sık kat yalnız yakın planda
+             var tier = d < near ? 0 : d < (_tier == 2 ? 13f : 15f) ? 1 : 2; if (ViewCare.Level <= ViewQuality.Light) tier = Mathf.Min(2, tier + 1);
             if (tier != _tier) { var set = Layers(_tex, tier); if (set == null) return; _tier = tier; set[0] = _skin; _body.sharedMaterials = set; }
             var boy = Length * Mathf.Abs(transform.root == transform ? 1f : Scale());
             if (Mathf.Abs(boy - _boy) > Length * 0.01f) { _boy = boy; _body.GetPropertyBlock(_mpb); _mpb.SetFloat(BoyId, boy); _body.SetPropertyBlock(_mpb); }

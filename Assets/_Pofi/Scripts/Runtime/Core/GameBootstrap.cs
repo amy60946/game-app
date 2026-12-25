@@ -397,6 +397,7 @@ namespace Pofi.Core
             var build = Resources.Load<TextAsset>("build_number");
             BuildLabel = GameVersion.Display(build != null ? build.text.Trim() : null);
 
+            World.ViewCare.Begin();                                  // giriş ve seçim ekranı da cihazın kademesiyle çizilir
             Stage = Stage.Create(Theme.Sky);
             Stage.ItemLookup = Data.Item;
             Ui.EnsureEventSystem();
@@ -899,6 +900,26 @@ namespace Pofi.Core
             Route();
         }
 
+        /// <summary>
+        /// Arkadaş seçiminden adaya (26 Aralık 2026, Oguz iPhone 13: "karakteri seçip oyuna bir türlü giremedim, takılıyor ekran"): ada tek seferde
+        /// kurulur ve telefonda birkaç saniye sürer. Önce yükleme görseli çizilir, seçim ekranı bellekten bırakılır, ada onun arkasında kurulur.
+        /// </summary>
+        public void EnterIsland() { if (!_entering) StartCoroutine(Enter()); }
+        private bool _entering, _building;
+
+        private System.Collections.IEnumerator Enter()
+        {
+            _entering = true; LoadingCover cover = null;
+            try { cover = ShowLoadingCover(); } catch (Exception e) { Debug.LogException(e); }
+            yield return null; yield return null;      // görsel ekrana gelsin
+            if (_screen != null) { _screen.gameObject.SetActive(false); Destroy(_screen.gameObject); _screen = null; }
+            if (_memory != null) yield return _memory.SweepNow();
+            Page = AppPage.Map; _building = true; Route(); _building = false;
+            yield return null; yield return null;
+            if (cover != null) cover.Close();
+            _entering = false;
+        }
+
         public async void SignOut()
         {
             Save();
@@ -969,6 +990,7 @@ namespace Pofi.Core
 
         public void Route()
         {
+            if (_entering && !_building) return;      // ada yükleme kapağı arkasında kurulmak üzere: arada gelen eşitleme ikinci kez kurmasın
             var next = AppFlow.Decide(Session, State);
             CurrentScreen = next;
             BottomStack.Floor = 0f;   // alt kenardaki yazılar: her ekran kendi alt düğmesi varsa yükseltir

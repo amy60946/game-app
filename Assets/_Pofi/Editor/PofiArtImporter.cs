@@ -13,7 +13,7 @@ namespace Pofi.EditorTools
     public sealed class PofiArtImporter : AssetPostprocessor
     {
         // Ayar değişince artırılır: CI'daki önbellekli Library varlıkları yeni ayarlarla yeniden içe aktarır.
-        public override uint GetVersion() => 27;   // 27: tüylü arkadaşlar (ikinci ağ bölümü, _kurk)   // 25: kabuk, çimen ve bitki resimleri   // 24: gökyüzü sıkışık   // 22: palmiye 2048   // 21: gerçekçi arkadaşın normali 2048   // 19: beş karakter (yüz biçimleri, 2048 doku)   // 18: kıyafetler   // 17: WebGL ASTC   // 16: normal haritaları en çok 512   // 15: uzay kıyafetleri 1024   // 14: koşu oyunu Env/rs_* dokuları 1024, Ay arazisi/krater 2048   // 13: eşyalar okunabilir (gövde giysisi vücuda deri olarak bağlanır)   // 12: evre petleri okunabilir (eşya yerleşimi gerçek ağı ölçer)   // 11: evre klasörleri (Okti) kırpılmaz   // 9: idle 2–98, 10: Resources/UI (v3 arayüz parçaları)
+        public override uint GetVersion() => 28;   // 28: tarayıcı önizlemesi iPhone 13 belleğine sığsın, yüz biçimleri yalnız konum   // 27: tüylü arkadaşlar (ikinci ağ bölümü, _kurk)   // 25: kabuk, çimen ve bitki resimleri   // 24: gökyüzü sıkışık   // 22: palmiye 2048   // 21: gerçekçi arkadaşın normali 2048   // 19: beş karakter (yüz biçimleri, 2048 doku)   // 18: kıyafetler   // 17: WebGL ASTC   // 16: normal haritaları en çok 512   // 15: uzay kıyafetleri 1024   // 14: koşu oyunu Env/rs_* dokuları 1024, Ay arazisi/krater 2048   // 13: eşyalar okunabilir (gövde giysisi vücuda deri olarak bağlanır)   // 12: evre petleri okunabilir (eşya yerleşimi gerçek ağı ölçer)   // 11: evre klasörleri (Okti) kırpılmaz   // 9: idle 2–98, 10: Resources/UI (v3 arayüz parçaları)
 
         private static readonly string[] Loops = { "idle", "walk", "run", "sleep", "swim" };
 
@@ -95,7 +95,7 @@ namespace Pofi.EditorTools
             {
                 m.animationType = ModelImporterAnimationType.Legacy;
                 m.importAnimation = false;
-                m.importBlendShapes = true;
+                m.importBlendShapes = true; m.importBlendShapeNormals = ModelImporterNormals.None;
                 m.preserveHierarchy = true;
                 return;
             }
@@ -104,6 +104,8 @@ namespace Pofi.EditorTools
                 m.animationType = ModelImporterAnimationType.Legacy;
                 m.importAnimation = isAnim;
                 m.importBlendShapes = !isAnim;   // göz kapağı, kaş, ağız (World/PetFace)
+                // yalnız konum farkı: normaller hesaplanınca her biçim bütün köşeleri saklıyordu (arkadaş başına 9 MB; altı bedende 50 MB)
+                m.importBlendShapeNormals = ModelImporterNormals.None;
                 // Model ve animasyon dosyalarında kök düğüm aynı kalsın: aksi halde Unity boş kökü modelde siler ama
                 // animasyonlu kökü korur → kemik yolları uyuşmaz, hiçbir animasyon oynamaz (14 Ekim 2026 önizlemesi).
                 m.preserveHierarchy = true;
@@ -171,12 +173,35 @@ namespace Pofi.EditorTools
             var p = assetPath.Replace('\\', '/');
             if (!p.Contains("/Resources/") && !p.Contains("/_Pofi/Art/")) return;
             var normal = t.textureType == TextureImporterType.NormalMap;
+            var (size, format) = WebSize(p, t.maxTextureSize, normal);
             t.SetPlatformTextureSettings(new TextureImporterPlatformSettings
             {
-                name = "WebGL", overridden = true, maxTextureSize = t.maxTextureSize,
-                format = p.Contains("/Resources/Nature/") ? NatureFormat(p) : normal ? TextureImporterFormat.ASTC_5x5 : TextureImporterFormat.ASTC_6x6,
-                compressionQuality = 50, crunchedCompression = false,
+                name = "WebGL", overridden = true, maxTextureSize = size, format = format, compressionQuality = 50, crunchedCompression = false,
             });
+        }
+
+        /// <summary>
+        /// Tarayıcı önizlemesinin doku ölçüsü (26 Aralık 2026): sayfa bütün veriyi bellekte tutar; iPhone 13'te 960 MB'lık önizleme açılmıyordu.
+        /// Yakından bakılan (arkadaş, yer, yaprak, arayüz) korunur, ötekiler bir kademe sıkışır. Gerçek uygulama (iOS, Android) etkilenmez.
+        /// </summary>
+        private static (int, TextureImporterFormat) WebSize(string p, int size, bool normal)
+        {
+            var n = Path.GetFileNameWithoutExtension(p); const TextureImporterFormat iyi = TextureImporterFormat.ASTC_6x6, az = TextureImporterFormat.ASTC_8x8;
+            if (p.Contains("/Resources/Nature/")) return n.StartsWith("sky_") ? (size, az) : (size, NatureFormat(p) == TextureImporterFormat.ASTC_4x4 ? TextureImporterFormat.ASTC_5x5 : iyi);
+            if (p.Contains("/Resources/Pets/"))
+            {
+                if (System.Text.RegularExpressions.Regex.IsMatch(n, "^pet_(0[1-9]|1[0-2])")) return (128, az);      // emekli petler: yalnız bekleyen kart oyununda
+                return normal ? (Mathf.Min(size, 1024), TextureImporterFormat.ASTC_5x5) : n.EndsWith("_kurk") ? (size, iyi) : (size, az);
+            }
+            if (p.Contains("/Resources/Items/")) return normal ? (Mathf.Min(size, 256), iyi) : (Mathf.Min(size, 512), az);
+            if (p.Contains("/Resources/Env/"))
+            {
+                if (n.StartsWith("leaf_") || n.StartsWith("ground_") || n.StartsWith("res_")) return (size, iyi);
+                if (n.StartsWith("rs_") || n.StartsWith("rn_")) return (Mathf.Min(size, n.StartsWith("rs_ground") || n.StartsWith("rs_crater") ? 1024 : 512), az);
+                return (size, normal ? iyi : az);
+            }
+            if (p.Contains("/Resources/Art/")) return (size, az);
+            return (size, normal ? TextureImporterFormat.ASTC_5x5 : iyi);
         }
 
         /// <summary>

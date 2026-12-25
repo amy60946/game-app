@@ -64,7 +64,14 @@ namespace Pofi.Screens
             // Önizleme Mock arka uçla çalışır: deneme kodlarını göster.
             if (App.Router.DemoCodesEnabled)
             {
-                _demoHint = Candy.Caption(login, T("auth.demo_hint"), 28, new Vector2(0.72f, 0.06f), new Vector2(1100f, 80f)).rectTransform;
+                // dokunulan kod yazılmış sayılır (26 Aralık 2026: telefondaki önizlemede klavye açılmayınca girilemiyordu)
+                _demoHint = Ui.Rect(login, "Deneme", new Vector2(0.72f, 0.06f), new Vector2(1100f, 80f));
+                var codes = new[] { ("K4K4K4", "5 ve altı"), ("A1A1A1", "6-8"), ("B2B2B2", "9-12"), ("C3C3C3", "13+") };
+                for (var i = 0; i < codes.Length; i++)
+                {
+                    var code = codes[i].Item1;
+                    Candy.Pill(_demoHint, Candy.Blue, code + "  " + codes[i].Item2, new Vector2(0.5f, 0.5f), new Vector2(268f, 66f), new Vector2((i - 1.5f) * 276f, 0f), () => { if (_busy) return; _code.text = code; Submit(); }, null, 26);
+                }
                 OnRectTransformDimensionsChange();
             }
             Footer();

@@ -24,7 +24,7 @@ for first in "$B"/*.part00; do
   done
   cat "${parts[@]}" > "$base"; rm -f "${parts[@]}"
 done
-cp "$B/PofiAdasi.loader.js" "$OUT/Build/"
+cp "$B/PofiAdasi.loader.js" "$OUT/Build/" && python3 -I "$ROOT/tools/preview/yukle.py" "$OUT/Build/PofiAdasi.loader.js"
 cp "$B/PofiAdasi.framework.js.unityweb" "$OUT/Build/PofiAdasi.framework.wasm"
 # Veri dosyası 14 MB'lık parçalara bölünür (önizleme sayfası tek dosyada 15 MB sınırı); sayfa parts.json'a göre birleştirir
 # 26 Ekim 2026: veri gzip'ten açılarak yayınlanır (dokular zaten sıkışık, gzip yalnız %13 kazandırıyordu). Gzip'li veriyi Unity

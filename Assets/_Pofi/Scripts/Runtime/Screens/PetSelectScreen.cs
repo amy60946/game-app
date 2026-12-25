@@ -180,7 +180,7 @@ namespace Pofi.Screens
         private IEnumerator GoAfter(float seconds)
         {
             yield return new WaitForSecondsRealtime(seconds);
-            if (_change) App.Open(AppPage.Map); else App.Route();
+            App.EnterIsland();
         }
 
         private void OnDisable()

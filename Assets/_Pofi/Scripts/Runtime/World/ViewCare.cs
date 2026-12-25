@@ -16,7 +16,7 @@ namespace Pofi.World
         /// <summary>Ada açılırken: kademe uygulanır, ölçüm yeniden ısınır.</summary>
         public static void Begin()
         {
-            if (_q == null) { _q = new ViewQuality(Application.platform == RuntimePlatform.WebGLPlayer ? 0 : SystemInfo.systemMemorySize, PlayerPrefs.GetInt(Key, -1)); Apply(); }
+            if (_q == null) { _q = new ViewQuality(Application.platform == RuntimePlatform.WebGLPlayer ? (Application.isMobilePlatform ? ViewQuality.PhoneWeb : 0) : SystemInfo.systemMemorySize, PlayerPrefs.GetInt(Key, -1)); Apply(); }
             _q.Rest();
         }
 

@@ -14,6 +14,8 @@ namespace Pofi.Logic.App
         /// <summary>Art arda iki pencerede bu hızın altı "akıcı değil" sayılır.</summary>
         public const float SlowFps = 42f;
         private const float Hiccup = 0.25f;
+        /// <summary>Telefon tarayıcısındaki önizleme belleği bilemez: orta kademeyle başlar (iPhone 13, 4 GB).</summary>
+        public const int PhoneWeb = 4000;
 
         public int Level { get; private set; }
         private float _wait = WarmUp, _time; private int _frames, _slow;

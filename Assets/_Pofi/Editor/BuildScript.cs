@@ -43,6 +43,7 @@ namespace Pofi.EditorTools
                 // masaüstü tarayıcıda (bulut ekran görüntüleri) Unity yine açar, yalnız yavaşlar.
                 EditorUserBuildSettings.webGLBuildSubtarget = WebGLTextureSubtarget.ASTC;
                 Debug.Log("[Pofi] WebGL doku biçimi: " + EditorUserBuildSettings.webGLBuildSubtarget);
+                WebLight();
             }
 
             if (target == BuildTarget.Android)
@@ -86,6 +87,25 @@ namespace Pofi.EditorTools
             var s = report.summary;
             Debug.Log($"[Pofi] Sonuç: {s.result}, boyut {s.totalSize / (1024f * 1024f):0.0} MB, süre {s.totalTime}");
             if (s.result != BuildResult.Succeeded) EditorApplication.Exit(1);
+        }
+
+        /// <summary>
+        /// Tarayıcı önizlemesi telefonda açılsın (26 Aralık 2026; iPhone 13'te 960 MB tutuyordu): kod boya göre derlenir, bellek küçük adımla büyür.
+        /// tools/preview/sessiz dosyası varsa sesli okuma kayıtları (40 MB) önizlemeye girmez; gerçek uygulama derlemeleri etkilenmez.
+        /// </summary>
+        private static void WebLight()
+        {
+            PlayerSettings.SetIl2CppCodeGeneration(UnityEditor.Build.NamedBuildTarget.WebGL, UnityEditor.Build.Il2CppCodeGeneration.OptimizeSize);
+            PlayerSettings.WebGL.memoryGrowthMode = WebGLMemoryGrowthMode.Linear;
+            PlayerSettings.WebGL.linearMemoryGrowthStep = 32;
+            // WebGL eklentisi yalnız WebGL kurulu Unity'de vardır (iOS derlemesinde yok): ad ile bulunur
+            var type = AppDomain.CurrentDomain.GetAssemblies().Select(a => a.GetType("UnityEditor.WebGL.UserBuildSettings")).FirstOrDefault(x => x != null);
+            var prop = type?.GetProperty("codeOptimization");
+            if (prop != null) prop.SetValue(null, Enum.Parse(prop.PropertyType, "DiskSize"));
+            Debug.Log("[Pofi] WebGL kod ayarı: " + (prop != null ? prop.GetValue(null) : "bulunamadı"));
+            if (!System.IO.File.Exists("tools/preview/sessiz")) return;
+            var err = AssetDatabase.MoveAsset("Assets/_Pofi/Resources/Voice", "Assets/_Pofi/VoiceOff");
+            Debug.Log("[Pofi] önizleme sessiz okumalı: " + (string.IsNullOrEmpty(err) ? "tamam" : err));
         }
     }
 }

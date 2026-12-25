@@ -37,7 +37,7 @@ namespace Pofi.Core
                         break;
                     case "pick":        // ad Okti olur, hoş geldin hediyesi verilir (ad ekranı yok)
                         PetChange.Choose(app.State, arg, app.Data, app.Starter);
-                        app.Save(); app.Route();
+                        app.Save(); app.EnterIsland();
                         break;
                     case "name":        // eski çekim betikleri için: ad hep Okti (24 Ekim 2026), verilen ad yok sayılır
                         PetRoster.FixName(app.State, app.Starter, app.Data);

@@ -95,8 +95,21 @@ body { margin: 0; background: var(--sky); color: var(--ink); font-family: -apple
     companyName: 'GameApp',
     productName: 'Pofi Adası',
     productVersion: '0.0.1',
-    devicePixelRatio: Math.min(window.devicePixelRatio || 1, 3)
+    devicePixelRatio: Math.min(window.devicePixelRatio || 1, /iPhone|iPod|Android/.test(navigator.userAgent) ? 2 : 3)
   };
+  // Oyunun kodu akarken derlenir, veri tek belleğe yazılıp Unity'ye kopyasız verilir (yukle.py loader.js'i buna göre açar).
+  // 26 Aralık 2026: eski yol veriyi parçalar + Blob + yeniden okunan kopya olarak üç kez tutuyordu (açılışta 1,5 GB; iPhone 13'te
+  // "Can't find variable: unityFramework" ve kapanma).
+  if (window.DecompressionStream && WebAssembly.instantiateStreaming) {
+    config.hazirKod = true;
+    config.instantiateWasm = function (imports, done) {
+      fetch(config.codeUrl).then(function (r) {
+        if (!r.ok) throw new Error('kod ' + r.status);
+        return WebAssembly.instantiateStreaming(new Response(r.body.pipeThrough(new DecompressionStream('gzip')), { headers: { 'Content-Type': 'application/wasm' } }), imports);
+      }).then(function (o) { done(o.instance, o.module); }).catch(function (e) { fail('Oyunun kodu açılamadı (' + (e && e.message ? e.message : e) + ').'); });
+      return {};
+    };
+  }
   // Sıkışık parçalar (tools/preview/sik.py): "g" gzip (tarayıcı açar), "x" LZMA (aşağıdaki açıcı, ayrı iş parçacığında).
   function lzma(src, n) {
     var out = new Uint8Array(n), P = new Uint16Array(8192).fill(1024), M = 0, REP = 192, R0 = 204, R1 = 216, R2 = 228, R0L = 240, SLOT = 432, SPEC = 688, ALIGN = 816, LEN = 832, RLEN = 1376, LIT = 1920;
@@ -150,7 +163,7 @@ body { margin: 0; background: var(--sky); color: var(--ink); font-family: -apple
       if (!isci.length) {
         // bozuk veri iş parçacığını düşürmez: hata geri yazılır, parça yeniden indirilir. İş parçacığı hiç açılmazsa (onerror) açma sayfada sürer.
         var u = URL.createObjectURL(new Blob([lzma.toString() + ';onmessage=function(e){var o;try{o=lzma(new Uint8Array(e.data[1]),e.data[2])}catch(x){postMessage([e.data[0],null,String(x&&x.message||x)]);return}postMessage([e.data[0],o.buffer],[o.buffer]);}'], { type: 'text/javascript' }));
-        for (var i = 0; i < 3; i++) {
+        for (var i = 0; i < 2; i++) {
           var w = new Worker(u);
           w.onmessage = function (e) { var q = bekle[e.data[0]]; if (!q) return; delete bekle[e.data[0]]; if (e.data[1]) q.ok(e.data[1]); else q.no(new Error(e.data[2])); };
           w.onerror = function (e) { if (e.preventDefault) e.preventDefault(); var h = bekle; bekle = {}; isci = null; for (var j in h) burada(h[j].b, h[j].n).then(h[j].ok, h[j].no); };
@@ -164,9 +177,10 @@ body { margin: 0; background: var(--sky); color: var(--ink); font-family: -apple
   function loadData(done) {
     fetch('Build/parts.json').then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }).then(function (info) {
       if (!info || !info.parts) { done(); return; }
-      var got = 0, bufs = new Array(info.parts);
+      var got = 0, bufs = new Array(info.parts), yer = null;
+      if (info.n) { yer = [0]; info.n.forEach(function (n, i) { yer.push(yer[i] + n); }); config.hazirVeri = new Uint8Array(yer[info.parts]); }
       msg.textContent = 'Ada indiriliyor… (ilk açılış biraz sürebilir)';
-      // Aynı anda en çok 4 parça; gelmeyen ya da bozuk gelen parça önbelleği atlayarak yeniden istenir (25 Aralık 2026: tek parça yüzünden açılmıyordu).
+      // Aynı anda en çok 3 parça; gelmeyen ya da bozuk gelen parça önbelleği atlayarak yeniden istenir (25 Aralık 2026: tek parça yüzünden açılmıyordu).
       var sonraki = 0, durdu = false;
       function parca(i, k) {
         return fetch('Build/PofiAdasi.data.part' + i + '.wasm', k ? { cache: 'reload' } : {}).then(function (r) { if (!r.ok) throw new Error('yanıt ' + r.status); return r.arrayBuffer(); })
@@ -176,13 +190,13 @@ body { margin: 0; background: var(--sky); color: var(--ink); font-family: -apple
       function sirada() {
         if (durdu || sonraki >= info.parts) return; var i = sonraki++;
         parca(i, 0).then(function (b) {
-          bufs[i] = b; got++;
+          if (yer) config.hazirVeri.set(new Uint8Array(b), yer[i]); else bufs[i] = b; got++;
           fill.style.width = Math.round(got / info.parts * 50) + '%';
-          if (got === info.parts) { (isci || []).forEach(function (w) { w.terminate(); }); config.dataUrl = URL.createObjectURL(new Blob(bufs)); bufs = null; done(); }   // parçalar bırakılır (iPhone belleği)
+          if (got === info.parts) { (isci || []).forEach(function (w) { w.terminate(); }); isci = []; if (!yer) config.dataUrl = URL.createObjectURL(new Blob(bufs)); bufs = null; done(); }   // parçalar bırakılır (iPhone belleği)
           else sirada();
         }).catch(function (e) { if (durdu) return; durdu = true; fail('Oyun dosyaları indirilemedi (parça ' + i + ': ' + (e && e.message ? e.message : e) + ').'); });
       }
-      for (var q = 0; q < 4; q++) sirada();
+      for (var q = 0; q < 3; q++) sirada();
     });
   }
   var s = document.createElement('script');
