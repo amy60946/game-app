@@ -75,7 +75,7 @@ for vk in SV:
         for o in ekm: bpy.data.objects.remove(o)
         dd = mat(doku(f'{R}/Items/{i}/{i}'))
         for o in ms: o.data.materials.clear(); o.data.materials.append(dd)
-        v = koseler(ms); lo, hi = v.min(0), v.max(0); c0 = (lo + hi) / 2; w0 = max(hi[0] - lo[0], hi[1] - lo[1]); bz = (hi - lo) / w0; ters = -1 if i == 'backpack_small' else 1
+        v = koseler(ms); lo, hi = v.min(0), v.max(0); c0 = (lo + hi) / 2; w0 = max(hi[0] - lo[0], hi[1] - lo[1]); bz = (hi - lo) / w0; ters = -1 if i in ('backpack_small', 'badge_patch', 'hand_flag') else 1
         A = AYAR.get(f'{vk}:{i}') or AYAR.get(i) or [1, 0, 0]; t = TAS.get(i); kem = dict(head='Head', eyes='Head', back='Spine1', body='Spine1', hand='RightHand')[s]
         if s == 'head':
             zb = max(ez + t['fz'] * (top - ez), ez + er * .72) + A[1] * H; d = dilim(B, min(zb, top - .05 * H), BAS); W = t['oran'] * 2 * d[0] * A[0]
@@ -97,6 +97,8 @@ for vk in SV:
         else:
             W = t['boy'] * H * A[0]; p = B['k']['RightHand'] + np.array([0, 0, 0.])
             if pair: p = B['k']['RightHand'] + (B['k']['RightHand'] - B['k']['RightForeArm']) / np.linalg.norm(B['k']['RightHand'] - B['k']['RightForeArm']) * t['ileri'] * H
+            if i == 'hand_flag':      # direk avuçtan geçer (direk kutunun %52 yanında, tutma yeri %55 altında); bayrak dışa açılır (oyunda ters: Reversed)
+                a = B['k']['RightHand'] - B['k']['RightForeArm']; p = B['k']['RightHand'] + a / np.linalg.norm(a) * .055 * H + np.array([-.52, 0, .55]) * W / 1.24
         p = p + np.array([0, -A[2] * H, 0]); f = p - B['k'][kem]; f = f if tam is None else f + np.array([0, 0, ((tam.min(0) + tam.max(0)) / 2 - c0)[2] * W / w0]); SON[f'{vk}:{i}'] = [kem] + [round(float(x), 4) for x in (W / H, f[0] / H, -f[1] / H, f[2] / H)]
         if ON:
             from mathutils import Matrix, Vector as V

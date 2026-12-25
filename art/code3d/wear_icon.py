@@ -5,6 +5,7 @@ import sys, os, math, glob
 import bpy
 from mathutils import Vector as V
 HERE = os.path.dirname(os.path.abspath(__file__))
+ORULU = 'hat_straw hat_cap hat_crown set_captain_hat glasses_round glasses_sun glasses_star backpack_small badge_patch glove_mitten hand_flag'.split()      # ItemSurface.Baked ile aynı
 RES = os.path.normpath(os.path.join(HERE, '../../Assets/_Pofi/Resources'))
 a = sys.argv[sys.argv.index('--') + 1:]
 iid = a[0]; out = a[1] if len(a) > 1 and a[1] else os.path.join(RES, 'Icons', iid + '.png')
@@ -23,12 +24,24 @@ def load(part):
     if tex:
         t = m.node_tree.nodes.new('ShaderNodeTexImage'); t.image = bpy.data.images.load(tex)
         m.node_tree.links.new(t.outputs['Color'], b.inputs['Base Color'])
+    nor = os.path.join(d, part + '_normal.png')
+    if tex and os.path.exists(nor) and iid in ORULU:      # dokusu modeliyle örülen eşya (takilar3.py): iplik, dikiş ve parlaklık kendi dokusunda
+        t.image.alpha_mode = 'CHANNEL_PACKED'; ln = m.node_tree.links; nn = m.node_tree.nodes
+        ni = nn.new('ShaderNodeTexImage'); ni.image = bpy.data.images.load(nor); ni.image.colorspace_settings.name = 'Non-Color'; nm = nn.new('ShaderNodeNormalMap'); ln.new(ni.outputs['Color'], nm.inputs['Color']); ln.new(nm.outputs['Normal'], b.inputs['Normal'])
+        r = nn.new('ShaderNodeMapRange'); r.inputs[1].default_value = 0; r.inputs[2].default_value = 1; r.inputs[3].default_value = .88; r.inputs[4].default_value = .16; ln.new(t.outputs['Alpha'], r.inputs[0]); ln.new(r.outputs[0], b.inputs['Roughness'])
+        b.inputs['Coat Weight'].default_value = 0
     for o in objs:
         if o.type == 'MESH':
             o.data.materials.clear(); o.data.materials.append(m)
             for p in o.data.polygons: p.use_smooth = True
     return objs
 objs = load(iid) + load(iid + '_spin')
+if iid == 'glove_mitten':      # tek model iki ele takılır: simgede çift, parmaklar yukarı, başparmaklar dışa bakar
+    from mathutils import Matrix as M
+    for o in list(objs):
+        if o.type != 'MESH': objs.remove(o); continue
+        w = o.matrix_world.copy(); o.parent = None; c = o.copy(); sc.collection.objects.link(c); objs.append(c)
+        for q, sg in ((o, -1), (c, 1)): q.matrix_world = M.Translation((sg * .40, sg * .10, sg * -.10)) @ M.Rotation(sg * math.radians(12), 4, 'Y') @ M.Rotation(sg * math.radians(-112), 4, 'Z') @ M.Rotation(math.pi, 4, 'X') @ w
 glass = load(iid + '_glass')   # saydam parça (astronot kaskı camı; oyunda RealAssets.Item ile aynı)
 for o in glass:
     for m in (o.data.materials if o.type == 'MESH' else []):
@@ -47,7 +60,7 @@ mn = V([min(p[i] for p in pts) for i in range(3)]); mx = V([max(p[i] for p in pt
 c = (mn + mx) / 2; r = (mx - mn).length / 2
 
 sc.render.engine = 'CYCLES'; sc.cycles.device = 'CPU'; sc.cycles.samples = 64; sc.cycles.use_denoising = True
-sc.view_settings.view_transform = 'Standard'; sc.view_settings.exposure = -0.3
+sc.view_settings.view_transform = 'Standard'; sc.view_settings.exposure = -0.48 if iid in ORULU else -0.3
 sc.render.film_transparent = True; sc.render.resolution_x = sc.render.resolution_y = 512
 w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True
 w.node_tree.nodes['Background'].inputs['Color'].default_value = (0.82, 0.86, 0.92, 1); w.node_tree.nodes['Background'].inputs['Strength'].default_value = 0.75

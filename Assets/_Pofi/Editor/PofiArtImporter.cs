@@ -13,7 +13,7 @@ namespace Pofi.EditorTools
     public sealed class PofiArtImporter : AssetPostprocessor
     {
         // Ayar değişince artırılır: CI'daki önbellekli Library varlıkları yeni ayarlarla yeniden içe aktarır.
-        public override uint GetVersion() => 29;   // 28: tarayıcı önizlemesi iPhone 13 belleğine sığsın, yüz biçimleri yalnız konum   // 27: tüylü arkadaşlar (ikinci ağ bölümü, _kurk)   // 25: kabuk, çimen ve bitki resimleri   // 24: gökyüzü sıkışık   // 22: palmiye 2048   // 21: gerçekçi arkadaşın normali 2048   // 19: beş karakter (yüz biçimleri, 2048 doku)   // 18: kıyafetler   // 17: WebGL ASTC   // 16: normal haritaları en çok 512   // 15: uzay kıyafetleri 1024   // 14: koşu oyunu Env/rs_* dokuları 1024, Ay arazisi/krater 2048   // 13: eşyalar okunabilir (gövde giysisi vücuda deri olarak bağlanır)   // 12: evre petleri okunabilir (eşya yerleşimi gerçek ağı ölçer)   // 11: evre klasörleri (Okti) kırpılmaz   // 9: idle 2–98, 10: Resources/UI (v3 arayüz parçaları)
+        public override uint GetVersion() => 30;   // 30: dokusu modeliyle örülen eşya 1024   // 28: tarayıcı önizlemesi iPhone 13 belleğine sığsın, yüz biçimleri yalnız konum   // 27: tüylü arkadaşlar (ikinci ağ bölümü, _kurk)   // 25: kabuk, çimen ve bitki resimleri   // 24: gökyüzü sıkışık   // 22: palmiye 2048   // 21: gerçekçi arkadaşın normali 2048   // 19: beş karakter (yüz biçimleri, 2048 doku)   // 18: kıyafetler   // 17: WebGL ASTC   // 16: normal haritaları en çok 512   // 15: uzay kıyafetleri 1024   // 14: koşu oyunu Env/rs_* dokuları 1024, Ay arazisi/krater 2048   // 13: eşyalar okunabilir (gövde giysisi vücuda deri olarak bağlanır)   // 12: evre petleri okunabilir (eşya yerleşimi gerçek ağı ölçer)   // 11: evre klasörleri (Okti) kırpılmaz   // 9: idle 2–98, 10: Resources/UI (v3 arayüz parçaları)
 
         private static readonly string[] Loops = { "idle", "walk", "run", "sleep", "swim" };
 
@@ -341,7 +341,10 @@ namespace Pofi.EditorTools
             var space = System.Text.RegularExpressions.Regex.IsMatch(assetPath.Replace('\\', '/'),
                 "/Resources/Items/(outfit_(astro|pilot|star)|hat_(astro_helmet|pilot_goggles|star_antenna)|back_(astro_pack|pilot_jetpack|star_cape))/");
             var palm = assetPath.Replace('\\', '/').Contains("/Resources/Env/palm/");      // dört palmiyenin ortak dokusu
-            t.maxTextureSize = palm || hero || runnerGround || ((IsFriend || adali) && !normal) ? 2048 : (IsPet && !normal) || building || tree || resident || runnerPath || space ? 1024 : 512;
+            // dokusu modeliyle birlikte örülen şapka, gözlük, çanta (26 Aralık 2026; art/code3d/takilar3.py): iplik ve dikiş 1024'te görünür
+            var ek = assetPath.Replace('\\', '/'); var yer = ek.IndexOf("/Resources/Items/", System.StringComparison.Ordinal);
+            var orulu = yer >= 0 && Pofi.Logic.Cosmetics.ItemSurface.Of(Pofi.Logic.Cosmetics.ItemSurface.IdOf(ek.Substring(yer + 11))) == Pofi.Logic.Cosmetics.ItemSurface.Baked;
+            t.maxTextureSize = palm || hero || runnerGround || ((IsFriend || adali) && !normal) ? 2048 : (IsPet && !normal) || building || tree || resident || runnerPath || space || orulu ? 1024 : 512;
             // normal haritaları en çok 512 (26 Ekim 2026: veri 172 MB, önizleme iPhone'da belleğe sığmadı; 1024'lük 40 normal = 53 MB,
             // telefonda kabartma farkı görünmüyor)
             if (normal) t.maxTextureSize = Mathf.Min(IsFriend || adali ? 2048 : t.maxTextureSize, IsFriend ? 2048 : palm || adali ? 1024 : 512);

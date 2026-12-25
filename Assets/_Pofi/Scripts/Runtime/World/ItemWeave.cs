@@ -10,10 +10,15 @@ namespace Pofi.World
     /// </summary>
     public static class ItemWeave
     {
-        private static readonly int ScaleId = Shader.PropertyToID("_EsyaOlcek"), KindId = Shader.PropertyToID("_Esya");
+        private static readonly int ScaleId = Shader.PropertyToID("_EsyaOlcek"), KindId = Shader.PropertyToID("_Esya"), BakedId = Shader.PropertyToID("_Tuy");
         private static readonly Dictionary<Mesh, float> Sizes = new Dictionary<Mesh, float>();
 
-        public static void Kind(Material m, string texBase) { var id = ItemSurface.IdOf(texBase); if (id != null) m.SetFloat(KindId, ItemSurface.Of(id)); }
+        public static void Kind(Material m, string texBase)
+        {
+            var id = ItemSurface.IdOf(texBase); if (id == null) return;
+            var k = ItemSurface.Of(id); m.SetFloat(KindId, k == ItemSurface.Baked ? 0 : k);
+            if (k == ItemSurface.Baked) m.SetFloat(BakedId, 1f);      // dokusu hazır: yalnız parlaklığı okunur (tüylü arkadaşın ışığı)
+        }
 
         /// <summary>Takılan parçanın malzemesine ölçüyü yazar.</summary>
         public static void Fit(Renderer r)

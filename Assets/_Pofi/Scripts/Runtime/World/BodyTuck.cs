@@ -15,10 +15,10 @@ namespace Pofi.World
         /// <summary>Çekilmiş vücudu özgün ağına döndürür (yeni eşya takılmadan önce: kurallar özgün ağa göre).</summary>
         public static void Restore(Transform pet) { foreach (var t in pet.GetComponentsInChildren<BodyTuck>(true)) { var r = t.GetComponent<SkinnedMeshRenderer>(); if (r != null && t._plain != null) r.sharedMesh = t._plain; } }
 
-        public static void Fit(SkinnedMeshRenderer body, List<SkinnedMeshRenderer> wear, List<Vector3> hard = null, string hardKey = "")
+        public static void Fit(SkinnedMeshRenderer body, List<SkinnedMeshRenderer> wear, List<Vector3> hard = null, string hardKey = "", bool gloved = false)
         {
-            if (body == null || body.sharedMesh == null || !body.sharedMesh.isReadable || (wear.Count == 0 && (hard == null || hard.Count == 0))) return; var plain = body.sharedMesh; var key = plain.GetInstanceID() + hardKey; foreach (var w in wear) key += "/" + (w.sharedMesh != null ? w.sharedMesh.GetInstanceID() : 0);
-            if (!Cache.TryGetValue(key, out var mesh) || mesh == null) { mesh = Tuck(plain, wear, hard); if (Cache.Count >= Keep) Evict(); Cache[key] = mesh; }
+            if (body == null || body.sharedMesh == null || !body.sharedMesh.isReadable || (wear.Count == 0 && !gloved && (hard == null || hard.Count == 0))) return; var plain = body.sharedMesh; var key = plain.GetInstanceID() + hardKey + (gloved ? "/el" : ""); foreach (var w in wear) key += "/" + (w.sharedMesh != null ? w.sharedMesh.GetInstanceID() : 0);
+            if (!Cache.TryGetValue(key, out var mesh) || mesh == null) { mesh = Tuck(plain, wear, hard, gloved ? Hands(body) : null, gloved ? Arms(body) : null); if (Cache.Count >= Keep) Evict(); Cache[key] = mesh; }
             if (mesh == null) return; var t = body.GetComponent<BodyTuck>(); if (t == null) t = body.gameObject.AddComponent<BodyTuck>(); t._plain = plain; body.sharedMesh = mesh;
         }
 
@@ -29,7 +29,7 @@ namespace Pofi.World
             foreach (var k in new List<string>(Cache.Keys)) { var m = Cache[k]; if (m != null && worn.Contains(m)) continue; Cache.Remove(k); if (m != null) Object.Destroy(m); }
         }
 
-        private static Mesh Tuck(Mesh plain, List<SkinnedMeshRenderer> wear, List<Vector3> hard)
+        private static Mesh Tuck(Mesh plain, List<SkinnedMeshRenderer> wear, List<Vector3> hard, float[] hands, Vector3[] arms)
         {
             var v = plain.vertices; var n = plain.normals; if (n.Length != v.Length) return null; var size = plain.bounds.size; var h = Mathf.Max(size.x, Mathf.Max(size.y, size.z)); var cell = h * 0.032f; var grid = new Dictionary<long, List<Vector3>>();
             foreach (var w in wear) { if (w.sharedMesh == null || !w.sharedMesh.isReadable) continue; foreach (var p in w.sharedMesh.vertices) { var k = Key(p, cell, 0, 0, 0); if (!grid.TryGetValue(k, out var l)) grid[k] = l = new List<Vector3>(8); l.Add(p); } }
@@ -45,14 +45,47 @@ namespace Pofi.World
                 bald = (bool[])cov.Clone(); var g2 = new Dictionary<long, List<Vector3>>(); foreach (var p in hard) { var k = Key(p, cell, 0, 0, 0); if (!g2.TryGetValue(k, out var l)) g2[k] = l = new List<Vector3>(8); l.Add(p); }
                 for (var i = 0; i < v.Length; i++) { if (bald[i]) continue; var q = v[i] + n[i] * (h * 0.012f); for (var x = -1; x <= 1 && !bald[i]; x++) for (var y = -1; y <= 1 && !bald[i]; y++) for (var z = -1; z <= 1 && !bald[i]; z++) { if (!g2.TryGetValue(Key(q, cell, x, y, z), out var l)) continue; foreach (var g in l) { var w = g - v[i]; var a = Vector3.Dot(w, n[i]); if (a > -h * 0.004f && a < h * 0.024f && (w - n[i] * a).sqrMagnitude < side * 0.7f) { bald[i] = true; any = true; break; } } } }
             }
+            // eldivenin içindeki el (26 Aralık 2026): parmaklar eldivenden taşmasın diye el kemiğine doğru küçülür, tüyü çizilmez
+            if (hands != null) { if (bald == cov) bald = (bool[])cov.Clone(); for (var i = 0; i < v.Length; i++) if (hands[i] > 0.35f) { bald[i] = true; any = true; } }
             if (!any) return null;
             // aynı yerdeki köşeler (doku dikişi) birlikte hareket eder; kenardan iki sıra içeri
             var same = new Dictionary<long, int>(); var id = new int[v.Length]; for (var i = 0; i < v.Length; i++) { var k = Key(v[i], h * 0.0004f, 0, 0, 0); if (!same.TryGetValue(k, out id[i])) same[k] = id[i] = i; }
             var tri = plain.triangles; var a0 = Merge(cov, id); var a1 = Shrink(a0, tri, id); var a2 = Shrink(a1, tri, id); var sum = new Vector3[v.Length]; for (var i = 0; i < v.Length; i++) sum[id[i]] += n[i];
             for (var i = 0; i < v.Length; i++) { var k = id[i]; var d = a2[k] ? 0.022f : a1[k] ? 0.008f : 0f; if (d > 0f) v[i] -= sum[k].normalized * (h * d); }
+            if (hands != null) Curl(plain, v, hands, arms);
             var m = Object.Instantiate(plain); m.name = plain.name + "_ici"; m.vertices = v;
             if (plain.subMeshCount > 1) { var fur = plain.GetTriangles(1); var o = new List<int>(fur.Length); for (var i = 0; i < fur.Length; i += 3) if (!(bald[fur[i]] && bald[fur[i + 1]] && bald[fur[i + 2]])) { o.Add(fur[i]); o.Add(fur[i + 1]); o.Add(fur[i + 2]); } m.SetTriangles(o, 1); }
             return m;
+        }
+
+        /// <summary>Köşe başına el payı (el ve parmak kemiklerinin ağırlığı).</summary>
+        private static float[] Hands(SkinnedMeshRenderer body)
+        {
+            var hand = new bool[body.bones.Length]; for (var i = 0; i < hand.Length; i++) hand[i] = body.bones[i] != null && body.bones[i].name.Contains("Hand");
+            var w = body.sharedMesh.boneWeights; var o = new float[w.Length];
+            for (var i = 0; i < o.Length; i++) o[i] = (hand[w[i].boneIndex0] ? w[i].weight0 : 0f) + (hand[w[i].boneIndex1] ? w[i].weight1 : 0f) + (hand[w[i].boneIndex2] ? w[i].weight2 : 0f) + (hand[w[i].boneIndex3] ? w[i].weight3 : 0f);
+            return o;
+        }
+
+        /// <summary>Sağ el, sağ ön kol, sol el, sol ön kol kemiğinin yeri, vücudun ağ uzayında (bağlanma duruşu).</summary>
+        private static Vector3[] Arms(SkinnedMeshRenderer body)
+        {
+            var o = new Vector3[4]; var bp = body.sharedMesh.bindposes; var ad = new[] { "RightHand", "RightForeArm", "LeftHand", "LeftForeArm" };
+            for (var i = 0; i < body.bones.Length && i < bp.Length; i++) { if (body.bones[i] == null) continue; var n = body.bones[i].name; n = n.Substring(n.LastIndexOf(':') + 1); var k = System.Array.IndexOf(ad, n); if (k >= 0) o[k] = bp[i].inverse.MultiplyPoint3x4(Vector3.zero); }
+            return o;
+        }
+
+        /// <summary>El köşelerini kol çizgisinin üstüne toplayıp %36'ya küçültür (ağırlıkla yumuşar: bilek yerinde kalır).</summary>
+        private static void Curl(Mesh plain, Vector3[] v, float[] hands, Vector3[] arms)
+        {
+            for (var side = -1; side <= 1; side += 2)
+            {
+                var c = Vector3.zero; var n = 0f; var mid = plain.bounds.center.x;
+                for (var i = 0; i < v.Length; i++) if (hands[i] > 0.6f && (v[i].x - mid) * side > 0f) { c += v[i]; n += 1f; }
+                if (n < 1f) continue; c /= n;
+                var k = (arms[0].x - mid) * side > 0f ? 0 : 2; var d = (arms[k] - arms[k + 1]).normalized; var to = arms[k] + d * Mathf.Max(0f, Vector3.Dot(c - arms[k], d));
+                for (var i = 0; i < v.Length; i++) if (hands[i] > 0f && (v[i].x - mid) * side > 0f) v[i] = Vector3.Lerp(v[i], to + (v[i] - c) * 0.36f, Mathf.SmoothStep(0f, 1f, hands[i]));
+            }
         }
 
         /// <summary>Takılı sert eşyaların yüzeyinden sık noktalar, vücudun ağ uzayında (dinlenme duruşunda çağrılır).</summary>

@@ -11,7 +11,7 @@ R = 'Assets/_Pofi/Resources'; ON = sys.argv[1] if len(sys.argv) > 1 and sys.argv
 VUC = {'yavru': 'pet_13_yavru', 'genc': 'pet_13_genc', 'pet_14': 'pet_14', 'pet_15': 'pet_15', 'pet_16': 'pet_16', 'pet_17': 'pet_17'}
 SV = sys.argv[2].split(',') if len(sys.argv) > 2 and sys.argv[2] else list(VUC)
 # cam ortası (yan, yukarı) ve cam yarıçapı, eşyanın genişliğine oran
-CAM = dict(glasses_round=(.239, 0, .19), glasses_sun=(.246, -.02, .17), glasses_star=(.258, -.02, .20), glasses_heart=(.245, 0, .22), glasses_nose=(.206, 0, .13), glasses_snorkel=(.15, .01, .22))
+CAM = dict(glasses_round=(.271, 0, .165), glasses_sun=(.257, 0, .165), glasses_star=(.260, -.027, .185), glasses_heart=(.245, 0, .22), glasses_nose=(.206, 0, .13), glasses_snorkel=(.15, .01, .22))
 SI = sys.argv[3].split(',') if len(sys.argv) > 3 and sys.argv[3] else list(CAM) + ['mask_hero', 'outfit_hula']
 OLC = json.load(open('art/code3d/vucut.json')); YER = json.load(open(R + '/Data/esya_oturma.json'))
 

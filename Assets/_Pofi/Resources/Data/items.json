@@ -45,7 +45,7 @@
     { "id": "cape_hero",         "name": "Kahraman pelerini",  "category": "accessory", "slot": "back", "price": 45, "level": 5, "flat": false },
     { "id": "badge_patch",       "name": "Arma (sırt yaması)", "category": "accessory", "slot": "back", "price": 12, "level": 2, "flat": true },
     { "id": "sash_belt",         "name": "Kuşak",              "category": "accessory", "slot": "body", "price": 15, "level": 3, "cut": "apron" },
-    { "id": "glove_mitten",      "name": "Eldiven",            "category": "accessory", "slot": "hand", "price": 15, "level": 4, "glove": true },
+    { "id": "glove_mitten",      "name": "Eldiven",            "category": "accessory", "slot": "hand", "price": 15, "level": 4, "glove": true, "pair": true },
     { "id": "hand_flag",         "name": "Bayrakçık",          "category": "accessory", "slot": "hand", "price": 10, "level": 2, "glove": false },
 
     { "id": "home_bed",          "name": "Yumuşak yatak",      "category": "home",     "price": 60,  "level": 4, "effects": { "home": 25 } },

@@ -10,16 +10,19 @@ namespace Pofi.Logic.Cosmetics
     {
         public const int None = 0, Paint = 1, Wood = 2, Cloth = 5, Straw = 6, Weave = 9, Gloss = 10;
 
+        /// <summary>Dokusu modeliyle birlikte örülen eşya (art/code3d/takilar3.py): ipliği, dikişi kendi dokusunda; renk dokusunun saydamlığı parlaklık.</summary>
+        public const int Baked = 11;
+
         private static readonly Dictionary<string, int> Of_ = new Dictionary<string, int>();
 
         static ItemSurface()
         {
             Put(Cloth, "shirt_stripes shirt_hawaii apron_sailor hoodie_soft vest_explorer set_captain set_team set_garden set_pajama outfit_knit outfit_kite outfit_bee outfit_maestro outfit_pilot outfit_star outfit_burger outfit_chicken " +
-                       "hat_cap hat_beanie hat_bucket hat_propeller set_captain_hat set_star_cape scarf_knit backpack_small cape_hero sash_belt glove_mitten hand_flag socks_arm pompom mask_hero hat_shark back_star_cape base_top base_bottom");
+                       "hat_beanie hat_bucket hat_propeller set_star_cape scarf_knit cape_hero sash_belt socks_arm pompom mask_hero hat_shark back_star_cape base_top base_bottom");
+            Put(Baked, "hat_straw hat_cap hat_crown set_captain_hat glasses_round glasses_sun glasses_star backpack_small badge_patch glove_mitten hand_flag");
             Put(Straw, "outfit_hula");
-            Put(Weave, "hat_straw");
             Put(Paint, "raincoat set_diver float_flamingo hat_cake hat_banana hat_watermelon headphones backpack_rocket bracelet_rope hat_flowers hat_leaf cape_leaf outfit_astro back_astro_pack back_pilot_jetpack");
-            Put(Gloss, "glasses_round glasses_sun glasses_star glasses_heart glasses_nose glasses_snorkel glasses_swim hat_crown hat_crown_tilt hat_fishbowl badge_patch bag_shell hat_astro_helmet hat_pilot_goggles hat_star_antenna");
+            Put(Gloss, "glasses_heart glasses_nose glasses_snorkel glasses_swim hat_crown_tilt hat_fishbowl bag_shell hat_astro_helmet hat_pilot_goggles hat_star_antenna");
         }
 
         private static void Put(int kind, string ids) { foreach (var id in ids.Split(' ')) Of_[id] = kind; }
