@@ -201,10 +201,12 @@ def export_proxy(path_noext, high, low=None, target=1500, size=1024, nsize=None,
     tris = _decimate(L, target)
     # UV: yalnız hedefte
     bpy.ops.object.select_all(action='DESELECT'); L.select_set(True); bpy.context.view_layer.objects.active = L
+    yapi = None      # ikinci UV: malzeme ve damar yönü (bld_kit.yuzey_uv); açılımdan sonra geri konur, sırası hep ikinci
+    if 'yapi' in L.data.uv_layers: yapi = np.empty(len(L.data.loops) * 2, np.float32); L.data.uv_layers['yapi'].data.foreach_get('uv', yapi)
     if uv_fn is not None:
         uv_fn(L)
     else:
-        for l in list(L.data.uv_layers): L.data.uv_layers.remove(l)
+        while len(L.data.uv_layers): L.data.uv_layers.remove(L.data.uv_layers[0])
         uv = L.data.uv_layers.new(name='UVMap'); L.data.uv_layers.active = uv
         bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT')
         if uv_weight:
@@ -257,6 +259,7 @@ def export_proxy(path_noext, high, low=None, target=1500, size=1024, nsize=None,
     Image.fromarray((np.clip(srgb, 0, 1) * 255).astype(np.uint8)[::-1]).save(path_noext + '_basecolor.png', optimize=True)
     Image.fromarray((np.clip(n * 0.5 + 0.5, 0, 1) * 255).astype(np.uint8)[::-1]).save(path_noext + '_normal.png', optimize=True)
     # iki yüzlü kenar yaprakları: arka yüz (aynı UV, ters yön) eklenir
+    if yapi is not None and len(yapi) == len(L.data.loops) * 2: L.data.uv_layers.new(name='yapi'); L.data.uv_layers['yapi'].data.foreach_set('uv', yapi); L.data.uv_layers.active_index = 0
     if ds_low and 'ds' in L.data.attributes:
         b2 = bmesh.new(); b2.from_mesh(L.data); lay = b2.faces.layers.int.get('ds')
         faces = [f for f in b2.faces if f[lay] == 1]

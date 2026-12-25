@@ -27,13 +27,88 @@ def _lookup(table, name, default):
     return default
 
 
+# ---------------------------------------------------------------- yüzey bilgisi (25 Aralık 2026): her parça hangi malzeme, damarı ne yana
+# Oyunda gerçek ahşap / kumaş / taş dokusu bu bilgiyle döşenir (Shaders/PofiMalzeme.hlsl; Pofi/Toon _Yapi). Sayılar oradakiyle aynı.
+YOK = 10
+SINIF = [(YOK, r'^(glass|dark ?glass|shell|star(fish|dot|gold)|fruit|tom_|jar|pin|heart|p_|fcenter|paw|cheek|nut|ban|palmleaf|lich|moss|lush|grass|leaf|stem|beanf|cab|rose|baseleaf|boxleaf|petal|fc|glow|lhlens|hedge|rust|buoy|bobber|paper|note|ink|crown|sun|egg|fish)'),
+         (9, r'^(brass|gold|bell)'), (0, r'^(iron|nail|lhiron|anchor|metal|steel|ribm|hinge)'),
+         (5, r'(straw|thatch|^hutin|rope|basket|wicker|twine|reed)'), (4, r'(awning|shirt|burlap|cloth|curtain|flag|sail|canvas|cushion|towel|sack|ribbon|bunting|fabric)'),
+         (3, r'^(roof[0-9]|roofold|roofnew|roofw|brf|lhtower|lhroof|pot|tile|clay|plaster|chimney|cork|boardcork)'), (7, r'(stone|rock|lhstep|brick|gravel|pebble)'),
+         (2, r'^(teal|trim|shoppaint|shoptop|lhdoor|lhshutter|lhrail|shopsign|sign|flowerbox|sb[0-9]|bedpost|hutdoor|paint)'),
+         (1, r'(wood|deck|plank|log|pole|beam|pile|picket|board|bedw|^step|trellis|compw|barrel|crate|shopw|surf(w|floor|dark|sign)|hutend|endgrain|backw|bark|fender|trunk|oar|mast|frame|ladder)')]
+
+
+def sinif(ad):
+    k = re.split(r'[.#]', ad)[0].lower()
+    for no, pat in SINIF:
+        if re.search(pat, k): return no
+    return YOK
+
+
+def yuzey_uv(c, me, sira):
+    """'yapi' UV katmanı: x = tahtanın eni (metre) + 8 + 16·ton (0..15, parça parça değişen koyuluk); y = damar boyu + 32 + 64·malzeme."""
+    import numpy as np
+    if not me.vertices: return
+    lay = me.uv_layers.get('yapi') or me.uv_layers.new(name='yapi'); lo, hi, _ = zip(*[(min(v.co[i] for v in me.vertices), max(v.co[i] for v in me.vertices), 0) for i in range(3)])
+    sc = c.matrix_world.to_scale(); sz = [(hi[i] - lo[i]) * abs(sc[i]) for i in range(3)]; a = max(range(3), key=lambda i: sz[i]); mid = [(hi[i] + lo[i]) / 2 for i in range(3)]
+    ton = (sira * 7 + sum(map(ord, c.name))) % 16; tur = [sinif(m.name) if m else YOK for m in me.materials] or [YOK]
+    for p in me.polygons:
+        n = [abs(p.normal[i]) / max(abs(sc[i]), 1e-6) for i in range(3)]; diger = [i for i in range(3) if i != a]
+        if n[a] > max(n[diger[0]], n[diger[1]]) * 1.2: al, en = diger                      # tahtanın alnı: kesit
+        else: al, en = a, min(diger, key=lambda i: n[i])
+        k = tur[min(p.material_index, len(tur) - 1)]
+        for li in p.loop_indices:
+            co = me.vertices[me.loops[li].vertex_index].co
+            x = max(-7.9, min(7.9, (co[en] - mid[en]) * abs(sc[en]))); y = max(-31.5, min(31.5, (co[al] - mid[al]) * abs(sc[al]) + (ton * .37) % 3))
+            lay.data[li].uv = (x + 8 + 16 * ton, y + 32 + 64 * k)
+
+
 def prepare():
     """Yapıcıdan sonra: eğriler ağa döner, 'grain' UV'si olmayan ağlara eklenir (assets_town malzemeleri ahşap damarını ondan okur)."""
     import kit
     kit.to_mesh_all()
     for o in bpy.context.scene.objects:
         if o.type == 'MESH' and 'grain' not in o.data.uv_layers: kit.grain_uv(o)
-    return [o for o in bpy.context.scene.objects if o.type == 'MESH']
+    return ayikla([o for o in bpy.context.scene.objects if o.type == 'MESH'])
+
+
+# Yapının dibine işlenmiş iri çiçekler, çalılar ve kum lekesi (25 Aralık 2026): adanın gerçek bitkileri (World/Undergrowth) onların yerini aldı.
+# Yalnız yerden çıkanlar kalkar; saksıdaki, penceredeki ve bahçe tarhındakiler durur. Eski sınır kutusu iki küçük üçgenle korunur (oyun boyu ondan ölçer).
+_SINIR = []
+EKSTRA = ()      # yapıya özel ayıklanacak parçalar (düzenli ifadeler)
+YER_BITKISI = r'^(tufts?|lush|rosette|basebush|backbush|sprout)$'
+
+
+def _kutu(o):
+    P = [o.matrix_world @ v.co for v in o.data.vertices]
+    return [min(p[i] for p in P) for i in range(3)], [max(p[i] for p in P) for i in range(3)]
+
+
+def ayikla(objs):
+    bpy.context.view_layer.update(); K = {o: _kutu(o) for o in objs if o.data.vertices}
+    B = [k for o, k in K.items() if not re.search(r'_bk\b', re.sub(r'(\.\d+)+$', '', o.name))]      # yalnız pişen parçalar sınıra girmez
+    _SINIR[:] = [[min(k[0][i] for k in B) for i in range(3)], [max(k[1][i] for k in B) for i in range(3)]]
+    ad = lambda o: re.sub(r'(\.\d+)+$', '', o.name); sap = [(o, k) for o, k in K.items() if ad(o) == 'stem']; at = set()
+    for o, (lo, hi) in K.items():
+        a = ad(o)
+        if re.match(YER_BITKISI, a) or (a == 'sand' and hi[2] < 0.10 and o.data.materials and o.data.materials[0].name.startswith('sand2')) or any(re.match(e, a) for e in EKSTRA): at.add(o)
+        elif a == 'stem' and lo[2] < 0.05: at.add(o)
+        elif a in ('fc', 'pet') and sap:
+            c = [(lo[i] + hi[i]) / 2 for i in range(3)]
+            s, k = min(sap, key=lambda e: min(sum((c[i] - (e[1][m][i] if i < 2 else e[1][1][2])) ** 2 for i in range(3)) for m in (0, 1)))
+            if k[0][2] < 0.05: at.add(o)
+    print('ayıklanan', len(at), '/', len(objs), flush=True)
+    keep = [o for o in objs if o not in at]
+    for o in at: bpy.data.objects.remove(o)
+    return keep
+
+
+def _sinir_isareti(L, H):
+    if not _SINIR: return []
+    v = []; e = 0.004
+    for p, s in zip(_SINIR, (1, -1)): v += [tuple(p), (p[0] + s * e, p[1], p[2]), (p[0], p[1] + s * e, p[2])]
+    me = bpy.data.meshes.new('sinir'); me.from_pydata(v, [], [(0, 1, 2), (3, 4, 5)]); me.uv_layers.new(name='UVMap'); o = bpy.data.objects.new('sinir', me); bpy.context.scene.collection.objects.link(o)
+    return [o]
 
 
 def build_low(high, decim=(), weights=(), down=0.45, default_weight=1.0):
@@ -62,7 +137,7 @@ def build_low(high, decim=(), weights=(), down=0.45, default_weight=1.0):
         for f in bm.faces:
             nz = (mw3 @ f.normal).normalized().z if f.normal.length > 0 else 0.0
             f[lay] = w * (down if nz < -0.5 else 1.0)
-        bm.to_mesh(me); bm.free()
+        bm.to_mesh(me); bm.free(); yuzey_uv(c, me, len(out))
         out.append(c)
     return out
 
@@ -81,6 +156,7 @@ def bake(out_dir, name, high, decim=(), weights=(), tex=1024, budget=None, ao_di
     os.makedirs(out_dir, exist_ok=True)
     tex = int(os.environ.get('POFI_TEX', '0') or 0) or tex
     low = build_low(high, decim, weights)
+    kw.setdefault('extras', _sinir_isareti)
     tris = PB.export_proxy(os.path.join(out_dir, name), high, low, target=budget, size=tex, nsize=tex, cage=cage, ray=ray,
                            cull_hidden=True, uv_weight='uvw', dilate=16, ao_dist=ao_dist, ao_strength=ao_strength, **kw)
     print(name, 'üçgen', tris, flush=True)

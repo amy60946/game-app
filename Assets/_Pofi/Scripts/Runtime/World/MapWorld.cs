@@ -570,6 +570,11 @@ namespace Pofi.World
             else if (RegionAssets.TryGetValue(r.Id, out var asset))
             {
                 var m = RealAssets.EnvFootprint(asset, root, r.Size, 180f + r.Yaw);   // ham önü +z → güneye dön, sonra bölge açısı
+                if (r.Id == "region_shop")      // tezgâhın arkasındaki palmiye: adanın gerçek palmiyesi (25 Aralık 2026)
+                {
+                    var palm = RealAssets.EnvFootprint("palm", root, 3.1f, 40f);
+                    if (palm != null) palm.localPosition = Quaternion.Euler(0f, r.Yaw, 0f) * new Vector3(-0.7f, 0f, 1.95f) + Vector3.down * 0.1f;
+                }
             }
             if (root.childCount == 0) Placeholder(root, r, shown);
             var poolPad = root.Find("pool_pad");

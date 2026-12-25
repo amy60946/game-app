@@ -12,6 +12,7 @@
 import os, sys, math, random, re
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import koy_eskitme as KE
+KE.BK.EKSTRA = (r'^(trunk|leaflets|rib|nut|crown|root|fibers|fallen)$',)      # arkadaki palmiye artık adanın gerçek palmiyesi (MapWorld.BuildRegion)
 from koy_eskitme import AT, A, V, MN, bpy, bmesh, rbox, blob, cyl, tube, m_flat, m_leaf
 
 NAME = 'b_shop'

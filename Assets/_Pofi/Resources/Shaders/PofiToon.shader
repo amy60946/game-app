@@ -23,6 +23,7 @@ Shader "Pofi/Toon"
         _Bark ("Ağaç kabuğu (1 gövde, 2 kök)", Float) = 0
         _Skin ("Canlı deri (UV2.x parlaklık: 1 göz)", Float) = 0
         _Frond ("Palmiye (UV2.x kuytuluk, 1 üstü yaprak; UV2.y salınma)", Float) = 0
+        _Yapi ("Yapı (UV2: tahtanın eni + 16·ton, boyu + 64·malzeme; PofiMalzeme)", Float) = 0
         [Enum(UnityEngine.Rendering.CullMode)] _Cull ("Çizilen yüz", Float) = 2
     }
 
@@ -44,6 +45,7 @@ Shader "Pofi/Toon"
         half _Bark;
         half _Skin;
         half _Frond;
+        half _Yapi;
         half _Cull;
     CBUFFER_END
 
@@ -100,11 +102,13 @@ Shader "Pofi/Toon"
                 float4 tangentWS : TEXCOORD2;
                 float2 uv : TEXCOORD3;
                 float2 fog : TEXCOORD4;      // y: UV2.x (göz ve ağız parlaklığı)
+                float2 yapi : TEXCOORD5;
             };
 
             TEXTURE2D(_PofiNoise); SAMPLER(sampler_PofiNoise);      // ortak gürültü (World/NoiseMap): r 8, g 28, b 80 göz / karo
 
             #include "PofiBark.hlsl"
+            #include "PofiMalzeme.hlsl"
             // foot: kökün ağacı (x, z) ve z = 1 ise kök; damar gövdede yukarı, kökte ağaçtan dışarı doğru akar. dn: kabuğun eğimi
             half3 Bark(half3 albedo, float3 ws, float3 n, float rootH, float nearK, half wood, float3 foot, out float3 dn)
             {
@@ -149,6 +153,7 @@ Shader "Pofi/Toon"
                 o.tangentWS = float4(n.tangentWS, v.tangentOS.w * GetOddNegativeScale());
                 o.uv = TRANSFORM_TEX(v.uv, _BaseMap);
                 o.fog = float2(ComputeFogFactor(o.positionCS.z), v.uv2.x);
+                o.yapi = v.uv2;
                 return o;
             }
 
@@ -215,12 +220,21 @@ Shader "Pofi/Toon"
                 float leaf = _Frond * step(1.0, i.fog.y);
                 if (leaf > 0.5 && dot(n, v) < 0.0) n = -n;      // yaprağın iki yüzü de bakana döner
 
+                // yapı: boyalı, pişmiş renk uzaktan aynı; yakında üstünde gerçek ahşap damarı, dokuma, sıva (25 Aralık 2026)
+                half pur = lerp(0.82, 0.24, _Smoothness), kuytu = lerp(0.75, 1.0, saturate(n.y * 0.5 + 0.7)), arka = 0.0;
+                [branch] if (_Yapi > 0.5)
+                {
+                    float2 ux = ddx(i.yapi), uy = ddy(i.yapi); half tur = floor(i.yapi.y / 64.0), ton = frac(floor(i.yapi.x / 16.0) * 0.618);
+                    Yuzey y = PofiYuzey(tur, albedo, float2(i.yapi.x, i.yapi.y - tur * 64.0), ux, uy, ton);
+                    albedo = lerp(y.c, albedo, snow); n = PofiTilt(n, ddx(i.positionWS), ddy(i.positionWS), ux, uy, y.e * (1.0 - snow)); pur = tur > 9.5 ? pur : y.pur; kuytu *= y.gol; arka = y.isik;
+                }
+
                 Light light = GetMainLight(TransformWorldToShadowCoord(i.positionWS));
                 [branch] if (_PofiSky.w > 0.5)      // gerçekçi ışık (PofiDoga)
                 {
                     if (_Frond > 0.5) return half4(PofiReal(albedo, n, i.positionWS, lerp(0.88, 0.42, leaf), 0.04, leaf * 0.9, i.fog.y - leaf * 0.999, light.color, light.direction, light.shadowAttenuation), 1);
                     if (_Skin > 0.5) return half4(PofiDeri(albedo, n, i.positionWS, saturate(i.fog.y), lerp(0.70, 1.0, saturate(n.y * 0.5 + 0.7)), light.color, light.direction, light.shadowAttenuation), 1);
-                    half3 r = PofiReal(lerp(albedo, PofiGreen(albedo) * 1.20, _Foliage), n, i.positionWS, lerp(0.82, 0.24, _Smoothness), 0.04, _Foliage * 0.8, lerp(0.75, 1.0, saturate(n.y * 0.5 + 0.7)), light.color, light.direction, light.shadowAttenuation);
+                    half3 r = PofiReal(lerp(albedo, PofiGreen(albedo) * 1.20, _Foliage), n, i.positionWS, pur, 0.04, max(_Foliage * 0.8, arka), kuytu, light.color, light.direction, light.shadowAttenuation);
                     return half4(lerp(r, dot(r, half3(0.3, 0.55, 0.15)) * half3(0.80, 0.86, 0.90) + 0.06, _Pale), 1);
                 }
                 float ndl = dot(n, light.direction);

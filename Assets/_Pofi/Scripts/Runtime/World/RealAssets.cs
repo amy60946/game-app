@@ -359,6 +359,9 @@ namespace Pofi.World
             LodPrefab.Clear();
         }
 
+        /// <summary>İkinci UV'sinde malzeme bilgisi olan yapılar: bld_kit.yuzey_uv ile yeniden dışa aktarılanlar (yoksa Pofi/Toon _Yapi kapalı kalmalı).</summary>
+        private static readonly HashSet<string> Surfaced = new HashSet<string> { "b_home", "b_shop", "b_hut", "b_task_board", "b_garden", "b_pier", "b_lighthouse", "b_surf" };
+
         private struct LookInfo { public float LitSmooth, ToonSmooth, Outline; }
         private static readonly Dictionary<Material, LookInfo> LookInfos = new Dictionary<Material, LookInfo>();
 
@@ -380,6 +383,7 @@ namespace Pofi.World
                 // çevre: kenar ışığı az (soluk kaya "saydam" görünüyordu), taslaktan pişmiş normal tam güçte (22 Ekim 2026)
                 m.SetFloat("_Rim", 0.3f);
                 m.SetFloat("_BumpScale", 1f);
+                if (Surfaced.Contains(m.name.Substring(m.name.LastIndexOf('/') + 1))) m.SetFloat("_Yapi", 1f);      // yapının ikinci UV'si hangi yüzün ahşap, kumaş, taş olduğunu söyler (art/code3d/bld/bld_kit.py)
                 if (m.name == "Env/palm/palm") { m.SetFloat("_Frond", 1f); m.SetFloat("_Cull", 0f); }      // yaprakçıklar tek kat: iki yüzü de çizilir
             }
             if (stylized && m.name.StartsWith("Pets/"))

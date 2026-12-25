@@ -52,6 +52,40 @@ namespace Pofi.Logic.Island
             }
             var hut = Gathering.HutSite(terrain);
             KeepClear(hut.x, hut.z, 4.5f);
+            foreach (var r in terrain.Regions) Skirt(r);
+        }
+
+        private readonly List<Plant> _skirt = new List<Plant>();
+
+        /// <summary>Yapı dibindeki bitkiler (yürünmez tabanın içinde, duvarla sınırı arasında).</summary>
+        public IReadOnlyList<Plant> SkirtPlants => _skirt;
+
+        // Yapının dibi çıplak durmasın (25 Aralık 2026): modele işlenmiş iri çiçeklerin yerine adanın kendi bitkileri, duvar boyunca. Kapı önü açık kalır.
+        private void Skirt(RegionDef r)
+        {
+            if (r.Water) return;
+            var tower = r.Id == "region_lighthouse"; if (!tower && (r.Foot == null || r.Foot.Length < 3 || r.Id == "region_game_hut")) return;
+            float a = r.Yaw * (float)Math.PI / 180f, sin = (float)Math.Sin(a), cos = (float)Math.Cos(a); const float inset = 0.36f;
+            void Put(float side, float fwd, int n)
+            {
+                var roll = Hash(n * 7 + 3, (int)(r.X * 3f) + n); if (roll > 0.80f) return;
+                side += (Hash(n, 41) - 0.5f) * 0.34f; fwd += (Hash(41, n) - 0.5f) * 0.34f;
+                float x = r.X + side * cos - fwd * sin, z = r.Z - side * sin - fwd * cos;
+                if (_t.PathDistance(x, z) < 0.35f || _t.Height(x, z) < 0.35f) return;
+                var k = Hash(n + 13, n * 3 + (int)r.Z);
+                var kind = k < 0.24f ? PlantKind.Fern : k < 0.46f ? PlantKind.Broadleaf : k < 0.72f ? PlantKind.TallGrass : k < 0.82f ? PlantKind.Lupin : k < 0.92f ? PlantKind.Daisy : PlantKind.Clover;
+                _skirt.Add(new Plant { Kind = kind, X = x, Z = z, Yaw = Hash(n, n + 5) * 360f, Scale = 0.62f + 0.34f * Hash(n + 29, 7), Tone = Hash(7, n + 31) });
+            }
+            var i = 0;
+            if (tower)
+            {
+                var rad = r.Size * 0.5f * 0.86f;
+                for (var g = 40f; g <= 320f; g += 15f) Put(rad * (float)Math.Sin(g * Math.PI / 180.0), rad * (float)Math.Cos(g * Math.PI / 180.0), i++);
+                return;
+            }
+            float w = r.Foot[0] - inset, f = r.Foot[1] - inset, b = r.Foot[2] - inset;
+            for (var y = -b; y <= f; y += 0.72f) { Put(-w, y, i++); Put(w, y, i++); }
+            for (var q = -w + 0.6f; q < w - 0.3f; q += 0.72f) { Put(q, -b, i++); if (Math.Abs(q) > w * 0.58f) Put(q, f, i++); else i++; }
         }
 
         private static bool IsTree(string a) => a != null && a != "t_bush" && a.StartsWith("t_", StringComparison.Ordinal);
@@ -86,6 +120,8 @@ namespace Pofi.Logic.Island
             for (var j = 0; j < PerSide; j++)
             for (var i = 0; i < PerSide; i++)
                 if (TryPlant(ci * PerSide + i, cj * PerSide + j, out var p)) into.Add(p);
+            foreach (var s in _skirt)
+                if ((int)Math.Floor(s.X / Chunk) == ci && (int)Math.Floor(s.Z / Chunk) == cj) into.Add(s);
         }
 
         /// <summary>Izgara gözündeki bitki (yoksa false).</summary>
