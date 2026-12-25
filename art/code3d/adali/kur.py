@@ -60,7 +60,7 @@ class Model:
         s.P.append(dict(name=name, bone=bone, hv=v[ix], hn=normals(v, f)[ix], hc=c[ix], huv=K, F=None, v=lv, f=lf, uv=A(luv, float), w=w, mirror=mirror, weights=weights, key='uv', shapes={k: g(*lo)[0] for k, g in (shapes or {}).items()}, area=area, shade=shade)); log(name, 'oyun', len(lf))
 
     # ---------------------------------------------------------------- kurulum
-    def build(s, out, tex=1024):
+    def build(s, out, tex=2048):
         os.makedirs(out, exist_ok=True); P = s.P
         for n, (at, par) in list(s.B.items()):      # eksik sağ kemikler solun aynası
             if n.endswith('_l') and n[:-1] + 'r' not in s.B: s.B[n[:-1] + 'r'] = (at * [-1, 1, 1], par[:-1] + 'r' if par and par.endswith('_l') else par)
@@ -79,7 +79,7 @@ class Model:
             a, b, c = q[i]; x0, y0 = np.floor(q[i].min(0)).astype(int); x1, y1 = np.ceil(q[i].max(0)).astype(int); x0, y0 = max(x0, 0), max(y0, 0); x1, y1 = min(x1, R - 1), min(y1, R - 1); D = (b[1] - c[1]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[1] - c[1])
             if abs(D) < 1e-9 or x1 < x0 or y1 < y0: continue
             X, Y = np.meshgrid(np.arange(x0, x1 + 1), np.arange(y0, y1 + 1)); w0 = ((b[1] - c[1]) * (X - c[0]) + (c[0] - b[0]) * (Y - c[1])) / D; w1 = ((c[1] - a[1]) * (X - c[0]) + (a[0] - c[0]) * (Y - c[1])) / D; w2 = 1 - w0 - w1; m = np.minimum(np.minimum(w0, w1), w2); t = tri[y0:y1 + 1, x0:x1 + 1]; ok = (m > -1e-4) & (t < 0) | (m > 0); t[ok] = i; bar[y0:y1 + 1, x0:x1 + 1][ok] = np.stack([w0, w1, w2], -1)[ok]
-        col = np.zeros((R, R, 3)); nor = np.tile(A([.5, .5, 1.]), (R, R, 1)); full = tri >= 0; Fs = [p['F'] for p in P if p['F'] is not None and p['shade']]
+        col = np.zeros((R, R, 3)); gol = np.full((R, R), .2); import yuzey; nor = np.tile(A([.5, .5, 1.]), (R, R, 1)); full = tri >= 0; Fs = [p['F'] for p in P if p['F'] is not None and p['shade']]
         for p in P:
             a, b = p['r'][2:]; m = (tri >= a) & (tri < b)
             if not m.any(): continue
@@ -93,11 +93,15 @@ class Model:
                 own = F is p['F']
                 for st, wt in ((.012, .5), (.03, .32), (.07, .18)): e = st * H; occ += wt * np.clip((e - F.sample(pos + hn * e, 9)) / e - (.30 if own else .05), 0, 1.0) * 1.3
             ao = np.exp(-1.0 * occ * float(p['shade'])); c = c * mix(A([.60, .54, .70]), np.ones(3), ao)
-            if p['key'] == 'pos':
-                bt = np.cross(ln, lt) * S[t][:, None]; q3 = np.stack([(hn * lt).sum(1), (hn * bt).sum(1), (hn * ln).sum(1)], 1); q3[:, 2] = np.maximum(q3[:, 2], .15); q3 /= np.linalg.norm(q3, axis=1)[:, None]; nor[m] = q3 * .5 + .5
-            col[m] = c
-        ix = distance_transform_edt(~full, return_distances=False, return_indices=True); col = col[ix[0], ix[1]]; nor = nor[ix[0], ix[1]]
-        Image.fromarray((np.clip(col[::-1], 0, 1) * 255 + .5).astype(np.uint8)).save(f'{out}/{s.name}_basecolor.jpg', quality=94); Image.fromarray((np.clip(nor[::-1], 0, 1) * 255 + .5).astype(np.uint8)).save(f'{out}/{s.name}_normal.png'); log('doku')
+            ln /= np.linalg.norm(ln, axis=1)[:, None] + 1e-9; lt /= np.linalg.norm(lt, axis=1)[:, None] + 1e-9; bt = np.cross(ln, lt) * S[t][:, None]; q3 = np.stack([(hn * lt).sum(1), (hn * bt).sum(1), (hn * ln).sum(1)], 1); q3[:, 2] = np.maximum(q3[:, 2], .15); q3 /= np.linalg.norm(q3, axis=1)[:, None]
+            if p['key'] != 'pos': q3[:] = [0, 0, 1.]
+            y = yuzey.bul(s.name, p['name'])
+            if p['name'] == 'goz': c = yuzey.goz(pos, s.goz); gol[m] = 1.
+            elif y:      # gerçek yüzey: renk + ince kabartı (iki teğet yönünde fark) + parlaklık
+                e = .0012; Pd = pos.copy(); Pd[:, 0] = np.abs(Pd[:, 0]) if p['mirror'] else Pd[:, 0]; c, h0, g0 = y(Pd, hn, c); gol[m] = np.clip(g0, .10, .70); ha, hb = y(Pd + lt * e, hn, c)[1], y(Pd + bt * e, hn, c)[1]; q3 = q3 - np.stack([(ha - h0) / e, (hb - h0) / e, 0 * h0], 1); q3 /= np.linalg.norm(q3, axis=1)[:, None]
+            nor[m] = q3 * .5 + .5; col[m] = np.clip(c, 0, 1); log(p['name'], 'yüzey', len(pos))
+        ix = distance_transform_edt(~full, return_distances=False, return_indices=True); col = col[ix[0], ix[1]]; nor = nor[ix[0], ix[1]]; gol = gol[ix[0], ix[1]]
+        Image.fromarray((np.clip(np.dstack([col, gol])[::-1], 0, 1) * 255 + .5).astype(np.uint8)).save(f'{out}/{s.name}_basecolor.png'); nr = nor.reshape(R // 2, 2, R // 2, 2, 3).mean((1, 3)); Image.fromarray((np.clip(nr[::-1], 0, 1) * 255 + .5).astype(np.uint8)).save(f'{out}/{s.name}_normal.png'); log('doku')
         s.finish(o, V, Fc, UV, out)
 
     def finish(s, o, V, Fc, UV, out):
@@ -111,7 +115,7 @@ class Model:
         for a, b, p, mir in own:
             for k, sv in (p.get('shapes') or {}).items(): shapes.setdefault(k, v.copy())[a:b] = sv * ([-1, 1, 1] if mir else 1)
         s.B['top'] = (A([0, 0, float(v[:, 2].max())]), 'body'); s.v, s.f = v, f; m = bpy.data.materials.new(s.name); m.use_nodes = True; o.data.materials.append(m); nt = m.node_tree; bs = nt.nodes['Principled BSDF']; bs.inputs['Roughness'].default_value = .45; bs.inputs['Coat Weight'].default_value = .12
-        ti = nt.nodes.new('ShaderNodeTexImage'); ti.image = bpy.data.images.load(f'{out}/{s.name}_basecolor.jpg'); nt.links.new(ti.outputs[0], bs.inputs['Base Color'])
+        ti = nt.nodes.new('ShaderNodeTexImage'); ti.image = bpy.data.images.load(f'{out}/{s.name}_basecolor.png'); ti.image.alpha_mode = 'CHANNEL_PACKED'; nt.links.new(ti.outputs[0], bs.inputs['Base Color'])
         tn = nt.nodes.new('ShaderNodeTexImage'); tn.image = bpy.data.images.load(f'{out}/{s.name}_normal.png'); tn.image.colorspace_settings.name = 'Non-Color'; nm = nt.nodes.new('ShaderNodeNormalMap'); nt.links.new(tn.outputs[0], nm.inputs[1]); nt.links.new(nm.outputs[0], bs.inputs['Normal'])
         if shapes:
             o.shape_key_add(name='Basis')

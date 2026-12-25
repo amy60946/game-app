@@ -384,6 +384,7 @@ namespace Pofi.World
                 m.SetFloat("_Rim", 0.3f);
                 m.SetFloat("_BumpScale", 1f);
                 if (Surfaced.Contains(m.name.Substring(m.name.LastIndexOf('/') + 1))) m.SetFloat("_Yapi", 1f);      // yapının ikinci UV'si hangi yüzün ahşap, kumaş, taş olduğunu söyler (art/code3d/bld/bld_kit.py)
+                if (m.name.StartsWith("Env/res_")) m.SetFloat("_Tuy", 1f);      // adalı: renk dokusunun saydamlığı parlaklıktır (göz ıslak, kabuk cilalı, kumaş mat; art/code3d/adali/yuzey.py)
                 if (m.name == "Env/palm/palm") { m.SetFloat("_Frond", 1f); m.SetFloat("_Cull", 0f); }      // yaprakçıklar tek kat: iki yüzü de çizilir
             }
             if (stylized && m.name.StartsWith("Pets/"))

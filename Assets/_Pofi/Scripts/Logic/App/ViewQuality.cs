@@ -31,6 +31,9 @@ namespace Pofi.Logic.App
         /// <summary>Bellekten ilk tahmin: 5 GB ve üstü tam, 3,5 GB ve üstü orta, altı hafif. Bilinmiyorsa tam (ölçüm indirir).</summary>
         public static int Start(int memoryMb) => memoryMb <= 0 || memoryMb >= 5000 ? Full : memoryMb >= 3400 ? Middle : Light;
 
+        /// <summary>Doku boyu kaç kez yarıya iner: 3,4 GB'ın altındaki telefonda bir kez (dokunun belleği dörtte bire düşer), ötekilerde tam.</summary>
+        public static int TextureDrop(int memoryMb) => memoryMb > 0 && Start(memoryMb) == Light ? 1 : 0;
+
         /// <summary>Çözünürlük payı.</summary>
         public static float Scale(int level) => level >= Full ? 1f : level == Middle ? 0.85f : 0.72f;
         public static int Samples(int level) => level >= Middle ? 4 : 2;

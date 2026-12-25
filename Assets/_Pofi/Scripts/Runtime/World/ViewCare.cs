@@ -16,7 +16,14 @@ namespace Pofi.World
         /// <summary>Ada açılırken: kademe uygulanır, ölçüm yeniden ısınır.</summary>
         public static void Begin()
         {
-            if (_q == null) { _q = new ViewQuality(Application.platform == RuntimePlatform.WebGLPlayer ? (Application.isMobilePlatform ? ViewQuality.PhoneWeb : 0) : SystemInfo.systemMemorySize, PlayerPrefs.GetInt(Key, -1)); Apply(); }
+            if (_q == null)
+            {
+                var mb = Application.platform == RuntimePlatform.WebGLPlayer ? (Application.isMobilePlatform ? ViewQuality.PhoneWeb : 0) : SystemInfo.systemMemorySize;
+                _q = new ViewQuality(mb, PlayerPrefs.GetInt(Key, -1)); Apply();
+#if UNITY_2022_2_OR_NEWER
+                QualitySettings.globalTextureMipmapLimit = ViewQuality.TextureDrop(mb);      // arayüz görselleri bu sınırın dışında (PofiArtImporter.Kucultme)
+#endif
+            }
             _q.Rest();
         }
 

@@ -44,7 +44,7 @@ def bak(c, p, h): c.location = p; c.rotation_euler = (Vector(h) - Vector(p)).to_
 
 if kip == 'yol':
     F = json.load(open(f'{kare}/yol.json')); ar, me = al('mavi'); isik((.50, .74, .88)); sc.render.resolution_x, sc.render.resolution_y = 1280, 720
-    d = f'{KOK}/Assets/_Pofi/Resources/Pets/pet_13_yavru/pet_13_yavru'; obs, _ = fbx(d + '.fbx'); oa = next(o for o in obs if o.type == 'ARMATURE'); tex = mat('okti', (1, 1, 1), .5, d + '_basecolor.jpg')
+    d = f'{KOK}/Assets/_Pofi/Resources/Pets/pet_13_yavru/pet_13_yavru'; obs, _ = fbx(d + '.fbx'); oa = next(o for o in obs if o.type == 'ARMATURE'); tex = mat('okti', (1, 1, 1), .5, d + '_basecolor.png')
     for o in obs:
         if o.type == 'MESH': o.data.materials.clear(); o.data.materials.append(tex)
     act = {}

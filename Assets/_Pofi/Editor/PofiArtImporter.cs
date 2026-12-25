@@ -13,7 +13,7 @@ namespace Pofi.EditorTools
     public sealed class PofiArtImporter : AssetPostprocessor
     {
         // Ayar değişince artırılır: CI'daki önbellekli Library varlıkları yeni ayarlarla yeniden içe aktarır.
-        public override uint GetVersion() => 28;   // 28: tarayıcı önizlemesi iPhone 13 belleğine sığsın, yüz biçimleri yalnız konum   // 27: tüylü arkadaşlar (ikinci ağ bölümü, _kurk)   // 25: kabuk, çimen ve bitki resimleri   // 24: gökyüzü sıkışık   // 22: palmiye 2048   // 21: gerçekçi arkadaşın normali 2048   // 19: beş karakter (yüz biçimleri, 2048 doku)   // 18: kıyafetler   // 17: WebGL ASTC   // 16: normal haritaları en çok 512   // 15: uzay kıyafetleri 1024   // 14: koşu oyunu Env/rs_* dokuları 1024, Ay arazisi/krater 2048   // 13: eşyalar okunabilir (gövde giysisi vücuda deri olarak bağlanır)   // 12: evre petleri okunabilir (eşya yerleşimi gerçek ağı ölçer)   // 11: evre klasörleri (Okti) kırpılmaz   // 9: idle 2–98, 10: Resources/UI (v3 arayüz parçaları)
+        public override uint GetVersion() => 29;   // 28: tarayıcı önizlemesi iPhone 13 belleğine sığsın, yüz biçimleri yalnız konum   // 27: tüylü arkadaşlar (ikinci ağ bölümü, _kurk)   // 25: kabuk, çimen ve bitki resimleri   // 24: gökyüzü sıkışık   // 22: palmiye 2048   // 21: gerçekçi arkadaşın normali 2048   // 19: beş karakter (yüz biçimleri, 2048 doku)   // 18: kıyafetler   // 17: WebGL ASTC   // 16: normal haritaları en çok 512   // 15: uzay kıyafetleri 1024   // 14: koşu oyunu Env/rs_* dokuları 1024, Ay arazisi/krater 2048   // 13: eşyalar okunabilir (gövde giysisi vücuda deri olarak bağlanır)   // 12: evre petleri okunabilir (eşya yerleşimi gerçek ağı ölçer)   // 11: evre klasörleri (Okti) kırpılmaz   // 9: idle 2–98, 10: Resources/UI (v3 arayüz parçaları)
 
         private static readonly string[] Loops = { "idle", "walk", "run", "sleep", "swim" };
 
@@ -196,7 +196,8 @@ namespace Pofi.EditorTools
             if (p.Contains("/Resources/Items/")) return normal ? (Mathf.Min(size, 256), iyi) : (Mathf.Min(size, 512), az);
             if (p.Contains("/Resources/Env/"))
             {
-                if (n.StartsWith("leaf_") || n.StartsWith("ground_") || n.StartsWith("res_")) return (size, iyi);
+                if (n.StartsWith("res_")) return (Mathf.Min(size, normal ? 512 : 1024), iyi);
+                if (n.StartsWith("leaf_") || n.StartsWith("ground_")) return (size, iyi);
                 if (n.StartsWith("rs_") || n.StartsWith("rn_")) return (Mathf.Min(size, n.StartsWith("rs_ground") || n.StartsWith("rs_crater") ? 1024 : 512), az);
                 return (size, normal ? iyi : az);
             }
@@ -330,6 +331,8 @@ namespace Pofi.EditorTools
             var resident = (assetPath.Replace('\\', '/').Contains("/Resources/Env/res_") || assetPath.Replace('\\', '/').Contains("/Resources/Env/palm/")) && !normal;   // + ayrıntılı palmiye (palm_v2)
             // tapınak avlusu (30 × 22 m, tek doku; art/code3d/v6/temple_game.py): eskitme/fener ayrıntısı 1024'te siliniyordu (24 Ekim 2026)
             var hero = file.StartsWith("b_temple") && !normal;
+            // adalı (25 Aralık 2026; art/code3d/adali/yuzey.py): tüy, pul, muşamba ve kumaşın dokusu film yakın planında görünür; saydamlık = parlaklık
+            var adali = assetPath.Replace('\\', '/').Contains("/Resources/Env/res_");
             // Gezegen Koşusu (25 Ekim 2026; art/code3d/runner): yol, korkuluk, kapı, Ay üssü 1024; Ay arazisi ve krater köprüsü
             // (40–80 m'ye tek doku, kamera hemen üstünde) 2048 — kullanıcı: "hız, derinlik ve ayrıntı en iyi şekilde geçsin"
             var runnerPath = assetPath.Replace('\\', '/').Contains("/Resources/Env/rs_");
@@ -338,10 +341,10 @@ namespace Pofi.EditorTools
             var space = System.Text.RegularExpressions.Regex.IsMatch(assetPath.Replace('\\', '/'),
                 "/Resources/Items/(outfit_(astro|pilot|star)|hat_(astro_helmet|pilot_goggles|star_antenna)|back_(astro_pack|pilot_jetpack|star_cape))/");
             var palm = assetPath.Replace('\\', '/').Contains("/Resources/Env/palm/");      // dört palmiyenin ortak dokusu
-            t.maxTextureSize = palm || hero || runnerGround || (IsFriend && !normal) ? 2048 : (IsPet && !normal) || building || tree || resident || runnerPath || space ? 1024 : 512;
+            t.maxTextureSize = palm || hero || runnerGround || ((IsFriend || adali) && !normal) ? 2048 : (IsPet && !normal) || building || tree || resident || runnerPath || space ? 1024 : 512;
             // normal haritaları en çok 512 (26 Ekim 2026: veri 172 MB, önizleme iPhone'da belleğe sığmadı; 1024'lük 40 normal = 53 MB,
             // telefonda kabartma farkı görünmüyor)
-            if (normal) t.maxTextureSize = Mathf.Min(IsFriend ? 2048 : t.maxTextureSize, IsFriend ? 2048 : palm ? 1024 : 512);
+            if (normal) t.maxTextureSize = Mathf.Min(IsFriend || adali ? 2048 : t.maxTextureSize, IsFriend ? 2048 : palm || adali ? 1024 : 512);
             t.mipmapEnabled = true;
             t.textureCompression = TextureImporterCompression.Compressed;
             t.crunchedCompression = false;

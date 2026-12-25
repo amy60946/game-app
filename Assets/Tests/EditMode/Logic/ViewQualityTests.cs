@@ -10,6 +10,9 @@ namespace Pofi.Tests
         [TestCase(7600, ViewQuality.Full)] [TestCase(5500, ViewQuality.Full)] [TestCase(3700, ViewQuality.Middle)] [TestCase(2900, ViewQuality.Light)] [TestCase(0, ViewQuality.Full)]
         public void Bellek_ilk_kademeyi_verir(int mb, int level) => Assert.AreEqual(level, new ViewQuality(mb, -1).Level);
 
+        [TestCase(7600, 0)] [TestCase(3700, 0)] [TestCase(2900, 1)] [TestCase(0, 0)]
+        public void Dokular_yalniz_az_bellekli_telefonda_kuculur(int mb, int drop) => Assert.AreEqual(drop, ViewQuality.TextureDrop(mb));
+
         [Test] public void Akici_telefonda_kalite_hic_dusmez() { var q = new ViewQuality(8000, -1); Assert.IsFalse(Run(q, 60f, 120f)); Assert.AreEqual(ViewQuality.Full, q.Level); }
 
         [Test] public void Takilan_telefonda_kademe_kademe_iner_en_altta_durur()

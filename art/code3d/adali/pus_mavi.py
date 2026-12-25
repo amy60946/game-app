@@ -164,7 +164,7 @@ def bag(m, F):
 
 def face(m, S, x, z, r, mz, mw, lid_c, lid_e, brow_c, iris, by, lip, rm, tilt=-8, parent='body', out=.13, sink=.35, mouth_=True, gul=.24, ac=0., open0=40, brow_r=None, bw=1.05, pupil=.60, low=True, up=.02, mh=.42, bx=.0, weye=2.2, arch=.0):
     """Ortak yüz: göz + üst/alt kapak + kaş + ağız. Kemikler: eye_*, lid_*, low_*, brow_*, mouth."""
-    c = A([x, float(S(x, z)) + r * sink, z]); m.bone('eye_l', c, parent); m.bone('eye_r', c * [-1, 1, 1], parent)
+    c = A([x, float(S(x, z)) + r * sink, z]); m.goz = dict(c=c, r=r, out=out, up=up, iris=iris); m.bone('eye_l', c, parent); m.bone('eye_r', c * [-1, 1, 1], parent)
     m.surf('goz', 'eye_l', lambda a, b: eye(c, r, a, b, *iris[:2], rim=iris[2], out=out, pupil=pupil, up=up), (120, 72), (22, 9), w=weye, mirror=True, shade=.25)
     m.bone('lid_l', c, parent); m.bone('lid_r', c * [-1, 1, 1], parent); m.surf('kapak', 'lid_l', lambda a, b: lid(c, r, a, b, lid_c, lid_e, open0, out=out, tilt=tilt, up=up), (48, 36), (15, 8), w=1., mirror=True, shade=0)
     if low: m.bone('low_l', c, parent); m.bone('low_r', c * [-1, 1, 1], parent); m.surf('altkapak', 'low_l', lambda a, b: lid(c, r, a, b, lid_c, lid_e, 58, 150, out=out, lower=True, tilt=0, up=up), (48, 30), (13, 7), w=.8, mirror=True, shade=0)
