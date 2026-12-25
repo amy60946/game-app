@@ -10,22 +10,29 @@ float BarkHash(float2 p) { return frac(sin(dot(p, float2(12.9898, 78.233))) * 43
 // Halka çizgisi: t halka sayısı; piksel genişliği w'den ince çizgiler söner (uzakta karıncalanmaz)
 float BarkRings(float t, float w) { return smoothstep(0.62, 0.95, abs(frac(t) * 2.0 - 1.0)) * saturate(1.6 - w * 2.6); }
 
-// p: x çevre, y boy (m). Dönen: x yükseklik 0..1, y budağın içi, z budak halkası
-float3 BarkPlates(float2 p, float wob, float px)
+// Gerçek kabuk (25 Aralık 2026): renk + yüzey resmi (art/gercekci/model/kabuk.py, karo 1,6 m); doku World/NoiseMap'te bir kez bağlanır.
+TEXTURE2D(_PofiBark); SAMPLER(sampler_PofiBark);
+TEXTURE2D(_PofiBarkN); SAMPLER(sampler_PofiBarkN);
+
+// Dokunun eğimi (e) dünya yönüne: ux, uy uv'nin; px, py konumun ekran türevi (dalın dışında alınır)
+float3 PofiTilt(float3 n, float3 px, float3 py, float2 ux, float2 uy, float2 e)
 {
-    float2 cs = float2(0.62, 1.15), id = floor(p / cs); float h = BarkHash(id), on = step(0.50, h);
+    float s = sign(ux.x * uy.y - ux.y * uy.x + 1e-20);
+    return normalize(n + normalize((px * uy.y - py * ux.y) * s + 1e-9) * e.x + normalize((py * ux.x - px * uy.x) * s + 1e-9) * e.y);
+}
+
+// p: x çevre, y boy (m). col renk; s: xy eğim, z yükseklik 0..1, w budağın içi. Damarlar budağın çevresinden dolanır.
+void BarkFace(float2 p, float wob, float px, out float3 col, out float4 s)
+{
+    float2 cs = float2(0.62, 1.15), id = floor(p / cs); float h = BarkHash(id), on = step(0.62, h);
     float2 f = (frac(p / cs) - 0.5) * cs - (float2(frac(h * 7.1), frac(h * 13.7)) - 0.5) * float2(0.16, 0.46);
-    float r0 = lerp(0.055, 0.095, frac(h * 31.7)), e = length(f * float2(1.0, 0.68)) + (wob - 0.5) * 0.02, t = e / r0;
+    float r0 = lerp(0.045, 0.080, frac(h * 31.7)), e = length(f * float2(1.0, 0.68)) + (wob - 0.5) * 0.02, t = e / r0;
     p.x -= on * f.x / (e + 0.02) * r0 * 1.5 * exp(-t * t * 0.28);
-    float a = abs(SAMPLE_TEXTURE2D(_PofiNoise, sampler_PofiNoise, float2(p.x * 17.0 + wob * 2.2, p.y * 2.1) / 8.0).r * 2.0 - 1.0);
-    float b = abs(SAMPLE_TEXTURE2D(_PofiNoise, sampler_PofiNoise, float2(p.x * 38.0 - wob * 1.6, p.y * 6.0 + 7.0) / 8.0).r * 2.0 - 1.0);
-    float c = SAMPLE_TEXTURE2D(_PofiNoise, sampler_PofiNoise, float2(p.x * 1.3 + 0.3, p.y * 4.4 + p.x * 0.7) / 8.0).b;       // plakayı enine bölen ince çatlak
-    float plate = smoothstep(0.03, 0.40, a);                                     // çatlak dar ve derin, plakanın sırtı düz
-    float hgt = saturate(plate * (0.70 + 0.30 * smoothstep(0.02, 0.35, b)) - smoothstep(0.60, 0.74, c) * 0.34 * plate + b * 0.14);
+    float3 n = SAMPLE_TEXTURE2D(_PofiBarkN, sampler_PofiBarkN, p / 1.6).rgb; col = SAMPLE_TEXTURE2D(_PofiBark, sampler_PofiBark, p / 1.6).rgb;
     float rim = on * smoothstep(1.55, 1.12, t) * smoothstep(0.62, 0.98, t), inside = on * smoothstep(1.06, 0.86, t);
     float ring = BarkRings(t * 2.6 + wob * 0.7, px / r0 * 2.6);
-    hgt = lerp(hgt, 1.0, rim * 0.85); hgt = lerp(hgt, 0.42 + 0.22 * (1.0 - ring) - 0.36 * smoothstep(0.42, 0.10, t), inside);
-    return float3(hgt, inside, ring);
+    col = lerp(col, float3(0.30, 0.185, 0.105) * lerp(1.0, 0.45, ring) * lerp(1.0, 0.18, smoothstep(0.62, 0.05, t)), inside * 0.92) * (1.0 + rim * 0.25);
+    s = float4((n.xy * 2.0 - 1.0) * (1.0 - inside * 0.8) + f / (e + 0.01) * (rim * 0.45 - inside * 0.55), lerp(n.z, 0.55, inside), inside);
 }
 
 // Yosun: çatlaktan başlar, öbek öbek büyür, kenarı tüylü; dipte ve kuzey yüzde. wob iri öbek, fine ince tane, h kabuk yüksekliği

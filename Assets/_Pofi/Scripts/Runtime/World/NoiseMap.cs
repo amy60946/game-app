@@ -23,7 +23,17 @@ namespace Pofi.World
                 _tex.SetPixels32(px); _tex.Apply(true, true);
             }
             Shader.SetGlobalTexture(Id, _tex);
+            // kabuk ve tahta (art/gercekci/model/kabuk.py): ağaç, kök, kütük, köprü aynı resimleri kullanır
+            if (_wood == null)
+            {
+                _wood = new Texture2D[Surfaces.Length];
+                for (var i = 0; i < Surfaces.Length; i++) _wood[i] = Resources.Load<Texture2D>("Nature/" + Surfaces[i].File);
+            }
+            for (var i = 0; i < Surfaces.Length; i++) if (_wood[i] != null) Shader.SetGlobalTexture(Surfaces[i].Name, _wood[i]);
         }
+
+        private static readonly (string Name, string File)[] Surfaces = { ("_PofiBark", "bark"), ("_PofiBarkN", "bark_n"), ("_PofiWood", "wood"), ("_PofiWoodN", "wood_n") };
+        private static Texture2D[] _wood;
 
         private static byte[] Layer(int n, int cells, int seed)
         {

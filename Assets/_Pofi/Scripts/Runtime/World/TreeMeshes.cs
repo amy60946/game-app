@@ -85,6 +85,8 @@ namespace Pofi.World
             var sh = Shader.Find("Pofi/Leaf"); var needle = k == TreeKind.Pine || k == TreeKind.Cypress; var tex = Resources.Load<Texture2D>(needle ? "Env/leaf_pine" : "Env/leaf_broad");
             if (sh == null || tex == null) return null;
             m = new Material(sh) { name = "leaf_" + key }; m.SetTexture("_BaseMap", tex);
+            var slope = Resources.Load<Texture2D>(needle ? "Nature/leaf_pine_n" : "Nature/leaf_broad_n"); if (slope != null) m.SetTexture("_LeafN", slope);
+            if (!needle) { var b = Resources.Load<Texture2D>("Nature/birch"); var bn = Resources.Load<Texture2D>("Nature/birch_n"); if (b != null) m.SetTexture("_Birk", b); if (bn != null) m.SetTexture("_BirkN", bn); }
             if (asset == "t_pine_snow") m.SetFloat("_White", 1f);
             if (k == TreeKind.Birch) m.SetFloat("_Birch", 1f);
             if (k == TreeKind.Blossom) m.SetFloat("_Tone", 0.10f);

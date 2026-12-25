@@ -7,6 +7,9 @@ Shader "Pofi/Leaf"
     Properties
     {
         _BaseMap ("Kart", 2D) = "white" {}
+        [NoScaleOffset] _LeafN ("Yaprak eğimi (rg), yaprak gölgesi (b)", 2D) = "gray" {}
+        [NoScaleOffset] _Birk ("Huş kabuğu", 2D) = "white" {}
+        [NoScaleOffset] _BirkN ("Huş yüzeyi", 2D) = "gray" {}
         _BaseColor ("Renk", Color) = (1, 1, 1, 1)
         _Wood ("Gövde rengi", Color) = (0.33, 0.215, 0.145, 1)
         _Inner ("Taç içi", Color) = (0.42, 0.50, 0.46, 1)
@@ -36,6 +39,9 @@ Shader "Pofi/Leaf"
     half _PofiAutumn;
     half _PofiSnow;
     TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
+    TEXTURE2D(_LeafN); SAMPLER(sampler_LeafN);
+    TEXTURE2D(_Birk); SAMPLER(sampler_Birk);
+    TEXTURE2D(_BirkN); SAMPLER(sampler_BirkN);
 
     // rüzgâr: gövdeyle ağır salınım + dal ucunda küçük titreme; kök sabit
     // kök: tek ağaçta nesnenin kendisi; hücre ağında (World/FarCells) köşenin taşıdığı yer.
@@ -100,41 +106,43 @@ Shader "Pofi/Leaf"
 
             half4 frag(Varyings i) : SV_Target
             {
-                if (_Fade < 0.999)
-                {
-                    float dz = frac(52.9829189 * frac(dot(i.positionCS.xy, float2(0.06711056, 0.00583715))));
-                    clip(_Fade - dz - 0.001);
-                }
+                half cov = 1.0;      // kameranın önünde solma: çoklu örneklemenin dört basamağı + ince pürüz (noktalı desen görünmez)
+                if (_Fade < 0.999) { cov = saturate(_Fade + (frac(52.9829189 * frac(dot(i.positionCS.xy, float2(0.06711056, 0.00583715)))) - 0.5) * min(0.25, _Fade)); clip(cov - 0.06); }
                 half kind = i.color.a, ao = i.color.r, tone = i.color.g;
                 half4 tx = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv);
                 float3 n = normalize(i.normalWS), v = normalize(GetWorldSpaceViewDir(i.positionWS));
-                half3 albedo; half alpha = 1.0, leaf = 0.0; float barkH = 0.0, near1 = 0.0;
+                half3 albedo; half alpha = 1.0, leaf = 0.0; float3 dn = float3(0.0, 0.0, 0.0); float near1 = 0.0;
                 if (kind > 0.75)      // gövde
                 {
                     float3 k = abs(n); k = k * k * k; k /= k.x + k.y + k.z + 1e-4;
                     float3 q = SAMPLE_TEXTURE2D(_PofiNoise, sampler_PofiNoise, (i.positionWS.xz * 0.7 + i.positionWS.y * float2(0.35, 0.52)) / 8.0).rgb;
                     float dist = distance(_WorldSpaceCameraPos.xyz, i.positionWS), px = dist * 0.0014; near1 = saturate(1.5 - dist / 20.0);
-                    float3 r = BarkPlates(i.positionWS.zy + i.tree.x * 9.0, q.g, px) * k.x + BarkPlates(i.positionWS.xy + 31.0 + i.tree.x * 9.0, q.g, px) * k.z + float3(0.5, 0.0, 0.0) * k.y;
-                    half3 brown = _Wood.rgb * lerp(0.62, 1.0, ao) * lerp(0.26, 1.42, r.x) * lerp(0.80, 1.18, q.r);
-                    brown = lerp(brown, brown.ggg * half3(1.38, 1.10, 0.86), 0.16 + 0.30 * q.b);                      // sırtlar güneşte ağarmış, gri kahve
-                    brown = lerp(brown, half3(0.40, 0.235, 0.125) * lerp(1.0, 0.45, r.z) * lerp(0.45, 1.0, r.x * 1.6), r.y * 0.9);      // budak: halkalı çıplak odun
-                    // huş: beyaz kabuk, boyuna değil enine soyulan koyu çizgiler ve üçgen budak izleri
-                    half3 birch = lerp(half3(0.80, 0.78, 0.72), half3(0.13, 0.11, 0.10), smoothstep(0.60, 0.74, SAMPLE_TEXTURE2D(_PofiNoise, sampler_PofiNoise, float2(i.uv.x * 0.35, i.positionWS.y * 0.55)).g + 0.12 * q.b)) * lerp(0.8, 1.08, q.r);
-                    birch = lerp(birch, half3(0.12, 0.10, 0.095) * lerp(1.7, 0.8, r.z), r.y * 0.92); birch *= lerp(0.86, 1.04, r.x);
-                    albedo = lerp(brown, birch, i.kind.y); barkH = r.x * lerp(0.026, 0.008, i.kind.y);
-                    float moss = BarkMoss(q.g, q.b, r.x, 0.12 * saturate(-n.x) + 0.10 * saturate(n.y), smoothstep(3.0, 0.2, i.tree.y)) * step(i.uv.y, 5.0);
-                    albedo = lerp(albedo, lerp(half3(0.055, 0.115, 0.018), half3(0.20, 0.30, 0.055), saturate(q.b * 1.5 - 0.2)), moss * 0.9); barkH += moss * q.b * 0.014;
+                    float2 pa = i.positionWS.zy + i.tree.x * 9.0, pb = i.positionWS.xy + 31.0 + i.tree.x * 9.0; float4 r = float4(0.0, 0.0, 0.5, 0.0);
+                    [branch] if (i.kind.y > 0.5)
+                    {   // huş: beyaz kabuk, enine çizgiler, soyulan şeritler, budak izleri
+                        float3 a = SAMPLE_TEXTURE2D(_BirkN, sampler_BirkN, pa / 1.6).rgb, b = SAMPLE_TEXTURE2D(_BirkN, sampler_BirkN, pb / 1.6).rgb;
+                        albedo = (SAMPLE_TEXTURE2D(_Birk, sampler_Birk, pa / 1.6).rgb * k.x + SAMPLE_TEXTURE2D(_Birk, sampler_Birk, pb / 1.6).rgb * k.z + half3(0.6, 0.55, 0.5) * k.y) * lerp(0.80, 1.0, q.r);
+                        dn = float3((b.x * 2.0 - 1.0) * k.z, (a.y * 2.0 - 1.0) * k.x + (b.y * 2.0 - 1.0) * k.z, (a.x * 2.0 - 1.0) * k.x); r.z = a.z * k.x + b.z * k.z;
+                    }
+                    else
+                    {
+                        float3 ca, cb; float4 sa, sb; BarkFace(pa, q.g, px, ca, sa); BarkFace(pb, q.g, px, cb, sb); r = sa * k.x + sb * k.z;
+                        albedo = (ca * k.x + cb * k.z + half3(0.16, 0.12, 0.09) * k.y) * _Wood.rgb * half3(6.4, 9.8, 14.4) * lerp(0.82, 1.18, q.r);
+                        dn = float3(sb.x * k.z, r.y, sa.x * k.x);
+                    }
+                    float moss = BarkMoss(q.g, q.b, r.z, 0.12 * saturate(-n.x) + 0.10 * saturate(n.y), smoothstep(3.0, 0.2, i.tree.y)) * step(i.uv.y, 5.0);
+                    moss *= smoothstep(0.10, 0.42, q.b + r.z * 0.25); albedo = lerp(albedo, lerp(half3(0.040, 0.060, 0.014), half3(0.19, 0.215, 0.062), saturate(q.b * 1.1 + r.z * 0.45 - 0.35)), moss * 0.85); dn *= 1.0 - moss * 0.35;
                     if (i.uv.y > 5.0)      // kesik dal ucu: yaş halkaları (TreeShape.Stub)
                     {
                         float2 cut = i.uv - float2(0.0, 10.0); float rad = length(cut), ang = atan2(cut.y, cut.x + 1e-5);
-                        albedo = CutWood(rad, ang, q.b, fwidth(rad), albedo) * lerp(0.8, 1.0, ao); barkH = 0.0;
+                        albedo = CutWood(rad, ang, q.b, fwidth(rad), albedo) * lerp(0.8, 1.0, ao); dn = float3(0.0, 0.0, 0.0);
                     }
                     albedo *= lerp(0.55, 1.0, smoothstep(-0.05, 0.6, i.tree.y));
                 }
                 else
                 {
                     leaf = 1.0;
-                    if (kind > 0.25) albedo = max(tx.rgb, half3(0.07, 0.14, 0.04)) * _Inner.rgb * _BaseColor.rgb;      // aynı yaprakların gölgedeki hâli
+                    if (kind > 0.25) { alpha = saturate((tx.a - 0.30) / max(fwidth(tx.a), 0.12) + 0.5); clip(alpha - 0.04); albedo = tx.rgb * _Inner.rgb * _BaseColor.rgb * 1.35; }      // aynı yaprakların gölgedeki hâli
                     else
                     {
                         // kenarından görünen kart çizgi gibi uzamasın: bakışa paralelleşince söner
@@ -156,9 +164,14 @@ Shader "Pofi/Leaf"
                         albedo = lerp(albedo, lerp(gold, red, step(0.62, i.tree.w)), green * _PofiAutumn * i.kind.w * step(0.25, i.tree.w));
                     }
                 }
-                // kabuk çatlaklarının eğimi: yüksekliğin ekran türevi (dalın dışında alınır)
-                float3 px1 = ddx(i.positionWS), py1 = ddy(i.positionWS), r1 = cross(py1, n), r2 = cross(n, px1); float det = dot(px1, r1);
-                if (kind > 0.75) n = normalize(abs(det) * n - sign(det) * near1 * (ddx(barkH) * r1 + ddy(barkH) * r2) + n * 1e-9);
+                // kabuğun ve yaprağın kendi eğimi (dalın dışında alınır): yaprakta kartın boyu ve eni dünya yönüne çevrilir
+                float3 px1 = ddx(i.positionWS), py1 = ddy(i.positionWS); float2 ux = ddx(i.uv), uy = ddy(i.uv); float3 ln = SAMPLE_TEXTURE2D(_LeafN, sampler_LeafN, i.uv).rgb; float gol = 1.0, uzak = 0.0;
+                if (kind > 0.75) n = normalize(n + dn * (0.30 + 0.70 * near1));
+                else
+                {
+                    float2 e = ln.rg * 2.0 - 1.0; uzak = saturate(length(fwidth(i.uv)) * 220.0);
+                    n = PofiTilt(n, px1, py1, ux, uy, e / (0.75 + uzak * 0.7)); gol = lerp(0.55, 1.0, ln.b); n = normalize(n + v * max(0.0, 0.55 - dot(n, v)));      // tacın kenarında yapraklar göğü ayna gibi yansıtmasın
+                }
                 albedo *= lerp(0.46, 1.24, ao * ao);      // içeride koyu, dal ucunda açık: katlar birbirinden ayrılır
 
                 // kar: yalnız üste bakan dal uçları; dalın içi görünür kalır
@@ -171,7 +184,7 @@ Shader "Pofi/Leaf"
                 }
 
                 Light light = GetMainLight(TransformWorldToShadowCoord(i.positionWS));
-                [branch] if (_PofiSky.w > 0.5) return half4(PofiReal(PofiGreen(albedo) * lerp(1.25, 1.35, leaf), n, i.positionWS, lerp(0.85, 0.46, leaf), 0.04, 0.85 * leaf * step(kind, 0.25), lerp(0.34, 1.0, ao), light.color, light.direction, light.shadowAttenuation), alpha);
+                [branch] if (_PofiSky.w > 0.5) return half4(PofiReal(PofiGreen(albedo) * lerp(1.25, 1.60, leaf), n, i.positionWS, lerp(0.85, 0.42 + uzak * 0.36, leaf), 0.04, leaf * 0.85, lerp(0.34, 1.0, ao) * gol, light.color, light.direction, light.shadowAttenuation), alpha * cov);
                 float shadow = light.shadowAttenuation, ndl = dot(n, light.direction);
                 float lit = smoothstep(-0.20, 0.62, ndl) * shadow * lerp(0.55, 1.0, ao);
                 half3 amb = SampleSH(n) * lerp(0.62, 1.0, saturate(n.y * 0.5 + 0.5)) * lerp(0.55, 1.0, ao);

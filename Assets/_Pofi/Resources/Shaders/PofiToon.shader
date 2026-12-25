@@ -105,19 +105,27 @@ Shader "Pofi/Toon"
             TEXTURE2D(_PofiNoise); SAMPLER(sampler_PofiNoise);      // ortak gürültü (World/NoiseMap): r 8, g 28, b 80 göz / karo
 
             #include "PofiBark.hlsl"
-            half3 Bark(half3 albedo, float3 ws, float3 n, float rootH, float nearK, half wood, out float height)
+            // foot: kökün ağacı (x, z) ve z = 1 ise kök; damar gövdede yukarı, kökte ağaçtan dışarı doğru akar. dn: kabuğun eğimi
+            half3 Bark(half3 albedo, float3 ws, float3 n, float rootH, float nearK, half wood, float3 foot, out float3 dn)
             {
-                float3 k = abs(n); k = k * k * k; k /= k.x + k.y + k.z + 1e-4;
                 float3 q = SAMPLE_TEXTURE2D(_PofiNoise, sampler_PofiNoise, (ws.xz * 0.7 + ws.y * float2(0.35, 0.52)) / 8.0).rgb;      // r iri ton, g yosun öbeği, b ince tane
-                float px = distance(_WorldSpaceCameraPos.xyz, ws) * 0.0014;
-                float3 r = BarkPlates(ws.zy, q.g, px) * k.x + BarkPlates(ws.xy + 31.0, q.g, px) * k.z + float3(q.b * 0.6 + 0.3, 0.0, 0.0) * k.y;
-                half3 c = albedo * lerp(0.32, 1.36, r.x) * lerp(0.82, 1.16, q.r);
-                c = lerp(c, c.ggg * half3(1.30, 1.06, 0.86), 0.20 + 0.25 * q.b);        // sırtlar güneşte ağarmış, gri kahve
-                c = lerp(c, half3(0.40, 0.235, 0.125) * lerp(1.0, 0.45, r.z) * lerp(0.45, 1.0, r.x * 1.6), r.y * 0.9);      // budak: halkalı çıplak odun
-                float moss = BarkMoss(q.g, q.b, r.x, 0.14 * saturate(n.y) + 0.12 * saturate(-n.x), smoothstep(2.2, 0.1, rootH));
-                c = lerp(c, lerp(half3(0.055, 0.115, 0.018), half3(0.20, 0.30, 0.055), saturate(q.b * 1.5 - 0.2)), moss * 0.88);
+                float px = distance(_WorldSpaceCameraPos.xyz, ws) * 0.0014; float3 c; float4 r;
+                [branch] if (foot.z > 0.5)
+                {
+                    float2 o = ws.xz - foot.xy; float d = length(o) + 1e-3; float2 a = o / d;
+                    BarkFace(float2(atan2(a.y, a.x) * d * 0.8 + ws.y * 1.1, d), q.g, px, c, r); dn = float3(-a.y * r.x + a.x * r.y, r.x * 0.5, a.x * r.x + a.y * r.y);
+                }
+                else
+                {
+                    float3 k = abs(n), ca, cb; float4 sa, sb; k = k * k * k; k /= k.x + k.y + k.z + 1e-4;
+                    BarkFace(ws.zy, q.g, px, ca, sa); BarkFace(ws.xy + 31.0, q.g, px, cb, sb); r = sa * k.x + sb * k.z + float4(0.0, 0.0, 0.5, 0.0) * k.y;
+                    c = ca * k.x + cb * k.z + albedo * 0.6 * k.y; dn = float3(sb.x * k.z, r.y, sa.x * k.x);
+                }
+                c *= lerp(half3(1.0, 1.0, 1.0), albedo / (dot(albedo, half3(0.333, 0.333, 0.333)) + 0.01), 0.45) * 1.95 * lerp(0.82, 1.16, q.r);
+                float moss = BarkMoss(q.g, q.b, r.z, 0.14 * saturate(n.y) + 0.12 * saturate(-n.x), smoothstep(2.2, 0.1, rootH)) * smoothstep(0.10, 0.42, q.b + r.z * 0.25);
+                c = lerp(c, lerp(half3(0.040, 0.060, 0.014), half3(0.19, 0.215, 0.062), saturate(q.b * 1.1 + r.z * 0.45 - 0.35)), moss * 0.85);
                 c *= lerp(0.62, 1.0, smoothstep(-0.05, 0.55, rootH));                    // dip gölgesi: gövde toprağa oturur
-                height = (r.x * 0.024 + moss * q.b * 0.012) * nearK * wood;
+                dn *= nearK * wood * (1.0 - moss * 0.35);
                 return lerp(albedo, c, wood * saturate(nearK * 1.3 + 0.35));
             }
 
@@ -174,20 +182,14 @@ Shader "Pofi/Toon"
                     albedo = lerp(albedo, autumn, green * _PofiAutumn * _Foliage * step(0.25, cell));
                 }
                 // ağaç kabuğu (22 Aralık 2026, kullanıcı: "ağaç kabukları"): boyuna oluklu, sırtları açık, dipte yosunlu; yalnız kahverengi gövde
-                float barkH = 0.0;
+                float3 barkN = float3(0.0, 0.0, 0.0);
                 [branch] if (_Bark > 0.5)
                 {
                     half wood = saturate((albedo.r - albedo.g * 1.08) * 14.0);
                     float bd = distance(_WorldSpaceCameraPos.xyz, i.positionWS);
                     float rootH = _Bark > 1.5 ? 0.25 : i.positionWS.y - UNITY_MATRIX_M._m13;
-                    albedo = Bark(albedo, i.positionWS, n, rootH, saturate(1.4 - bd / 18.0), wood, barkH);
-                }
-                if (_Bark > 0.5)
-                {
-                    // olukların eğimi: yüksekliğin ekran türevi (dalın dışında alınır; dallanma içinde türev güvenilir değil)
-                    float3 px = ddx(i.positionWS), py = ddy(i.positionWS), r1 = cross(py, n), r2 = cross(n, px);
-                    float det = dot(px, r1);
-                    n = normalize(abs(det) * n - sign(det) * (ddx(barkH) * r1 + ddy(barkH) * r2) + n * 1e-9);
+                    albedo = Bark(albedo, i.positionWS, n, rootH, saturate(1.4 - bd / 18.0), wood, float3(i.uv, _Bark - 1.0), barkN);
+                    n = normalize(n + barkN);
                 }
                 // kış: ada süslerinin ve yapıların üste bakan yüzleri karla örtülür (pet ve eşya karlanmaz)
                 // (22 Aralık 2026) düz gri levha gibi duruyordu: kenarı dalgalı ve yumuşak, içinden dal/yaprak seçilir, gölgesi mavi, ışıkta ince pırıltı

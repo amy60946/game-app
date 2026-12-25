@@ -135,7 +135,12 @@ namespace Pofi.EditorTools
         }
 
         /// <summary>Gökyüzü 6x6 (içe alınırken 8192 × 2048'e büyür), kum ve su 4x4: geçişler ve ince taneler blok blok görünmesin.</summary>
-        private static TextureImporterFormat NatureFormat(string path) => path.Contains("/sky_") ? TextureImporterFormat.ASTC_6x6 : TextureImporterFormat.ASTC_4x4;
+        private static TextureImporterFormat NatureFormat(string path)
+        {
+            var n = Path.GetFileNameWithoutExtension(path); if (n.StartsWith("sky_")) return TextureImporterFormat.ASTC_6x6;
+            var wood = n.StartsWith("bark") || n.StartsWith("birch") || n.StartsWith("wood") || n.StartsWith("leaf_");      // ağaç takımı: sekiz doku, bellek için bir kademe sıkı
+            return !wood ? TextureImporterFormat.ASTC_4x4 : n.EndsWith("_n") ? TextureImporterFormat.ASTC_5x5 : TextureImporterFormat.ASTC_6x6;
+        }
 
         /// <summary>
         /// WebGL'de ASTC (26 Ekim 2026): varsayılan DXT iPhone tarayıcısında okunamıyor, Unity açılışta sıkıştırmasız RGBA'ya açıyordu
@@ -174,7 +179,7 @@ namespace Pofi.EditorTools
                 var nt = (TextureImporter)assetImporter; var n = Path.GetFileNameWithoutExtension(assetPath); var sky = n.StartsWith("sky_");
                 nt.textureType = TextureImporterType.Default; nt.alphaSource = TextureImporterAlphaSource.None; nt.mipmapEnabled = true;
                 nt.npotScale = TextureImporterNPOTScale.ToLarger;      // boyu ikinin kuvveti olmayan ve ara boylu doku sıkışmaz: 6144'lük gökyüzü derlemede 48 MB tutuyordu
-                nt.sRGBTexture = sky || n == "sand" || n == "rock"; nt.maxTextureSize = sky ? 8192 : 1024; nt.anisoLevel = sky ? 1 : 8; nt.filterMode = FilterMode.Trilinear;
+                nt.sRGBTexture = sky || n == "sand" || n == "rock" || n == "bark" || n == "birch" || n == "wood"; nt.maxTextureSize = sky ? 8192 : 1024; nt.anisoLevel = sky ? 1 : 8; nt.filterMode = FilterMode.Trilinear;
                 nt.wrapModeU = TextureWrapMode.Repeat; nt.wrapModeV = sky ? TextureWrapMode.Clamp : TextureWrapMode.Repeat;
                 nt.textureCompression = TextureImporterCompression.CompressedHQ;
                 foreach (var pn in new[] { "iPhone", "Android" })
@@ -220,8 +225,8 @@ namespace Pofi.EditorTools
             }
             if (Path.GetFileName(assetPath).StartsWith("leaf_"))
             {
-                // dal ve yaprak kartları (art/code3d/foliage/yaprak_atlasi.py): küçülen resimde dallar incelip kaybolmasın (kapsama korunur)
-                t.maxTextureSize = 1024;
+                // dal ve yaprak kartları (art/gercekci/model/yaprak.py): küçülen resimde dallar incelip kaybolmasın (kapsama korunur)
+                t.maxTextureSize = 2048;
                 t.mipmapEnabled = true;
                 t.mipMapsPreserveCoverage = true;
                 t.alphaTestReferenceValue = 0.4f;
