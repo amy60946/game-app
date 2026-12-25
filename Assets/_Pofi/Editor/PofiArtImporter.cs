@@ -13,7 +13,7 @@ namespace Pofi.EditorTools
     public sealed class PofiArtImporter : AssetPostprocessor
     {
         // Ayar değişince artırılır: CI'daki önbellekli Library varlıkları yeni ayarlarla yeniden içe aktarır.
-        public override uint GetVersion() => 22;   // 22: palmiye 2048   // 21: gerçekçi arkadaşın normali 2048   // 19: beş karakter (yüz biçimleri, 2048 doku)   // 18: kıyafetler   // 17: WebGL ASTC   // 16: normal haritaları en çok 512   // 15: uzay kıyafetleri 1024   // 14: koşu oyunu Env/rs_* dokuları 1024, Ay arazisi/krater 2048   // 13: eşyalar okunabilir (gövde giysisi vücuda deri olarak bağlanır)   // 12: evre petleri okunabilir (eşya yerleşimi gerçek ağı ölçer)   // 11: evre klasörleri (Okti) kırpılmaz   // 9: idle 2–98, 10: Resources/UI (v3 arayüz parçaları)
+        public override uint GetVersion() => 23;   // 22: palmiye 2048   // 21: gerçekçi arkadaşın normali 2048   // 19: beş karakter (yüz biçimleri, 2048 doku)   // 18: kıyafetler   // 17: WebGL ASTC   // 16: normal haritaları en çok 512   // 15: uzay kıyafetleri 1024   // 14: koşu oyunu Env/rs_* dokuları 1024, Ay arazisi/krater 2048   // 13: eşyalar okunabilir (gövde giysisi vücuda deri olarak bağlanır)   // 12: evre petleri okunabilir (eşya yerleşimi gerçek ağı ölçer)   // 11: evre klasörleri (Okti) kırpılmaz   // 9: idle 2–98, 10: Resources/UI (v3 arayüz parçaları)
 
         private static readonly string[] Loops = { "idle", "walk", "run", "sleep", "swim" };
 
@@ -156,6 +156,16 @@ namespace Pofi.EditorTools
             });
         }
 
+        /// <summary>
+        /// Ekranda kaynağından küçük çizilen arayüz görselleri (25 Aralık 2026): ara boylar yoksa kenarlar tırtıklı ve titrek görünüyordu.
+        /// Ara boylar keskin süzgeçle üretilir, hafif eksi kaydırma bulanıklığı önler; hafif görüntü ayarı bunları küçültmez.
+        /// </summary>
+        private static void Kucultme(TextureImporter t, bool acik)
+        {
+            t.mipmapEnabled = acik; if (!acik) return;
+            t.mipmapFilter = TextureImporterMipFilter.KaiserFilter; t.mipMapBias = -0.6f; t.filterMode = FilterMode.Trilinear; t.ignoreMipmapLimit = true; t.borderMipmap = false;
+        }
+
         private void PreprocessTexture()
         {
             if (assetPath.Replace('\\', '/').Contains("/Resources/Nature/"))
@@ -175,7 +185,7 @@ namespace Pofi.EditorTools
                 // kodla üretilmiş 3B arayüz görselleri (art/scripts/ui_games.py, keyart.py): şeffaf, mipmapsiz
                 var gi = (TextureImporter)assetImporter;
                 gi.alphaIsTransparency = true;
-                gi.mipmapEnabled = false;
+                Kucultme(gi, assetPath.Replace('\\', '/').Contains("/Resources/UI/"));
                 // tam ekran sahne arka planları (Art/, Games/*_bg — ör. Ceviz Yakala kumsalı, art/scripts/coconut_scene.py) 2048
                 var fullScreen = assetPath.Contains("/Resources/Art/") || Path.GetFileNameWithoutExtension(assetPath).EndsWith("_bg");
                 gi.maxTextureSize = assetPath.EndsWith("/sky_clouds.png") ? 4096 : fullScreen ? 2048 : 512;      // gökyüzü panoraması 360°: 4096 × 1024
@@ -188,8 +198,8 @@ namespace Pofi.EditorTools
             {
                 var ti = (TextureImporter)assetImporter;
                 ti.alphaIsTransparency = true;
-                ti.mipmapEnabled = false;
-                ti.maxTextureSize = 256;
+                Kucultme(ti, true);
+                ti.maxTextureSize = 512;      // yeni simgeler 512 px (iPad ve büyük telefonda net); eskiler 256 px'lik kaynağıyla kalır
                 ti.sRGBTexture = true;
                 ti.textureCompression = TextureImporterCompression.Compressed;
                 return;

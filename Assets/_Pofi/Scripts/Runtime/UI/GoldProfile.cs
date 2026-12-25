@@ -36,9 +36,6 @@ namespace Pofi.UI
                 var glow = Ui.Rect(q, "Glow", new Vector2(0.5f, 0.5f), new Vector2(116f * G * 1.2f, 116f * G * 1.2f));
                 p.Glows[i] = Arc(glow, new Color(1f, 0.62f, 0.2f, 0f), ArcSpan + 0.02f);
                 glow.localRotation = Quaternion.Euler(0f, 0f, 3.6f);
-                var track = Arc(q, new Color(0.24f, 0.14f, 0.07f, 0.72f), ArcSpan);
-                var sh = track.gameObject.AddComponent<Shadow>(); sh.effectColor = new Color(0.04f, 0.12f, 0.35f, 0.4f); sh.effectDistance = new Vector2(0f, -3f);
-                GoldKit.Frame3D(track, 0.6f);
                 p.Arcs[i] = Arc(Ui.Fill(q, "Fill"), NeedCols[i], 0f);
                 // yayın ortası (yerel 38°): bakım uçuşunun hedefi (GB17-2: Besle/Yıka/Oyna/Topla → ilgili gösterge)
                 var pin = Ui.Rect(q, "Pin", new Vector2(0.5f, 0.5f), new Vector2(8f, 8f));
@@ -48,6 +45,7 @@ namespace Pofi.UI
             }
             var face = Ui.Rect(ring, "Face", new Vector2(0.5f, 0.5f), new Vector2(94f * G, 94f * G));
             var inner = GoldKit.RimDisc(face, Theme.Hex("#9EE0FF"), Theme.Hex("#3E92F2"));
+            var sky = Skin.Plain("gk_sky"); if (sky != null) { var bi = inner.GetComponent<Image>(); bi.sprite = sky; bi.color = Color.white; }      // arkada bulanık deniz ve gök
             var pic = Ui.Portrait(petId);
             if (pic != null)
             {
@@ -74,37 +72,45 @@ namespace Pofi.UI
             det.anchoredPosition = new Vector2((20f + 116f + 12f) * G, -(12f + 58f) * G);
             p.Detail = det;
             p.DetailGroup = det.gameObject.AddComponent<CanvasGroup>();
-            p.Name = GoldKit.Ribbon(det, "", GoldKit.Tone.Red, 38f * G, Mathf.RoundToInt(23f * G), new Vector2(0f, 1f), Vector2.zero, 22f * G);
+            p.Name = GoldKit.Caption(det, "", 38f * G, Mathf.RoundToInt(24f * G), new Vector2(0f, 1f), Vector2.zero);
             var rib = (RectTransform)p.Name.transform.parent;
-            rib.pivot = new Vector2(0f, 1f); rib.anchoredPosition = Vector2.zero;
+            rib.pivot = new Vector2(0f, 1f); rib.anchoredPosition = Vector2.zero; Sign(rib, 38f * G);
             p.Trophy = Ui.Rect(rib, "Trophy", new Vector2(1f, 0.5f), new Vector2(56f * G, 30f * G), new Vector2(-(26f + 28f) * G * 0.5f - 8f, 0f));
             var ti = Ui.IconImage(p.Trophy, "ui_trophy", new Vector2(0f, 0.5f), 26f * G, new Vector2(13f * G, 0f));
             if (ti != null) ti.GetComponent<Image>().raycastTarget = false;
             p.TrophyCount = Ui.Label(p.Trophy, "", Mathf.RoundToInt(18f * G), Color.white, new Vector2(1f, 0.5f), new Vector2(28f * G, 30f * G), FontStyle.Bold, TextAnchor.MiddleLeft, new Vector2(-12f * G, 0f));
-            var tcs = p.TrophyCount.gameObject.AddComponent<Shadow>(); tcs.effectColor = GoldKit.RibbonRedInk; tcs.effectDistance = new Vector2(0f, -2f * G);
+            SoftShade.On(p.TrophyCount, 0.7f);
             p.TrophyCount.raycastTarget = false;
 
             p.XpBar = Ui.Rect(det, "Xp", new Vector2(0f, 1f), new Vector2(250f * G, 28f * G));
             p.XpBar.pivot = new Vector2(0f, 1f); p.XpBar.anchoredPosition = new Vector2(0f, -(38f + 6f) * G);
-            var xin = GoldKit.RimCapsule(p.XpBar, Theme.Hex("#4A2E18"), Theme.Hex("#2E1B0D"));
-            xin.gameObject.AddComponent<RectMask2D>();
-            var fillRt = Ui.Fill(xin, "Fill");
-            fillRt.offsetMin = new Vector2(2f * G, 2f * G); fillRt.offsetMax = new Vector2(-2f * G, -2f * G);
-            var fill = Ui.Fill(fillRt, "Bar");
-            fill.pivot = new Vector2(0f, 0.5f);
-            p.XpFill = fill.gameObject.AddComponent<Image>(); p.XpFill.raycastTarget = false;
-            p.XpFill.sprite = GoldKit.Capsule(Theme.Hex("#C4F77A"), Theme.Hex("#46C23C")); p.XpFill.type = Image.Type.Sliced;
-            p.XpFill.pixelsPerUnitMultiplier = 96f / Mathf.Max(1f, 28f * G - 4f * G - 4f * G);
-            var shine = Ui.Rect(xin, "Shine", new Vector2(0f, 0.5f), new Vector2(40f * G, 28f * G));   // parlama süpürmesi (taslak .shine)
-            var shi = shine.gameObject.AddComponent<Image>(); shi.sprite = GoldKit.Capsule(new Color(1f, 1f, 1f, 0.5f), new Color(1f, 1f, 1f, 0.15f)); shi.raycastTarget = false;
-            shine.gameObject.AddComponent<ShineSweep>();
+            // pirinç başlıklı cam boru (25 Aralık 2026): boş boru altta, dolu boru aynı ölçüde üstte, soldan doluluk kadar görünür
+            var tube = Skin.Plain("gk_bar"); var full = Skin.Plain("gk_bar_fill");
+            if (tube != null && full != null)
+            {
+                var ti0 = Ui.Fill(p.XpBar, "Tube").gameObject.AddComponent<Image>(); ti0.sprite = tube; ti0.raycastTarget = false; GoldKit.Frame3D(ti0, 0.6f);
+                p.XpFill = Ui.Fill(p.XpBar, "Fill").gameObject.AddComponent<Image>(); p.XpFill.sprite = full; p.XpFill.raycastTarget = false;
+                p.XpFill.type = Image.Type.Filled; p.XpFill.fillMethod = Image.FillMethod.Horizontal; p.XpFill.fillOrigin = (int)Image.OriginHorizontal.Left; p.XpFill.fillAmount = 0f;
+            }
+            else
+            {
+                var xin = GoldKit.RimCapsule(p.XpBar, Theme.Hex("#4A2E18"), Theme.Hex("#2E1B0D"));
+                xin.gameObject.AddComponent<RectMask2D>();
+                var fillRt = Ui.Fill(xin, "Fill");
+                fillRt.offsetMin = new Vector2(2f * G, 2f * G); fillRt.offsetMax = new Vector2(-2f * G, -2f * G);
+                var fill = Ui.Fill(fillRt, "Bar");
+                fill.pivot = new Vector2(0f, 0.5f);
+                p.XpFill = fill.gameObject.AddComponent<Image>(); p.XpFill.raycastTarget = false;
+                p.XpFill.sprite = GoldKit.Capsule(Theme.Hex("#C4F77A"), Theme.Hex("#46C23C")); p.XpFill.type = Image.Type.Sliced;
+                p.XpFill.pixelsPerUnitMultiplier = 96f / Mathf.Max(1f, 28f * G - 4f * G - 4f * G);
+                var shine = Ui.Rect(xin, "Shine", new Vector2(0f, 0.5f), new Vector2(40f * G, 28f * G));   // parlama süpürmesi (taslak .shine)
+                var shi = shine.gameObject.AddComponent<Image>(); shi.sprite = GoldKit.Capsule(new Color(1f, 1f, 1f, 0.5f), new Color(1f, 1f, 1f, 0.15f)); shi.raycastTarget = false;
+                shine.gameObject.AddComponent<ShineSweep>();
+            }
             p.XpText = Ui.Label(p.XpBar, "", Mathf.RoundToInt(15f * G), Color.white, new Vector2(0.5f, 0.5f), new Vector2(250f * G, 28f * G), FontStyle.Bold);
-            var xs = p.XpText.gameObject.AddComponent<Shadow>(); xs.effectColor = Theme.Hex("#2A1609"); xs.effectDistance = new Vector2(0f, -2f * G);
+            SoftShade.On(p.XpText, 0.7f);
             p.XpText.raycastTarget = false;
 
-            // ihtiyaç değerlerinin arkasında koyu ahşap levha: çimen ve deniz üstünde okunur (23 Aralık 2026)
-            var plate = Skin.LoadSides("gk_nameplate", 48f);
-            if (plate != null) { var pl = Ui.Rect(det, "NeedPlate", new Vector2(0f, 1f), new Vector2(4 * 84f * G + 14f * G, 42f * G)); pl.pivot = new Vector2(0f, 1f); pl.anchoredPosition = new Vector2(-10f * G, -(38f + 6f + 28f + 2f) * G); var pim = pl.gameObject.AddComponent<Image>(); pim.raycastTarget = false; pim.sprite = plate; pim.type = Image.Type.Sliced; pim.pixelsPerUnitMultiplier = plate.rect.height / (42f * G); GoldKit.Frame3D(pim, 0.7f); }
             // 4 ihtiyaç değeri (24 Ekim 2026, kullanıcı: "biraz daha büyüt, okunmuyor"): simge 24 → 34, yazı 15 → 22 (taslak px)
             for (var i = 0; i < 4; i++)
             {
@@ -113,10 +119,20 @@ namespace Pofi.UI
                 var ic = Ui.IconImage(cell, needIcons[i], new Vector2(0f, 0.5f), 34f * G, new Vector2(17f * G, 0f));
                 if (ic != null) GoldKit.Frame3D(ic.GetComponent<Image>(), 0.5f);
                 p.Values[i] = Ui.Label(cell, "", Mathf.RoundToInt(22f * G), Color.white, new Vector2(0f, 0.5f), new Vector2(46f * G, 34f * G), FontStyle.Bold, TextAnchor.MiddleLeft, new Vector2((36f + 23f) * G, 0f));
-                var ns = p.Values[i].gameObject.AddComponent<Outline>(); ns.effectColor = new Color(0.04f, 0.12f, 0.35f, 0.85f); ns.effectDistance = new Vector2(2.5f, -2.5f);
+                SoftShade.On(p.Values[i], 0.8f);
                 p.Values[i].raycastTarget = false;
             }
             return p;
+        }
+
+        /// <summary>Ad tabelası: ekranın üstünden iki halatla sarkan eski tahta. Tahta kutuyla aynı boyda, halatlar yukarı uzar; yalnız yana uzar.</summary>
+        private static void Sign(RectTransform box, float height)
+        {
+            var sp = Skin.LoadSides("gk_sign", 135f); if (sp == null) return;
+            var r = Ui.Fill(box, "Sign"); var h = height * sp.rect.height / 200f;      // resimde tahta 200 px, üstünde 225 px halat
+            r.offsetMax = new Vector2(0f, h - height); r.SetAsFirstSibling();
+            var im = r.gameObject.AddComponent<Image>(); im.sprite = sp; im.type = Image.Type.Sliced; im.pixelsPerUnitMultiplier = sp.rect.height / h; im.raycastTarget = false;
+            GoldKit.Frame3D(im, 0.7f);
         }
 
         private static Image Arc(RectTransform rt, Color c, float fill)
@@ -164,7 +180,8 @@ namespace Pofi.UI
         {
             Level.text = level.ToString();
             var lv = levels.LevelFor(totalXp);
-            Ui.SetBar(XpFill, levels.ProgressInLevel(totalXp));
+            var part = levels.ProgressInLevel(totalXp);
+            if (XpFill.type == Image.Type.Filled) XpFill.fillAmount = part <= 0.001f ? 0f : Mathf.Lerp(0.09f, 0.94f, part); else Ui.SetBar(XpFill, part);      // borunun iki ucu pirinç başlık
             if (lv >= levels.MaxLevel) { XpText.text = maxText; return; }
             var start = levels.TotalXpFor(lv);
             XpText.text = (totalXp - start) + " / " + (levels.TotalXpFor(lv + 1) - start);

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Pofi.Logic.Island;
 using UnityEngine;
 
@@ -31,6 +32,12 @@ namespace Pofi.World
         private static Texture2D _land;
         private static Mesh _sea;
 
+        /// <summary>
+        /// Yalnız genel gölgelendirici değişkenine bağlı dokular. Unity bunları "kullanılıyor" saymaz: <c>MemoryCare</c>'in
+        /// <c>UnloadUnusedAssets</c>'i siliyor, kum siyah ve gök gri çıkıyordu (25 Aralık 2026, ilk tam derleme). Burada tutulur, adadan çıkınca bırakılır.
+        /// </summary>
+        private static readonly List<Texture2D> Keep = new List<Texture2D>();
+
         private static Texture2D Load(string name) => Resources.Load<Texture2D>("Nature/" + name);
 
         /// <summary>Gerçek ışığı açar. Gökyüzü resmi pakette yoksa hiçbir şey değişmez.</summary>
@@ -39,6 +46,7 @@ namespace Pofi.World
             if (!Enabled) return;
             var sky = Load("sky_day"); if (sky == null || Shader.Find("Pofi/Daylight") == null) return;
             On = true;
+            Keep.Clear(); Keep.Add(sky);
             Shader.SetGlobalTexture(SkyTexId, sky);
             Set(SandId, "sand"); Set(SandNId, "sand_n"); Set(CausticId, "caustic"); Set(RockId, "rock"); Set(RockNId, "rock_n");
             Shader.SetGlobalVector(LandRectId, Vector4.zero);
@@ -48,12 +56,12 @@ namespace Pofi.World
             if (stage != null) stage.Daylight(true, SunColor);
         }
 
-        private static void Set(int id, string name) { var t = Load(name); if (t != null) Shader.SetGlobalTexture(id, t); }
+        private static void Set(int id, string name) { var t = Load(name); if (t == null) return; Keep.Add(t); Shader.SetGlobalTexture(id, t); }
 
         public static void End(Stage stage)
         {
             if (!On) return;
-            On = false; _landAt = Vector4.zero;
+            On = false; _landAt = Vector4.zero; Keep.Clear();
             Shader.SetGlobalVector(SkyId, Vector4.zero); Shader.SetGlobalVector(LandRectId, Vector4.zero); Shader.SetGlobalVector(DuskId, Vector4.zero);
             if (stage != null) stage.Daylight(false, Color.white);
         }

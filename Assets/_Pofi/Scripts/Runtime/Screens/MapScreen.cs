@@ -296,24 +296,22 @@ namespace Pofi.Screens
                 : v.Spot != null && v.StonesLeft > 0 ? v.Region.Name + " · " + T("map.stones_short", v.StonesLeft)   // Güneş Taşı ile açılır (sis önce kalkar)
                 : v.OnHold ? v.Region.Name + " · " + T("map.soon_short")                          // oyunu beklemede (GameHold)
                 : v.Region.Name + " · Sv " + v.UnlockLevel;
-            Candy.Tag(rt, text, v.Unlocked ? new Color(0.1f, 0.36f, 0.68f, 0.86f) : new Color(0.3f, 0.32f, 0.42f, 0.82f), 30, 64f);
+            GoldKit.PaperTag(rt, text, 64f, 30, !v.Unlocked);      // yırtık kâğıt etiket, kapalı yer soluk (25 Aralık 2026)
             var hasPlay = v.Unlocked && IsPlayPlace(v.Region);
             if (hasPlay)
             {
                 // oyun yerinin üstünde "Oyna!" çağrısı
                 var play = Ui.Rect(rt, "Play", new Vector2(0.5f, 1f), new Vector2(220f, 84f), new Vector2(0f, 56f));
-                var img = play.gameObject.AddComponent<Image>();
-                img.sprite = Ui.Rounded; img.type = Image.Type.Sliced; img.color = Candy.Green; img.raycastTarget = false;
-                var o = play.gameObject.AddComponent<Outline>(); o.effectColor = Color.white; o.effectDistance = new Vector2(4f, -4f);
-                Candy.Caption(play, T("hud.play"), 44, new Vector2(0.5f, 0.5f), new Vector2(220f, 84f));
+                GoldKit.RimCapsule(play, Theme.Hex("#58B63E"), Theme.Hex("#2B7D2A"));
+                GoldKit.Caption(play, T("hud.play"), 84f, 44, new Vector2(0.5f, 0.5f), Vector2.zero);
                 Hover.On(play, 7f, 0.07f);
             }
             if (v.IsNew)
             {
                 // "Oyna!" baloncuğu varsa onun üstünde (üst üste binip ikisi de okunmuyordu)
                 var badge = Ui.Rect(rt, "New", new Vector2(0.5f, 1f), new Vector2(120f, 50f), new Vector2(0f, hasPlay ? 128f : 26f));
-                Ui.Panel(badge, Th.Danger, 25f).raycastTarget = false;
-                Ui.Label(badge, T("map.new"), Th.Font(26), Color.white, new Vector2(0.5f, 0.5f), new Vector2(120f, 50f), FontStyle.Bold);
+                GoldKit.RimCapsule(badge, Theme.Hex("#E2463C"), Theme.Hex("#A51D1C"), 3f);
+                GoldKit.Caption(badge, T("map.new"), 50f, Th.Font(26), new Vector2(0.5f, 0.5f), Vector2.zero);
                 Hover.On(badge, 5f, 0.08f);
             }
             return rt;
@@ -1211,7 +1209,7 @@ namespace Pofi.Screens
             // + seçili gösterge çerçevesi (GoldKit.Icon3D), yeşil kurdele etiket — HUD düğmeleriyle aynı dil
             void Add(string icon, string label, string extrude, Vector2 off, System.Action act)
             {
-                var (b, _, _) = GoldKit.Icon3D(_gLayer, icon, 138f, Vector2.zero, Vector2.zero, Theme.Hex(extrude), () => act(), label, GoldKit.Tone.Green, _careBubbles.Count * 0.4f, "round");
+                var (b, _, _) = GoldKit.Icon3D(_gLayer, icon, 138f, Vector2.zero, Vector2.zero, Theme.Hex(extrude), () => act(), label, GoldKit.Tone.Green, _careBubbles.Count * 0.4f, "act_base");
                 _careBubbles.Add((b, off));
             }
         }

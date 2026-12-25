@@ -25,7 +25,7 @@ namespace Pofi.Screens
         private RectTransform _tidyBtn;
         private readonly RectTransform[] _careBtns = new RectTransform[4];   // Besle, Yıka, Oyna, Topla (gösterge sırasıyla aynı)
         private Coach _coach;
-        private static readonly string[] GaugeIcons = { "food_apple", "clean_soap", "ui_heart", "home_bed" };
+        private static readonly string[] GaugeIcons = { "food_apple", "clean_soap", "ui_heart", "ui_broom" };
         private Text _coins, _feedCount, _washCount;
         private GoldProfile _prof;
         private Image _xpBar;
@@ -83,7 +83,7 @@ namespace Pofi.Screens
                     : a == CareAction.Wash ? () => OpenTray(ItemCategory.Cleaning, CareAction.Wash)
                     : a == CareAction.Play ? PlayBall : (System.Action)TidyUp;
                 var (b, _, _) = GoldKit.Icon3D(Root, icons[i], 104f * GoldKit.K, new Vector2(1f, 0f), new Vector2(i % 2 == 0 ? -470f : -250f, i < 2 ? 450f : 230f),
-                    Theme.Hex(extrude[i]), act, T(labels[i]), GoldKit.Tone.Green, i * 0.35f, "round");
+                    Theme.Hex(extrude[i]), act, T(labels[i]), GoldKit.Tone.Green, i * 0.35f, "act_base");
                 if (a == CareAction.Tidy) _tidyBtn = (RectTransform)b.transform;
                 _careBtns[i] = (RectTransform)b.transform;
                 if (a == CareAction.Feed) _feedCount = GoldKit.Gem(b.transform);

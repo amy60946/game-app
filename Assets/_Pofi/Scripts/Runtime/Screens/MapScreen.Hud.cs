@@ -20,7 +20,7 @@ namespace Pofi.Screens
     public sealed partial class MapScreen
     {
         private static readonly StatKind[] HudKinds = { StatKind.Fullness, StatKind.Cleanliness, StatKind.Happiness, StatKind.Home };
-        private static readonly string[] HudIcons = { "food_apple", "clean_soap", "ui_heart", "home_bed" };
+        private static readonly string[] HudIcons = { "food_apple", "clean_soap", "ui_heart", "ui_broom" };
 
         private readonly Image[] _gauges = new Image[4];
         private Text _coinText, _stoneText, _actionText;
@@ -146,14 +146,10 @@ namespace Pofi.Screens
             // beyaz kenarlı mercan kırmızısı, biraz daha iri, beyaz sayı; bekleyen macera varken birkaç saniyede bir zıplar.
             var hb = 0.92f * G;
             _homeBadge = Ui.Rect(tasks.transform, "HomeBadge", new Vector2(1f, 1f), new Vector2(80f * hb, 42f * hb), new Vector2(-4f * G, -13f * G));      // ekranın üst kenarında kesilmesin, haritaya binmesin
-            PanelKit.Flat(_homeBadge, Color.white, 21f * hb);
-            var hbs = _homeBadge.gameObject.AddComponent<Shadow>(); hbs.effectColor = new Color(0.35f, 0.05f, 0.03f, 0.45f); hbs.effectDistance = new Vector2(0f, -3f * G);
-            var hbIn = Ui.Fill(_homeBadge, "In");
-            hbIn.offsetMin = new Vector2(3.5f * hb, 3.5f * hb); hbIn.offsetMax = new Vector2(-3.5f * hb, -3.5f * hb);
-            PanelKit.Flat(hbIn, Theme.Hex("#F0483E"), 17.5f * hb);
+            GoldKit.RimCapsule(_homeBadge, Theme.Hex("#E2463C"), Theme.Hex("#A51D1C"), 3f * hb);      // kırmızı cam, pirinç kenar (25 Aralık 2026)
             Ui.IconImage(_homeBadge, "ui_board", new Vector2(0f, 0.5f), 32f * hb, new Vector2(20f * hb, 0f));
             _homeNum = Ui.Label(_homeBadge, "", Mathf.RoundToInt(23f * hb), Color.white, new Vector2(1f, 0.5f), new Vector2(36f * hb, 42f * hb), FontStyle.Bold, TextAnchor.MiddleCenter, new Vector2(-22f * hb, 1f));
-            var hns = _homeNum.gameObject.AddComponent<Shadow>(); hns.effectColor = Theme.Hex("#8A1410"); hns.effectDistance = new Vector2(0f, -1.5f * G);
+            SoftShade.On(_homeNum, 0.7f);
             _homeNum.raycastTarget = false;
             _homeBadge.gameObject.SetActive(false);
             LongPressInfo.Add(tasks.gameObject, T("info.tasks"));
@@ -161,7 +157,7 @@ namespace Pofi.Screens
             if (next != null)
             {
                 // krem kurdele (taslak .e-tip): sıradaki yer; yürürken aşağı kayıp söner
-                _nextTip = GoldKit.Ribbon(hud, T("map.next", next.Region.Name, next.UnlockLevel), GoldKit.Tone.Cream, 44f * G, Mathf.RoundToInt(20f * G), new Vector2(0.5f, 0f), new Vector2(0f, 46f));
+                _nextTip = GoldKit.PaperTag(hud, T("map.next", next.Region.Name, next.UnlockLevel), 44f * G, Mathf.RoundToInt(20f * G), new Vector2(0.5f, 0f), new Vector2(0f, 46f));
                 _nextG = _nextTip.transform.parent.gameObject.AddComponent<CanvasGroup>(); _nextG.blocksRaycasts = false;
             }
 
@@ -186,10 +182,10 @@ namespace Pofi.Screens
             // sol alt: joystick (GB20-16, kullanıcı 2 Kasım 2026; benchmark Brawl Stars/CoD Mobile karma joystick): dinlenirken köşede
             // yarı saydam görünür (çocuk nereden yürüneceğini bilir); ekranın herhangi bir yerinde sürükleyince parmağın altına gelir
             _stickBase = Ui.Rect(hud, "Stick", Vector2.zero, new Vector2(250f, 250f));
-            var sb = _stickBase.gameObject.AddComponent<Image>(); sb.raycastTarget = false; var rope = Skin.Plain("round");      // halatlı ahşap halka (23 Aralık 2026)
+            var sb = _stickBase.gameObject.AddComponent<Image>(); sb.raycastTarget = false; var rope = Skin.Plain("gk_stick") ?? Skin.Plain("round");      // halat ve pirinç halka, içinde kum (25 Aralık 2026)
             if (rope != null) { sb.sprite = rope; sb.preserveAspect = true; sb.color = new Color(1f, 1f, 1f, 0.82f); } else { sb.sprite = Ui.Rounded; sb.type = Image.Type.Sliced; sb.pixelsPerUnitMultiplier = 0.48f; sb.color = new Color(1f, 1f, 1f, 0.25f); }
             _stickKnob = Ui.Rect(_stickBase, "Knob", new Vector2(0.5f, 0.5f), new Vector2(120f, 120f));
-            var kb = _stickKnob.gameObject.AddComponent<Image>(); kb.raycastTarget = false; var knob = Skin.Plain("act_base"); if (knob != null) { kb.sprite = knob; kb.preserveAspect = true; } else { kb.sprite = Ui.Rounded; kb.type = Image.Type.Sliced; kb.color = new Color(1f, 1f, 1f, 0.9f); }
+            var kb = _stickKnob.gameObject.AddComponent<Image>(); kb.raycastTarget = false; var knob = Skin.Plain("gk_pebble") ?? Skin.Plain("act_base"); if (knob != null) { kb.sprite = knob; kb.preserveAspect = true; } else { kb.sprite = Ui.Rounded; kb.type = Image.Type.Sliced; kb.color = new Color(1f, 1f, 1f, 0.9f); }
             _stickKnob.gameObject.AddComponent<Shadow>().effectDistance = new Vector2(0f, -6f);
             _stickGroup = _stickBase.gameObject.AddComponent<CanvasGroup>();
             _stickGroup.alpha = StickRestAlpha; _stickGroup.blocksRaycasts = false; _stickGroup.interactable = false;
