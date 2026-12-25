@@ -305,8 +305,8 @@ namespace Pofi.World
         /// <summary>Çan çiçeği: yay gibi eğilen sapta sarkan çanlar.</summary>
         private static void Bluebell(PlantMesh m, System.Random r, int variant)
         {
-            var n = variant == 0 ? 4 : 3;
-            for (var k = 0; k < n; k++) { var a = k * 2.4f + R(r, -0.4f, 0.4f); var h = R(r, 0.25f, 0.37f); Upright(m, Bell[k % 2], Dir(a) * R(r, 0.02f, 0.09f), a, h, h * 0.5f, Dir(a) * R(r, 0.0f, 0.05f), 2, 0f, 1f, 0, 0.35f); }
+            var n = variant == 0 ? 5 : 4; var yon = R(r, 0f, 6.283f);      // yaban çan çiçeği hep aynı yana eğilir; iki yana açılınca "V" gibi görünüyordu
+            for (var k = 0; k < n; k++) { var a = yon + (k - (n - 1) * 0.5f) * 0.48f + R(r, -0.12f, 0.12f); var h = R(r, 0.22f, 0.38f); Upright(m, Bell[k % 2], Dir(yon + k * 2.4f) * R(r, 0.03f, 0.11f), a, h, h * 0.5f, Dir(a) * R(r, 0.0f, 0.04f), 2, 0f, 1f, 0, 0.35f); }
             Upright(m, Blades, Vector3.zero, R(r, 0f, 3f), 0.20f, 0.24f, Vector3.zero, 1, 0f, 0.8f, 3, 0.25f);
         }
 
