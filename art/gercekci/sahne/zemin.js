@@ -9,7 +9,7 @@ export function zemin(d) {
     Object.assign(s.uniforms, U, { kn: { value: d.kum_n }, kc: { value: d.kum_c } });
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 wP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nwP=position;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-varying vec3 wP; uniform sampler2D kn,kc,tIsik,tKopuk,tTemas;uniform vec4 temasK; ${G_ORTAK} ${G_DALGA}
+varying vec3 wP; uniform sampler2D kn,kc,tIsik,tKopuk,tTemas;uniform vec4 temasK,ayak,ates; ${G_ORTAK} ${G_DALGA}
 float isl,altta,otl; vec3 kNor; float kPur;
 vec2 don(vec2 p,float a){float c=cos(a),s=sin(a);return vec2(c*p.x-s*p.y,s*p.x+c*p.y);}`)
       .replace('#include <map_fragment>', `
@@ -27,6 +27,8 @@ vec2 don(vec2 p,float a){float c=cos(a),s=sin(a);return vec2(c*p.x-s*p.y,s*p.x+c
   float ince=1.-smoothstep(9.,30.,uz);kNor=normalize(vec3(-eg.x*ince*1.15,1.,-eg.y*ince*1.15));
   if(altta>.01){vec2 q=wP.xz+gun.xz/gun.y*wP.y;float a=texture2D(tIsik,q*.19+zaman*vec2(.021,.013)).r,b=texture2D(tIsik,q*.23-zaman*vec2(.017,.024)+.4).g;float ag=min(a,b)*2.6+a*b*1.2;c*=1.+altta*(ag*1.5-.32)*smoothstep(.0,-.22,wP.y-kb)*exp(wP.y*.22);}
   {vec2 tu=(p-temasK.xy)*temasK.z;tu.y=1.-tu.y;if(tu.x>0.&&tu.y>0.&&tu.x<1.&&tu.y<1.){float t1=textureLod(tTemas,tu,2.).r,t2=textureLod(tTemas,tu,4.2).r;c*=1.-.52*smoothstep(.05,.9,t1*.6+t2*.6);}}
+  {vec2 f=p-ayak.xy;float ca=cos(ayak.z),sa=sin(ayak.z);f=vec2(ca*f.x-sa*f.y,sa*f.x+ca*f.y);vec2 g1=(f-vec2(.18,.07))/vec2(.105,.155),g2=(f-vec2(-.18,.07))/vec2(.105,.155);c*=1.-ayak.w*(.62*max(exp(-dot(g1,g1)),exp(-dot(g2,g2)))+.20*exp(-dot(f,f)*5.));}
+  {vec2 f=p-ates.xy;float r=length(f)+(le-.5)*.22;c=mix(c,mix(vec3(.030,.027,.025),vec3(.17,.16,.15),gz(p*13.)*gz(p*31.+4.)*1.6),ates.w*(1.-smoothstep(.34,.72,r))*.94);c*=1.-ates.w*.35*(1.-smoothstep(.5,1.15,r));}
   diffuseColor.rgb=c*.84;`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=kPur;')
       .replace('#include <normal_fragment_maps>', `vec3 wn=normalize((vec4(normal,0.)*viewMatrix).xyz);wn=normalize(vec3(wn.x+kNor.x,wn.y*kNor.y,wn.z+kNor.z));normal=normalize((viewMatrix*vec4(wn,0.)).xyz);`)

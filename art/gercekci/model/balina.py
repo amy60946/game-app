@@ -1,0 +1,43 @@
+"""Kambur balina: boy 13 m, burun −y, sırt +z. Gövde kesit eğrilerinden, yüzgeçler ayrı; boğaz olukları, baş yumruları, kaya midyeleri, çizikler."""
+import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from arac import *
+C = ARG[0]; KIP = ARG[1] if len(ARG) > 1 else 'bak'; h = .052; LO, HI = np.array([-5.6, -6.7, -3.6]), np.array([5.6, 8.0, 2.2]); NN = np.ceil((HI - LO) / h).astype(int); AX = [(LO[i] + np.arange(NN[i]) * h).astype(np.float32) for i in range(3)]; D = np.full(NN, .6, np.float32); BOY = 13.
+def smin(a, b, k): q = np.maximum(k - np.abs(a - b), 0) / k; return np.minimum(a, b) - q * q * k * .25
+def kutu(a, b): i0 = np.clip(((np.asarray(a) - LO) / h).astype(int), 0, NN - 1); i1 = np.clip(((np.asarray(b) - LO) / h).astype(int) + 1, 1, NN); return tuple(slice(i0[k], i1[k]) for k in range(3))
+SS = np.array([0, .015, .05, .10, .20, .30, .40, .50, .60, .70, .80, .88, .94, 1.]); GE = np.array([.10, .42, .80, 1.08, 1.36, 1.48, 1.46, 1.28, 1.02, .74, .46, .27, .17, .10]); UST = np.array([.02, .16, .30, .42, .66, .90, 1.02, .99, .86, .67, .48, .34, .23, .12]); ALT = np.array([-.20, -.50, -.86, -1.16, -1.55, -1.70, -1.58, -1.28, -.96, -.66, -.42, -.30, -.21, -.12])
+def eg(s, Y): return np.interp(s, SS, Y)
+X, Y, Z = np.meshgrid(*AX, indexing='ij', sparse=True); s = np.clip((Y + 6.5) / BOY, 0, 1); g, u, a = [np.convolve(np.pad(eg(np.linspace(0, 1, 400), q), 9, 'edge'), np.ones(19) / 19, 'valid') for q in (GE, UST, ALT)]; I = lambda q: np.interp(s, np.linspace(0, 1, 400), q).astype(np.float32)
+g, u, a = I(g), I(u), I(a); m = (u + a) / 2; ry = (u - a) / 2; ust = Z > m; e = np.sqrt((np.abs(X) / g) ** 2.15 + (np.abs(Z - m) / ry) ** 2.15 + 1e-9) ** (2 / 2.15); d = (e - 1) * np.minimum(g, ry) * .92; uc = np.maximum(-6.5 - Y, Y - 6.5); D = np.minimum(D, np.maximum(d, uc)).astype(np.float32)
+def yuzgec(P, k, yn=1, dis=0.):
+    """P: (x,y,z, kiriş yarısı, kalınlık yarısı, kiriş yönü xyz) dizisi; damla kesitli kanat"""
+    P = np.array(P, float); P[:, 0] *= yn; P[:, 5] *= yn; mm = P[:, 3].max() + k + .15; sl = kutu(P[:, :3].min(0) - mm, P[:, :3].max(0) + mm); x, y, z = [AX[i][sl[i]] for i in range(3)]; x, y, z = np.meshgrid(x, y, z, indexing='ij', sparse=True); en = None; L = 0
+    for p, q in zip(P[:-1], P[1:]):
+        v = q[:3] - p[:3]; l = np.linalg.norm(v); t = np.clip(((x - p[0]) * v[0] + (y - p[1]) * v[1] + (z - p[2]) * v[2]) / l ** 2, 0, 1); w = [x - p[0] - t * v[0], y - p[1] - t * v[1], z - p[2] - t * v[2]]; cd = p[5:8] + q[5:8]; cd = cd - v * (cd @ v) / l ** 2; cd /= np.linalg.norm(cd); nd = np.cross(v / l, cd); c = sum(w[i] * cd[i] for i in range(3)); n = sum(w[i] * nd[i] for i in range(3)); al = sum(w[i] * v[i] / l for i in range(3)); K = p[3] + (q[3] - p[3]) * t; T_ = p[4] + (q[4] - p[4]) * t; on = c < 0; K = K * (1 + dis * np.where(on, np.abs(np.sin((L + t * l) * 5.2)) - .4, 0)); T2 = T_ * np.clip(1.25 - .55 * (c / K + .35) ** 2, .25, 1.25); f = (np.sqrt((c / K) ** 2 + (n / T2) ** 2 + (al / T_) ** 2) - 1) * T2; en = f if en is None else np.minimum(en, f); L += l
+    D[sl] = smin(D[sl], en, k)
+for q in (1, -1):
+    yuzgec([(1.05, -2.75, -.62, .62, .26, 0, 1, .1), (1.75, -2.45, -.95, .60, .19, .15, 1, .05), (2.75, -1.95, -1.35, .54, .14, .2, 1, 0), (3.70, -1.35, -1.62, .42, .10, .3, 1, 0), (4.45, -.72, -1.72, .26, .065, .4, 1, 0), (4.85, -.28, -1.70, .10, .035, .4, 1, 0)], .28, q, .16)
+    yuzgec([(.05, 6.35, 0, .62, .13, 0, 1, 0), (.75, 6.55, .02, .60, .105, .25, 1, 0), (1.45, 6.95, .03, .44, .075, .4, 1, 0), (2.05, 7.40, .02, .20, .045, .5, 1, 0), (2.28, 7.62, .0, .06, .025, .6, 1, 0)], .16, q)
+sl = kutu((-.6, .6, .2), (.6, 3.1, 1.9)); x, y, z = np.meshgrid(*[AX[i][sl[i]] for i in range(3)], indexing='ij', sparse=True); yk = np.interp(y, [.7, 1.3, 1.8, 2.15, 2.35, 2.55, 2.8], [0, .07, .22, .42, .46, .30, 0]); D[sl] = smin(D[sl], (z - (np.interp(y, SS * BOY - 6.5, UST) + yk)) * .55 + (np.abs(x) / .15) ** 1.6 * .10 + (yk < .01) * .3, .16)
+# alt çene ve ağız çizgisi
+sl = kutu((-1.7, -6.7, -1.6), (1.7, -2.9, .5)); x, y, z = np.meshgrid(*[AX[i][sl[i]] for i in range(3)], indexing='ij', sparse=True); s_ = (y + 6.5) / BOY; zm = -.10 + .02 * np.sin(s_ * 30) - .62 * np.clip((s_ - .14) / .09, 0, 1) ** 2; mk = 1 - np.clip((s_ - .215) / .03, 0, 1); yz = np.exp(-(D[sl] / .16) ** 2); D[sl] += yz * mk * (.075 * np.exp(-((z - zm) / .035) ** 2) - .085 * np.exp(-((z - zm + .19) / .15) ** 2))
+say('SDF', NN); temiz(); o = sdf_ag(D, h, LO, 'balina'); duzenle(o, 'SMOOTH', factor=.6, iterations=6); duzenle(o, 'SUBSURF', levels=1, render_levels=1); v = kose(o); n = dik(o); say('ağ', len(v))
+s = np.clip((v[:, 1] + 6.5) / BOY, 0, 1.2); ax = np.abs(v[:, 0]); yan = (ax > np.interp(s, SS, GE) * 1.04) & (s > .22) & (s < .55) & (v[:, 2] < .1); yan = np.maximum(yan, ss(1.35, 1.75, ax)); kuy = ss(.955, .985, s); ph = np.arctan2(ax * 1.0, -(v[:, 2] + .35)) ; bog = (1 - ss(.93, 1.35, ph)) * ss(.012, .05, s) * (1 - ss(.46, .60, s)) * (1 - yan)
+ol = ph * 13.5 + .25 * fbm(v * [0, .6, 0], 2, 4); f = np.abs(ol - np.round(ol)); cz = np.exp(-(f / .115) ** 2); dd = -bog * cz * .052 + bog * (1 - cz) * .012
+r = np.random.default_rng(4); YM = []
+for q in (1, -1):
+    for i in range(9): YM.append((q * (.10 + .055 * i + r.uniform(-.03, .03)), -6.25 + i * .30 + r.uniform(-.05, .05), 9, r.uniform(.070, .105)))
+    for i in range(6): YM.append((q * (.50 + .10 * i), -6.0 + i * .34, -9, r.uniform(.07, .10)))
+for i in range(6): YM.append((r.uniform(-.03, .03), -6.2 + i * .33, 9, r.uniform(.075, .10)))
+ym = np.zeros(len(v))
+for x, y, yn, rr in YM: i = np.where((np.abs(v[:, 0] - x) < .12) & (np.abs(v[:, 1] - y) < .12) & ((v[:, 2] > -.02) if yn > 0 else ((v[:, 2] < -.18) & (v[:, 2] > -.62))))[0]; i = i[np.argmin((v[i, 0] - x) ** 2 + (v[i, 1] - y) ** 2 - .02 * v[i, 2] * (1 if yn > 0 else 0))] if len(i) else 0; w = np.exp(-(((v - v[i]) ** 2).sum(1) / rr ** 2) ** 1.4); ym = np.maximum(ym, w)
+dd += ym * .055 + .016 * fbm(v * 1.1, 4, 9) * (1 - yan)
+bm = ss(.12, .5, fbm(v * 1.3, 3, 60)) * np.clip((1 - ss(.02, .11, s)) * (v[:, 2] < -.35) + ss(3.2, 4.6, ax) * .8 + kuy * ss(1.3, 2.1, ax) + (np.abs(s - .16) < .05) * (v[:, 2] < -1.) * .7, 0, 1); b1, b2, bi = voronoi(v * 9.5, 5); kb = bm * (bi > .35) * (1 - ss(.26, .40, b1)); kr = bm * (bi > .35) * (1 - ss(.05, .14, b1)); dd += kb * .050 - kr * .040
+gzc = np.array([1.33, -3.55, -.48]); gd_ = np.minimum(*[np.linalg.norm((v - gzc * [q, 1, 1]) * [.5, 1, 1.25], axis=1) for q in (1, -1)]); gz_ = 1 - ss(.055, .085, gd_); dd += .030 * np.exp(-((gd_ - .13) / .05) ** 2) - .015 * gz_
+v = v + n * dd[:, None]; yaz_kose(o, v); n = dik(o)
+kr_ = fbm(v * [.9, .5, .9], 5, 21) * .55 + fbm(v * 3.4, 4, 25) * .22; ka = ss(.25, -.25, ph - 1.12 + kr_ * .8) * (1 - ss(.60, .92, s)); ka = np.maximum(ka * (1 - yan), yan * np.clip(ss(.1, -.35, n[:, 2] + kr_ * .5) * .96 + ss(-.1, .3, kr_) * .5, 0, 1)); ka = np.maximum(ka, kuy * ss(.05, -.5, n[:, 2] + kr_ * .9)); K = hx('141C22'); col = mix(K, hx('2B3A44'), np.clip(.5 + fbm(v * .8, 5, 31), 0, 1)[:, None]); col = mix(col, mix(hx('B9C2BF'), hx('E4E6DC'), np.clip(.5 + fbm(v * 2.2, 4, 33), 0, 1)[:, None]), ka[:, None]); col = mix(col, hx('8A6F62'), (bog * cz * .60)[:, None] * ka[:, None]); col = col * (1 - .45 * bog * cz)[:, None]
+for i in range(52):                                                  # diş ve kayış izleri: ince açık çizgi
+    p0 = v[r.integers(len(v))]; dr = r.normal(size=3); dr /= np.linalg.norm(dr); q = v - p0; t = q @ dr; eg_ = np.linalg.norm(q - t[:, None] * dr, axis=1) + np.abs(np.sin(t * 2.)) * .03; w = (np.abs(t) < r.uniform(.3, 1.1)) * (1 - ss(.012, .030, eg_)) * r.uniform(.25, .7); col = mix(col, hx('AEB8B6'), (w * (1 - ka * .8))[:, None])
+col = mix(col, hx('C9C3AE'), (kb * .92)[:, None]); col = mix(col, hx('3A352C'), kr[:, None]); col = mix(col, hx('4A5A62'), (ym * .45)[:, None]); col = mix(col, hx('050607'), gz_[:, None]); boya(o, np.clip(col, 0, 1)); say('boya')
+if KIP == 'bak':
+    m = bpy.data.materials.new('b'); m.use_nodes = True; o.data.materials.clear(); o.data.materials.append(m); a_ = m.node_tree.nodes.new('ShaderNodeVertexColor'); a_.layer_name = 'Col'; b = m.node_tree.nodes['Principled BSDF']; m.node_tree.links.new(a_.outputs[0], b.inputs['Base Color']); b.inputs['Roughness'].default_value = .28; cek(f'{C}/balina_1.png', 1100, 620, (-13, -12, 1.5), (0, .3, -.4), 45, 32); cek(f'{C}/balina_2.png', 1100, 620, (-9, -11, -7), (0, -1.5, -.6), 42, 32)
+else:
+    lo = sadelestir(o, 11000, 'Balina'); uvac(lo, 70, .003); N = 2048; nm = pisir(o, lo, N, 'NORMAL', 4, .10, 8); rk = pisir(o, lo, N, 'renk', 4, .10, 8); ao = pisir(o, lo, N, 'AO', 16, .10, 8)[..., :1]; resim_yaz(srgb(np.clip(rk[..., :3] * (.4 + .6 * ao), 0, 1)), f'{C}/balina_c.webp', 88); resim_yaz(nm, f'{C}/balina_n.webp', 90); glb(f'{C}/balina.glb', lo)

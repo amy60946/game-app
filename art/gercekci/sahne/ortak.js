@@ -1,10 +1,10 @@
 // Bütün parçaların paylaştığı ölçüler, ışık ve su matematiği. Aynı formül hem işlemcide (yükseklik) hem ekran kartında (GLSL) durur.
 import * as T from 'three';
-export const GUN = new T.Vector3(-.72, .58, -.28).normalize();
+export const GUN = new T.Vector3(-.68,.60,.16).normalize();
 export const ALAN = { x0: -130, z0: -190, w: 260 };          // yükseklik resminin kapladığı kare (m)
 export const U = {                                            // ortak değişkenler
   zaman: { value: 0 }, gun: { value: GUN }, gunRenk: { value: new T.Color(1, .925, .80).multiplyScalar(4.6) }, yuk: { value: null }, alan: { value: new T.Vector4(ALAN.x0, ALAN.z0, 1 / ALAN.w, 0) },
-  tSu: { value: null }, tKopuk: { value: null }, tIsik: { value: null }, tGok: { value: null }, pusK: { value: 1 / 5200 }, gokG: { value: 1.0 }, tTemas: { value: null }, temasK: { value: new T.Vector4(-26, -14, 1 / 44, 0) },
+  tSu: { value: null }, tKopuk: { value: null }, tIsik: { value: null }, tGok: { value: null }, pusK: { value: 1 / 5200 }, gokG: { value: 1.0 }, tTemas: { value: null }, ayak: { value: new T.Vector4(0, 0, 0, 0) }, ates: { value: new T.Vector4(2.45, 2.75, .62, 1) }, bal1: { value: new T.Vector4(0, 0, 99, 0) }, bal2: { value: new T.Vector4(0, 0, 99, 0) }, temasK: { value: new T.Vector4(-26, -14, 1 / 44, 0) },
 };
 // gürültü (işlemci)
 const h2 = (x, y) => { let n = Math.imul(x, 1597334673) ^ Math.imul(y, 3812015801 | 0); n = Math.imul(n ^ (n >>> 15), 2654435769 | 0); n ^= n >>> 13; n = Math.imul(n, 1540483477); return ((n ^ (n >>> 15)) >>> 0) / 4294967295; };
@@ -37,7 +37,8 @@ vec3 pus(vec3 c,vec3 wp){vec3 e=wp-cameraPosition;float m=length(e);float a=1.-e
 `;
 // kıyı dalgası: x = su yüzü yüksekliği, y = kıyı köpüğü (0–1), z = kabarma evresi. p dünya xz
 export const G_DALGA = /* glsl */`
-const float EGIM=.074,TT=7.4;
+const float EGIM=.074,TT=7.4;uniform vec4 bal1,bal2;
+float halka(vec2 p,vec4 b){float r=distance(p,b.xy);return b.w*exp(-b.z*.75)*exp(-pow((r-1.5-b.z*4.2)/1.7,2.))*.55*min(b.z*3.,1.);}
 float kabar(vec2 p){float a=zaman/TT+gz(p.xx*.045)*.55+gz(p.xx*.13+7.)*.16;float f=fract(a),n=floor(a);float g=.62+.38*fract(sin(n*12.98)*43758.5);return g*(f<.30?sin(f/.30*1.5708):.5+.5*cos((f-.30)/.70*3.14159));}      // hızlı çıkış, yavaş dönüş
 float kabarY(vec2 p){return -.035+.27*kabar(p);}
 vec3 dalga(vec2 p,out float kop){
@@ -55,6 +56,6 @@ vec3 dalga(vec2 p,out float kop){
   float kir=(1.-smoothstep(.55,.95,D*(1.6-par*.6)));                                                  // kırıldığı yer
   kop+=kir*smoothstep(0.,.02,D)*(tepe*1.15*g*par+exp(-f*4.6)*.85*g*step(f,.96));
   float kb=kabarY(p);float kara=1.-smoothstep(.0,.30,D);y=mix(y,max(kb,y*.25),kara);
-  return vec3(y,h,kara);}
+  y+=(halka(p,bal1)+halka(p,bal2))*(1.-kara);return vec3(y,h,kara);}
 `;
 export function doku(url, srgb, tekrar = true, an = 8) { return new Promise((ok, no) => new T.TextureLoader().load(url, t => { t.colorSpace = srgb ? T.SRGBColorSpace : T.NoColorSpace; if (tekrar) t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = an; ok(t); }, undefined, no)); }

@@ -42,6 +42,12 @@ const T = {
     void main(){vec2 u=gl_FragCoord.xy/R;float k=kab(u);float t=clamp(.5+k*26.,0.,1.);vec3 c=mix(vec3(.105,.078,.055),vec3(.40,.345,.275),t);float l=fbm(u*vec2(4.,4.),4.,81.,6);c=mix(c,vec3(.50,.47,.40),ss(.05,.45,l)*.55);c=mix(c,vec3(.23,.25,.14),ss(.10,.5,fbm(u*4.,4.,91.,5))*.35);c*=.82+.36*h1(floor(u*R),4.);o=vec4(sr(c),1.);}`) },
   // yaprak: u boyunca damar, v uca doğru; g geçirgenlik
   yaprak: { w: 256, h: 256, q: .9, fs: son(`void main(){vec2 u=gl_FragCoord.xy/R;float d=pn(vec2(u.x*24.,u.y*1.),24.,3.)*.5+pn(vec2(u.x*64.,u.y*2.),64.,5.)*.35;float l=fbm(u*4.,4.,9.,5);o=vec4(clamp(.5+d*.42+l*.30,0.,1.),clamp(.5+l*.8,0.,1.),clamp(.5+fbm(u*9.,9.,19.,4)*.9,0.,1.),1.);}`) },
+  // sepet örgüsü: alt–üst geçen yassı çubuklar
+  hasir: { w: 512, h: 512, q: .94, fs: son(`float ha(vec2 u){vec2 k=u*vec2(12.,16.);float s=mod(floor(k.y),2.);float a=k.x*3.14159+s*3.14159;float yv=fract(k.y)-.5;float tel=sqrt(max(0.,1.-yv*yv*4.4));float dal=sin(a)*.5+.5;float dik=exp(-pow((fract(k.x+.5)-.5)/.17,2.));return max(tel*(.35+.65*dal),dik*.62*(1.-dal*.4))+.06*pn(vec2(u.x*20.,u.y*160.),20.,4.);}
+    void main(){vec2 u=gl_FragCoord.xy/R;float e=1./512.;float c=ha(u);o=vec4(clamp((c-ha(fract(u+vec2(e,0))))*1.6+.5,0.,1.),clamp((c-ha(fract(u+vec2(0,e))))*1.6+.5,0.,1.),clamp(c,0.,1.),1.);}`) },
+  // odun kabuğu: derin dikey yarıklar
+  odun: { w: 512, h: 512, q: .94, fs: son(`float od(vec2 u){float w=fbm(u*vec2(4.,2.),4.,6.,4)*.10;vec3 k=wor(vec2((u.x+w)*9.,u.y*3.),9.,3.,.9).xyy;float y=ss(.0,.34,k.y-k.x);return y*.75+fbm(u*vec2(18.,6.),18.,8.,5)*.35+.12*pn(vec2(u.x*70.,u.y*8.),70.,2.);}
+    void main(){vec2 u=gl_FragCoord.xy/R;float e=1./512.;float c=od(u);o=vec4(clamp((c-od(fract(u+vec2(e,0))))*1.5+.5,0.,1.),clamp((c-od(fract(u+vec2(0,e))))*1.5+.5,0.,1.),clamp(c,0.,1.),1.);}`) },
   // kaya yakın ayrıntısı (1,6 m)
   kaya_n: { w: 1024, h: 1024, q: 1, fs: son(`KAYA
     void main(){vec2 u=gl_FragCoord.xy/R;float e=1./R.x;vec3 n=nrm(kaya(u),kaya(u+vec2(e,0)),kaya(u+vec2(0,e)),R.x/1.6);float k=kaya(u);o=vec4(n.xy*.5+.5,clamp(k*14.+.5,0.,1.),1.);}`) },

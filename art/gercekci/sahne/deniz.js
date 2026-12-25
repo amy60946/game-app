@@ -34,6 +34,7 @@ void main(){
   // köpük: dantel doku eşikle açılır; kıyı çizgisinde ince kenar, kırılan tepede yoğun
   vec2 fu=p*.27+eg*.05;float ak=zaman*.05;vec3 f1=texture2D(tKopuk,fu+vec2(ak*.25,ak)).rgb,f2=texture2D(tKopuk,don(p,1.9)*.115+vec2(-ak*.2,ak*.35)).rgb,f3=texture2D(tKopuk,don(p,.8)*.93).rgb;
   float ka=k0;float kenar=(1.-smoothstep(.0,.05,D))*smoothstep(.0,.005,D)*1.05;float ince=(1.-smoothstep(.02,.40,D))*(.52+.30*gz(p*.8+zaman*.1))*w0.z;float cev=(1.-smoothstep(0.,.42,yol))*smoothstep(.10,.5,D)*.85;      // taş ve ayak çevresi
+  {vec2 e1=p-bal1.xy,e2=p-bal2.xy;float b1=bal1.w*exp(-dot(e1,e1)/pow(1.6+bal1.z*1.3,2.))*exp(-bal1.z*.42)*min(bal1.z*4.,1.),b2=bal2.w*exp(-dot(e2*vec2(1.,.62),e2)/pow(3.2+bal2.z*1.7,2.))*exp(-bal2.z*.30)*min(bal2.z*4.,1.);ka=max(ka,max(b1,b2)*1.15);}
   ka=max(max(ka,kenar),max(ince,cev));float do_=clamp(max(f1.r,f2.r*.9)*.74+f1.g*.10+f3.r*.16+f3.g*.08,0.,1.);ka=clamp(ka,0.,1.);float ko=smoothstep(1.-ka,1.42-ka*.95,do_)*smoothstep(0.,.05,ka);
   vec3 kr=(gunRenk*(.30+.70*max(dot(normalize(N+vec3(eg.x,0,eg.y)*.6),gun),0.))*.27+gokA*.62)*vec3(.95,.97,.97)*(.66+.46*do_);c=mix(c,kr,ko*.93);
   float son=smoothstep(.0,.012,D);if(son<=.002)discard;c=mix(a.rgb,c,son);

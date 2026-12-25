@@ -69,14 +69,14 @@ export function pusla(m, on) { const e = m.onBeforeCompile; m.onBeforeCompile = 
   #ifdef USE_INSTANCING
   w=instanceMatrix*w;
   #endif
-  wP=(modelMatrix*w).xyz;}`); s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 wP;${G_ORTAK}`).replace('#include <fog_fragment>', 'gl_FragColor=vec4(pus(gl_FragColor.rgb,wP),vViewPosition.z);'); on?.(s); }; return m; }
+  wP=(modelMatrix*w).xyz;}`); s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 wP;${G_ORTAK}`).replace('#include <fog_fragment>', 'gl_FragColor=vec4(pus(gl_FragColor.rgb,wP),vViewPosition.z);'); on?.(s); }; const an = (e?.toString() ?? '') + (on?.toString() ?? '') + (m.userData.anahtar ?? ''); m.customProgramCacheKey = () => an; return m; }
 export function bitkiler(d) {
   const G = new T.Group(), ym = yaprakMal(d), gm = govdeMal(d), cm = pusla(new T.MeshStandardMaterial({ color: 0x5d4a22, roughness: .55 })), cg = new T.SphereGeometry(.105, 14, 10); cg.scale(1, 1.18, 1);
   const golge = (o, a = true) => { o.castShadow = a; o.receiveShadow = true; G.add(o); return o; };
   const P = [palmiye(3, { boy: 7.2, egik: 3.4, yonA: 0 }), palmiye(9, { boy: 8.6, egik: 1.7, yonA: 0 }), palmiye(21, { boy: 6.0, egik: 2.6, yonA: 0, nd: 18 })];
   const uz = [palmiye(5, { boy: 8, egik: 2.2, dal: 17, ayr: 15, kuru: 2 }), palmiye(14, { boy: 6.8, egik: 1.2, dal: 16, ayr: 15, kuru: 2 })];
   const koy = (p, x, z, a, s = 1) => { const y = yukseklik(x, z), o = new T.Group(); o.position.set(x, y, z); o.rotation.y = a; o.scale.setScalar(s); const g = new T.Mesh(p.govde, gm), l = new T.Mesh(p.yaprak, ym); for (const q of [g, l]) { q.castShadow = q.receiveShadow = true; o.add(q); } for (const c of p.ceviz) { const q = new T.Mesh(cg, cm); q.position.copy(c); q.rotation.set(c.x * 9, c.z * 7, 1); q.castShadow = true; o.add(q); } G.add(o); };
-  koy(P[0], -6.3, 6.4, .55); koy(P[1], -8.6, 8.8, 1.3); koy(P[2], 8.6, 5.2, 2.75, 1.05); koy(P[1], 11.5, 9.5, 2.2, .9);
+  koy(P[0], -6.6, 9.6, .55); koy(P[1], -9.4, 11.6, 1.3); koy(P[2], 8.6, 5.2, 2.75, 1.05); koy(P[1], 11.5, 9.5, 2.2, .9);
   const r = rast(77), dd = [], mt = new T.Matrix4(), qt = new T.Quaternion(), e = new T.Euler();
   const cok = (geo, mal, L, golgeli) => { const o = new T.InstancedMesh(geo, mal, L.length); L.forEach(([x, y, z, a, s, sy], i) => { e.set(0, a, 0); mt.compose(new V3(x, y, z), qt.setFromEuler(e), new V3(s, sy ?? s, s)); o.setMatrixAt(i, mt); }); o.computeBoundingSphere(); return golge(o, golgeli); };
   const uP = [[], []]; for (let i = 0; i < 34; i++) { const x = (r() < .72 ? -1 : 1) * kar(17, 95, Math.pow(r(), .8)), z = kiyi(x) + kar(11, 30, r()); uP[i % 2].push([x, yukseklik(x, z), z, r() * 6.283, kar(.8, 1.25, r())]); }
