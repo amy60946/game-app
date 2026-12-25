@@ -2,7 +2,7 @@
 // hâliyle GLSL'e çevrilip çalışan oyunun içine takılır. Unity derlemesi (~40 dk) beklemeden aynı adada, aynı kamerayla görülür.
 // Kullanım: PAKET=<pack.sh çıktısı> PW=… CHROME=… node tools/preview/canli.cjs "Ground=_RippleStrength,Water=_SpecStrength" "dbg tp -84 -14 215;wait 2000;shot kum"
 //   Ad=_Ozellik  : Pofi<Ad>.shader, derlenmiş GLSL içinde yalnız onda geçen özellikle tanınır ("-" = yama yok).
-//   Komutlar     : dbg <PofiDebug> · wait ms · shot ad · fps · js <ifade>.  Ortam: W H DPR, CIK (çıktı klasörü), DOKU="_Ad=dosya.png:srgb,…", DEGER="_Ad=1 2 3 4;…", BAS (giriş komutları).
+//   Komutlar     : dbg <PofiDebug> · wait ms · dokun x y · bas x y x2 y2 (kolu tut) · birak · shot ad · fps · js <ifade>.  Ortam: W H DPR, CIK (çıktı klasörü), DOKU="_Ad=dosya.png:srgb,…", DEGER="_Ad=1 2 3 4;…", BAS (giriş komutları).
 // Çeviri sınırı: kodda tamsayı/ondalık ve boyut uyumu GLSL kadar sıkı yazılır (float3 x = 0 yerine float3(0,0,0); pow(v, float3(…))).
 const http = require('http'), fs = require('fs'), path = require('path'); const K = path.resolve(process.env.PAKET), SH = path.resolve(__dirname, '../../Assets/_Pofi/Resources/Shaders');
 const oku = f => fs.readFileSync(path.join(SH, f), 'utf8');
@@ -125,7 +125,7 @@ const sv = http.createServer((q, r) => { const f = path.join(K, decodeURICompone
   await p.goto('http://127.0.0.1:' + sv.address().port + '/index.html'); await p.waitForFunction(() => window.unityInstance, null, { timeout: 60000 }); await p.waitForTimeout(1200);
   const bas = process.env.BAS ?? 'dbg showall 1;dbg season summer;dbg login B2B2B2;wait 2500;dbg pick pet_15;wait 4500;dbg story;wait 500;dbg hud 0';
   for (const raw of (bas + ';' + (process.argv[3] || '')).split(';')) { const s = raw.trim(); if (!s) continue; const [c, ...a] = s.split(/\s+/);
-    if (c === 'dbg') await p.evaluate(x => window.unityInstance.SendMessage('Bootstrap', 'PofiDebug', x), a.join(' ')); else if (c === 'wait') await p.waitForTimeout(+a[0]); else if (c === 'shot') await p.screenshot({ path: path.join(CIK, a[0] + '.png') });
+    if (c === 'dbg') await p.evaluate(x => window.unityInstance.SendMessage('Bootstrap', 'PofiDebug', x), a.join(' ')); else if (c === 'wait') await p.waitForTimeout(+a[0]); else if (c === 'dokun') await p.mouse.click(+a[0], +a[1]); else if (c === 'bas') { await p.mouse.move(+a[0], +a[1]); await p.mouse.down(); await p.mouse.move(+a[2], +a[3], { steps: 8 }); } else if (c === 'birak') await p.mouse.up(); else if (c === 'shot') await p.screenshot({ path: path.join(CIK, a[0] + '.png') });
     else if (c === 'js') console.log(JSON.stringify(await p.evaluate(a.join(' ')))); else if (c === 'fps') console.log('fps', await p.evaluate(() => new Promise(r => { let n = 0; const t = performance.now(); const f = () => { n++; performance.now() - t < 1500 ? requestAnimationFrame(f) : r(Math.round(n / (performance.now() - t) * 1000)); }; f(); }))); }
   console.log('takılan', JSON.stringify(await p.evaluate(() => [...new Set(window.__yama)]))); await b.close(); sv.close();
 });
