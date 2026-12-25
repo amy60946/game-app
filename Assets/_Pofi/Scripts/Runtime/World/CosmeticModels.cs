@@ -106,6 +106,9 @@ namespace Pofi.World
         // bağlanır (kemik sırası vücudunkine çevrilir, bağlanma duruşu vücudunki) → yürürken, dans ederken kumaş vücutla esner.
         private static readonly Dictionary<string, Mesh> WearMeshes = new Dictionary<string, Mesh>();
 
+        /// <summary>Giydirilmiş ağ kayıtlarını unutur (<see cref="Core.MemoryCare"/>); petin üstündeki kalır.</summary>
+        internal static void ForgetWear() => WearMeshes.Clear();
+
         /// <summary>Uzay takımını vücuda deri olarak giydirir (evrenin skin_ dosyası yoksa false: eski yol denenir).</summary>
         private static bool BuildSuit(Transform pet, string id)
         {

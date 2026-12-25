@@ -342,6 +342,22 @@ namespace Pofi.World
             }
         }
 
+        /// <summary>Sahnede hiçbir modelin kullanmadığı malzemelerin ve uzak modellerin kaydını unutur (<see cref="Core.MemoryCare"/>):
+        /// dokuları bırakılabilir, yeniden istenirse yeniden kurulur. Kullanılanlar kayıtlı kalır (paylaşım ve görünüm ayarı sürer).</summary>
+        internal static void ForgetUnusedModels()
+        {
+            var used = new HashSet<Material>(); var mats = new List<Material>();
+            foreach (var r in Object.FindObjectsByType<Renderer>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                r.GetSharedMaterials(mats);
+                foreach (var m in mats) if (m != null) used.Add(m);
+            }
+            var drop = new List<string>();
+            foreach (var kv in Materials) if (kv.Value == null || !used.Contains(kv.Value)) drop.Add(kv.Key);
+            foreach (var k in drop) { if (!ReferenceEquals(Materials[k], null)) LookInfos.Remove(Materials[k]); Materials.Remove(k); }
+            LodPrefab.Clear();
+        }
+
         private struct LookInfo { public float LitSmooth, ToonSmooth, Outline; }
         private static readonly Dictionary<Material, LookInfo> LookInfos = new Dictionary<Material, LookInfo>();
 

@@ -24,6 +24,13 @@ namespace Pofi.Core
             {
                 switch (cmd)
                 {
+                    case "mem":         // bellek ölçümü ve karşılaştırma: mem [off|on|always]
+                        if (arg == "off" || arg == "on") { MemoryCare.Off = arg == "off"; MemoryCare.Always = false; }
+                        else if (arg == "always") { MemoryCare.Off = false; MemoryCare.Always = true; }
+                        Debug.Log($"[PofiDebug] mem doku={Texture.currentTextureMemory / 1000000UL} MB, dokuSayisi={Resources.FindObjectsOfTypeAll<Texture>().Length}, "
+                            + $"ag={Resources.FindObjectsOfTypeAll<Mesh>().Length}, malzeme={Resources.FindObjectsOfTypeAll<Material>().Length}, "
+                            + $"ayrilan={UnityEngine.Profiling.Profiler.GetTotalAllocatedMemoryLong() / 1000000L} MB, birakma={MemoryCare.Sweeps}");
+                        break;
                     case "login":
                         var r = await app.Auth.SignInWithCodeAsync(arg);
                         if (r.Ok) app.OnSignedIn(r.Session);
