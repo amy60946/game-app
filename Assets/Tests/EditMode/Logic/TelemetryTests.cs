@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using Newtonsoft.Json.Linq;
 using NUnit.Framework;
 using Pofi.Logic.Analytics;
+using Pofi.Logic.App;
 using Pofi.Logic.Services;
 using Pofi.Logic.Services.Supabase;
 
@@ -108,6 +109,63 @@ namespace Pofi.Tests.Logic
             _now = _now.AddDays(1);
             t.Track("screen.map");
             Assert.AreEqual("screen.map", t.Pending.Last().Event);
+        }
+
+        [Test]
+        public void Gezinmedeki_her_ekranin_adi_listede()
+        {
+            var names = Enum.GetValues(typeof(AppPage)).Cast<AppPage>().Select(p => UsageNames.Screen(AppScreen.Home, p))
+                .Concat(Enum.GetValues(typeof(AppScreen)).Cast<AppScreen>().Where(x => x != AppScreen.Home).Select(x => UsageNames.Screen(x, AppPage.Map)))
+                .ToList();
+            CollectionAssert.AreEquivalent(UsageNames.Screens, names);
+            foreach (var n in names) Assert.IsTrue(Telemetry.ValidName("screen." + n), n);
+        }
+
+        [Test]
+        public void Acik_ekran_one_gelince_yeni_oturumda_yeniden_yazilir()
+        {
+            var t = New();
+            t.Screen("map");
+            t.Screen("map");
+            Assert.AreEqual(1, t.Queued);
+            var first = t.SessionId;
+            t.Pause(); _now = _now.AddMinutes(1); t.Resume();
+            Assert.AreEqual(1, t.Queued, "kısa ara: aynı oturum");
+            t.Pause(); _now = _now.AddMinutes(10); t.Resume();
+            t.Screen("map");
+            CollectionAssert.AreEqual(new[] { "screen.map", "screen.map" }, t.Pending.Select(e => e.Event));
+            Assert.AreEqual(first, t.Pending[0].SessionId);
+            Assert.AreEqual(t.SessionId, t.Pending[1].SessionId);
+            Assert.IsNull(t.Pending[1].Props);
+            t.Restart();
+            Assert.AreEqual(0, t.Queued, "çıkışta önceki çocuğun ekranı taşınmaz");
+            t.Pause(); _now = _now.AddMinutes(10); t.Resume();
+            Assert.AreEqual(0, t.Queued);
+            t.Screen("login");
+            Assert.AreEqual("screen.login", t.Pending[0].Event);
+        }
+
+        [Test]
+        public void Kucuk_oyun_baslayinca_yalniz_kimligi_yazilir()
+        {
+            var t = New();
+            t.GameStarted(UsageNames.Game(AppPage.MiniGame, "swim"));
+            t.GameStarted(UsageNames.Game(AppPage.Cards, "swim"));
+            Assert.IsTrue(t.Pending.All(e => e.Event == "game.play" && e.Props.Count == 1));
+            CollectionAssert.AreEqual(new[] { "swim", "cards" }, t.Pending.Select(e => e.Props["game"]));
+            Assert.AreEqual("dive", UsageNames.Game(AppPage.MiniGame, "dive_lake"));
+        }
+
+        [Test]
+        public void Acilabilen_her_oyunun_kimligi_listede()
+        {
+            // Hangi oyunun hangi ekranda açıldığı GameBootstrap'te yazılı: yeni oyun eklenince buradaki liste de büyür
+            var assets = System.IO.Directory.GetParent(TestData.PathOfData()).Parent.FullName;
+            var code = System.IO.File.ReadAllText(System.IO.Path.Combine(assets, "Scripts", "Runtime", "Core", "GameBootstrap.cs"));
+            var ids = System.Text.RegularExpressions.Regex.Matches(code, "MiniGameId == \"([a-z_]+)\"").Cast<System.Text.RegularExpressions.Match>()
+                .Select(m => m.Groups[1].Value).Concat(Pofi.Logic.Island.GameHold.ActiveMiniGames).Distinct().ToList();
+            Assert.Greater(ids.Count, 8);
+            foreach (var id in ids) CollectionAssert.Contains(UsageNames.Games, UsageNames.Game(AppPage.MiniGame, id));
         }
 
         [Test]
