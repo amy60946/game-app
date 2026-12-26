@@ -58,8 +58,8 @@ Oyunun yaptığı (yalnız iOS uygulaması, yalnız "push" işaretli derleme):
 
 1. Her eşitlemede (en çok 10 dakikada bir) `child_push_settings_me()` okunur.
 2. **26 Aralık 2026 kullanıcı kararı: izni çocuk verir.** İlk girişte, arkadaş seçildikten sonra ve ada açılmadan önce tek kısa
-   pencere: "Sana adadan haber gönderelim mi? Ailen de onaylarsa sana haber gönderebiliriz." (çocuk Moyo'yu bilmez, metinde adı geçmez). İki eşit düğme: "Evet, gönder" → iOS / Android'in
-   kendi sorusu; "Şimdi değil". "Ebeveynine göster" ve ebeveyn sorusu (çarpma) kalktı. Eski kayıt ve yeniden kurulumda adada, iki
+   pencere: "Sana adadan haber gönderelim mi?" (çocuk Moyo'yu bilmez, metinde adı geçmez; ailenin onayı yalnız "Evet, gönder"den sonraki
+   kısa yazıda). Aynı boyda iki düğme: yeşil "Evet, gönder" → iOS / Android'in kendi sorusu; açık renkli, kolay okunan "Şimdi değil". "Ebeveynine göster" ve ebeveyn sorusu (çarpma) kalktı. Eski kayıt ve yeniden kurulumda adada, iki
    ipucu arasında sorulur. En çok 3 kez, aralarında en az 20 saat.
 3. Oyun Kids Category dışında olduğundan Apple 1.3'teki ebeveyn kapısı şartı uygulanmaz; Kids'e geçilirse kapı geri gelmelidir.
 4. İzin tek başına bildirim başlatmaz: cihaz anahtarı yalnız ebeveyn Moyo'da "Çocuğa bildirim"i açtıysa `register_push_token(anahtar, 'child', 'ios')` ile kaydedilir; her oturumda yenilenir.

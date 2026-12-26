@@ -224,7 +224,7 @@ namespace Pofi.Screens
 
         /// <summary>
         /// Çocuğa bildirim sorusu (kullanıcı kararı 26 Aralık 2026: izni çocuk verir; "ebeveynine göster" ve ebeveyn sorusu kalktı).
-        /// Tek kısa pencere, iki eşit düğme: "Evet, gönder" → cihazın kendi izin sorusu; "Şimdi değil" → sonra yeniden sorulabilir. Bildirimi
+        /// Tek kısa pencere, aynı boyda iki düğme: "Evet, gönder" → cihazın kendi izin sorusu; "Şimdi değil" → sonra yeniden sorulabilir. Bildirimi
         /// yine yalnız ebeveyn Moyo'da "Çocuğa bildirim"i açarak başlatır, cihaz anahtarı da ancak o zaman sunucuya gider.
         /// <paramref name="onDone"/>: soru bitti (yanıt ne olursa olsun bir kez); cihazın sorusu ekrandayken çağrılmaz.
         /// </summary>
@@ -235,17 +235,17 @@ namespace Pofi.Screens
             app.Save();
             var say = T("push.ask_text");
             var ok = T("push.ask_ok"); var wait = T("push.ask_wait"); var no = T("push.ask_no");
-            var root = Modal(560f, out var box, false);
+            var root = Modal(480f, out var box, false);
             void Close() { Audio.Voice.StopIf(say); if (root != null) Destroy(root.gameObject); }
             ModalTitle(box, T("push.ask_title"));
-            Ui.Label(box, say, Th.Font(38), Th.Text, new Vector2(0.5f, 0.6f), new Vector2(840f, 230f), FontStyle.Bold);
-            var size = new Vector2(400f, 116f);   // iki yanıt aynı boyda ve renkte: çocuğa baskı yok
+            Ui.Label(box, say, Th.Font(42), Th.Text, new Vector2(0.5f, 0.6f), new Vector2(880f, 150f), FontStyle.Bold);
+            var size = new Vector2(400f, 116f);   // iki yanıt aynı boyda; "Evet, gönder" oyunun yeşil düğmesi (kullanıcı, 26 Aralık 2026)
             Ui.Button(box, Th, T("push.ask_yes"), new Vector2(0.27f, 0.17f), size, () =>
             {
                 Close();
                 StartCoroutine(AskDevice(app, th, ok, wait, no, onDone));
-            }, false, default, 38, false);
-            Ui.Button(box, Th, T("push.ask_later"), new Vector2(0.73f, 0.17f), size, () => { Close(); onDone?.Invoke(); }, false, default, 38, false);
+            }, true, default, 38, false, Candy.Green);
+            Ui.Button(box, Th, T("push.ask_later"), new Vector2(0.73f, 0.17f), size, () => { Close(); onDone?.Invoke(); }, false, default, 38, false, Candy.White);
             Audio.Voice.Say(say);
         }
 
