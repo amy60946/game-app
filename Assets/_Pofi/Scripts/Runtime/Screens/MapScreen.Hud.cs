@@ -612,7 +612,7 @@ namespace Pofi.Screens
         }
 
         private string _bridgeHint;
-        private float _bridgeHintT;
+        private float _bridgeHintT, _staleTipT;
 
         /// <summary>Köprünün başına varınca (3 sn içinde eylem düğmesi "Taşı koy" olursa) el düğmeyi gösterir.</summary>
         private bool BridgePlaceTip()
@@ -635,6 +635,11 @@ namespace Pofi.Screens
             var stage = gBasics && guide != null && !_overview ? GuideStageFor(guide) : null;
             // adım ya da adımın alt aşaması değişti (Okti'ye dokun → elmaya dokun → eylem tuşu …): el hemen yeni hedefe geçer
             if (_coach != null && _coach.Id.StartsWith("guide_") && (stage == null || _coach.Id != "guide_" + stage.Key)) { _coach.Done(); _coach = null; _tipGap = 2.5f; }
+            // düğmesi kalkan ipucu da kalkar (26 Aralık 2026): kapıdan uzaklaşınca "Sağ alttaki kapıya bas" yazısı Zıpla düğmesini gösteriyordu.
+            // Bitmiş sayılmaz, kapıya yeniden gelince çıkar.
+            var needs = _coach == null ? null : _coach.Id == Onboarding.Enter ? "hud.enter" : _coach.Id == Onboarding.Play ? "hud.play" : _coach.Id == "bridge_place" ? "hud.place" : null;
+            _staleTipT = needs != null && _actionKey != needs ? _staleTipT + Time.deltaTime : 0f;
+            if (_staleTipT > 0.5f) { _coach.Done(); _coach = null; _staleTipT = _tipGap = 0f; }
             if (_coach != null || _tray != null) return;
             if (StoryPlayer.Playing || _cine || LevelUpCelebration.Showing) { _tipGap = 0f; return; }   // hikâye, hediye kartı ya da seviye kutlaması sürerken yeni ipucu açılmaz (üst üste binmesin)
             if (BridgePlaceTip()) return;   // 1 Aralık listesi, Moyo Oyun 1: köprüde el "Taşı koy"a
