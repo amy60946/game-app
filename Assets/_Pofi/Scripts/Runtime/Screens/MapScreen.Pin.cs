@@ -222,7 +222,7 @@ namespace Pofi.Screens
                 var seen = sp.z > 0f && sp.x > 0f && sp.x < Screen.width && sp.y > 0f && sp.y < Screen.height;
                 // sisin yeri ekranın ucundaysa rozet taşıyor ya da göstergelerin üstüne biniyordu (iPad mini, 26 Aralık 2026): orada da kenara yaslanır
                 float bx = sp.x * scale, by = sp.y * scale + 70f;
-                var inView = seen && bx > 170f && bx < w - 170f && by > 140f && by < h - 250f && !(bx < 300f && Mathf.Abs(by - h * 0.5f + 40f) < 170f);
+                var inView = seen && bx > 170f && bx < w - 170f && by > 230f && by < h - 250f && !(bx < 300f && Mathf.Abs(by - h * 0.5f + 40f) < 170f) && !(bx > w - 334f && by < 334f);
                 _beaconOff = inView ? 0f : _beaconOff + dt;             // kenara yaslıyken sayılır: hedef ekrandan çıkınca rozet kaybolup geri gelmez
                 on = !near && (seen || _beaconOff > 0.6f);
                 if (on)
@@ -242,7 +242,7 @@ namespace Pofi.Screens
                         var d = new Vector2(sp.x, sp.y) * scale - c;
                         if (sp.z < 0f) d = -d;
                         if (d.sqrMagnitude < 1f) d = Vector2.up;
-                        float mx = c.x - 170f, my = d.y > 0f ? c.y - 250f : c.y - 140f;
+                        float mx = c.x - 170f, my = d.y > 0f ? c.y - 250f : c.y - 230f;
                         var k = Mathf.Min(mx / Mathf.Max(0.001f, Mathf.Abs(d.x)), my / Mathf.Max(0.001f, Mathf.Abs(d.y)));
                         var bp = c + d * k;
                         // Moyo Oyun 2: sol kenarın ortasındaki çantanın üstüne binmesin (çanta 51–177 birim, etiketiyle ±100 yükseklik)
@@ -250,6 +250,7 @@ namespace Pofi.Screens
                         if (bp.x < 300f && Mathf.Abs(bp.y - (c.y - 40f)) < 170f) bp.x = 300f;
                         // telefon denetimi (1 Aralık): sis sol arkadayken rozet joystick'in dinlenme halkasına (StickRest, 250 px) iniyordu → sağına
                         if (bp.x < StickRest.x + 125f + 70f && bp.y < StickRest.y + 125f + 70f) bp.x = StickRest.x + 125f + 70f;
+                        if (bp.x > w - 334f && bp.y < 334f) bp.y = 334f;      // sağ alttaki eylem düğmesinin üstüne
                         _beacon.anchoredPosition = bp;
                         var a = Mathf.Atan2(d.y, d.x);
                         _beaconTip.anchoredPosition = new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * 64f;
