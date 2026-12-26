@@ -3,7 +3,7 @@ Saydam kenar kırpılır, eski simgenin kapladığı boya oturtulur, ad değişm
 import os, sys
 import numpy as np
 from PIL import Image
-K = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../..')); R = os.path.join(K, 'Assets/_Pofi/Resources'); PENCERE = sys.argv[1] == '--pencere'; OYUN, SIMGE = sys.argv[2:3] * 2 if PENCERE else sys.argv[1:3]
+K = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../..')); R = os.path.join(K, 'Assets/_Pofi/Resources'); PENCERE = sys.argv[1] == '--pencere'; TEK = sys.argv[1] == '--simge'; OYUN, SIMGE = sys.argv[2:3] * 2 if PENCERE or TEK else sys.argv[1:3]
 def ac(y): return Image.open(y).convert('RGBA')
 def kutu(im, e=10): return im.getchannel('A').point(lambda v: 255 if v > e else 0).getbbox()
 def olcekle(im, w, h):                                                             # saydam kenar kararmasın: önce saydamlıkla çarp
@@ -13,6 +13,10 @@ def simge(kaynak, hedef, boy=512, pay=.97):
 def parca(ad, kaynak=None, wh=None, kirp=False):
     im = ac(kaynak or os.path.join(OYUN, ad + '.png')); im = im.crop(kutu(im)) if kirp else im; im = olcekle(im, *wh) if wh else im; im.save(os.path.join(R, 'UI', ad + '.png'), optimize=True)
 if __name__ == '__main__':
+    if TEK:                                                                        # --simge <klasör> [ad…]: klasördeki her çizim aynı adlı simgenin yerine (oyunda olmayan ad atlanır)
+        for y in sorted(os.listdir(OYUN)):
+            if y.endswith('.png') and os.path.exists(os.path.join(R, 'Icons', y)) and (not sys.argv[3:] or y[:-4] in sys.argv[3:]): simge(os.path.join(OYUN, y), y[:-4])
+        sys.exit()
     if PENCERE:                                                                    # eski parçanın boyu aynen kalır (9 dilim payları ona göre)
         for y in sorted(os.listdir(OYUN)):
             if y.endswith('.png'): parca(y[:-4], wh=Image.open(os.path.join(R, 'UI', y)).size, kirp=True)

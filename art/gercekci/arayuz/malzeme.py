@@ -44,11 +44,12 @@ def M(ad, f=None, **k):
 def ver(m, *o): [(x.data.materials.clear(), x.data.materials.append(m)) for x in o]; return o[0]
 
 # ---------- malzemeler
+def SICAK(h): r, g, b = (int(h[i:i + 2], 16) for i in (0, 2, 4)); return '%02x%02x%02x' % (min(255, int(r * 1.12)), int(g * .995), int(b * .80))     # pirinç zeytine kaçmasın
 def pirinc(ton='c9973f', koyu='4a2c10', cekic=0.):
     def f(a):
         g = a.gur(3.2, 8); p = a.sivri(); k = a.ramp(a.mat('ADD', a.oyuk(.35), a.mat('MULTIPLY', a.mat('SUBTRACT', g, .5), .7)), (.42, 0.), (.86, 1.)); ince = a.gur(60, 4, .7)
         n = a.kab(ince, .10, .01); n = a.kab(a('TexVoronoi', Vector=a.yer(), Scale=9., feature='SMOOTH_F1', Smoothness=.6), .5 * cekic, .05, n) if cekic else n
-        return dict(Base_Color=a.kar(a.ramp(p, (.50, 0.), (.60, .75)), a.kar(k, koyu, ton), 'f2d08a'), Metallic=a.ramp(k, (0., .55), (.7, 1.)), Roughness=a.ramp(g, (.3, .24), (.75, .42)), Normal=n)
+        return dict(Base_Color=a.kar(a.ramp(p, (.50, 0.), (.60, .75)), a.kar(k, koyu, SICAK(ton)), 'ffd98c'), Metallic=a.ramp(k, (0., .55), (.7, 1.)), Roughness=a.ramp(g, (.3, .24), (.75, .42)), Normal=n)
     return M('pirinc', f)
 def ahsap(acik='a8794a', koyu='4b2e18', eks='X', cila=.25, olc=1.):
     def f(a):
