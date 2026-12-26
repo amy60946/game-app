@@ -69,6 +69,16 @@ namespace Pofi.Tests.Logic
         }
 
         [Test]
+        public void Ayni_macera_iki_kez_gelse_de_esitleme_durmaz()
+        {
+            var board = new TaskBoard();
+            Assert.AreEqual(1, board.Merge(new[] { T("a"), T("a") }).Count, "haber bir kez"); Assert.AreEqual(1, board.Tasks.Count);
+            board.Tasks.Add(T("a"));   // eski kayıtta kalmış kopya
+            var ev = board.Merge(new[] { T("a", ChildTaskStatus.Approved), T("b") });
+            Assert.AreEqual(1, ev.Count(e => e.Kind == TaskEventKind.Approved)); Assert.AreEqual(1, ev.Count(e => e.Kind == TaskEventKind.NewTask)); Assert.AreEqual(2, board.Tasks.Count);
+        }
+
+        [Test]
         public void Offline_mark_survives_merge_until_server_decides()
         {
             var board = new TaskBoard();

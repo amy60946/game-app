@@ -152,8 +152,8 @@ namespace Pofi.Logic.Rewards
         {
             var events = new List<RewardEvent>();
             if (snap == null) return events;
-            var before = Requests.ToDictionary(r => r.Id ?? "", r => r.Status);
-            var requests = (snap.Requests ?? new List<RewardRequest>()).Where(x => x != null && !string.IsNullOrEmpty(x.Id)).ToList();
+            var before = Requests.GroupBy(r => r.Id ?? "").ToDictionary(g => g.Key, g => g.Last().Status);   // aynı istek iki kez gelse de eşitleme durmaz
+            var requests = (snap.Requests ?? new List<RewardRequest>()).Where(x => x != null && !string.IsNullOrEmpty(x.Id)).GroupBy(x => x.Id).Select(g => g.Last()).ToList();
             var deductions = (snap.Deductions ?? new List<StoneDeduction>()).Where(x => x != null && !string.IsNullOrEmpty(x.Id)).ToList();
             if (Synced)
             {

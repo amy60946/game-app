@@ -103,8 +103,10 @@ namespace Pofi.Logic.Tasks
         public List<TaskEvent> Merge(IEnumerable<ChildTask> server)
         {
             var events = new List<TaskEvent>();
-            var incoming = server.ToList();
-            var old = Tasks.ToDictionary(t => t.Key);
+            // aynı macera listede iki kez gelirse (ya da eski kayıtta iki kez duruyorsa) eşitleme durmaz, sonuncusu geçerlidir: aksi hâlde yeni macera
+            // ve onay bir daha hiç gelmezdi (zorlama denemesi, 26 Aralık 2026)
+            var incoming = Unique(server);
+            var old = Unique(Tasks).ToDictionary(t => t.Key);
             var merged = new List<ChildTask>();
             foreach (var s in incoming)
             {
@@ -137,6 +139,8 @@ namespace Pofi.Logic.Tasks
             Tasks = merged;
             return events;
         }
+
+        private static List<ChildTask> Unique(IEnumerable<ChildTask> list) => list.Where(t => t != null).GroupBy(t => t.Key).Select(g => g.Last()).ToList();
 
         /// <summary>Panoda gösterim sırası: yapılacaklar, bekleyenler, sonuçlananlar.</summary>
         public IEnumerable<ChildTask> ForDisplay(DateTime local) =>
