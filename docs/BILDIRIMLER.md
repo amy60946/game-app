@@ -60,7 +60,10 @@ Oyunun yaptığı (yalnız iOS uygulaması, yalnız "push" işaretli derleme):
 2. **26 Aralık 2026 kullanıcı kararı: izni çocuk verir.** İlk girişte, arkadaş seçildikten sonra ve ada açılmadan önce tek kısa
    pencere: "Sana adadan haber gönderelim mi?" (çocuk Moyo'yu bilmez, metinde adı geçmez; ailenin onayı yalnız "Evet, gönder"den sonraki
    kısa yazıda). Aynı boyda iki düğme: yeşil "Evet, gönder" → iOS / Android'in kendi sorusu; açık renkli, kolay okunan "Şimdi değil". "Ebeveynine göster" ve ebeveyn sorusu (çarpma) kalktı. Eski kayıt ve yeniden kurulumda adada, iki
-   ipucu arasında sorulur. En çok 3 kez, aralarında en az 20 saat.
+   ipucu arasında sorulur. **En çok iki kez (kullanıcı kararı 26 Aralık 2026, akşam):** "Şimdi değil" diyene ikinci ve son soru,
+   beklemeden, çocuk ilk kez "Yaptım" dediğinde (`ChildPush.TaskDone`, `TasksScreen.AskPush`: sevinç yazısı ve sesi bitince). "Evet, gönder" diyene ya da
+   cihazın iznini reddedene yeniden sorulmaz. Ebeveyn Moyo'daki anahtarı kapalıyken açarsa istek yenidir: bir kez daha sorulur.
+   Deneme koduyla bütün akış: `PofiDebug push test new`.
    Eski "Ebeveynine göster" kartının sayıları bu soruyu engellemez: `ChildPush.Renew` onları bir kez siler (63'te eski oyuncuya soru hiç çıkmıyordu,
    izin istenmediği için oyun iPhone Ayarlar › Bildirimler'de de görünmüyordu). iPhone'da verilmiş ya da reddedilmiş izin korunur.
 3. Oyun Kids Category dışında olduğundan Apple 1.3'teki ebeveyn kapısı şartı uygulanmaz; Kids'e geçilirse kapı geri gelmelidir.

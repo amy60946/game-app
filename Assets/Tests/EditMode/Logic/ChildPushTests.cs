@@ -28,22 +28,46 @@ namespace Pofi.Tests.Logic
         {
             // kullanıcı kararı 19 Aralık 2026: izin ilk açılışta; cihaz anahtarı yine yalnız ebeveyn açınca kaydedilir (ShouldRegister)
             var st = new ChildPushState();
-            Assert.IsTrue(ChildPush.ShouldOffer(st, Now), "ilk açılışta davet");
-            Assert.IsFalse(ChildPush.ShouldOffer(null, Now));
+            Assert.IsTrue(ChildPush.ShouldOffer(st), "ilk açılışta davet");
+            Assert.IsFalse(ChildPush.ShouldOffer(null));
             Assert.IsFalse(ChildPush.ShouldRegister(new ChildPushState { Allowed = true }, false), "izin verildi ama ebeveyn açmadı: anahtar kaydedilmez");
         }
 
         [Test]
-        public void Davet_israr_etmez_en_cok_uc_kez_aralari_en_az_20_saat()
+        public void Soru_en_cok_iki_kez_ikincisi_ilk_Yaptimdan_sonra()
         {
+            // kullanıcı kararı 26 Aralık 2026 ("uygun"): ikinci soru süreye değil çocuğun ilk "Yaptım"ına bağlı
             var st = new ChildPushState();
+            Assert.IsFalse(ChildPush.TaskDone(st), "ilk soru daha çıkmadı: sıra değişmez");
+            Assert.IsTrue(ChildPush.ShouldOffer(st));
             ChildPush.MarkShown(st, Now);
-            Assert.IsFalse(ChildPush.ShouldOffer(st, Now.AddHours(19)), "aynı gün yeniden çıkmaz");
-            Assert.IsTrue(ChildPush.ShouldOffer(st, Now.AddHours(20)));
-            ChildPush.MarkShown(st, Now.AddHours(20));
-            ChildPush.MarkShown(st, Now.AddHours(45));
+            Assert.IsFalse(ChildPush.ShouldOffer(st), "\"Yaptım\" demeden yeniden sorulmaz");
+            Assert.IsTrue(ChildPush.TaskDone(st)); Assert.IsFalse(ChildPush.TaskDone(st), "yalnız ilk \"Yaptım\"");
+            Assert.IsTrue(ChildPush.ShouldOffer(st), "beklemeden, hemen");
+            ChildPush.MarkShown(st, Now.AddMinutes(1));
             Assert.AreEqual(ChildPush.MaxOffers, st.Shown);
-            Assert.IsFalse(ChildPush.ShouldOffer(st, Now.AddDays(30)), "üç kezden sonra kendiliğinden çıkmaz");
+            Assert.IsFalse(ChildPush.TaskDone(st)); Assert.IsFalse(ChildPush.ShouldOffer(st), "ikinci soru sonuncusu");
+        }
+
+        [Test]
+        public void Evet_diyene_ya_da_izni_reddedene_yeniden_sorulmaz()
+        {
+            var yes = new ChildPushState(); ChildPush.MarkShown(yes, Now); ChildPush.Accept(yes);
+            Assert.IsFalse(ChildPush.TaskDone(yes)); Assert.IsFalse(ChildPush.ShouldOffer(yes));
+            var denied = new ChildPushState(); ChildPush.MarkShown(denied, Now); ChildPush.Deny(denied);
+            Assert.IsFalse(ChildPush.TaskDone(denied)); Assert.IsFalse(ChildPush.ShouldOffer(denied));
+        }
+
+        [Test]
+        public void Anahtar_zaten_aciksa_simdi_degilin_ardindan_hemen_sorulmaz()
+        {
+            var st = new ChildPushState(); ChildPush.MarkShown(st, Now);       // ağ yoktu: soru, anahtar okunmadan önce çıktı
+            Assert.IsTrue(ChildPush.ParentSwitch(st, true)); Assert.IsFalse(ChildPush.ParentSwitch(st, true));
+            Assert.IsFalse(ChildPush.ShouldOffer(st), "ilk okunan açık yeni bir istek değil");
+            ChildPush.TaskDone(st); ChildPush.MarkShown(st, Now);
+            ChildPush.ParentSwitch(st, false); Assert.IsTrue(ChildPush.ParentSwitch(st, true));
+            Assert.IsTrue(ChildPush.ShouldOffer(st), "ebeveyn kapatıp yeniden açtı"); ChildPush.MarkShown(st, Now);
+            Assert.IsFalse(ChildPush.ShouldOffer(st), "yalnız bir kez daha");
         }
 
         [Test]
@@ -51,12 +75,12 @@ namespace Pofi.Tests.Logic
         {
             var st = new ChildPushState();
             ChildPush.Refuse(st);
-            Assert.IsFalse(ChildPush.ShouldOffer(st, Now.AddDays(5)));
+            Assert.IsFalse(ChildPush.ShouldOffer(st));
             Assert.IsFalse(ChildPush.ShouldRegister(st, true), "istemeyen velinin cihazı kaydedilmez");
 
             ChildPush.Accept(st);   // fikrini değiştirdi (Ayarlar › Çocuğa bildirim)
             Assert.IsTrue(st.Allowed); Assert.IsFalse(st.Refused);
-            Assert.IsFalse(ChildPush.ShouldOffer(st, Now.AddDays(5)), "izin verildiyse davet yok");
+            Assert.IsFalse(ChildPush.ShouldOffer(st), "izin verildiyse davet yok");
             Assert.IsTrue(ChildPush.ShouldRegister(st, true));
             Assert.IsFalse(ChildPush.ShouldRegister(st, false), "ebeveyn Moyo'da kapattıysa kayıt yapılmaz");
             Assert.IsFalse(ChildPush.ShouldRegister(null, true));
@@ -184,9 +208,9 @@ namespace Pofi.Tests.Logic
             // 25 Aralık 2026: ebeveyn Moyo'da açmıştı, cihaz anahtarı yoktu; oyun sessizce "açık" sanıp bir daha sormuyordu
             var now = new DateTime(2026, 12, 25, 18, 0, 0, DateTimeKind.Utc);
             var st = new ChildPushState { Allowed = true, Shown = ChildPush.MaxOffers, LastShownUtcTicks = now.Ticks };
-            Assert.IsFalse(ChildPush.ShouldOffer(st, now));
+            Assert.IsFalse(ChildPush.ShouldOffer(st));
             Assert.IsTrue(ChildPush.Lost(st));
-            Assert.IsTrue(ChildPush.ShouldOffer(st, now));
+            Assert.IsTrue(ChildPush.ShouldOffer(st));
             Assert.IsFalse(ChildPush.Lost(st), "ikinci kez değişiklik yok: kart sayacı sıfırlanmaz");
         }
 
@@ -195,13 +219,13 @@ namespace Pofi.Tests.Logic
         {
             var now = new DateTime(2026, 12, 25, 18, 0, 0, DateTimeKind.Utc);
             var st = new ChildPushState { Shown = ChildPush.MaxOffers, LastShownUtcTicks = now.Ticks, Refused = true };
-            Assert.IsFalse(ChildPush.ParentSwitch(st, false));
-            Assert.IsFalse(ChildPush.ShouldOffer(st, now));
+            Assert.IsTrue(ChildPush.ParentSwitch(st, false), "ilk okuma kaydedilir"); Assert.IsFalse(ChildPush.ParentSwitch(st, false));
+            Assert.IsFalse(ChildPush.ShouldOffer(st));
             Assert.IsTrue(ChildPush.ParentSwitch(st, true));
-            Assert.IsTrue(ChildPush.ShouldOffer(st, now));
+            Assert.IsTrue(ChildPush.ShouldOffer(st));
             ChildPush.Refuse(st);
             Assert.IsFalse(ChildPush.ParentSwitch(st, true), "anahtar açık kaldıkça ret geçerli");
-            Assert.IsFalse(ChildPush.ShouldOffer(st, now));
+            Assert.IsFalse(ChildPush.ShouldOffer(st));
         }
 
         [Test]
@@ -209,7 +233,7 @@ namespace Pofi.Tests.Logic
         {
             var st = new ChildPushState();
             ChildPush.Deny(st);
-            Assert.IsFalse(ChildPush.ShouldOffer(st, new DateTime(2026, 12, 25, 18, 0, 0, DateTimeKind.Utc)), "kart yinelenmez");
+            Assert.IsFalse(ChildPush.ShouldOffer(st), "kart yinelenmez");
             Assert.IsTrue(ChildPush.ShouldRegister(st, true));
             Assert.IsFalse(ChildPush.ShouldRegister(st, false));
             ChildPush.Accept(st);
@@ -227,9 +251,9 @@ namespace Pofi.Tests.Logic
                 new ChildPushState { Shown = ChildPush.MaxOffers, LastShownUtcTicks = now.Ticks },
             })
             {
-                Assert.IsFalse(ChildPush.ShouldOffer(old, now));
+                Assert.IsFalse(ChildPush.ShouldOffer(old));
                 Assert.IsTrue(ChildPush.Check(old, "unasked"));
-                Assert.IsTrue(ChildPush.ShouldOffer(old, now));
+                Assert.IsTrue(ChildPush.ShouldOffer(old));
                 Assert.IsNull(old.Token);
                 Assert.IsFalse(ChildPush.Check(old, "unasked"), "yalnız bir kez");
             }
@@ -247,16 +271,16 @@ namespace Pofi.Tests.Logic
                 new ChildPushState { Known = true, Refused = true, Shown = 1 },
             })
             {
-                Assert.IsFalse(ChildPush.ShouldOffer(old, now));
+                Assert.IsFalse(ChildPush.ShouldOffer(old));
                 Assert.IsTrue(ChildPush.Renew(old)); ChildPush.Check(old, "unasked");
-                Assert.IsTrue(ChildPush.ShouldOffer(old, now));
+                Assert.IsTrue(ChildPush.ShouldOffer(old));
                 ChildPush.MarkShown(old, now);
-                Assert.IsFalse(ChildPush.Renew(old), "yalnız bir kez"); Assert.IsFalse(ChildPush.ShouldOffer(old, now.AddHours(2)));
+                Assert.IsFalse(ChildPush.Renew(old), "yalnız bir kez"); Assert.IsFalse(ChildPush.ShouldOffer(old));
             }
             var allowed = new ChildPushState { Known = true, Allowed = true };
-            ChildPush.Renew(allowed); ChildPush.Check(allowed, null); Assert.IsTrue(allowed.Allowed); Assert.IsFalse(ChildPush.ShouldOffer(allowed, now));
+            ChildPush.Renew(allowed); ChildPush.Check(allowed, null); Assert.IsTrue(allowed.Allowed); Assert.IsFalse(ChildPush.ShouldOffer(allowed));
             var denied = new ChildPushState { Known = true, Refused = true, Denied = true };
-            ChildPush.Renew(denied); ChildPush.Check(denied, "off"); Assert.IsFalse(ChildPush.ShouldOffer(denied, now), "iPhone izni reddedilmiş: yalnız Ayarlar'dan");
+            ChildPush.Renew(denied); ChildPush.Check(denied, "off"); Assert.IsFalse(ChildPush.ShouldOffer(denied), "iPhone izni reddedilmiş: yalnız Ayarlar'dan");
             var fresh = new ChildPushState(); ChildPush.MarkShown(fresh, now); Assert.IsFalse(ChildPush.Renew(fresh), "yeni oyuncuya aynı gün iki kez sorulmaz");
         }
 

@@ -109,7 +109,9 @@ namespace Pofi.Core
         // yetkisi o zaman eklenir). Ebeveynin Moyo'daki anahtarı oturumda en çok 10 dakikada bir okunur.
 
         /// <summary>Bu derlemede ve bu oturumda çocuğa bildirim akışı çalışabilir mi.</summary>
-        public bool PushAvailable => Server != null && Server.Push && OnServer && _remote != null && PushBridge.Native;
+        public bool PushAvailable => PushTest || (Server != null && Server.Push && OnServer && _remote != null && PushBridge.Native);
+        /// <summary>Ayıklama (`PofiDebug push test`): deneme koduyla girilen oyunda da bildirim sorusunun bütün akışı denenir; sunucuya bir şey gitmez.</summary>
+        public bool PushTest;
         /// <summary>Ebeveyn Moyo'da "Çocuğa bildirim"i açtı (son okunan değer).</summary>
         public bool PushEnabledByParent { get; private set; }
         private DateTime _pushReadAt = DateTime.MinValue;
@@ -118,11 +120,11 @@ namespace Pofi.Core
         /// <summary>Davet kartı şimdi gösterilebilir mi (ada sakin bir andayken MapScreen sorar).</summary>
         /// İzin ilk açılışta istenir (kullanıcı kararı 19 Aralık 2026); ebeveynin anahtarını beklemez, anahtar kaydı bekler (RegisterPush).
         public bool PushOfferDue => PushAvailable && State != null
-            && Logic.App.ChildPush.ShouldOffer(State.Push ?? (State.Push = new Logic.App.ChildPushState()), UtcNow);
+            && Logic.App.ChildPush.ShouldOffer(State.Push ?? (State.Push = new Logic.App.ChildPushState()));
 
         private async Task RefreshChildPush()
         {
-            if (!PushAvailable || State == null || UtcNow - _pushReadAt < TimeSpan.FromMinutes(10)) return;
+            if (!PushAvailable || _remote == null || State == null || UtcNow - _pushReadAt < TimeSpan.FromMinutes(10)) return;
             _pushReadAt = UtcNow;
             var mine = State.Push ?? (State.Push = new Logic.App.ChildPushState());
             if (Logic.App.ChildPush.Renew(mine)) Save();   // eski, ebeveyn kapılı kartın sayıları yeni soruyu engellemez

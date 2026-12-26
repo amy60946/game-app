@@ -172,7 +172,8 @@ namespace Pofi.Core
                             }
                         }
                         break;
-                    case "push":        // iPhone izin penceresi denemesi: push ask (sunucuya bir şey gitmez) | push state
+                    case "push":        // iPhone izin penceresi denemesi: push ask (sunucuya bir şey gitmez) | push state | push test [new]: soru akışı deneme kodunda da çalışır
+                        if (parts.Length > 1 && parts[1] == "test") { app.PushTest = true; if (parts.Length > 2 && app.State != null) app.State.Push = new Logic.App.ChildPushState(); }
                         if (parts.Length > 1 && parts[1] == "ask") PushBridge.Request(true, (token, why) => Debug.Log("[push] anahtar " + (token != null) + " neden " + (why ?? "-")));
                         else Debug.Log("[push] yerel " + PushBridge.Native + " derleme " + (app.Server != null && app.Server.Push) + " açık " + app.PushAvailable + " sırası " + app.PushOfferDue + " " + Newtonsoft.Json.JsonConvert.SerializeObject(app.State?.Push));
                         break;
