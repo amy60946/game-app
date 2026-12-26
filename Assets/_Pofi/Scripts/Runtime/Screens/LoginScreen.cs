@@ -179,7 +179,7 @@ namespace Pofi.Screens
         private void OpenScanner()
         {
             if (_busy || this == null) return;
-            QrScanner.Scan(T("auth.qr_title"), T("auth.qr_cancel"), (text, reason) =>
+            QrScanner.Scan(T("auth.qr_title"), T("auth.qr_cancel"), T("auth.qr_hint"), (text, reason) =>
             {
                 if (this == null) return;
                 if (text == null)
@@ -190,7 +190,7 @@ namespace Pofi.Screens
                     return;
                 }
                 var code = ChildCode.FromScan(text);
-                if (code == null) { Note(T("auth.qr_wrong"), true); App.Stage.Hop(); return; }
+                if (code == null) { Note(T(ChildCode.IsDownloadLink(text) ? "auth.qr_download" : "auth.qr_wrong"), true); App.Stage.Hop(); return; }
                 _code.text = code;
                 Submit();
             });
