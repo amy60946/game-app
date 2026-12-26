@@ -113,13 +113,18 @@ namespace Pofi.Screens
         /// <summary>Yarın yüzü: mağarada yanlardan sarar, yukarıda bağımsız bir kaya kulesine daralır.</summary>
         private void Wall(float caveTop, float top)
         {
-            const float step = 0.55f; float y0 = -7f, y1 = top - 0.4f; int nx = 88, ny = Mathf.CeilToInt((y1 - y0) / step); var v = new Vector3[(nx + 1) * (ny + 1)]; var c = new Color[v.Length]; var tri = new List<int>();
+            const float step = 0.55f; float y0 = -7f, y1 = top - 0.4f; const int Cap = 7; int nx = 88, nw = Mathf.CeilToInt((y1 - y0) / step), ny = nw + Cap; var v = new Vector3[(nx + 1) * (ny + 1)]; var c = new Color[v.Length]; var tri = new List<int>();
             for (var j = 0; j <= ny; j++) for (var i = 0; i <= nx; i++)
             {
-                var y = Mathf.Lerp(y0, y1, j / (float)ny); var x = (i / (float)nx - 0.5f) * 48f; var w = PillarHalf(y); var ax = Mathf.Abs(x); var cave = Mathf.SmoothStep(1f, 0f, Mathf.InverseLerp(caveTop - 2.5f, caveTop + 2f, y));
+                if (j > nw)      // zirvenin üstü: duvar kâğıt gibi bitmez, arkaya doğru yuvarlanıp alçalır
+                {
+                    var t = (j - nw) / (float)Cap; var b = v[nw * (nx + 1) + i]; var n = Mathf.PerlinNoise(b.x * 0.45f + 3f, t * 2.6f + 1f) - 0.5f;
+                    v[j * (nx + 1) + i] = new Vector3(b.x * (1f - 0.10f * t), b.y + 0.22f * Mathf.Sin(t * 2.2f) - 3.2f * t * t * t + 0.5f * n * t, b.z + 6.5f * t); c[j * (nx + 1) + i] = c[nw * (nx + 1) + i]; continue;
+                }
+                var y = Mathf.Lerp(y0, y1, j / (float)nw); var x = (i / (float)nx - 0.5f) * 48f; var w = PillarHalf(y); var ax = Mathf.Abs(x); var cave = Mathf.SmoothStep(1f, 0f, Mathf.InverseLerp(caveTop - 2.5f, caveTop + 2f, y));
                 var z = 2.3f + 1.7f * (Mathf.PerlinNoise(x * 0.23f + 5f, y * 0.20f) - 0.5f) + 0.8f * (Mathf.PerlinNoise(x * 0.7f, y * 0.6f + 9f) - 0.5f) + 0.5f * Mathf.Abs(Mathf.Repeat(y * 0.31f + x * 0.06f, 1f) - 0.5f);
                 z += Mathf.Lerp(ax > w ? (ax - w) * (ax - w) * 0.9f : ax * ax * 0.012f, -Mathf.Pow(Mathf.Max(0f, ax - 6.5f), 1.35f) * 0.62f, cave); if (y > caveTop && y < caveTop + 1.6f) z -= 0.9f * (1f - Mathf.Abs(y - caveTop - 0.8f) / 0.8f);      // mağara ağzının üstünde saçak
-                v[j * (nx + 1) + i] = new Vector3(x, y, z); c[j * (nx + 1) + i] = new Color(Mathf.Lerp(0.95f, 0.62f, cave), 0.5f, Mathf.Lerp(0.75f, 0.45f, cave), 0f);
+                v[j * (nx + 1) + i] = new Vector3(x, y - (ax > w ? (ax - w) * (ax - w) * 0.8f * (1f - cave) : 0f), z); c[j * (nx + 1) + i] = new Color(Mathf.Lerp(0.95f, 0.62f, cave), 0.5f, Mathf.Lerp(0.75f, 0.45f, cave), 0f);
             }
             for (var j = 0; j < ny; j++) for (var i = 0; i < nx; i++) { int a = j * (nx + 1) + i, b = a + 1, d = a + nx + 1, e = d + 1; if (v[a].z > 60f && v[b].z > 60f) continue; tri.Add(a); tri.Add(d); tri.Add(b); tri.Add(b); tri.Add(d); tri.Add(e); }
             var m = Own(new Mesh { name = "cliff", vertices = v, colors = c }); m.SetTriangles(tri, 0); m.RecalculateNormals(); m.RecalculateBounds(); var face = Own(new Material(NatureMeshes.Mat)); face.SetFloat("_Scale", 0.8f); face.SetColor("_BaseColor", new Color(1.22f, 1.20f, 1.18f)); var r = NatureMeshes.Put(Set, "Cliff", m, face); r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
