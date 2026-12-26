@@ -68,7 +68,7 @@ namespace Pofi.Screens
             foreach (var m in list.Skip(System.Math.Max(0, list.Count - 60))) Bubble(m);
             Canvas.ForceUpdateCanvases();
             var sr = _list.GetComponentInParent<ScrollRect>();
-            if (sr != null) sr.verticalNormalizedPosition = 0f;   // en yeni altta
+            if (sr != null) sr.verticalNormalizedPosition = gifts.Count > 0 ? 1f : 0f;   // en yeni altta; açılmamış hediye varsa liste ondan başlar (26 Aralık 2026: paket üstte, ekranın dışında kalıyordu)
         }
 
         /// <summary>
@@ -92,10 +92,11 @@ namespace Pofi.Screens
             var textW = width - 250f - 300f;
             // gönderenin Okti yüzü "kimden" satırının başında (ortak durumlar.md §6a; alan yoksa varsayılan Okti)
             const float face = 76f;
-            var fromW = textW - face - 12f;
+            var fromW = width - 250f - face - 12f - 40f;      // "kimden" satırı düğmenin üstünde: tek satıra sığar
             Ui.ParentAvatar(box, g.FromAvatar, new Vector2(0f, 1f), face, new Vector2(250f + face * 0.5f, -50f));
-            Ui.Label(box, T("mailgift.from", App.FromLabel(g.FromName)), Th.Font(36), Theme.Hex("#8A4F0E"), new Vector2(0f, 1f), new Vector2(fromW, 56f),
+            var fl = Ui.Label(box, T("mailgift.from", App.FromLabel(g.FromName)), Th.Font(36), Theme.Hex("#8A4F0E"), new Vector2(0f, 1f), new Vector2(fromW, 56f),
                 FontStyle.Bold, TextAnchor.MiddleLeft, new Vector2(250f + face + 12f + fromW * 0.5f, -50f));
+            fl.resizeTextForBestFit = true; fl.resizeTextMinSize = 20; fl.resizeTextMaxSize = Th.Font(36);
             Ui.Label(box, item.Name, Th.Font(44), Theme.Hex("#3A2508"), new Vector2(0f, 1f), new Vector2(textW, 64f),
                 FontStyle.Bold, TextAnchor.MiddleLeft, new Vector2(250f + textW * 0.5f, -110f));
             if (note != null)
