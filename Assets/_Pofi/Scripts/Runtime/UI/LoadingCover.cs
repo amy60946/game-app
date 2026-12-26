@@ -13,6 +13,11 @@ namespace Pofi.UI
     {
         private const float MinShow = 1.2f, Gather = 0.45f, Part = 1f, BarW = 560f;
         private float _t, _closeAt = -1f;
+
+        /// <summary>Açılış kapağı ekranda: ödül kutlamaları ada görünene kadar bekler (<see cref="StageView.Hidden"/>).</summary>
+        public static bool Showing { get; private set; }
+        private void OnDestroy() => Showing = false;
+
         private RectTransform _left, _right;
         private CanvasGroup _group;
         private Image _fill;
@@ -21,7 +26,7 @@ namespace Pofi.UI
         {
             var root = Ui.Fill(overlay, "LoadingCover");
             root.SetAsLastSibling();
-            var c = root.gameObject.AddComponent<LoadingCover>();
+            var c = root.gameObject.AddComponent<LoadingCover>(); Showing = true;
             c._group = root.gameObject.AddComponent<CanvasGroup>();
             var bg = root.gameObject.AddComponent<Image>(); bg.color = th.Sky;   // görsel yoksa gökyüzü
             if (art != null)

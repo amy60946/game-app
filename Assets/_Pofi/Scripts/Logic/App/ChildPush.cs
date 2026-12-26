@@ -14,6 +14,9 @@ namespace Pofi.Logic.App
         public int Shown;               // davet kartı kaç kez gösterildi
         public long LastShownUtcTicks;
         public string Token;            // sunucuya en son kaydedilen cihaz anahtarı (çıkışta silmek için)
+        public bool Denied;             // cihazın kendi izni kapalıydı (Refused ile birlikte): izin Ayarlar'dan açılırsa kendiliğinden kaydedilir
+        public bool Known;              // bu durum bu cihazdaki gerçek izinle karşılaştırıldı (eski kurulumun yedeğinden gelen durum false kalır)
+        public bool ParentOn;           // ebeveynin Moyo'daki anahtarının son görülen hâli (kapalıdan açığa geçince davet yeniden çıkabilir)
     }
 
     /// <summary>Sunucu çağrıları (ortak veritabani.md: child_push_settings_me, register_push_token, unregister_push_token).</summary>
@@ -57,16 +60,55 @@ namespace Pofi.Logic.App
         }
 
         /// <summary>Veli kabul etti ve iOS izni verildi.</summary>
-        public static void Accept(ChildPushState st) { st.Allowed = true; st.Refused = false; }
+        public static void Accept(ChildPushState st) { st.Known = true; st.Allowed = true; st.Refused = false; st.Denied = false; }
 
         /// <summary>Veli istemedi ya da iOS izni reddedildi.</summary>
-        public static void Refuse(ChildPushState st) { st.Allowed = false; st.Refused = true; }
+        public static void Refuse(ChildPushState st) { st.Known = true; st.Allowed = false; st.Refused = true; st.Denied = false; }
+
+        /// <summary>iOS / Android izni reddedilmiş: kart kendiliğinden çıkmaz ama izin cihaz ayarından açılırsa anahtar kaydedilir.</summary>
+        public static void Deny(ChildPushState st) { Refuse(st); st.Denied = true; }
+
+        /// <summary>Sessiz yenilemede cihazda izin yok çıktı (uygulama silinip yeniden kuruldu, izin kapatıldı): "açık" sayılmaz, davet yeniden çıkabilir.</summary>
+        public static bool Lost(ChildPushState st)
+        {
+            if (!st.Allowed) return false;
+            st.Allowed = false; st.Shown = 0; st.LastShownUtcTicks = 0;
+            return true;
+        }
+
+        /// <summary>
+        /// Durum bu cihazın gerçek izniyle bir kez karşılaştırılır (25 Aralık 2026: yeniden kurulumda yedek "izin verildi / istenmedi /
+        /// 3 kez gösterildi" bilgisini de getiriyor, izin hiç sorulmuyordu). <paramref name="why"/>: PushBridge yanıtı; null = izin var.
+        /// "unasked" → izin bu cihazda hiç sorulmamış: eski durum silinir, davet kartı baştan çıkar. true = durum kaydedilmeli.
+        /// </summary>
+        public static bool Check(ChildPushState st, string why)
+        {
+            if (st == null || st.Known) return false;
+            if (why == "failed" || why == "unavailable") return false;   // yanıt yok: sonraki oturumda yeniden
+            if (why == "unasked" && (st.Allowed || st.Refused || st.Shown >= MaxOffers))
+            {
+                st.Allowed = false; st.Refused = false; st.Denied = false; st.Token = null;
+                st.Shown = 0; st.LastShownUtcTicks = 0;
+            }
+            else if (why == "off" && st.Allowed) Deny(st);               // cihaz ayarından kapatılmış: oradan açılınca kendiliğinden kaydedilir
+            st.Known = true;
+            return true;
+        }
+
+        /// <summary>Ebeveynin Moyo'daki anahtarı okundu. Kapalıdan açığa geçtiyse önceki "Sonra"lar ve ret silinir: istek yeni.</summary>
+        public static bool ParentSwitch(ChildPushState st, bool on)
+        {
+            if (st.ParentOn == on) return false;
+            st.ParentOn = on;
+            if (on && !st.Allowed) { st.Refused = false; st.Denied = false; st.Shown = 0; st.LastShownUtcTicks = 0; }
+            return true;
+        }
 
         /// <summary>
         /// Cihaz anahtarı (yeniden) kaydedilsin mi: izin verildiyse ve ebeveynin anahtarı açıksa her oturumda bir kez. Ebeveyn kapatıp
         /// yeniden açınca sunucu anahtarları silmiş olur; anahtar da zamanla değişebilir. Kayıt sunucuda tekrarlanabilir (upsert).
         /// </summary>
-        public static bool ShouldRegister(ChildPushState st, bool enabledByParent) => st != null && st.Allowed && enabledByParent;
+        public static bool ShouldRegister(ChildPushState st, bool enabledByParent) => st != null && (st.Allowed || st.Denied) && enabledByParent;
 
         /// <summary>APNs cihaz anahtarı: onaltılık, en az 64 karakter (32 bayt).</summary>
         public static bool ValidToken(string token)

@@ -124,11 +124,21 @@ namespace Pofi.Core
         {
             if (!PushAvailable || State == null || UtcNow - _pushReadAt < TimeSpan.FromMinutes(10)) return;
             _pushReadAt = UtcNow;
+            var mine = State.Push ?? (State.Push = new Logic.App.ChildPushState());
+            if (!mine.Known)   // izin durumu eski kurulumdan kalmış olabilir: ebeveynin anahtarını beklemeden cihaza sorulur (soru açılmaz)
+            {
+                var answer = new TaskCompletionSource<string>();
+                PushBridge.Request(false, (token, why) => answer.TrySetResult(token != null ? null : why));
+                var state = await answer.Task;
+                if (State == null || State.Push != mine) return;
+                if (Logic.App.ChildPush.Check(mine, state)) Save();
+            }
             bool? on;
             try { on = await _remote.ChildPushEnabledAsync(); }
             catch (Exception e) { Debug.LogException(e); return; }
             if (on == null || State == null) return;
             PushEnabledByParent = on.Value;
+            if (Logic.App.ChildPush.ParentSwitch(State.Push ?? (State.Push = new Logic.App.ChildPushState()), on.Value)) Save();
             if (!on.Value) { _pushRegistered = false; return; }   // ebeveyn kapattı: sunucu anahtarları sildi, yeniden açarsa yeniden kaydedilir
             var st = State.Push ?? (State.Push = new Logic.App.ChildPushState());
             if (!_pushRegistered && Logic.App.ChildPush.ShouldRegister(st, true))
@@ -165,8 +175,8 @@ namespace Pofi.Core
             var st = State.Push ?? (State.Push = new Logic.App.ChildPushState());
             if (token == null)
             {
-                if (why == "denied") { Logic.App.ChildPush.Refuse(st); Save(); done?.Invoke("denied"); return; }
-                if (why == "off") { done?.Invoke("denied"); return; }   // sessiz yenilemede izin kapatılmış: dokunma
+                if (why == "denied") { Logic.App.ChildPush.Deny(st); Save(); done?.Invoke("denied"); return; }
+                if (why == "off" || why == "unasked") { if (Logic.App.ChildPush.Lost(st)) Save(); done?.Invoke("denied"); return; }   // bu cihazda izin yok: davet yeniden çıkabilir
                 if (done != null) { Logic.App.ChildPush.Accept(st); Save(); }   // izin verildi, anahtar gelmedi (ağ): sonraki oturumda yeniden
                 done?.Invoke("later");
                 return;
@@ -558,6 +568,7 @@ namespace Pofi.Core
             // Yanıt beklenirken çocuk XP kazandıysa karar eski anlık görüntüye göreydi: yedek alınmaz, sonraki açılışta yeniden bakılır
             if (r.Adopt != null && State.Xp.TotalXp == xpBefore)
             {
+                r.Adopt.Push = State.Push ?? new Logic.App.ChildPushState();   // bildirim izni bu cihazındır, yedekten gelmez
                 Adopt(r.Adopt);
                 // Zaman ancak alınan yedek yerele gerçekten yazıldıysa işlenir (kapanma ya da dolu depolama: yeniden karşılaştırılır)
                 if (SaveChecked() && r.AdoptedUpdatedAt != null && _remote is ISaveServerClock clock)
@@ -663,7 +674,7 @@ namespace Pofi.Core
             if (report.SunStonesEarned > 0)
             {
                 Toast.Cheer(Overlay.transform, Theme, Loc.Get("stones.earned", report.SunStonesEarned));
-                RewardFlight.Fly(Overlay.transform, "sunstone", "ui_sunstone", report.SunStonesEarned, new Vector2(Screen.width * 0.5f, Screen.height * 0.42f));   // O1
+                StartCoroutine(FlyStones(report.SunStonesEarned));   // O1
             }
             var shown = 0;
             foreach (var rw in report.RealTaskRewards)
@@ -677,7 +688,7 @@ namespace Pofi.Core
             // görünmez günlük pay doldu (M7): sınır değil, ulaşılmış hedef gibi sıcak bir haber
             if (report.RealTaskGoalReached) Toast.Cheer(Overlay.transform, Theme, Loc.Get("tasks.xp_goal"));
             if (report.SelfStarted > 0) { Toast.Cheer(Overlay.transform, Theme, Loc.Get("tasks.self_started")); RecordActivity("self_started", report.SelfStarted); }
-            if (report.LevelUp != null) { Telemetry.Track("level.up", new System.Collections.Generic.Dictionary<string, object> { ["level"] = report.LevelUp.To }); Data.SunBook.FilterLevelUp(report.LevelUp); if (OysterMoment.Showing) _deferredUp = report.LevelUp; else LevelUpCelebration.Show(this, report.LevelUp); }
+            if (report.LevelUp != null) { Telemetry.Track("level.up", new System.Collections.Generic.Dictionary<string, object> { ["level"] = report.LevelUp.To }); Data.SunBook.FilterLevelUp(report.LevelUp); if (OysterMoment.Showing || StageView.Hidden) _deferredUp = report.LevelUp; else LevelUpCelebration.Show(this, report.LevelUp); }
             if (!string.IsNullOrEmpty(report.AgeBand)) ApplyAgeBand(Logic.Profile.AgeBandProfile.Parse(report.AgeBand), report.AgeBand);
             var approved = 0;
             foreach (var ev in report.TaskEvents) if (ev.Kind == Logic.Tasks.TaskEventKind.Approved) approved++;
@@ -770,10 +781,19 @@ namespace Pofi.Core
         private LevelUp _deferredUp;
         private static bool DefersLevelUp(AppPage p) => p == AppPage.MiniGame || p == AppPage.Cards || p == AppPage.Lighthouse;
 
+        /// <summary>Güneş Taşı uçuşu: ada görünene kadar bekler, o sırada sayaç eski sayıda kalır.</summary>
+        private System.Collections.IEnumerator FlyStones(int n)
+        {
+            RewardFlight.Reserve("sunstone", n);
+            while (StageView.Hidden) yield return null;
+            RewardFlight.Reserve("sunstone", -n);
+            if (State != null) RewardFlight.Fly(Overlay.transform, "sunstone", "ui_sunstone", n, new Vector2(Screen.width * 0.5f, Screen.height * 0.42f));
+        }
+
         /// <summary>Ertelenmiş seviye kutlaması (oyundan dönüşte).</summary>
         private void ShowDeferredLevelUp()
         {
-            if (_deferredUp == null || LevelUpCelebration.Showing || GrowUpCard.Showing || DefersLevelUp(Page) || OysterMoment.Showing || StoryPlayer.Playing || State == null) return;
+            if (_deferredUp == null || LevelUpCelebration.Showing || GrowUpCard.Showing || DefersLevelUp(Page) || OysterMoment.Showing || StageView.Hidden || State == null) return;
             var up = _deferredUp; _deferredUp = null;
             LevelUpCelebration.Show(this, up);
         }
