@@ -1,0 +1,4 @@
+# ch1_open
+yer: here
+oyuncu: okti 0 0
+1: cam at 0 60 60 0 -30 0 110; wait 90

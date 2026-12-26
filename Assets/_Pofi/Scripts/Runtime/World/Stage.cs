@@ -317,28 +317,6 @@ namespace Pofi.World
         private float _pictureAspect = 16f / 9f;
 
         /// <summary>
-        /// Kumsal görselindeki (Art/pick_stage, art/scripts/beach_stage.py) deniz parıltıları (u, v; v alttan): oyunda yanıp söner.
-        /// Palmiye gövdesine yakın olanlar alınmadı.
-        /// </summary>
-        private static readonly Vector2[] BeachGlintSpots =
-        {
-            new Vector2(0.934f, 0.394f), new Vector2(0.284f, 0.371f), new Vector2(0.638f, 0.435f), new Vector2(0.750f, 0.383f),
-            new Vector2(0.604f, 0.374f), new Vector2(0.173f, 0.428f), new Vector2(0.838f, 0.354f), new Vector2(0.503f, 0.435f),
-            new Vector2(0.360f, 0.405f), new Vector2(0.450f, 0.390f), new Vector2(0.220f, 0.385f),
-        };
-
-        /// <summary>
-        /// Giriş ve tanışma ekranlarının kumsalı (24 Ekim 2026, kullanıcı: kum ve deniz daha zengin): boyalı kumsal görseli
-        /// (kum tepecikleri, rüzgâr çizgileri, ıslak kum şeridi, köpük izi) + denizde canlı parıltılar + petin ayağında yumuşak gölge.
-        /// Tek görsel: 3B ada sahnesinden (bulut, palmiye, ev) hafif. false: kaldırır (<see cref="Core.GameBootstrap.Route"/> her ekranda).
-        /// </summary>
-        public void SetBeach(bool on)
-        {
-            SetPicture(on ? Resources.Load<Texture2D>("Art/pick_stage") : null);
-            if (on && _picture != null) BeachGlints.Add(_picture, _pictureAspect, BeachGlintSpots);
-        }
-
-        /// <summary>
         /// Petin arkasına tam ekran 3B çizim görseli (pet seçme: kumsal sahnesi; 23 Ekim 2026). Kameraya bağlı uzak bir yüzey,
         /// ekranı her oranda doldurur; adacık süsleri, düz deniz ve kum diski gizlenir (görselin kumunu/denizini örtüyordu),
         /// petin ayağına yumuşak temas gölgesi konur (gölgeyi alacak zemin yok). null: kaldırır.

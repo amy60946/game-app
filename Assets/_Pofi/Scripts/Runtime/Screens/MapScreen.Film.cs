@@ -478,7 +478,7 @@ namespace Pofi.Screens
         /// <summary>Akşam ışığı: 0 gündüz … 1 alacakaranlık (fener ve kristal ışığı görünsün; ekran karanlık olmaz).</summary>
         private void ApplyDusk(FilmSet s, float k)
         {
-            foreach (var l in s.Lights) if (l.L != null) { l.L.color = Color.Lerp(l.C, new Color(0.62f, 0.68f, 1f), k); l.L.intensity = l.I * Mathf.Lerp(1f, 0.42f, k); }
+            foreach (var l in s.Lights) if (l.L != null) { l.L.color = Nature.On ? Nature.DuskSun(l.C, k) : Color.Lerp(l.C, new Color(0.62f, 0.68f, 1f), k); l.L.intensity = l.I * Mathf.Lerp(1f, Nature.On ? 0.5f : 0.42f, k); }
             RenderSettings.ambientSkyColor = Color.Lerp(s.AmbSky, new Color(0.36f, 0.4f, 0.72f), k); RenderSettings.ambientEquatorColor = Color.Lerp(s.AmbEq, new Color(0.46f, 0.38f, 0.58f), k); RenderSettings.ambientGroundColor = Color.Lerp(s.AmbGround, new Color(0.24f, 0.26f, 0.44f), k);
             Nature.Dusk(k);
             if (k <= 0f) { App.Stage.SetSky(Th.Sky); return; }

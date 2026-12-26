@@ -1,0 +1,4 @@
+# ch1_open
+yer: here back:sea
+oyuncu: okti -0.15 0.2; kayik@boat 1.75 -1.1
+1: cam at 0.7 4.4 0.75 0.45 -1 0.85 42; okti look cam; okti mood sevinc; wait 4; okti clip happy 6; wait 60

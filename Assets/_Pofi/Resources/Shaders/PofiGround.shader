@@ -135,12 +135,15 @@ Shader "Pofi/Ground"
                     float2 dir = float2(SAMPLE_TEXTURE2D_LOD(_DetailMap, sampler_DetailMap, uv - float2(h.x, 0.0), 0.0).r - SAMPLE_TEXTURE2D_LOD(_DetailMap, sampler_DetailMap, uv + float2(h.x, 0.0), 0.0).r,
                                         SAMPLE_TEXTURE2D_LOD(_DetailMap, sampler_DetailMap, uv - float2(0.0, h.y), 0.0).r - SAMPLE_TEXTURE2D_LOD(_DetailMap, sampler_DetailMap, uv + float2(0.0, h.y), 0.0).r);
                     float dl = length(dir);
+                    // iki patikanın arasında "dışarısı" öteki yola düşer: orada adanın orta çimeni kullanılır (yoksa solgun leke, ortasında ince yeşil çizgi kalır)
+                    float3 disari = float3(0.160, 0.255, 0.055);
                     if (dl > 1e-4)
                     {
                         float3 outside = SAMPLE_TEXTURE2D_LOD(_BaseMap, sampler_BaseMap, uv + dir / dl * max(0.0, 3.3 - dist) * float2(1.0 / 200.0, 1.0 / 176.0), 1.0).rgb;
-                        float band = smoothstep(2.95, 2.1, dist) * smoothstep(0.35, 0.7, dist);
-                        g = lerp(g, outside * (0.9 + 0.25 * n2), band * 0.92 * (1.0 - shade * 0.5));
+                        disari = lerp(disari, outside, saturate((outside.g - outside.r) * 16.0));
                     }
+                    float band = smoothstep(2.95, 2.1, dist) * smoothstep(0.35, 0.7, dist);
+                    g = lerp(g, disari * (0.9 + 0.25 * n2), band * 0.92 * (1.0 - shade * 0.5));
                 }
                 float3 soil = albedo * lerp(0.80, 1.10, n2) * lerp(float3(0.96, 0.92, 0.86), float3(1.04, 1.03, 1.0), n1);
                 float worn = smoothstep(0.12, 0.30, abs(e - 0.36));                      // iki ayak izi şeridi biraz açık ve düz

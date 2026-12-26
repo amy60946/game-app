@@ -1007,7 +1007,6 @@ namespace Pofi.Core
             Stage.SetSleeping(false);
             Stage.SetBackdrop(null);
             Stage.SetRoom(false); Stage.SetScene(null); World.SeasonLook.Clear();      // kış karı yalnız adada: bahçe, dükkân ve oyunlar kendi rengiyle
-            Stage.SetBeach(false);             // kumsal görseli yalnız giriş ve tanışma ekranında (ekran kendisi açar)
             Stage.Swiped = null;
             Stage.StrokePet = false; Stage.Petted = null;   // okşama yalnız evde (K2 B; ada kendi girişini kullanır)
             MusicButton.Place(MusicButton.DefaultX);   // pencere çarpısı yanına kaymışsa geri al

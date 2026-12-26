@@ -165,9 +165,13 @@ namespace Pofi.World
         {
             if (!On) return;
             Shader.SetGlobalVector(SkyId, new Vector4(SkyTurn, 1f, SunPower, 1f));
-            Shader.SetGlobalVector(DuskId, new Vector4(0.10f, 0.13f, 0.30f, k));
-            Shader.SetGlobalVector(AmbRId, AmbR * Mathf.Lerp(1f, 0.20f, k)); Shader.SetGlobalVector(AmbGId, AmbG * Mathf.Lerp(1f, 0.22f, k)); Shader.SetGlobalVector(AmbBId, AmbB * Mathf.Lerp(1f, 0.40f, k));
+            var t = Mathf.InverseLerp(0.45f, 1f, k); var c = Vector3.Lerp(new Vector3(1.05f, 0.72f, 0.58f), new Vector3(0.34f, 0.34f, 0.62f), t);      // önce altın saat, sonra mor alacakaranlık; yüzler hep okunur
+            Shader.SetGlobalVector(DuskId, new Vector4(c.x, c.y, c.z, k));
+            Shader.SetGlobalVector(AmbRId, AmbR * Mathf.Lerp(1f, 0.50f, k)); Shader.SetGlobalVector(AmbGId, AmbG * Mathf.Lerp(1f, 0.47f, k)); Shader.SetGlobalVector(AmbBId, AmbB * Mathf.Lerp(1f, 0.62f, k));
         }
+
+        /// <summary>Hikâye akşamında güneşin rengi: gündüz → altın → gülkurusu.</summary>
+        public static Color DuskSun(Color day, float k) => Color.Lerp(Color.Lerp(day, new Color(1f, 0.74f, 0.47f), Mathf.InverseLerp(0f, 0.5f, k)), new Color(0.86f, 0.60f, 0.66f), Mathf.InverseLerp(0.45f, 1f, k));
 
         /// <summary>
         /// Küçük oyunların göğü (26 Aralık 2026): güneş <paramref name="yaw"/> yönünde durur; gök resmi ve gölgeyi dolduran ışık onunla birlikte döner, böylece gölge resimdeki

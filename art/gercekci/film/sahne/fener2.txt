@@ -1,0 +1,4 @@
+# ch1_open
+yer: lighthouse
+oyuncu: okti 0.4 0
+1: cam at 1.5 3.8 0.7 -0.7 -6 4.3 60; okti look -35; okti mood sevinc; wait 4; okti clip wave 4; wait 90

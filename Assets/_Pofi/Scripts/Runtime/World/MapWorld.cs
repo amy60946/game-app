@@ -270,6 +270,7 @@ namespace Pofi.World
                 var d = Terrain.LakeShore(a) + (asset == "t_bush" ? 1.4f + R() * 1.2f : 0.15f + R() * 0.8f);
                 var x = lake.X + Mathf.Cos(a) * d; var z = lake.Z + Mathf.Sin(a) * d;
                 if (Terrain.PathDistance(x, z) < 2.4f || Terrain.BuildingAt(x, z) != null || Terrain.Slope(x, z) > 0.9f) continue;
+                if (Terrain.Stream != null && Terrain.Stream.Edge(x, z) < (asset == "t_bush" ? 1.6f : 0.6f)) continue;   // derenin ağzı açık kalır: çalı suyun ortasında duruyordu
                 var sc = asset == "r_pebble" ? 0.18f + R() * 0.22f : asset == "t_bush" ? 0.45f + R() * 0.3f : 0.28f + R() * 0.18f;
                 var t = RealAssets.EnvScaled(asset, deco, sc, R() * 360f);
                 if (t == null) continue;
