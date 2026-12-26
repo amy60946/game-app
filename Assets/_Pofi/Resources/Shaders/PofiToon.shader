@@ -224,7 +224,7 @@ Shader "Pofi/Toon"
                 n = normalize(nts.x * t + nts.y * b + nts.z * n);
             #endif
                 float3 v = normalize(GetWorldSpaceViewDir(i.positionWS));
-                float leaf = _Frond * step(1.0, i.fog.y);
+                float leaf = _Frond * step(1.2, i.fog.y);      // tam 1 = hiç kapanmamış gövde (palmiyenin dibi kararıyordu)
                 if (leaf > 0.5 && dot(n, v) < 0.0) n = -n;      // yaprağın iki yüzü de bakana döner
 
                 // yapı: boyalı, pişmiş renk uzaktan aynı; yakında üstünde gerçek ahşap damarı, dokuma, sıva (25 Aralık 2026)

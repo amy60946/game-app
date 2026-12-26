@@ -16,7 +16,7 @@ namespace Pofi.World
         public static bool On { get; private set; }
 
         /// <summary>Gökyüzü resmindeki güneş (enlem dilimi 0,207) sahnedeki güneşle (Euler 42, −32) üst üste gelsin diye dönüş, tur olarak.</summary>
-        private const float SkyTurn = -0.204f, SunPower = 3.68f;
+        private const float SkyTurn = -0.204f, SunPower = 3.68f, CoveTurn = 0.42f;      // CoveTurn: koyun kamerası göğün mavi, küçük kümeli yanına bakar (adanınki iri bulutun gri altına denk geliyordu)
         /// <summary>Doğrusal (1; 0,925; 0,80): öğleden sonra güneşi.</summary>
         private static readonly Color SunColor = new Color(1f, 0.967f, 0.906f);
         // gökyüzü resminden gelen ortam ışığı (xyz · yön + w), art/gercekci/pisir ile aynı resimden ölçüldü
@@ -151,6 +151,7 @@ namespace Pofi.World
         {
             if (!On) return;
             Chart(CoastField.Build((x, z) => height(x, z) - sea, minX, minZ, minX + width, minZ + width * 451f / 512f, 512)); _landFor = null;
+            Shader.SetGlobalVector(SkyId, new Vector4(CoveTurn, 1f, SunPower, 1f));
             Shader.SetGlobalTexture(LandId, _land); Shader.SetGlobalFloat(SeaYId, origin.y + sea); Shader.SetGlobalVector(LandRectId, new Vector4(_rect.x + origin.x, _rect.y + origin.z, _rect.z, _rect.w));
         }
 

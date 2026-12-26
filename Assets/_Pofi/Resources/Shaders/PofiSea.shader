@@ -99,6 +99,8 @@ Shader "Pofi/Sea"
                 // yüzen arkadaşın çevresinde açılan halkalar
                 float2 sd = p - _PofiSwim.xz; float sr = length(sd), swim = _PofiSwim.w * smoothstep(2.6, 0.2, sr), ring = sin(sr * 13.0 - t * 7.0) * swim; eg += sd / max(sr, 0.05) * ring * 0.22 + PofiHalka(p);
                 eg *= min(1.0, 0.80 / max(length(eg), 0.001));
+                // alçak kameradan (giriş koyu) yatık bakışta dalgalar birbirini gizler: eğim yatışır, yansıma çizgi çizgi kırılmaz
+                eg *= lerp(1.0, 0.24, (1.0 - smoothstep(0.6, 2.6, _WorldSpaceCameraPos.y)) * smoothstep(0.36, 0.05, V.y) * smoothstep(2.0, 7.0, far));
                 // yüksekten bakınca komşu pikseller göğün uzak yerlerini yansıtıp leke yapmasın: eğim yatışır, dalga gölgeyle okunur
                 float2 e0 = eg; float du = smoothstep(2.5, 8.0, far) * smoothstep(0.10, 0.42, V.y); eg *= lerp(1.0, 0.38, du); float3 N = normalize(float3(-eg.x, 1.0, -eg.y)); float ndv = dot(N, V); if (ndv < 0.02) { N = normalize(N + V * (0.02 - ndv)); ndv = 0.02; }
                 // suyun içi: derinlikle koyulaşan turkuaz, saçılan ışık

@@ -57,12 +57,20 @@ namespace Pofi.World
 
         private static void Shell(Craft c)
         {
-            // sarmal deniz kabuğu: sıkı sarımlar, büyüme çizgileri, omuzda dikenler, ağzı içeride pembe
-            const float turns = 4.6f; float Tube(float k) => 0.012f + 0.200f * Mathf.Pow(k, 1.55f); Vector3 Mid(float k) { var a = k * turns * 2f * Mathf.PI; var r = 0.004f + 0.185f * Mathf.Pow(k, 1.6f); return P(0.50f - 0.70f * Mathf.Pow(k, 1.25f), 0.33f + Mathf.Sin(a) * r, Mathf.Cos(a) * r); }
-            Vector3 Out(float k) { var a = k * turns * 2f * Mathf.PI; return P(0f, Mathf.Sin(a), Mathf.Cos(a)); } Vector3 F(float k, float w) { var a = w * 2f * Mathf.PI; return Mid(k) + (Out(k) * Mathf.Cos(a) + P(0.92f * Mathf.Sin(a), 0f)) * Tube(k); }
-            c.With("#FFFFFF", Craft.Shine).Sheet(150, 14, F, new Vector2(8f, 1f), false, (k, w) => 0.90f + 0.12f * Mathf.Sin(k * 260f), (k, w) => Color.Lerp(UI.Theme.Hex("#F6DDB4"), UI.Theme.Hex("#D9824E"), Mathf.Clamp01(0.5f + 0.9f * Mathf.Sin(k * 92f + Mathf.Sin(w * 12.6f) * 0.8f)) * (0.35f + 0.65f * Mathf.Abs(w - 0.5f) * 2f)));
-            c.With("#C9713F", Craft.Paint); for (var i = 0; i < 17; i++) { var k = 0.42f + 0.56f * i / 16f; var o = (Out(k) + P(-0.35f, 0f)).normalized; var q = 0.4f + k; c.Push(Mid(k) + o * Tube(k) * 0.96f, Quaternion.FromToRotation(Vector3.up, o)).Lathe(new[] { P2(0.030f * q, -0.02f), P2(0.018f * q, 0.03f * q), P2(0.001f, 0.062f * q) }, 6).Pop(); }
-            var dir = (Mid(1f) - Mid(0.992f)).normalized; c.With("#F7A8A0", Craft.Shine).Push(Mid(1f), Quaternion.FromToRotation(Vector3.up, dir)).Lathe(new[] { P2(0.200f, -0.03f), P2(0.232f, 0.02f), P2(0.236f, 0.045f), P2(0.19f, 0.03f), P2(0.12f, -0.06f), P2(0.01f, -0.13f) }, 18).Pop();
+            // sarmal deniz kabuğu: logaritmik sarımlar, uzun ağız, kahverengi kuşaklar, içi pembe sedef (simgesiyle aynı eğri: art/gercekci/arayuz/buluntu.py shell_spiral)
+            const float end = 6.2f * 2f * Mathf.PI, grow = 0.118f, size = 0.50f, face = -0.92f; var tilt = Quaternion.Euler(0f, 0f, -13f);
+            Vector3 Raw(float q, float s, float r)
+            {
+                var e = Mathf.Exp(grow * (q - end)); float sn = Mathf.Sin(s), cs = Mathf.Cos(s), low = Mathf.Max(0f, -sn), rib = 1f + 0.05f * Mathf.Sin(q * 9f) * Mathf.Pow(Mathf.Max(0f, Mathf.Sin(s - 0.4f)), 2f);
+                var x = (0.36f + r * rib * cs) * e; var a = q - end + face; return tilt * P(1.55f * (1f - e) + r * rib * sn * 1.45f * e - 0.45f - 0.35f * e * low * low, x * Mathf.Sin(a), x * Mathf.Cos(a)) * size;
+            }
+            var floor = 0f; for (var i = 0; i < 90; i++) for (var j = 0; j < 12; j++) floor = Mathf.Min(floor, Raw(end - i * 0.12f, j * 0.5236f, 0.43f).y);
+            Vector3 F(float q, float s, float r) => Raw(q, s, r) - P(0f, floor + 0.012f);
+            Color pale = UI.Theme.Hex("#FBEAD0"), sand = UI.Theme.Hex("#E9B98A"), band = UI.Theme.Hex("#A9653A");
+            c.With("#FFFFFF", Craft.Shine).Sheet(150, 44, (u, w) => F(end * Mathf.Lerp(0.12f, 1f, u), w * 2f * Mathf.PI, 0.43f), new Vector2(8f, 1f), false, (u, w) => 0.94f + 0.06f * Mathf.Sin(u * 420f),
+                (u, w) => Color.Lerp(Color.Lerp(sand, pale, 0.5f + 0.5f * Mathf.Sin(u * 61f + w * 5f)), band, 0.62f * Mathf.SmoothStep(0f, 1f, Mathf.Sin(w * 2f * Mathf.PI * 5f + 0.9f * Mathf.Sin(u * 47f)) * 1.1f - 0.1f)));
+            c.With("#FFFFFF", Craft.Shine).Sheet(26, 26, (u, w) => F(end - 2.1f * (1f - u), w * 2f * Mathf.PI, 0.405f), new Vector2(1f, 1f), true, null, (u, w) => Color.Lerp(UI.Theme.Hex("#C9485F"), UI.Theme.Hex("#FBCDC2"), u));
+            var lip = new Vector3[36]; for (var i = 0; i < 36; i++) lip[i] = F(end, i * Mathf.PI / 18f, 0.418f); c.With("#FBDCCB", Craft.Shine).Tube(lip, k => 0.018f, 8, true);
         }
 
         private static void Bottle(Craft c)
