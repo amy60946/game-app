@@ -107,7 +107,7 @@ namespace Pofi.UI
                 if (!string.IsNullOrEmpty(step))
                 {
                     var pb = Ui.Rect(c._pill, "Step", new Vector2(1f, 1f), new Vector2(84f, 48f), new Vector2(18f, 8f));
-                    Candy.Shell(pb, Candy.Orange).raycastTarget = false;
+                    Candy.Plate(pb).raycastTarget = false;
                     Candy.Caption(pb, step, 26, new Vector2(0.5f, 0.5f), new Vector2(84f, 48f), new Vector2(0f, 2f));
                 }
                 c._pill.localScale = Vector3.zero;
@@ -117,7 +117,7 @@ namespace Pofi.UI
             {
                 // sıra göstergesi ("3/7"): çocuk kaçıncı adımda olduğunu görür
                 var badge = Ui.Rect(banner.Rect, "Step", new Vector2(1f, 1f), new Vector2(92f, 54f), new Vector2(-6f, 14f));
-                Candy.Shell(badge, Candy.Orange).raycastTarget = false;
+                Candy.Plate(badge).raycastTarget = false;
                 badge.GetComponent<Image>().raycastTarget = false;
                 Candy.Caption(badge, step, 30, new Vector2(0.5f, 0.5f), new Vector2(92f, 54f), new Vector2(0f, 2f));
             }
@@ -215,6 +215,7 @@ namespace Pofi.UI
             if (_banner == null) return;
             var b = Candy.Pill(_banner, Candy.Orange, Text("coach.skip"), new Vector2(0f, 1f), new Vector2(120f, 50f), new Vector2(58f, 8f), AskSkip, null, 24);
             _skip = (RectTransform)b.transform;
+            var wood = Skin.Load9("gk_nameplate", 48f); if (wood != null && b.targetGraphic is Image bi) { bi.sprite = wood; bi.type = Image.Type.Sliced; bi.pixelsPerUnitMultiplier = 96f / 50f; }
             _skipCg = _skip.gameObject.AddComponent<CanvasGroup>();
             _skipCg.ignoreParentGroups = true;
         }

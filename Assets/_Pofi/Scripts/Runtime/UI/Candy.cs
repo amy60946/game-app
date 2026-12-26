@@ -106,6 +106,14 @@ namespace Pofi.UI
         }
 
         /// <summary>Yuvarlak düğme gövdesi: v3 beyaz halkalı krem disk (yoksa eski şeker gövde).</summary>
+        /// <summary>Kâğıt şeridin üstündeki küçük etiket (sayaç, "Geç"): koyu ahşap levha; yoksa turuncu düğme gövdesi.</summary>
+        internal static Image Plate(RectTransform rt)
+        {
+            var sp = Skin.Load9("gk_nameplate", 48f); if (sp == null) return Shell(rt, Orange);
+            var hit = rt.gameObject.AddComponent<Image>(); hit.color = new Color(1f, 1f, 1f, 0f);
+            var body = Img(rt, "Body", sp, Color.white, true); body.type = Image.Type.Sliced; body.pixelsPerUnitMultiplier = 96f / Mathf.Max(30f, rt.sizeDelta.y); return body;
+        }
+
         internal static Image RoundShell(RectTransform rt, Color c)
         {
             var round = Skin.RoundButton;
@@ -289,14 +297,19 @@ namespace Pofi.UI
                 // kuyruk: gövdenin arkasında, alt ortada 45° dönük küçük kare (koyu dudak tonu + gövde rengi)
                 var tl = Ui.Rect(rt, "Tail", new Vector2(0.5f, 0f), new Vector2(46f, 46f), new Vector2(0f, -4f));
                 tl.localRotation = Quaternion.Euler(0f, 0f, 45f);
-                var ti = tl.gameObject.AddComponent<Image>(); ti.sprite = Ui.Rounded; ti.type = Image.Type.Sliced; ti.color = c; ti.raycastTarget = false;
+                var ti = tl.gameObject.AddComponent<Image>(); ti.sprite = Ui.Rounded; ti.type = Image.Type.Sliced; ti.color = Skin.Load9("gk_parchment", 64f) != null ? Theme.Hex("#F1DFB8") : c; ti.raycastTarget = false;
                 var to = tl.gameObject.AddComponent<Shadow>(); to.effectColor = new Color(c.r * 0.6f, c.g * 0.6f, c.b * 0.6f, 1f); to.effectDistance = new Vector2(0f, -9f);
             }
-            var shell = Ui.Fill(rt, "Shell");
-            Shell(shell, c).raycastTarget = false;
-            shell.GetComponent<Image>().raycastTarget = false;
+            var shell = Ui.Fill(rt, "Shell"); var paper = Skin.Load9("gk_parchment", 64f);
+            if (paper != null)
+            {
+                // ipucu bir kâğıt şerittir: koyu mürekkep yazı, kontur yok (26 Aralık 2026)
+                var pi = shell.gameObject.AddComponent<Image>(); pi.sprite = paper; pi.type = Image.Type.Sliced; pi.pixelsPerUnitMultiplier = 128f / Mathf.Max(40f, fontSize * 2.4f) * 1.25f; pi.raycastTarget = false; shell.offsetMin = new Vector2(-10f, -5f); shell.offsetMax = new Vector2(10f, 5f);
+                var ps = shell.gameObject.AddComponent<Shadow>(); ps.effectColor = new Color(0.20f, 0.12f, 0.04f, 0.38f); ps.effectDistance = new Vector2(0f, -7f);
+            }
+            else { Shell(shell, c).raycastTarget = false; shell.GetComponent<Image>().raycastTarget = false; }
             var b = rt.gameObject.AddComponent<CandyBanner>();
-            b.Init(rt, c, icon, maxWidth, fontSize);
+            b.Init(rt, c, icon, maxWidth, fontSize, paper != null);
             return b;
         }
 
@@ -378,7 +391,7 @@ namespace Pofi.UI
         /// <summary>Tek satır (GB21-3, ipucu şeridi): yazı sarmaz, sığmazsa yazı küçülür (en çok %30).</summary>
         public bool SingleLine;
 
-        internal void Init(RectTransform rt, Color c, string icon, float maxWidth, int font)
+        internal void Init(RectTransform rt, Color c, string icon, float maxWidth, int font, bool paper = false)
         {
             _rt = rt; _maxWidth = maxWidth; _font = font; _pad = font * 0.9f;
             var h = font * 2.4f;
@@ -387,13 +400,14 @@ namespace Pofi.UI
                 // simge rozeti: beyaz disk, sol kenardan taşan
                 _iconW = h * 0.95f;
                 _iconRt = Ui.Rect(rt, "IconDisc", new Vector2(0f, 0.5f), new Vector2(_iconW * 1.08f, _iconW * 1.08f), new Vector2(_iconW * 0.3f, 2f));
-                Candy.Shell(_iconRt, Candy.White).raycastTarget = false;
+                (paper ? Candy.RoundShell(_iconRt, Candy.White) : Candy.Shell(_iconRt, Candy.White)).raycastTarget = false;
                 _iconRt.GetComponent<Image>().raycastTarget = false;
                 Ui.IconImage(_iconRt, icon, new Vector2(0.5f, 0.5f), _iconW * 0.78f);
             }
             _text = Candy.Caption(rt, "", font, new Vector2(0.5f, 0.5f), new Vector2(maxWidth, h), new Vector2(0f, 2f), Candy.Deep(c));
             _text.name = "Text";
             _text.lineSpacing = 0.95f;
+            if (paper) { _text.color = Page.Ink; foreach (var e in _text.GetComponents<Shadow>()) e.enabled = false; }      // Outline da Shadow'dan türer
         }
 
         public void SetText(string text)

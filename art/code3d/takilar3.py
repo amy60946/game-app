@@ -82,8 +82,8 @@ def hat_straw(e):
         def fn(u, v): t = u * TAU; x = sg * (.02 + .115 * (1 - np.cos(t))); z = np.sin(t) * .0; y = -.045 * np.sin(t) * (1 - .3 * np.cos(t)) - .03; en = (.030 + .055 * np.sin(np.clip(np.abs(x) / .25, 0, 1) * math.pi / 2) ** 1.2); return yer(np.stack([x, y, (v - .5) * 2 * en + .012 * np.sin(t * 1.0) + z], 1))
         return kabuk(fn, 20, 4, .010, k=2)
     def uc(sg):
-        def fn(u, v): x = sg * (.02 + .17 * u); en = .030 + .030 * u; z = -.03 - .13 * u - (.028 * u * (1 - np.abs(v * 2 - 1))) * -1; return yer(np.stack([x + (v - .5) * .5 * en, -.022 - .018 * np.sin(u * 5), z + (v - .5) * 2 * en], 1))
-        return kabuk(fn, 8, 4, .010, k=2)
+        def fn(u, v): x = sg * (.02 + .17 * u); en = .030 + .030 * u; z = -.03 - .13 * u - (.028 * u * (1 - np.abs(v * 2 - 1))) * -1; p = yer(np.stack([x + (v - .5) * .5 * en, -.022 - .018 * np.sin(u * 5) - .10 * u ** 2, z + (v - .5) * 2 * en], 1)); r = np.hypot(p[:, 0], p[:, 1]); kr = np.interp(r, [.560, .72, .93], [.125, .092, .080]); p[:, 2] = np.maximum(p[:, 2], dalga(np.arctan2(p[:, 0], -p[:, 1]), r, kr)[1] + .018); return p      # uçlar kenarın üstüne yatar, altından çıkmaz
+        return kabuk(fn, 10, 5, .010, k=2)
     for sg in (-1, 1): e.ekle(halka(sg), kurdele, .9); e.ekle(uc(sg), kurdele, .9)
     d = yastik((0, 0, 0), (.040, .036, .050), 3., 6); e.ekle((yer(d[0] + [0, -.045, 0]), d[1], d[2]), kurdele, .9)
 

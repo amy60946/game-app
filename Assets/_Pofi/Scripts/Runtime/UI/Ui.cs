@@ -264,10 +264,13 @@ namespace Pofi.UI
             InputField.ContentType type, int fontSize = 64)
         {
             var rt = Rect(parent, "Input", anchor, size * th.Scale);
-            var img = Panel(rt, Color.white, th.Radius);
-            var outline = rt.gameObject.AddComponent<Outline>();
-            outline.effectColor = new Color(th.Primary.r, th.Primary.g, th.Primary.b, 0.6f);
-            outline.effectDistance = new Vector2(4f, -4f);
+            var wood = Skin.Load9("field", 76f); Image img;
+            if (wood != null) { img = rt.gameObject.AddComponent<Image>(); img.sprite = wood; img.type = Image.Type.Sliced; img.pixelsPerUnitMultiplier = Mathf.Max(1.2f, 170f / Mathf.Max(60f, rt.sizeDelta.y)); }      // ahşap çerçeveli, içe gömük kâğıt
+            else
+            {
+                img = Panel(rt, Color.white, th.Radius); var outline = rt.gameObject.AddComponent<Outline>();
+                outline.effectColor = new Color(th.Primary.r, th.Primary.g, th.Primary.b, 0.6f); outline.effectDistance = new Vector2(4f, -4f);
+            }
             var field = rt.gameObject.AddComponent<InputField>();
             field.targetGraphic = img;
             var inner = Fill(rt, "Area");

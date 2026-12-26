@@ -4,7 +4,7 @@ Masa yüzü y = 0, kamera −Y'den bakar (simge atölyesiyle aynı yön); 1 biri
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from takim2 import *
 import merak as Mk, buluntu as U, bakim as B, simge as Si, menu as Me
-D_ = os.environ['DOKU']; EN_ = int(os.environ.get('EN', 2048))
+D_ = os.environ.get('DOKU', ''); EN_ = int(os.environ.get('EN', 2048))
 def resim(ad, veri=False): i = bpy.data.images.load(f'{D_}/{ad}.png', check_existing=True); i.colorspace_settings.name = 'Non-Color' if veri else 'sRGB'; return i
 def dokulu(ad, img, f, yuk=None):
     def g(a): t = a.n.nodes.new('ShaderNodeTexImage'); t.image = resim(img); t.interpolation = 'Cubic'; t.extension = 'EXTEND'; a.n.links.new(a.yer(tip='UV'), t.inputs[0]); return f(a, t.outputs[0])

@@ -187,7 +187,9 @@ namespace Pofi.Screens
             var labeled = size >= 140f;
             var y = labeled ? 0.6f : 0.5f;
             var k = labeled ? 1f : 1.18f;
-            if (StickerIcons.TryGetValue(key ?? "", out var icon)) Ui.IconImage(c, icon, new Vector2(0.5f, y), size * 0.55f * k);
+            var pic = Ui.Icon("stk_" + key) != null ? "stk_" + key : StickerIcons.TryGetValue(key ?? "", out var own) ? own : null;
+            if (pic != null) { disc.color = Color.clear; Ui.IconImage(c, pic, new Vector2(0.5f, labeled ? 0.62f : 0.5f), size * (labeled ? 0.72f : 0.94f)); }      // resmin kendisi çıkartma: arkasına disk konmaz
+            else if (StickerIcons.TryGetValue(key ?? "", out var icon)) Ui.IconImage(c, icon, new Vector2(0.5f, y), size * 0.55f * k);
             else if (StickerFace.For(key) is Sprite face)
             {
                 var f = Ui.Rect(c, "Face", new Vector2(0.5f, y), new Vector2(size * 0.58f * k, size * 0.58f * k));

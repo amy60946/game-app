@@ -33,16 +33,17 @@ def tuy(o, n, H, say=230000):
     c = bpy.data.hair_curves.new('tuy'); c.add_curves([5] * s); t = np.linspace(0, 1, 5)[None, :, None]; yer = p[:, None] - q[:, None] * .0015 * H + boy[:, None, None] * (q[:, None] * (.62 * t - .22 * t * t) + (yat + sap)[:, None] * (.35 * t + .65 * t * t)); c.position_data.foreach_set('vector', yer.astype(np.float32).ravel()); kal = c.attributes.new('radius', 'FLOAT', 'POINT'); kal.data.foreach_set('value', (np.tile([1, .9, .7, .42, .08], s) * .00115 * H).astype(np.float32))
     ren = np.where(R_[:, :3] <= .04045, R_[:, :3] / 12.92, ((R_[:, :3] + .055) / 1.055) ** 2.4) * (.82 + .36 * rg.random((s, 1))); at = c.attributes.new('renk', 'FLOAT_COLOR', 'CURVE'); at.data.foreach_set('color', np.c_[ren, np.ones(s)].astype(np.float32).ravel()); m = bpy.data.materials.new('kil'); m.use_nodes = True; N, L = m.node_tree.nodes, m.node_tree.links; N.clear(); y = N.new('ShaderNodeOutputMaterial'); h = N.new('ShaderNodeBsdfPrincipled'); g = N.new('ShaderNodeAttribute'); g.attribute_name = 'renk'
     L.new(g.outputs[0], h.inputs['Base Color']); h.inputs['Roughness'].default_value = .55; h.inputs['Sheen Weight'].default_value = .25; h.inputs['Transmission Weight'].default_value = 0; L.new(h.outputs[0], y.inputs[0]); c.materials.append(m); k = bpy.data.objects.new('tuy', c); bpy.context.scene.collection.objects.link(k); ev.to_mesh_clear(); print(n, 'tel', s)
-for ad in (sys.argv[1:] or K):
-    st, yaw, z, boy = K[ad]; B = P.stage_scene(st); sc = bpy.context.scene; P.setup(sc, (512, 512)); sc.cycles.samples = 48
-    n = 'pet_13_' + st if ad == 'pet_13' else ad; yz = json.load(open(f'Assets/_Pofi/Resources/Pets/{n}/{n}_yuz.json')); ger = yz.get('gercek')
-    yeni = not ger and os.path.exists(f'Assets/_Pofi/Resources/Pets/{n}/{n}_basecolor.png'); sc.render.film_transparent = True
-    if ger: gercek(B.body, n)
-    elif yeni: islak(B.body, n)
-    sk = B.body.data.shape_keys
-    for k, v in (dict(agY=.6, ahA=.35) if ger else YUZ).items():
-        if sk and k in sk.key_blocks: sk.key_blocks[k].value = v
-    H = B.H; bpy.context.view_layer.update()
-    if yeni and os.path.exists(f'Assets/_Pofi/Resources/Pets/{n}/{n}_kurk.png'): tuy(B.body, n, H)
-    c = V((0, 0, H * z)); P.lights(sc, V((0, 0, H * .55)), H)
-    P.shoot(sc, os.path.abspath(f'Assets/_Pofi/Resources/Portraits/{ad}.png'), c, H * boy, yaw, pitch=3, lens=75, fill=1.0)
+if __name__ == '__main__':
+  for ad in (sys.argv[1:] or K):
+      st, yaw, z, boy = K[ad]; B = P.stage_scene(st); sc = bpy.context.scene; P.setup(sc, (512, 512)); sc.cycles.samples = 48
+      n = 'pet_13_' + st if ad == 'pet_13' else ad; yz = json.load(open(f'Assets/_Pofi/Resources/Pets/{n}/{n}_yuz.json')); ger = yz.get('gercek')
+      yeni = not ger and os.path.exists(f'Assets/_Pofi/Resources/Pets/{n}/{n}_basecolor.png'); sc.render.film_transparent = True
+      if ger: gercek(B.body, n)
+      elif yeni: islak(B.body, n)
+      sk = B.body.data.shape_keys
+      for k, v in (dict(agY=.6, ahA=.35) if ger else YUZ).items():
+          if sk and k in sk.key_blocks: sk.key_blocks[k].value = v
+      H = B.H; bpy.context.view_layer.update()
+      if yeni and os.path.exists(f'Assets/_Pofi/Resources/Pets/{n}/{n}_kurk.png'): tuy(B.body, n, H)
+      c = V((0, 0, H * z)); P.lights(sc, V((0, 0, H * .55)), H)
+      P.shoot(sc, os.path.abspath(f'Assets/_Pofi/Resources/Portraits/{ad}.png'), c, H * boy, yaw, pitch=3, lens=75, fill=1.0)

@@ -38,6 +38,7 @@ namespace Pofi.Screens
                 var rt = (RectTransform)_tabs[i].transform;
                 rt.pivot = new Vector2(0f, 1f);
                 rt.anchoredPosition = new Vector2(36f, -(HeaderHeight + 10f) - i * 98f);
+                if (Skin.Plain("tab_off") != null) Divider(rt, i);
             }
             _list = Ui.ScrollList(Leaf(), Vector2.zero, Vector2.one, 18f);
             NavBar(AppPage.Home);
@@ -51,8 +52,23 @@ namespace Pofi.Screens
             var inside = Ui.Fill(rt, "Inside"); var pad = Mathf.Max(30f, (Ui.CanvasWidth(Root) - 402f - 1360f) * 0.5f); inside.offsetMin = new Vector2(pad, 30f); inside.offsetMax = new Vector2(-pad, -30f); return inside;
         }
 
+        private static readonly string[] TabIcons = { "shell_scallop", "ui_trophy", "ui_date", "ui_album", "ui_hand", "cu_compass" };
+
+        /// <summary>Defter ayracı (26 Aralık 2026): deri parça, seçilince sayfayla aynı kâğıt; sağ ucu sayfanın altına girer. Solunda bölümün simgesi.</summary>
+        private void Divider(RectTransform rt, int i)
+        {
+            rt.sizeDelta = new Vector2(344f, 92f);
+            foreach (var g in rt.GetComponentsInChildren<Graphic>()) if (g.gameObject != rt.gameObject && g != _tabs[i].targetGraphic && !(g is Text)) g.gameObject.SetActive(false);
+            var img = _tabs[i].targetGraphic as Image; if (img != null) { img.sprite = Skin.Plain("tab_off"); img.type = Image.Type.Simple; img.color = Color.white; }
+            Ui.IconImage(rt, TabIcons[i], new Vector2(0f, 0.5f), 62f, new Vector2(58f, 1f));
+            var t = rt.GetComponentInChildren<Text>(); var l = t.rectTransform; l.anchorMin = Vector2.zero; l.anchorMax = Vector2.one; l.offsetMin = new Vector2(100f, 4f); l.offsetMax = new Vector2(-26f, -2f);
+            t.alignment = TextAnchor.MiddleLeft; t.resizeTextForBestFit = true; t.resizeTextMinSize = 24; t.resizeTextMaxSize = 34;
+        }
+
         private void Tab(Button b, bool on)
         {
+            var skin = Skin.Plain(on ? "tab_on" : "tab_off");
+            if (skin != null && b.targetGraphic is Image img) { img.sprite = skin; img.color = Color.white; b.GetComponentInChildren<Text>().color = on ? Page.Ink : Theme.Hex("#FFF0D0"); return; }
             b.targetGraphic.color = on ? Th.Primary : Th.Secondary;
             b.GetComponentInChildren<Text>().color = on ? Th.PrimaryText : Th.SecondaryText;
         }

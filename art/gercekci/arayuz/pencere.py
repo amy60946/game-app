@@ -64,6 +64,16 @@ def card():
     a, b = 1.62, 1.95; kutucerceve(a, b, .15); levha(a - .10, b - .10, .03, keten('faeccf', 'f0d9ae', 190.), .02, .015, .05)
     for sx in (-1, 1):
         for sz in (-1, 1): kosebent(sx, sz, a, b, .34, .12); civi(sx * (a - .06), sz * (b - .06), -.15, .034); civi(sx * (a - .27), sz * (b - .055), -.145, .024); civi(sx * (a - .055), sz * (b - .27), -.145, .024)
+def field():                                                                      # yazı kutusu: ince ahşap çerçeve, içe gömük pürüzsüz kâğıt
+    a, b, r = 1.94, .90, .42; levha(a - .08, b - .08, r - .06, keten('fffaf0', 'f3e6c8', 230.), .02, .015, .05); cerceve(a, b, r, .13, ahsap_ak(**MESE), .13, .055)
+def sekme(mat, dikis):                                                              # defter ayracı: solu yuvarlak, sağı sayfaya giren kalın parça, kenarında dikiş
+    a, b, r = 1.96, .555, .20; X, l, x, z, h = duz(a + .06, b + .06, .24, .010); d = np.where(x < 0, yd(x, z, a, b, r), np.maximum(np.abs(z) - b, x - a - .3)); kabart(d, X, l, h, mat, .10, .07, 0., .05)
+    s, i = [], .115; N = [(x_, -(b - i)) for x_ in np.linspace(a, -a + r, 60)] + [(-a + r + (r - i) * math.cos(q), -b + r + (r - i) * math.sin(q)) for q in np.linspace(-math.pi / 2, -math.pi, 14)] + [(-a + r + (r - i) * math.cos(q), b - r + (r - i) * math.sin(q)) for q in np.linspace(math.pi, math.pi / 2, 14)] + [(x_, b - i) for x_ in np.linspace(-a + r, a, 60)]
+    from takim2 import cr; c = cr([(x_, -.115, z_) for x_, z_ in N], 1200); u = np.r_[0, np.cumsum(np.linalg.norm(np.diff(c, axis=0), axis=1))]; k = .125
+    for j in range(int(u[-1] / k)):
+        w = np.linspace(j * k + .022, j * k + .100, 6); q = np.stack([np.interp(w, u, c[:, e]) for e in range(3)], 1); q[:, 1] += .022 * (2 * np.linspace(0, 1, 6) - 1) ** 2 - .014; boru(q, .0135, dikis, n=8)
+def tab_on(): sekme(keten('fdf0d2', 'f1dcb0', 210.), M('ip', Base_Color=(.50, .24, .055, 1), Roughness=.6))
+def tab_off(): sekme(deri('8a4f28', '54290f'), M('ip', Base_Color=(.86, .68, .38, 1), Roughness=.6))
 def slot_case():
     a = b = 1.88; kutucerceve(a, b, .20, .17); levha(a - .12, b - .12, .02, keten('f3e0bb', 'dfc08c', 150.), .02, .015, .12)
     for sx in (-1, 1):
@@ -108,7 +118,7 @@ def gk_parchment():                                                             
 def serit_isik():                                                                 # yalnız parlamada görünen uzun yumuşak ışık: camın üst kıvrımında net çizgi
     l = bpy.data.objects.new('ser', bpy.data.lights.new('ser', 'AREA')); l.data.shape = 'RECTANGLE'; l.data.size, l.data.size_y = 6.5, .42; l.data.energy = 420; l.location = (0, -7.2, 5.0); l.rotation_euler = Vector(l.location).to_track_quat('Z', 'Y').to_euler(); l.visible_diffuse = False; bpy.context.scene.collection.objects.link(l)
 def foto_bak(): malzeme.BAKIS = ('Standard', 'None')                                      # küçük parçada renk canlı kalsın
-EN2 = {**{a: (512, 281, 3.98) for a in ('btn_blue', 'btn_green', 'btn_orange', 'btn_pink')}, **dict(card=(532, 640, 4.0), slot_case=(512, 512, 3.86), round=(496, 512, 2.06), track_dark=(512, 338, 3.98), fill_blue=(512, 176, 3.96), fill_orange=(512, 274, 3.96), gk_nameplate=(320, 96, 3.98), plank=(512, 217, 4.02), close=(475, 512, 1.98), ribbon=(512, 186, 4.0), gk_ribbon=(512, 128, 3.94), gk_parchment=(512, 256, 4.0))}
+EN2 = {"tab_on": (600, 176, 3.98), "tab_off": (600, 176, 3.98), "field": (512, 242, 4.0), **{a: (512, 281, 3.98) for a in ('btn_blue', 'btn_green', 'btn_orange', 'btn_pink')}, **dict(card=(532, 640, 4.0), slot_case=(512, 512, 3.86), round=(496, 512, 2.06), track_dark=(512, 338, 3.98), fill_blue=(512, 176, 3.96), fill_orange=(512, 274, 3.96), gk_nameplate=(320, 96, 3.98), plank=(512, 217, 4.02), close=(475, 512, 1.98), ribbon=(512, 186, 4.0), gk_ribbon=(512, 128, 3.94), gk_parchment=(512, 256, 4.0))}
 POZ = dict(gk_ribbon=.12)
 if __name__ == '__main__':
     import parca, simge
