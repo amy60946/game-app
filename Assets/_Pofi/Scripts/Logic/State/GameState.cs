@@ -93,7 +93,7 @@ namespace Pofi.Logic.State
 
         public Pofi.Logic.App.FriendState Friends = new Pofi.Logic.App.FriendState();                  // adaya gelen arkadaşlar (App/FriendArrivals)
 
-        public bool HasPet => !string.IsNullOrEmpty(PetId) && !string.IsNullOrEmpty(PetName);
+        [JsonIgnore] public bool HasPet => !string.IsNullOrEmpty(PetId) && !string.IsNullOrEmpty(PetName);
 
         /// <summary>
         /// Varsayılanı dolu olan iç nesneler kayıtta da var mı (bozuk ya da elle değiştirilmiş yedekte null olabilir; WebGL'de null başvuru ölümcül).
@@ -154,6 +154,7 @@ namespace Pofi.Logic.State
             {
                 obj["Schema"] = 1;
             }
+            obj.Remove("HasPet");   // hesaplanan alan kayda da yazılıyordu; geri okununca "tanınmayan alan" sayılıp ikinci kez, eski değeriyle duruyordu (26 Aralık 2026)
         }
     }
 }
