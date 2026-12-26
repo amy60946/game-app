@@ -58,7 +58,7 @@ Oyunun yaptığı (yalnız iOS uygulaması, yalnız "push" işaretli derleme):
 
 1. Her eşitlemede (en çok 10 dakikada bir) `child_push_settings_me()` okunur.
 2. **26 Aralık 2026 kullanıcı kararı: izni çocuk verir.** İlk girişte, arkadaş seçildikten sonra ve ada açılmadan önce tek kısa
-   pencere: "Sana adadan haber gönderelim mi? Haberler yalnız ailen Moyo'dan açarsa gelir." İki eşit düğme: "Evet" → iOS / Android'in
+   pencere: "Sana adadan haber gönderelim mi?" (çocuk Moyo'yu bilmez, metinde geçmez; ailenin açması gerektiği Moyo'da yazar). İki eşit düğme: "Evet" → iOS / Android'in
    kendi sorusu; "Şimdi değil". "Ebeveynine göster" ve ebeveyn sorusu (çarpma) kalktı. Eski kayıt ve yeniden kurulumda adada, iki
    ipucu arasında sorulur. En çok 3 kez, aralarında en az 20 saat.
 3. Oyun Kids Category dışında olduğundan Apple 1.3'teki ebeveyn kapısı şartı uygulanmaz; Kids'e geçilirse kapı geri gelmelidir.
