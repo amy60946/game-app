@@ -18,7 +18,7 @@ namespace Pofi.World
         /// <summary>Gökyüzü resmindeki güneş (enlem dilimi 0,207) sahnedeki güneşle (Euler 42, −32) üst üste gelsin diye dönüş, tur olarak.</summary>
         private const float SkyTurn = -0.204f, SunPower = 3.68f, CoveTurn = 0.42f;      // CoveTurn: koyun kamerası göğün mavi, küçük kümeli yanına bakar (adanınki iri bulutun gri altına denk geliyordu)
         /// <summary>Doğrusal (1; 0,925; 0,80): öğleden sonra güneşi.</summary>
-        private static readonly Color SunColor = new Color(1f, 0.967f, 0.906f);
+        public static readonly Color SunColor = new Color(1f, 0.967f, 0.906f);
         // gökyüzü resminden gelen ortam ışığı (xyz · yön + w), art/gercekci/pisir ile aynı resimden ölçüldü
         private static readonly Vector4 AmbR = new Vector4(-0.027f, 0.061f, 0.048f, 0.447f), AmbG = new Vector4(-0.018f, 0.141f, 0.024f, 0.484f), AmbB = new Vector4(0.002f, 0.293f, -0.021f, 0.534f);
 
@@ -49,7 +49,7 @@ namespace Pofi.World
         {
             if (!Enabled) return;
             var sky = Load("sky_day"); if (sky == null || Shader.Find("Pofi/Daylight") == null) return;
-            On = true;
+            On = true; _turn = CoveTurn;
             Keep.Clear(); Keep.Add(sky);
             Shader.SetGlobalTexture(SkyTexId, sky);
             Set(SandId, "sand"); Set(SandNId, "sand_n"); Set(CausticId, "caustic"); Set(RockId, "rock"); Set(RockNId, "rock_n");
@@ -169,6 +169,33 @@ namespace Pofi.World
             Shader.SetGlobalVector(AmbRId, AmbR * Mathf.Lerp(1f, 0.20f, k)); Shader.SetGlobalVector(AmbGId, AmbG * Mathf.Lerp(1f, 0.22f, k)); Shader.SetGlobalVector(AmbBId, AmbB * Mathf.Lerp(1f, 0.40f, k));
         }
 
+        /// <summary>
+        /// Küçük oyunların göğü (26 Aralık 2026): güneş <paramref name="yaw"/> yönünde durur; gök resmi ve gölgeyi dolduran ışık onunla birlikte döner, böylece gölge resimdeki
+        /// güneşe uyar. <paramref name="gold"/> 0 gündüz … 1 altın saat: gök şeftali rengine döner, ufuk ılıktır. <paramref name="shade"/>: gölgeyi dolduran ışığın payı (mağara ağzında az).
+        /// </summary>
+        public static void Face(float yaw, float gold = 0f, float shade = 1f)
+        {
+            if (!On) return;
+            _turn = Mathf.Repeat(-0.2929f - yaw / 360f, 1f); var q = Quaternion.Euler(0f, yaw + 32f, 0f);
+            Shader.SetGlobalVector(SkyId, new Vector4(_turn, Mathf.Lerp(1f, 0.90f, gold), SunPower, 1f)); Shader.SetGlobalVector(DuskId, new Vector4(1.05f, 0.70f, 0.57f, gold));
+            Vector4 Turn(Vector4 a, float dim) { dim *= shade; var v = q * new Vector3(a.x, a.y, a.z) * dim; return new Vector4(v.x, v.y, v.z, a.w * dim); }
+            Shader.SetGlobalVector(AmbRId, Turn(AmbR, Mathf.Lerp(1f, 0.92f, gold))); Shader.SetGlobalVector(AmbGId, Turn(AmbG, Mathf.Lerp(1f, 0.74f, gold))); Shader.SetGlobalVector(AmbBId, Turn(AmbB, Mathf.Lerp(1f, 0.72f, gold)));
+        }
+
+        private static float _turn = CoveTurn;
+
+        /// <summary>Açık denizde suyun o anki yüksekliği (m) ve eğimi: Pofi/Sea'nin çizdiği dalganın aynısı. Yüzen her şey bununla iner çıkar; <paramref name="at"/> dünyadaki yer.</summary>
+        public static float Swell(Vector3 at, out Vector2 slope)
+        {
+            float t = Time.timeSinceLevelLoad, y = 0f; slope = Vector2.zero;
+            for (var k = 0; k < 4; k++) { var w = Waves[k]; var a = (at.x * w.x + at.z * w.y) * w.z - t * WaveRate[k].x + WaveRate[k].y; y += w.w * Mathf.Sin(a); slope += new Vector2(w.x, w.y) * (w.w * w.z * Mathf.Cos(a)); }
+            return y;
+        }
+
+        // yön (x, z), sıklık, boy: PofiSea.shader Swell ile aynı
+        private static readonly Vector4[] Waves = { new Vector4(0.2425f, 0.9701f, 0.42f, 0.13f), new Vector4(-0.3303f, 0.9439f, 0.63f, 0.062f), new Vector4(0.7526f, 0.6585f, 1.05f, 0.026f), new Vector4(-0.8742f, 0.4856f, 1.7f, 0.010f) };
+        private static readonly Vector2[] WaveRate = { new Vector2(1.35f, 0f), new Vector2(1.75f, 0.6f), new Vector2(2.35f, 0f), new Vector2(2.9f, 0f) };
+
         /// <summary>Kıyı haritası (yükseklik, kıyıya uzaklık): deniz, köpük ve ıslak kum aynı haritadan okur. Arazi başına bir kez kurulur.</summary>
         public static void Land(IslandTerrain t, Vector3 origin)
         {
@@ -190,7 +217,7 @@ namespace Pofi.World
         {
             if (!On) return;
             Chart(CoastField.Build((x, z) => height(x, z) - sea, minX, minZ, minX + width, minZ + width * 451f / 512f, 512)); _landFor = null;
-            Shader.SetGlobalVector(SkyId, new Vector4(CoveTurn, 1f, SunPower, 1f));
+            Shader.SetGlobalVector(SkyId, new Vector4(_turn, 1f, SunPower, 1f));
             Shader.SetGlobalTexture(LandId, _land); Shader.SetGlobalFloat(SeaYId, origin.y + sea); Shader.SetGlobalVector(LandRectId, new Vector4(_rect.x + origin.x, _rect.y + origin.z, _rect.z, _rect.w));
         }
 

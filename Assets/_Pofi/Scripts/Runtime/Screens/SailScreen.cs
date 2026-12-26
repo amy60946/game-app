@@ -28,7 +28,7 @@ namespace Pofi.Screens
         protected override void BuildWorld()
         {
             App.Stage.SetSkyTones(Theme.Hex("#4AA9EF"), Theme.Hex("#90D0F7"), Theme.Hex("#E3F4FB"), Theme.Hex("#CFEAF6"), 0.9f, 1f); Ambient("#B4D4EA", "#A3BAC0", "#6F8F98");
-            Lamp("Sun", 48f, 36f, new Color(1f, 0.95f, 0.85f), 1.3f); Lamp("Rim", 22f, 200f, new Color(0.7f, 0.92f, 1f), 0.4f); Haze("#C6E6F5", 0.62f, 40f, 90f);
+            Lamp("Sun", 48f, 36f, new Color(1f, 0.95f, 0.85f), 1.3f); Lamp("Rim", 22f, 200f, new Color(0.7f, 0.92f, 1f), 0.4f); Haze("#C6E6F5", 0.62f, 40f, 90f); RealSky(75f);
         }
 
         private float Isle(SailStop s, float x, float z)
@@ -41,9 +41,10 @@ namespace Pofi.Screens
         protected override void Restart()
         {
             NewSet("Sail"); Rnd = new System.Random(DaySeed); _run = new SailRun(Band, DaySeed); _hosts.Clear(); _dolphins.Clear(); _letters.Clear(); _streaks.Clear(); _marks.Clear(); _end = 0f; _photo = false; _moved = false; _dolphinK = 0f; _whaleT = -1f; _letterT = 9f; _letterTo = -1; _shown = -1; _camYaw = 0f;
-            Sea(-120f, 120f, -14f, 150f, 1.9f, (x, z) => { var d = -Home(x, z) / 0.42f; foreach (var s in _run.Stops) d = Mathf.Min(d, -Isle(s, x, z) / 5.5f * s.R); foreach (var q in _run.Rocks) d = Mathf.Min(d, Mathf.Sqrt((x - q.X) * (x - q.X) + (z - q.Z) * (z - q.Z)) - q.R); return d; }, 0.13f);
+            float Bed(float x, float z) { var h = Home(x, z); foreach (var s in _run.Stops) h = Mathf.Max(h, Isle(s, x, z)); foreach (var q in _run.Rocks) h = Mathf.Max(h, Mathf.Min(0.3f, (q.R - Mathf.Sqrt((x - q.X) * (x - q.X) + (z - q.Z) * (z - q.Z))) * 0.7f)); return Mathf.Max(h, -14f); }
+            if (RealSea(Bed, 0f, -120f, -40f, 240f) == null) Sea(-120f, 120f, -14f, 150f, 1.9f, (x, z) => { var d = -Home(x, z) / 0.42f; foreach (var s in _run.Stops) d = Mathf.Min(d, -Isle(s, x, z) / 5.5f * s.R); foreach (var q in _run.Rocks) d = Mathf.Min(d, Mathf.Sqrt((x - q.X) * (x - q.X) + (z - q.Z) * (z - q.Z)) - q.R); return d; }, 0.13f);
             Color Paint(float x, float z, float y) { var n = Mathf.PerlinNoise(x * 0.4f, z * 0.4f); var c = Color.Lerp(Sand, Color.Lerp(GrassDark, Grass, n), Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.80f, 1.02f, y + (n - 0.5f) * 0.35f))); c.a = c.g > c.r ? 0f : 1f; return c; }
-            Land("Home", Home, Paint, -60f, 60f, -34f, 4f, 0.9f); for (var i = 0; i < 12; i++) { float x = R(-34f, 34f), z = R(-21f, -12f); if (Mathf.Abs(x) < 6f) continue; Model("palm", Set, new Vector3(x, Home(x, z) - 0.1f, z), R(1.0f, 1.45f), R(0f, 360f), true, Grass, 5f); }
+            Land("Home", Home, Paint, -60f, 60f, -34f, Nature.On ? 8f : 4f, 0.9f, 256, -3.6f); for (var i = 0; i < 12; i++) { float x = R(-34f, 34f), z = R(-21f, -12f); if (Mathf.Abs(x) < 6f) continue; Model("palm", Set, new Vector3(x, Home(x, z) - 0.1f, z), R(1.0f, 1.45f), R(0f, 360f), true, Grass, 5f); }
             var pier = NatureMeshes.Put(Set, "pier", Own(NatureMeshes.ToMesh(NatureShape.LogBridge(8.4f, 2.4f), "sailpier"))); pier.transform.localPosition = new Vector3(-3.4f, 0.55f, 0.2f); pier.transform.localRotation = Quaternion.Euler(0f, 90f, 0f); Model("p_lantern", Set, new Vector3(-4.9f, 0.6f, 3.6f), 1.7f, 0f, true, Theme.Hex("#C98A4B"), 0.6f);
 
             for (var i = 0; i < _run.Stops.Count; i++) Islet(_run.Stops[i], i, Paint);
@@ -59,7 +60,7 @@ namespace Pofi.Screens
 
         private void Islet(SailStop s, int i, System.Func<float, float, float, Color> paint)
         {
-            float H(float x, float z) => Isle(s, x, z); var r = s.R * 1.25f; Land("Islet", H, paint, s.X - r, s.X + r, s.Z - r, s.Z + r, 0.42f, 128);
+            float H(float x, float z) => Isle(s, x, z); var r = s.R * (Nature.On ? 1.62f : 1.25f); Land("Islet", H, paint, s.X - r, s.X + r, s.Z - r, s.Z + r, 0.42f, 128, -3.6f);
             Vector3 On(float a, float d) { float x = s.X + Mathf.Sin(a) * d, z = s.Z + Mathf.Cos(a) * d; return new Vector3(x, H(x, z), z); }
             var to = Mathf.Atan2(-s.X, 5f - s.Z);      // limana bakan yan
             var host = new GameObject("Host").transform; host.SetParent(Set, false); var hp = On(to, s.R * 0.58f); host.localPosition = hp; host.localRotation = Quaternion.Euler(0f, to * Mathf.Rad2Deg, 0f); var m = Model("res_" + Who[s.Who], host, Vector3.zero, s.Who == 1 ? 1.5f : s.Who == 4 ? 0.95f : 1.05f, 0f, true, Color.white, 0.8f); if (s.Who == 4) Model("ad_perch", host, Vector3.zero, 1f, 0f); if (s.Who == 4) { _perchY = m.GetComponentInChildren<ResidentRig>() != null ? 1.03f : 1.15f; m.localPosition = Vector3.up * _perchY; } _hosts.Add(host);
@@ -181,7 +182,7 @@ namespace Pofi.Screens
 
         private void Draw(float dt)
         {
-            var t = Time.time; var wave = Mathf.Sin(t * 0.9f + _run.Z * 0.3f) * 0.07f + Mathf.Sin(t * 1.3f + _run.X * 0.4f) * 0.05f; _boat.localPosition = new Vector3(_run.X, wave + 0.04f, _run.Z); _boat.localRotation = Quaternion.Euler(0f, _run.Yaw, 0f); var fast = Mathf.Clamp01(_run.V / (_run.Speed * 1.5f));
+            var t = Time.time; var wave = Mathf.Sin(t * 0.9f + _run.Z * 0.3f) * 0.07f + Mathf.Sin(t * 1.3f + _run.X * 0.4f) * 0.05f; _boat.localPosition = Float(new Vector3(_run.X, 0.04f, _run.Z), wave, 0.7f, out var tilt); _boat.localRotation = tilt * Quaternion.Euler(0f, _run.Yaw, 0f); var fast = Mathf.Clamp01(_run.V / (_run.Speed * 1.5f));
             _hull.localRotation = Quaternion.Slerp(_hull.localRotation, Quaternion.Euler(-fast * 5f + Mathf.Sin(t * 1.1f) * 1.8f, 0f, -_run.Turn * 13f + Mathf.Sin(t * 0.8f) * 2.2f + _run.Wind * 5f), 1f - Mathf.Exp(-dt * 4f));
             var want = (0.25f + 0.75f * _run.Wind) * (0.35f + 0.65f * fast) * (_run.Turn > 0.15f ? -1f : 1f); _belly = Mathf.Lerp(_belly, want, 1f - Mathf.Exp(-dt * 2.4f)); Belly(_belly); _sail.vertices = _sailV; _sail.RecalculateNormals(); _sailT.localRotation = Quaternion.Euler(0f, Mathf.Clamp(_belly * 7f, -1f, 1f) * (34f + 22f * Mathf.Abs(_belly)), 0f);
             var foam = new Color(1f, 1f, 1f, 0.2f + 0.6f * fast); Wake(_wakeL, foam); Wake(_wakeR, foam); if (_run.V > 3f && (_splash -= dt) <= 0f) { _splash = Mathf.Lerp(0.5f, 0.16f, fast); Puff.Splash(Root3.position + _boat.localPosition + _boat.forward * 2.1f + _boat.right * R(-0.3f, 0.3f), 0.32f + 0.3f * _run.Wind); }

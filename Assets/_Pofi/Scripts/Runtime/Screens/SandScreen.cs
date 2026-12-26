@@ -28,7 +28,7 @@ namespace Pofi.Screens
         {
             Color C(string a, string b) => Color.Lerp(Theme.Hex(a), Theme.Hex(b), k); App.Stage.SetSkyTones(C("#4FAEF0", "#6E8FDC"), C("#97D4F8", "#F8B796"), C("#E6F5FB", "#FFDCA8"), C("#D5EDF7", "#F9C8A4"), 0.9f, 1f);
             RenderSettings.ambientSkyColor = C("#B9D8EC", "#C9B8D8"); RenderSettings.ambientEquatorColor = C("#C2BBA8", "#D7AD9C"); RenderSettings.ambientGroundColor = C("#A08E70", "#8E7A86");
-            Lamp("Sun", Mathf.Lerp(50f, 24f, k), Mathf.Lerp(-38f, -150f, k), C("#FFF4DE", "#FFC78C"), Mathf.Lerp(1.25f, 1.2f, k)); Lamp("Rim", 26f, 160f, C("#C6ECFF", "#FFD0C0"), 0.35f);
+            Lamp("Sun", Mathf.Lerp(50f, 24f, k), Mathf.Lerp(-38f, -150f, k), C("#FFF4DE", "#FFC78C"), Mathf.Lerp(1.25f, 1.2f, k)); Lamp("Rim", 26f, 160f, C("#C6ECFF", "#FFD0C0"), 0.35f); RealSky(-38f, k * 0.85f, Mathf.Lerp(42f, 24f, k), Mathf.Lerp(1.25f, 1.1f, k));
         }
 
         private static float Around(float x, float z)
@@ -41,8 +41,8 @@ namespace Pofi.Screens
             NewSet("Sand"); Rnd = new System.Random(DaySeed); _play = new SandPlay(); _boatAt = Vector3.zero; _boatNext = 0f; _camK = 0f; _crabs.Clear(); _shown.Clear(); _crabK.Clear(); _flags.Clear(); _end = 0f; _photo = _ending = false; _last = null; _boatK = 0f; _tool = SandTool.Shovel; _sun = 0f; _botN = 0; Mood(0f);
             float H(float x, float z) => Mathf.Abs(x) < SandPlay.HalfX - 0.5f && z > 0.5f && z < SandPlay.Depth - 0.4f ? -0.8f : Around(x, z) - (Mathf.Abs(x) < SandPlay.HalfX + 0.05f && z > -0.05f && z < SandPlay.Depth + 0.05f ? 0.035f : 0f);
             Color Paint(float x, float z, float y) { var n = Mathf.PerlinNoise(x * 0.5f + 3f, z * 0.5f); var c = Color.Lerp(Sand, Sand * 0.93f, n); c = Color.Lerp(c, new Color(0.72f, 0.60f, 0.42f), Mathf.InverseLerp(0.10f, 0.0f, y) * 0.75f); c = Color.Lerp(c, Color.Lerp(GrassDark, Grass, n), Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.95f, 1.2f, y + n * 0.25f))); c.a = c.g > c.r ? 0f : 1f; return c; }
-            Land("Beach", H, Paint, -30f, 30f, -17f, 12f, 0.5f, 256);
-            Sea(-110f, 110f, SandPlay.Depth - 0.6f, 130f, 1.6f, (x, z) => (SandPlay.Tide - Around(x, z)) * 7f, 0.045f).localPosition = Vector3.up * SandPlay.Tide;
+            Land("Beach", H, Paint, -30f, 30f, -17f, Nature.On ? 26f : 12f, 0.5f, 256, -3.6f);
+            if (RealSea(Around, SandPlay.Tide, -45f, -17f, 90f) == null) Sea(-110f, 110f, SandPlay.Depth - 0.6f, 130f, 1.6f, (x, z) => (SandPlay.Tide - Around(x, z)) * 7f, 0.045f).localPosition = Vector3.up * SandPlay.Tide;
             BuildSand();
             for (var i = 0; i < 11; i++) { float x = (i % 2 == 0 ? -1f : 1f) * R(6.6f, 15f), z = R(-6f, 1.8f); if (i > 7) { x = R(-11f, 11f); z = R(-13f, -9f); } Model("palm", Set, new Vector3(x, Around(x, z) - 0.1f, z), R(0.95f, 1.35f), R(0f, 360f), true, Grass, 5f); }
             for (var i = 0; i < 9; i++) { var s = i % 2 == 0 ? -1f : 1f; float x = s * R(5.4f, 9.5f), z = R(1f, 6.4f); Rock(i % 3 == 0 ? RockKind.Slab : RockKind.Boulder, i % 5, new Vector3(x, Around(x, z) - 0.22f, z), R(0.4f, 1.1f), R(0f, 360f)); } Rock(RockKind.Spire, 2, new Vector3(-15f, -1.2f, 19f), 3.6f, 30f); Rock(RockKind.Boulder, 1, new Vector3(17f, -1.4f, 26f), 4.2f, 90f);
@@ -62,7 +62,7 @@ namespace Pofi.Screens
             const int W = SandPlay.W, D = SandPlay.D; var n = (W + 1) * (D + 1); _sv = new Vector3[n]; _wv = new Vector3[n]; var uv = new Vector2[n]; var tri = new int[W * D * 6]; var q = 0; for (var j = 0; j <= D; j++) for (var i = 0; i <= W; i++) uv[SandPlay.At(i, j)] = new Vector2(i / (float)W, j / (float)D);
             for (var j = 0; j < D; j++) for (var i = 0; i < W; i++) { int a = SandPlay.At(i, j), c = a + W + 1; tri[q++] = a; tri[q++] = c; tri[q++] = a + 1; tri[q++] = a + 1; tri[q++] = c; tri[q++] = c + 1; }
             _sand = Own(new Mesh { name = "sandbox" }); _sand.MarkDynamic(); _sand.vertices = _sv; _sand.uv = uv; _sand.triangles = tri; _water = Own(new Mesh { name = "canal" }); _water.MarkDynamic(); _water.vertices = _wv; _water.uv = uv; _water.triangles = tri; var bb = new Bounds(new Vector3(0f, 0f, SandPlay.Depth * 0.5f), new Vector3(10f, 3f, 7f)); _sand.bounds = bb; _water.bounds = bb;
-            _tint = Own(new Texture2D(W + 1, D + 1, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp }); _tp = new Color32[n]; _sandM = ShaderMat("Pofi/Ground", Sand); _sandM.SetTexture("_BaseMap", _tint); _sandM.SetFloat("_RockStrata", 0f); Shape("Sandbox", Set, _sand, _sandM, Vector3.zero).GetComponent<MeshRenderer>().receiveShadows = true;
+            _tint = Own(new Texture2D(W + 1, D + 1, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp }); _tp = new Color32[n]; _sandM = ShaderMat("Pofi/Ground", Sand); _sandM.SetTexture("_BaseMap", _tint); _sandM.SetFloat("_RockStrata", 0f); _sandM.SetFloat("_Kova", 1f); Shape("Sandbox", Set, _sand, _sandM, Vector3.zero).GetComponent<MeshRenderer>().receiveShadows = true;
             var w = ShaderMat("Pofi/Water", Theme.Hex("#37C6CF")); var t = Own(new Texture2D(1, 1)); t.SetPixel(0, 0, new Color(0.92f, 0f, 0f)); t.Apply(); w.SetTexture("_ShoreMap", t); w.SetFloat("_WaveAmp", 0.006f); w.SetFloat("_Clear", 0.5f); Shape("Canal", Set, _water, w, Vector3.zero); _play.Dirty = true; Refresh();
         }
 

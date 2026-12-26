@@ -31,7 +31,7 @@ namespace Pofi.Screens
         protected override void BuildWorld()
         {
             App.Stage.SetSkyTones(Theme.Hex("#4C6FC4"), Theme.Hex("#F0A8A0"), Theme.Hex("#FFD49A"), Theme.Hex("#F3BFA2"), 0.8f, 1f); Ambient("#B9B2DC", "#D3A694", "#6D6A72");
-            Lamp("Sun", 24f, 152f, new Color(1f, 0.80f, 0.56f), 1.15f); Lamp("Rim", 40f, -25f, new Color(0.74f, 0.80f, 1f), 0.72f); Haze("#F3C1A4", 0.55f, 30f, 70f); Audio.Music.Hush = true;
+            Lamp("Sun", 24f, 152f, new Color(1f, 0.80f, 0.56f), 1.15f); Lamp("Rim", 40f, -25f, new Color(0.74f, 0.80f, 1f), 0.72f); Haze("#F3C1A4", 0.55f, 30f, 70f); RealSky(152f, 0.8f, 24f, 1.15f); Audio.Music.Hush = true;
         }
 
         protected override void OnDisable() { Audio.Music.Hush = false; base.OnDisable(); }

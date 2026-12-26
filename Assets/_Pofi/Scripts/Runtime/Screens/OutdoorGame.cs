@@ -33,6 +33,16 @@ namespace Pofi.Screens
             _hazeOn = true; var c = Theme.Hex(hex).linear; Shader.SetGlobalVector("_PofiHaze", new Vector4(c.r, c.g, c.b, power)); Shader.SetGlobalVector("_PofiHazeRange", new Vector4(from, 1f / half, 0f, 0f));
         }
 
+        /// <summary>
+        /// Adanın gerçek göğü, güneşi ve denizi (26 Aralık 2026): <paramref name="yaw"/> güneşin yönü (gök resmi onunla döner), <paramref name="gold"/> 0 gündüz … 1 altın saat.
+        /// Gölge gökteki güneşe uysun diye gündüz eğim 42°'dir. Eski görünümde false döner, oyunun kendi ışığı kalır.
+        /// </summary>
+        protected bool RealSky(float yaw, float gold = 0f, float pitch = 42f, float power = 1.25f, float shade = 1f)
+        {
+            if (!Nature.On) Nature.Begin(App.Stage); if (!Nature.On) return false;
+            Nature.Face(yaw, gold, shade); Lamp("Sun", pitch, yaw, Color.Lerp(Nature.SunColor, new Color(1f, 0.74f, 0.47f), gold), power); return true;
+        }
+
         protected override void OnDisable()
         {
             if (_hazeOn) { _hazeOn = false; Shader.SetGlobalVector("_PofiHaze", Vector4.zero); }
@@ -51,16 +61,34 @@ namespace Pofi.Screens
         protected static readonly Color Grass = new Color(0.40f, 0.60f, 0.20f), GrassDark = new Color(0.27f, 0.45f, 0.16f), Sand = new Color(0.93f, 0.82f, 0.60f), Earth = new Color(0.60f, 0.46f, 0.31f), Snow = new Color(0.95f, 0.97f, 1f);
 
         /// <summary>Yükseklik işlevinden arazi: dik yüz katmanlı kaya, düzlük boyanan renk (alfa = kum).</summary>
-        protected Transform Land(string name, Func<float, float, float> h, Func<float, float, float, Color> paint, float x0, float x1, float z0, float z1, float step, int tex = 256)
+        protected Transform Land(string name, Func<float, float, float> h, Func<float, float, float, Color> paint, float x0, float x1, float z0, float z1, float step, int tex = 256, float floor = -2.4f)
         {
             int nx = Mathf.CeilToInt((x1 - x0) / step) + 1, nz = Mathf.CeilToInt((z1 - z0) / step) + 1; var v = new Vector3[nx * nz]; var uv = new Vector2[v.Length]; var tri = new List<int>((nx - 1) * (nz - 1) * 6);
             for (var j = 0; j < nz; j++) for (var i = 0; i < nx; i++) { float u = i / (float)(nx - 1), w = j / (float)(nz - 1), x = Mathf.Lerp(x0, x1, u), z = Mathf.Lerp(z0, z1, w); v[j * nx + i] = new Vector3(x, h(x, z), z); uv[j * nx + i] = new Vector2(u, w); }
-            for (var j = 0; j < nz - 1; j++) for (var i = 0; i < nx - 1; i++) { int a = j * nx + i, b = a + 1, c = a + nx, d = c + 1; if (v[a].y < -2.4f && v[b].y < -2.4f && v[c].y < -2.4f && v[d].y < -2.4f) continue; tri.Add(a); tri.Add(c); tri.Add(b); tri.Add(b); tri.Add(c); tri.Add(d); }
+            for (var j = 0; j < nz - 1; j++) for (var i = 0; i < nx - 1; i++) { int a = j * nx + i, b = a + 1, c = a + nx, d = c + 1; if (v[a].y < floor && v[b].y < floor && v[c].y < floor && v[d].y < floor) continue; tri.Add(a); tri.Add(c); tri.Add(b); tri.Add(b); tri.Add(c); tri.Add(d); }
             var m = Own(new Mesh { name = name }); if (v.Length > 65000) m.indexFormat = IndexFormat.UInt32; m.vertices = v; m.uv = uv; m.SetTriangles(tri, 0); m.RecalculateNormals(); m.RecalculateBounds();
-            var px = new Color32[tex * tex]; for (var j = 0; j < tex; j++) for (var i = 0; i < tex; i++) { float x = Mathf.Lerp(x0, x1, (i + 0.5f) / tex), z = Mathf.Lerp(z0, z1, (j + 0.5f) / tex); px[j * tex + i] = paint(x, z, h(x, z)); }
+            var px = new Color32[tex * tex]; for (var j = 0; j < tex; j++) for (var i = 0; i < tex; i++) { float x = Mathf.Lerp(x0, x1, (i + 0.5f) / tex), z = Mathf.Lerp(z0, z1, (j + 0.5f) / tex); var c = paint(x, z, h(x, z)); if (Nature.On && c.g > c.r) c.a = 0f; px[j * tex + i] = c; }      // gerçek görünümde saydamlık kumun payıdır: yeşil yer çimendir
             var t = Own(new Texture2D(tex, tex, TextureFormat.RGBA32, true) { wrapMode = TextureWrapMode.Clamp, anisoLevel = 4 }); t.SetPixels32(px); t.Apply(true, true);
             var mat = ShaderMat("Pofi/Ground", Grass); mat.SetTexture("_BaseMap", t); mat.SetFloat("_RockStrata", 1f); var s = Shape(name, Set != null ? Set : Root3, m, mat, Vector3.zero); s.GetComponent<MeshRenderer>().receiveShadows = true; return s;
         }
+
+        /// <summary>
+        /// Gerçek deniz: kıyıya yürüyen dalga, dantel köpük, ıslak kum. <paramref name="ground"/> zeminin yüksekliği (denizin altı da), <paramref name="level"/> suyun yüksekliği;
+        /// kıyı haritası (<paramref name="x0"/>, <paramref name="z0"/>) köşesinden <paramref name="width"/> metre karedir, dışında son değer sürer. Eski görünümde null: <see cref="Sea"/> kurulur.
+        /// </summary>
+        protected Transform RealSea(Func<float, float, float> ground, float level, float x0, float z0, float width)
+        {
+            if (!Nature.On) return null; Nature.Shore(ground, x0, z0, width, level, Root3.position); _tmp.Clear(); var go = Nature.Sea(Set != null ? Set : Root3, 0f, _tmp); foreach (var o in _tmp) Own(o); _tmp.Clear(); return go != null ? go.transform : null;
+        }
+
+        /// <summary>Yüzenin yeri ve duruşu: gerçek denizde dalganın kendisi, eski görünümde <paramref name="old"/> yüksekliği. <paramref name="sway"/>: eğime uyma payı.</summary>
+        protected Vector3 Float(Vector3 at, float old, float sway, out Quaternion tilt)
+        {
+            tilt = Quaternion.identity; if (!Nature.On) { at.y += old; return at; }
+            at.y += Nature.Swell(Root3.position + at, out var g); tilt = Quaternion.FromToRotation(Vector3.up, new Vector3(-g.x * sway, 1f, -g.y * sway)); return at;
+        }
+
+        private readonly List<UnityEngine.Object> _tmp = new List<UnityEngine.Object>();
 
         /// <summary>Dalgalı deniz; kıyı köpüğü ve sığ turkuaz <paramref name="shore"/>'dan (kıyıya uzaklık, m; karada ≤ 0).</summary>
         protected Transform Sea(float x0, float x1, float z0, float z1, float step, Func<float, float, float> shore, float amp = 0.12f)

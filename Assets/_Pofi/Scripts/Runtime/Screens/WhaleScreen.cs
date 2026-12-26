@@ -27,15 +27,17 @@ namespace Pofi.Screens
         protected override void BuildWorld()
         {
             App.Stage.SetSkyTones(Theme.Hex("#5C86D6"), Theme.Hex("#F6B08E"), Theme.Hex("#FFD9A0"), Theme.Hex("#F7C1A0"), 0.8f, 1f); Ambient("#C4B4D6", "#CFA49B", "#6E6F92");
-            Lamp("Sun", 21f, 196f, new Color(1f, 0.80f, 0.56f), 1.15f); Lamp("Rim", 38f, 20f, new Color(0.72f, 0.82f, 1f), 0.62f); Haze("#F6C6A6", 0.62f, 34f, 80f);
+            Lamp("Sun", 21f, 196f, new Color(1f, 0.80f, 0.56f), 1.15f); Lamp("Rim", 38f, 20f, new Color(0.72f, 0.82f, 1f), 0.62f); Haze("#F6C6A6", 0.62f, 34f, 80f); RealSky(196f, 0.85f, 21f, 1.15f);
         }
 
         protected override void Restart()
         {
             NewSet("Whale"); Rnd = new System.Random(DaySeed); _song = new WhaleSong(Band, DaySeed); _pads.Clear(); _friends.Clear(); _friendK.Clear(); _end = 0f; _photo = false; _shown = -1; _nod = _spout = _idle = _dive = _bow = 0f; _rainbow = null;
-            float Shore(float x, float z) => z < -9f ? 0f : (z + 9f) * 1.1f + 1.4f * Mathf.Sin(x * 0.2f); var sea = Sea(-150f, 150f, -20f, 170f, 2.4f, Shore, 0.10f).GetComponent<MeshRenderer>().sharedMaterial;
-            sea.SetColor("_Deep", Theme.Hex("#2E6E9E")); sea.SetColor("_Shallow", Theme.Hex("#4FB5B8")); sea.SetColor("_Sky", Theme.Hex("#F3B79A")); sea.SetFloat("_SpecStrength", 0.75f); sea.SetFloat("_Gloss", 90f);
-            Land("Beach", (x, z) => -1.6f + Mathf.Max(0f, -6.5f - z + 1.4f * Mathf.Sin(x * 0.2f)) * 0.42f, (x, z, y) => { var c = Color.Lerp(Sand, GrassDark, Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(2.2f, 3f, y))); c.a = c.g > c.r ? 0f : 1f; return c; }, -40f, 40f, -26f, -4f, 1.1f, 128);
+            float Coast(float x, float z) => -1.6f + (-6.5f - z + 1.4f * Mathf.Sin(x * 0.2f)) * (z > -6.5f + 1.4f * Mathf.Sin(x * 0.2f) ? 0.10f : 0.42f);
+            float Shore(float x, float z) => z < -9f ? 0f : (z + 9f) * 1.1f + 1.4f * Mathf.Sin(x * 0.2f);
+            if (RealSea(Coast, 0f, -60f, -26f, 120f) == null) { var sea = Sea(-150f, 150f, -20f, 170f, 2.4f, Shore, 0.10f).GetComponent<MeshRenderer>().sharedMaterial;
+            sea.SetColor("_Deep", Theme.Hex("#2E6E9E")); sea.SetColor("_Shallow", Theme.Hex("#4FB5B8")); sea.SetColor("_Sky", Theme.Hex("#F3B79A")); sea.SetFloat("_SpecStrength", 0.75f); sea.SetFloat("_Gloss", 90f); }
+            Land("Beach", Nature.On ? (System.Func<float, float, float>)Coast : (x, z) => -1.6f + Mathf.Max(0f, -6.5f - z + 1.4f * Mathf.Sin(x * 0.2f)) * 0.42f, (x, z, y) => { var c = Color.Lerp(Sand, GrassDark, Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(2.2f, 3f, y))); c.a = c.g > c.r ? 0f : 1f; return c; }, -40f, 40f, -26f, Nature.On ? 14f : -4f, 1.1f, 128, -3.6f);
             // iskele: iki sıra kütük, babalar, halat, fenerler
             var deck = NatureMeshes.Put(Set, "deck", Own(NatureMeshes.ToMesh(NatureShape.LogBridge(15f, 3.4f), "whaledeck"))); deck.transform.localPosition = new Vector3(-1.4f, 0.95f, -5.6f); deck.transform.localRotation = Quaternion.Euler(0f, 90f, 0f);
             var w = new TreeMesh(); foreach (var z in new[] { 1.4f, -2.2f, -5.8f, -9.4f }) foreach (var s in new[] { -1f, 1f }) { var x = -1.4f + s * 1.75f; NatureShape.Pole(w, new List<P3> { new P3(x, -2.2f, z), new P3(x + 0.03f, 1.0f, z), new P3(x, 1.78f, z) }, 0.17f, 0.14f, 10, true); if (z > -9f) { var rope = new List<P3>(); for (var i = 0; i <= 8; i++) { var k = i / 8f; rope.Add(new P3(x, 1.62f - 0.34f * Mathf.Sin(k * Mathf.PI), z - 3.6f * k)); } NatureShape.Pole(w, rope, 0.035f, 0.035f, 6, false); } } NatureMeshes.Put(Set, "Posts", Own(NatureMeshes.ToMesh(w, "whaleposts")));

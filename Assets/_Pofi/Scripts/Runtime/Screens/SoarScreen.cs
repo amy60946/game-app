@@ -34,7 +34,7 @@ namespace Pofi.Screens
         protected override void BuildWorld()
         {
             App.Stage.SetSkyTones(Theme.Hex("#4FA8EE"), Theme.Hex("#8CCBF6"), Theme.Hex("#DDF1FB"), Theme.Hex("#DDF1FB"), 0.9f, 1f); Ambient("#AFCFE8", "#98AEB4", "#707B66");
-            Lamp("Sun", 44f, -28f, new Color(1f, 0.95f, 0.84f), 1.3f); Lamp("Rim", 22f, 170f, new Color(0.75f, 0.9f, 1f), 0.4f); Haze("#BFE0F4", 0.70f, 34f, 75f);
+            Lamp("Sun", 44f, -28f, new Color(1f, 0.95f, 0.84f), 1.3f); Lamp("Rim", 22f, 170f, new Color(0.75f, 0.9f, 1f), 0.4f); Haze("#BFE0F4", 0.70f, 34f, 75f); RealSky(-70f);
         }
 
         private static readonly Color Moss = new Color(0.17f, 0.31f, 0.14f);
@@ -67,7 +67,7 @@ namespace Pofi.Screens
                 c = Color.Lerp(c, Earth * 0.82f, 0.5f * Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.70f, 0.78f, Mathf.PerlinNoise(x * 0.23f + 8f, z * 0.23f)))); c.a = 0f; return c;
             }, -62f, 62f, -24f, len + 46f, 1.9f, 768);
             Bushes(len);
-            Sea(-150f, 150f, -30f, len + 60f, 3.2f, (x, z) => { var y = Mathf.Abs(x) < 62f ? Ground(x, z) : -3f; return y > 0f ? 0f : -y * 4.2f; }, 0.10f);
+            if (RealSea((x, z) => Mathf.Abs(x) < 62f && z < len + 46f ? Ground(x, z) : Mathf.Max(-12f, -3.2f - 0.08f * Mathf.Max(Mathf.Abs(x) - 62f, z - len - 46f)), 0f, -150f, -34f, Mathf.Max(300f, (len + 90f) * 512f / 451f)) == null) Sea(-150f, 150f, -30f, len + 60f, 3.2f, (x, z) => { var y = Mathf.Abs(x) < 62f ? Ground(x, z) : -3f; return y > 0f ? 0f : -y * 4.2f; }, 0.10f);
             // orman: her tür kendi öbeğinde, 45 m'lik dilimlerle (arkada kalan çizilmez)
             foreach (var kind in new[] { "t_pine0", "t_pine1", "t_cypress", "t_round0", "t_birch" })
                 for (var z0 = -20f; z0 < len * 0.52f; z0 += 45f)

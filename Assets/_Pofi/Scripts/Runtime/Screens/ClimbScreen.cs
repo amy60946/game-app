@@ -21,6 +21,7 @@ namespace Pofi.Screens
         private ClimbRun _run; private readonly List<ClimbEvent> _ev = new List<ClimbEvent>();
         private Transform _okti, _pet, _cloud, _gust, _shade; private GlidePose _glide; private LightRing _charge; private HandHint _hand; private Text _seedText;
         private readonly List<LightRing> _marks = new List<LightRing>(); private readonly Dictionary<int, Transform> _seeds = new Dictionary<int, Transform>();
+        private readonly List<(Vector3 At, float Reach, Color C, float Power)> _glow = new List<(Vector3, float, Color, float)>();      // mağaranın kendi ışıkları: mantar, kristal
         private readonly List<Transform> _blooms = new List<Transform>(); private readonly List<Transform> _shake = new List<Transform>();
         private float _face = 1f, _squash = 1f, _spin, _end, _light, _sway, _look; private bool _held, _photo, _told; private Vector3 _cam; private int _shown = -1;
 
@@ -29,9 +30,9 @@ namespace Pofi.Screens
             Haze("#BFDDF2", 0.62f, 26f, 60f); Mood(0f);
             var far = new GameObject("Far").transform; far.SetParent(Root3, false); Set = far;
             // yarın arkasındaki dünya: deniz, çamlı tepeler, bulut kümeleri
-            Sea(-240f, 240f, 30f, 420f, 9f, null, 0.25f).localPosition = Vector3.up * -16f;
             float Hill(float x, float z) { var d = Mathf.Abs(x) * 0.018f; return -19f + 25f * Mathf.PerlinNoise(x * 0.021f + 3f, z * 0.024f + 8f) * Mathf.Clamp01(0.25f + d) + 6f * Mathf.PerlinNoise(x * 0.09f, z * 0.09f); }
-            Land("Hills", Hill, (x, z, y) => Color.Lerp(GrassDark, Grass, Mathf.PerlinNoise(x * 0.11f, z * 0.11f)), -150f, 150f, 34f, 120f, 4f, 128);
+            var near = RealSea((x, z) => z < 34f || z > 124f || Mathf.Abs(x) > 150f ? -28f : Hill(x, z), -16f, -200f, 20f, 400f); if (near == null) Sea(-240f, 240f, 30f, 420f, 9f, null, 0.25f).localPosition = Vector3.up * -16f;
+            Land("Hills", Hill, (x, z, y) => { var c = Color.Lerp(GrassDark, Grass, Mathf.PerlinNoise(x * 0.11f, z * 0.11f)); if (near == null) return c; c = Color.Lerp(Sand, c, Mathf.InverseLerp(-15.2f, -14f, y)); c.a = c.g > c.r ? 0f : 1f; return c; }, -150f, 150f, 34f, 120f, near != null ? 2.5f : 4f, 128, near != null ? -19.5f : -2.4f);
             foreach (var kind in new[] { "t_pine0", "t_pine1", "t_round1" })
             {
                 var l = new List<(Vector3, float, float)>(); for (var i = 0; i < 80; i++) { float x = R(-125f, 125f), z = R(36f, 100f), y = Hill(x, z); if (y > -13f) l.Add((new Vector3(x, y - 0.3f, z), R(6f, 10f), R(0f, 360f))); } Forest(kind, l);
@@ -51,6 +52,8 @@ namespace Pofi.Screens
             App.Stage.SetSkyTones(C(SkyT), C(MidT), C(HorT), C(HorT), 0.6f, k > 0.5f ? 0.8f : 0.2f);
             RenderSettings.ambientSkyColor = C(AmbSky); RenderSettings.ambientEquatorColor = C(AmbMid); RenderSettings.ambientGroundColor = C(AmbLow);
             Lamp("Sun", 46f, C(SunT), SunPower, k); Lamp("Rim", 24f, 200f, C(RimT), 0.5f);
+            // gerçek görünüm: mağarada gün ışığı ağızdan sızar (kısık, serin), yarda ikindi, bulutların üstünde altın saat
+            var open = Mathf.Clamp01(k); if (RealSky(-40f, Mathf.Clamp01(k - 1f) * 0.7f, 42f, Mathf.Lerp(0.34f, 1.25f, open), Mathf.Lerp(0.55f, 1f, open)) && open < 1f) Lamp("Sun", 42f, -40f, Color.Lerp(new Color(0.72f, 0.85f, 1f), Nature.SunColor, open), Mathf.Lerp(0.34f, 1.25f, open));
         }
 
         private void Lamp(string name, float pitch, Color c, float[] power, float k) { var i = Mathf.Min(1, (int)k); Lamp(name, pitch, 28f, c, Mathf.Lerp(power[i], power[i + 1], k - i)); }
@@ -60,7 +63,7 @@ namespace Pofi.Screens
         protected override void Restart()
         {
             NewSet("Climb");
-            Rnd = new System.Random(DaySeed); _run = new ClimbRun(ClimbCourse.Build(Band, DaySeed)); _marks.Clear(); _seeds.Clear(); _blooms.Clear(); _shake.Clear(); _end = 0f; _photo = false; _held = false; _spin = 0f; _shown = -1; Mood(0f);
+            Rnd = new System.Random(DaySeed); _run = new ClimbRun(ClimbCourse.Build(Band, DaySeed)); _marks.Clear(); _seeds.Clear(); _blooms.Clear(); _shake.Clear(); _glow.Clear(); _end = 0f; _photo = false; _held = false; _spin = 0f; _shown = -1; Mood(0f);
             var path = _run.Path; var caveTop = path.Find(l => l.Kind == LedgeKind.Gust).Y + 3f; var top = path[path.Count - 1];
             Wall(caveTop, top.Y);
             var green = new List<Plant>(); var tops = new Dictionary<int, float>(); var pines = new List<(Vector3, float, float)>();
@@ -79,8 +82,8 @@ namespace Pofi.Screens
                     if (l.Zone == ClimbZone.Cliff && i % 2 == 0) { var s = l.X > 0f ? 1f : -1f; var px = l.X + s * R(1.6f, 2.6f); pines.Add((new Vector3(px, l.Y - 0.9f, 1.5f), R(2.6f, 4.4f), R(0f, 360f))); Rock(RockKind.Boulder, i % 5, new Vector3(px, l.Y - 1.5f, 1.8f), R(0.8f, 1.2f), R(0f, 360f)); }
                     if (l.Zone == ClimbZone.Cave)
                     {
-                        var s = i % 2 == 0 ? 1f : -1f; var m = Model("kr_shroom", Set, new Vector3(l.X + s * R(0.75f, 1.0f), l.Y - 0.08f, l.Z + R(0.7f, 1.1f)), R(0.7f, 1.2f), R(0f, 360f), false); var g = GainFx.Glow(m, Theme.Hex(i % 2 == 0 ? "#7DF3E1" : "#B7A2FF"), 0.45f, false); g.localPosition = Vector3.up * 0.45f; g.localScale = Vector3.one * 1.3f;
-                        if (i % 2 == 0) Model("kr_cluster_a", Set, new Vector3(l.X - s * R(2.2f, 3.4f), l.Y - R(0.4f, 1.2f), 2.2f), R(0.8f, 1.3f), R(0f, 360f), false);
+                        var s = i % 2 == 0 ? 1f : -1f; var m = Model("kr_shroom", Set, new Vector3(l.X + s * R(0.75f, 1.0f), l.Y - 0.08f, l.Z + R(0.7f, 1.1f)), R(0.7f, 1.2f), R(0f, 360f), false); var g = GainFx.Glow(m, Theme.Hex(i % 2 == 0 ? "#7DF3E1" : "#B7A2FF"), 0.45f, false); g.localPosition = Vector3.up * 0.45f; g.localScale = Vector3.one * (Nature.On ? 0.7f : 1.3f); _glow.Add((m.localPosition + new Vector3(0f, 0.65f, -0.35f), 4.2f, new Color(0.45f, 1f, 0.88f), 1.5f));
+                        if (i % 2 == 0) { var cr = Model("kr_cluster_a", Set, new Vector3(l.X - s * R(2.2f, 3.4f), l.Y - R(0.4f, 1.2f), 2.2f), R(0.8f, 1.3f), R(0f, 360f), false); _glow.Add((cr.localPosition + new Vector3(0f, 0.8f, -0.8f), 5.5f, new Color(0.62f, 0.56f, 1f), 2.2f)); }
                     }
                 }
                 if (l.Seed) { var a = path[i - 1]; var g = GainFx.Glow(Set, Theme.Hex(l.Zone == ClimbZone.Cave ? "#8FF7E6" : "#FFE27A"), 1.15f, false); g.localPosition = new Vector3((a.X + l.X) * 0.5f, (a.Y + l.Y) * 0.5f + (l.Far ? 2.3f : 1.5f), l.Z); g.localScale = Vector3.one * 0.62f; _seeds[i] = g; }
@@ -207,6 +210,7 @@ namespace Pofi.Screens
             if (st == ClimbState.Fall && _run.T > 0.2f) { var target = _okti.localPosition + new Vector3(0f, -0.95f, 0f); _cloud.localPosition = _cloud.localPosition.y < _okti.localPosition.y - 8f ? target + new Vector3(0f, -4f, 0f) : Vector3.Lerp(_cloud.localPosition, target, 1f - Mathf.Exp(-dt * 13f)); } else _cloud.localPosition += Vector3.down * dt * 5f;
             if (_gust != null) for (var i = 0; i < _gust.childCount; i++) { var k = Mathf.Repeat(t * 0.32f + i / (float)_gust.childCount, 1f); var c = _gust.GetChild(i); c.localPosition = new Vector3(Mathf.Sin(k * 9f + i) * 0.25f, k * 8f, 0f); c.localScale = Vector3.one * Mathf.Lerp(1.6f, 2.8f, k) * Mathf.Sin(k * Mathf.PI); }
             var want = _run.Here.Zone == ClimbZone.Cave ? (_run.Here.Kind == LedgeKind.Gust && st == ClimbState.Walk ? _run.T : 0f) : _run.Here.Zone == ClimbZone.Cliff ? 1f : 2f; if (Mathf.Abs(_light - want) > 0.002f) Mood(Mathf.MoveTowards(_light, want, dt * 0.55f));
+            if (Nature.On) { Nature.LampsBegin(); if (_light < 0.99f) foreach (var g in _glow) if (Mathf.Abs(g.At.y - _okti.localPosition.y) < 7f) Nature.Lamp(Root3.position + g.At, g.Reach, g.C, g.Power * (1f - 0.8f * _light) * (0.94f + 0.06f * Mathf.Sin(t * 1.1f + g.At.x))); Nature.LampsEnd(); }
         }
 
         private void PlaceCamera(float k)

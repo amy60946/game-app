@@ -12,6 +12,7 @@ Shader "Pofi/Ground"
         _Cobble ("Kaldırım taşı gücü", Float) = 0
         _DetailMap ("Ayrıntı maskesi (r: yola yakınlık 3 m, g: ağaç gölgesi, b: göl kıyısı 2,5 m)", 2D) = "black" {}
         _Detail ("Patika ve orman tabanı ayrıntısı", Float) = 0
+        _Kova ("Kazılan kum: boyanın nemi kumda görünür, dalga içeri vurmaz (Kumsal Ustası)", Float) = 0
     }
     SubShader
     {
@@ -31,7 +32,7 @@ Shader "Pofi/Ground"
 
             CBUFFER_START(UnityPerMaterial)
                 float4 _BaseMap_ST;
-                float _RippleStrength, _WetLevel, _RockStrata, _Cobble, _Detail;
+                float _RippleStrength, _WetLevel, _RockStrata, _Cobble, _Detail, _Kova;
             CBUFFER_END
             TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
             TEXTURE2D(_MaskMap); SAMPLER(sampler_MaskMap);
@@ -218,9 +219,10 @@ Shader "Pofi/Ground"
                 {
                     float2 slope, hs = _PofiLandRect.w > 0.0 ? PofiLandSoft(p) : float2(1.0, -20.0); float y = _PofiLandRect.w > 0.0 ? ws.y - _PofiSu : 1.0, r;
                     float3 k = PofiSandColor(p, 1.0 - smoothstep(9.0, 30.0, camd), nz.b, slope, r);
-                    float swash = PofiSwash(PofiPhase(p)), film = 1.0 - smoothstep(swash, swash + 0.10, y); wet = 1.0 - smoothstep(0.08, 0.20, y + (nz.r - 0.5) * 0.07); under = 1.0 - smoothstep(-0.06, 0.03, y - swash);
+                    float swash = lerp(PofiSwash(PofiPhase(p)), -0.03, _Kova * smoothstep(-0.5, -1.8, hs.y)), film = 1.0 - smoothstep(swash, swash + 0.10, y); wet = 1.0 - smoothstep(0.08, 0.20, y + (nz.r - 0.5) * 0.07); under = 1.0 - smoothstep(-0.06, 0.03, y - swash);
                     depth = max(PofiDepth(hs) + swash * under, 0.0) * step(0.0, hs.y + 0.5);
                     k = lerp(k, k * k * float3(0.92, 0.86, 0.80) * 1.02, wet * lerp(0.93, 0.40, smoothstep(0.0, 0.25, depth) * under)); r = lerp(r, lerp(0.52, 0.17, film), wet); slope *= lerp(1.0, lerp(0.42, 0.10, film), wet);
+                    k *= lerp(1.0, clamp(dot(albedo, float3(0.3, 0.6, 0.1)) / 0.67, 0.35, 1.08), _Kova);      // eşelenen kum nemli ve koyudur
                     // deniz dibi: açık renk kum, çayır ve resif lekeleri
                     float reef = smoothstep(0.50, 0.62, PofiG(p * 0.052 + 3.0) * 0.62 + PofiG(p * 0.17) * 0.28 + PofiG(p * 0.7) * 0.10) * smoothstep(0.75, 1.5, depth);
                     k = lerp(k, float3(0.70, 0.64, 0.50) * (0.85 + 0.3 * nz.r), smoothstep(0.03, 0.6, depth) * under * 0.75); k = lerp(k, float3(0.075, 0.085, 0.050) * (0.5 + 1.1 * nz.g), reef * 0.90);
