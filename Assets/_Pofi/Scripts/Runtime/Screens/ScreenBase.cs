@@ -238,7 +238,7 @@ namespace Pofi.Screens
             var root = Modal(560f, out var box, false);
             void Close() { Audio.Voice.StopIf(say); if (root != null) Destroy(root.gameObject); }
             ModalTitle(box, T("push.ask_title"));
-            Ui.Label(box, say, Th.Font(36), Th.Text, new Vector2(0.5f, 0.6f), new Vector2(840f, 230f), FontStyle.Bold);
+            Ui.Label(box, say, Th.Font(42), Th.Text, new Vector2(0.5f, 0.58f), new Vector2(840f, 230f), FontStyle.Bold);
             var size = new Vector2(400f, 116f);   // iki yanıt aynı boyda ve renkte: çocuğa baskı yok
             Ui.Button(box, Th, T("push.ask_yes"), new Vector2(0.27f, 0.17f), size, () =>
             {
