@@ -323,6 +323,7 @@ namespace Pofi.Screens
             Say = Bubble();
             BuildHud();
             Playing = true;
+            App.GameStarted();
         }
 
         protected virtual void BuildHud() { }
