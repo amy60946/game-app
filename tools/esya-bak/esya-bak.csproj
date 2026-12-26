@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- El işi eşyaları (World/Craft ile örülenler) Unity'siz dosyaya yazar: art/gercekci/arayuz/eliskur.py bunları Blender'la çizer. -->
+  <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net8.0</TargetFramework><LangVersion>9.0</LangVersion><EnableDefaultCompileItems>false</EnableDefaultCompileItems><NoWarn>CS0649;CS0169;CS1591;CS0414;CS0108</NoWarn><InvariantGlobalization>true</InvariantGlobalization></PropertyGroup>
+  <ItemGroup>
+    <Compile Include="Program.cs" /><Compile Include="Unity.cs" />
+    <Compile Include="../../Assets/_Pofi/Scripts/Runtime/World/Craft.cs" /><Compile Include="../../Assets/_Pofi/Scripts/Runtime/World/HomeCraft.cs" /><Compile Include="../../Assets/_Pofi/Scripts/Runtime/World/FoodCraft.cs" />
+    <Compile Include="../../Assets/_Pofi/Scripts/Runtime/World/GroveCraft.cs" /><Compile Include="../../Assets/_Pofi/Scripts/Runtime/World/SeaFinds.cs" /><Compile Include="../../Assets/_Pofi/Scripts/Runtime/World/CoveSet.cs" />
+    <Compile Include="../../Assets/_Pofi/Scripts/Runtime/World/FestivalProps.cs" /><Compile Include="../../Assets/_Pofi/Scripts/Runtime/World/SurpriseModels.cs" /><Compile Include="../../Assets/_Pofi/Scripts/Runtime/World/NatureMeshes.cs" />
+    <Compile Include="../../Assets/_Pofi/Scripts/Logic/**/*.cs" />
+  </ItemGroup>
+  <ItemGroup><PackageReference Include="Newtonsoft.Json" Version="13.0.3" /></ItemGroup>
+</Project>
