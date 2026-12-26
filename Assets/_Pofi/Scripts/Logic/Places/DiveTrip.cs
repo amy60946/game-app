@@ -68,7 +68,13 @@ namespace Pofi.Logic.Places
         /// <summary>Sıradaki hedef: bulunmamış en yakın nesne, hepsi bulunduysa istiridye; bitince null.</summary>
         public (float X, float Y, float Z)? Target()
         {
-            if (Opened) return null; if (Got == Finds.Count) return (0f, Bed(0f, 0f) + 1f, 0f); DiveFind b = null; var bd = 1e9f; foreach (var f in Finds) if (!f.Got) { var d = Dist(f.X, f.Y, f.Z); if (d < bd) { bd = d; b = f; } } return (b.X, b.Y + 0.4f, b.Z);
+            if (Opened) return null; var i = TargetIndex(); return i < 0 ? (0f, Bed(0f, 0f) + 1f, 0f) : (Finds[i].X, Finds[i].Y + 0.4f, Finds[i].Z);
+        }
+
+        /// <summary>Sıradaki hedefin sırası; hepsi bulunduysa −1 (istiridye).</summary>
+        public int TargetIndex()
+        {
+            var b = -1; var bd = 1e9f; for (var i = 0; i < Finds.Count; i++) if (!Finds[i].Got) { var d = Dist(Finds[i].X, Finds[i].Y, Finds[i].Z); if (d < bd) { bd = d; b = i; } } return b;
         }
 
         /// <summary>Otomatik oyuncu (denetim).</summary>
