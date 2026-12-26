@@ -26,7 +26,7 @@ namespace Pofi.UI
             ("film_4_misafir", 1.06f, -1.5f, 0f, 1f, 0f, 0f, 1),
             ("film_3_sis", 1.1f, -1.5f, 1f, 1f, 0f, 0f, 1),   // son cümle: sis nefes alıyor, hapşırık adada (ch1_open)
         };
-        private const float ShotSeconds = 8f, Breath = 0.7f, CrossFade = 1.1f, MaxCrop = 0.1f;
+        private const float ShotSeconds = 8f, Breath = 0.7f, CrossFade = 1.1f, MaxCrop = 0.1f, WideCrop = 0.205f;      // telefon (2,17:1) resimden geniştir: üstten alttan kırpılır, yanda dikiş kalmaz
         private const float Aspect = 1376f / 768f;   // film görselleri 1376×768
 
         public static bool Playing { get; private set; }
@@ -192,11 +192,11 @@ namespace Pofi.UI
             var aspect = art != null ? art.rect.width / art.rect.height : Aspect;
             // ekranı kaplayan boy, ama hiçbir eksende görselin %10'undan fazlası dışarıda kalmaz
             var cover = Mathf.Max(_areaW, _areaH * aspect);
-            var limit = Mathf.Min(_areaW, _areaH * aspect) / (1f - MaxCrop);
+            var crop = _areaW > _areaH * aspect ? WideCrop : MaxCrop; var limit = Mathf.Min(_areaW, _areaH * aspect) / (1f - crop);
             var baseW = Mathf.Min(cover, limit);
             // Ken Burns yakınlaşması kırpma sınırını aşmaz (en çok %14)
             var zoom = Mathf.Lerp(s.S0, s.S1, Mathf.Min(e, 1.4f));
-            var w = Mathf.Min(baseW * Mathf.Lerp(1f, zoom, 0.6f), Mathf.Min(_areaW, _areaH * aspect) / (1f - MaxCrop - 0.04f));
+            var w = Mathf.Min(baseW * Mathf.Lerp(1f, zoom, 0.6f), Mathf.Min(_areaW, _areaH * aspect) / (1f - crop - 0.04f));
             var h = w / aspect;
             var mx = Mathf.Abs(w - _areaW) * 0.5f; var my = Mathf.Abs(h - _areaH) * 0.5f;
             var x = Mathf.Clamp(Mathf.Lerp(s.X0, s.X1, e) / 100f * w, -mx, mx);

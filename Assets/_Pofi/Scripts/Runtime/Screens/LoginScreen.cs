@@ -39,7 +39,7 @@ namespace Pofi.Screens
 
             var login = Ui.FitLayer(Root, "Login", 1920f);
             // oyun adı: oyun yazı tarzında (tanışma ekranı başlığıyla aynı), müzik düğmesinin altında kalır
-            if (!Logo(login, new Vector2(0.72f, 0.84f), 270f)) Candy.Caption(login, T("auth.title"), 104, new Vector2(0.72f, 0.84f), new Vector2(1000f, 140f), Vector2.zero, Candy.Deep(Candy.Orange));
+            if (!Logo(login, new Vector2(0.72f, 0.866f), 258f)) Candy.Caption(login, T("auth.title"), 104, new Vector2(0.72f, 0.84f), new Vector2(1000f, 140f), Vector2.zero, Candy.Deep(Candy.Orange));
 
             // pencere: oyundaki pencerelerle aynı krem kart + mavi kurdele başlık
             var card = Ui.Rect(login, "Card", new Vector2(0.72f, 0.40f), new Vector2(880f, 600f));
