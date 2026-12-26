@@ -6835,15 +6835,15 @@
    "tts": "Söylediğin için teşekkürler!"
   },
   {
-   "key": "413027793e3943ca",
-   "text": "Okti sana haber gönderebilir! İzin için bu ekranı ebeveynine göster.",
+   "key": "9ab4d1ff044e239a",
+   "text": "Sana adadan haber gönderelim mi? Haberler yalnız ailen Moyo'dan açarsa gelir.",
    "role": "anlatici",
-   "src": "tr:push.invite_text",
+   "src": "tr:push.ask_text",
    "who": "narrator",
-   "sec": 4.12,
+   "sec": 5.02,
    "seed": "film",
    "cer": 0.0,
-   "tts": "Okti sana haber gönderebilir! İzin için bu ekranı ebeveynine göster."
+   "tts": "Sana adadan haber gönderelim mi? Haberler yalnız ailen Moyo'dan açarsa gelir."
   },
   {
    "key": "681a93e2f3ea820a",
@@ -13015,50 +13015,6 @@
    "seed": "film",
    "cer": 0.0,
    "tts": "Kömür'e dokun, birlikte top oynayın!"
-  },
-  {
-   "key": "914258134b56561e",
-   "text": "Çıt sana haber gönderebilir! İzin için bu ekranı ebeveynine göster.",
-   "role": "anlatici",
-   "src": "tr:push.invite_text:cit",
-   "who": "narrator",
-   "sec": 4.08,
-   "seed": "film",
-   "cer": 0.0,
-   "tts": "Çıt sana haber gönderebilir! İzin için bu ekranı ebeveynine göster."
-  },
-  {
-   "key": "84fcfb884d95211d",
-   "text": "Seki sana haber gönderebilir! İzin için bu ekranı ebeveynine göster.",
-   "role": "anlatici",
-   "src": "tr:push.invite_text:seki",
-   "who": "narrator",
-   "sec": 4.25,
-   "seed": "film",
-   "cer": 0.0,
-   "tts": "Seki sana haber gönderebilir! İzin için bu ekranı ebeveynine göster."
-  },
-  {
-   "key": "06968705e8458529",
-   "text": "Tını sana haber gönderebilir! İzin için bu ekranı ebeveynine göster.",
-   "role": "anlatici",
-   "src": "tr:push.invite_text:tini",
-   "who": "narrator",
-   "sec": 4.24,
-   "seed": "film",
-   "cer": 0.0,
-   "tts": "Tını sana haber gönderebilir! İzin için bu ekranı ebeveynine göster."
-  },
-  {
-   "key": "e3b055eb29faaecd",
-   "text": "Kömür sana haber gönderebilir! İzin için bu ekranı ebeveynine göster.",
-   "role": "anlatici",
-   "src": "tr:push.invite_text:komur",
-   "who": "narrator",
-   "sec": 4.24,
-   "seed": "film",
-   "cer": 0.0,
-   "tts": "Kömür sana haber gönderebilir! İzin için bu ekranı ebeveynine göster."
   },
   {
    "key": "c1ba471a736e1d9a",
