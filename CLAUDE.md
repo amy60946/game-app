@@ -364,3 +364,4 @@
 - **Gerçekçi görünüm** (25–26 Aralık 2026, kullanıcı: "Evet geniş kapsamlı geliştirmeye başlayabilirsin", gerçekçilik 1B = karakterler dahil her şey): kurallar, kademe, üretim yerleri ve Mac'te deneme araçları `docs/GORSEL.md`. Eski "boyalı maket" hedefinin (15 Ekim) yerine geçer.
   Geri dönüş etiketi `gorsel-geri-donus-2026-12-25`; görsel iş ayrı commit'lerde tutulur. Yeni görünümün dalları `_PofiSky.w > 0.5` iken çalışır; yeni ekran ortamını `World/Nature` ile açar ve `OnDisable`'da `Nature.End` ile kapatır.
   Film ve yükleme resimleri oyunun içinden çekilir (`art/gercekci/film/sahneler.md`); eski çizim betikleri `art/loading/` yalnız arşiv.
+  Ebeveyn resimleri (`UI/Avatars`, 7 adet) Moyo'daki yeni profil resimleriyle aynı (26 Aralık 2026, kullanıcı onayı); kaynak ve sıra `art/parent_avatars/README.md`.

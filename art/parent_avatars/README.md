@@ -1,4 +1,12 @@
-# Ebeveyn avatarları (Okti anne / baba) — TASLAK
+# Ebeveyn avatarları
+
+**26 Aralık 2026 (geçerli olan):** yedi resim Moyo'daki hazır profil resimleriyle aynı (Oguz onayladı). Asılları parent-app `assets/avatars/<kimlik>.jpg` (384 px); `drafts/<kimlik>.png` onların kopyası, oyundaki yuvarlak hâli `python3 art/parent_avatars/to_game.py` üretir. Kimlikler değişmedi:
+`okti` sade Okti (varsayılan) · `okti_anne_1` Çiçekli Okti · `okti_anne_2` Şapkalı Çıt · `okti_anne_3` Gözlüklü Tını · `okti_baba_1` Kâşif Okti · `okti_baba_2` Kaptan Seki · `okti_baba_3` Kasketli Kömür.
+Arkadaşların görünümü değişirse resimler Moyo tarafında yeniden çizilir ve buraya yeniden kopyalanır. `yuzler.py` ve `make_drafts.py` eski yüzlerin betikleridir: çalıştırılırsa `drafts/` içindeki yeni resimlerin üstüne yazar.
+
+---
+
+## Arşiv: önceki yüzler (hepsi Okti)
 
 **24 Aralık 2026:** yedi yüz yeni Okti ile yeniden çizildi (`yuzler.py`, uzun Okti; kimlikler, süsler ve zemin renkleri aynı). Aşağıdaki `make_drafts.py` eski modelin betiği; `yuzler.py` onun süs parçalarını kullanır. Sıra: `yuzler.py` → `to_game.py`.
 Moyo Ebeveyn'deki aynı kimlikli görseller ayrı depoda, oraya o pencere koyar.
