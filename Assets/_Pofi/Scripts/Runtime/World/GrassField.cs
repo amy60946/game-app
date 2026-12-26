@@ -59,7 +59,7 @@ namespace Pofi.World
         }
 
         /// <summary>Bir öbek: rastgele yön ve boyda, uca doğru incelip kıvrılan teller (0,07–0,17 m). uv.x = telin tohumu (ton ve ışık), uv.y = boy.</summary>
-        private static Mesh Clump(int blades, int seg, float half, int seed)
+        internal static Mesh Clump(int blades, int seg, float half, int seed)
         {
             var rnd = new System.Random(seed); float R(float a, float b) => a + (float)rnd.NextDouble() * (b - a);
             var v = new List<Vector3>(); var uv = new List<Vector2>(); var t = new List<int>();

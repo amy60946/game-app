@@ -20,6 +20,8 @@ TEXTURE2D(_PofiTas); SAMPLER(sampler_PofiTas);
 #define M_ORGU 8.0
 #define M_CILA 9.0
 #define M_YOK 10.0
+#define M_SIVA 11.0
+#define M_TOPRAK 12.0
 
 struct Yuzey { half3 c; float2 e; half pur, f0, isik, gol; };      // renk, eğim, pürüz, yansıma, arkadan ışık, kuytu
 
@@ -81,6 +83,16 @@ Yuzey PofiYuzey(half tur, half3 c, float2 uv, float2 dx, float2 dy, half ton)
     {
         half4 q = SAMPLE_TEXTURE2D_GRAD(_PofiTas, sampler_PofiTas, uv * 0.6, dx * 0.6, dy * 0.6);
         y.c *= lerp(0.90, 1.10, q.b); y.e = (q.rg * 2.0 - 1.0) * 0.05; y.pur = 0.20; y.f0 = 0.10;
+    }
+    else if (tur > 10.5 && tur < 11.5)    // kireç badana: mala izi, hafif lekeli, mat
+    {
+        half4 q = SAMPLE_TEXTURE2D_GRAD(_PofiTas, sampler_PofiTas, uv * 0.31, dx * 0.31, dy * 0.31), r = SAMPLE_TEXTURE2D_GRAD(_PofiTas, sampler_PofiTas, uv.yx * 1.13 + 0.4, dx.yx * 1.13, dy.yx * 1.13);
+        y.c *= lerp(0.88, 1.08, q.b) * lerp(0.95, 1.05, r.b); y.e = (q.rg * 2.0 - 1.0) * 0.26 + (r.gr * 2.0 - 1.0) * 0.12; y.pur = 0.88; y.f0 = 0.03;
+    }
+    else if (tur > 11.5)                  // işlenmiş toprak: iri ve ufak kesek, aralarında koyu boşluk
+    {
+        half4 q = SAMPLE_TEXTURE2D_GRAD(_PofiTas, sampler_PofiTas, uv * 1.7, dx * 1.7, dy * 1.7), r = SAMPLE_TEXTURE2D_GRAD(_PofiTas, sampler_PofiTas, uv.yx * 4.6 + 0.3, dx.yx * 4.6, dy.yx * 4.6);
+        half h = q.b * 0.55 + r.b * 0.45; y.c *= lerp(0.42, 1.55, h * h * 1.15); y.e = (q.rg * 2.0 - 1.0) * 0.80 + (r.gr * 2.0 - 1.0) * 0.75; y.pur = 0.95; y.f0 = 0.02; y.gol = lerp(0.40, 1.0, saturate(h * 1.7 - 0.2));
     }
     return y;
 }

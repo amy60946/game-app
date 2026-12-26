@@ -41,7 +41,7 @@ namespace Pofi.Screens
 
         protected override void Build()
         {
-            G.EnsurePlots(App.Level); App.Stage.AllowDrag = false; _set = App.Stage.SetScene(GardenSet.Build); App.Stage.ShowPet(App.Data.Pet(App.State.PetId), App.Growth, App.State.Inventory.Equipped.Values);
+            G.EnsurePlots(App.Level); App.Stage.AllowDrag = false; _set = App.Stage.SetScene(GardenSet.Build, World.Nature.Begin); App.Stage.ShowPet(App.Data.Pet(App.State.PetId), App.Growth, App.State.Inventory.Equipped.Values);
             _petTop = App.Stage.PetTop; Frame(); _can = GardenSet.Can(_set); _basket = GardenSet.Basket(_set); _can.position = _canHome; _basket.position = _basketAt;
             for (var i = 0; i < _drops.Length; i++) { _drops[i].T = Craft.Put(_set, "garden_drop", c => c.With("#7FD3EE", Craft.Shine, 1.05f, 0.25f).Ball(new Vector3(0.020f, 0.040f, 0.020f), 7, 6), null, false); _drops[i].T.gameObject.SetActive(false); }
             var pad = Ui.Fill(Root, "Pad"); var im = pad.gameObject.AddComponent<Image>(); im.color = new Color(0f, 0f, 0f, 0f); var tp = pad.gameObject.AddComponent<TouchPad>(); tp.Down = Down; tp.Move = Move; tp.Up = Up;

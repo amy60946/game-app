@@ -38,7 +38,7 @@ namespace Pofi.Screens
             _picker = new PetPicker(PetRoster.PickList(App.Data).Select(p => p.Id).ToList());
             if (_change) _picker.JumpTo(App.State.PetId);
             App.Stage.AllowDrag = true;
-            App.Stage.SetScene(World.CoveSet.Build);   // canlı koy (23 Aralık 2026; giriş ekranıyla aynı yer)
+            App.Stage.SetScene(World.CoveSet.Build, World.Nature.Begin);   // canlı koy (23 Aralık 2026; giriş ekranıyla aynı yer)
             var fit = Ui.FitScale(1920f, Root.rect.width > 1f ? Root.rect.width : 1920f);
             PetCamera(PetX, Mathf.Lerp(0.36f, 0.27f, fit), Mathf.Lerp(0.68f, 0.83f, fit));             // karakter solda kumda, altında portreler, sağında kâğıt
             App.Stage.Swiped = dir => { if (_going) return; if (dir < 0) _picker.Next(); else _picker.Prev(); Show(true); };

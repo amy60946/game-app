@@ -31,7 +31,7 @@ namespace Pofi.Screens
 
         protected override void Build()
         {
-            App.Stage.SetScene(World.CoveSet.Build);   // canlı koy (23 Aralık 2026)
+            App.Stage.SetScene(World.CoveSet.Build, World.Nature.Begin);   // canlı koy (23 Aralık 2026)
             App.Stage.AllowDrag = true; App.Stage.Tapped = pos => { if (App.Stage.PetHit(pos)) App.Stage.Dance(); };
             // Yatay: solda pet (kumda), sağda kod kartı
             PetCamera(0.3f, 0.13f, 0.8f);

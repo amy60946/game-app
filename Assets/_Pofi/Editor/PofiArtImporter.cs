@@ -157,7 +157,7 @@ namespace Pofi.EditorTools
 
         private static TextureImporterFormat NatureFormat(string path)
         {
-            var n = Path.GetFileNameWithoutExtension(path); if (n.StartsWith("sky_")) return TextureImporterFormat.ASTC_6x6;
+            var n = Path.GetFileNameWithoutExtension(path); if (n.StartsWith("sky_") || n == "view" || n == "isle") return TextureImporterFormat.ASTC_6x6;
             var wood = n.StartsWith("bark") || n.StartsWith("birch") || n.StartsWith("wood") || n.StartsWith("grass") || n.StartsWith("leaf_");      // ağaç takımı: sekiz doku, bellek için bir kademe sıkı
             return Yuzey(n) && n != "tel" ? TextureImporterFormat.ASTC_5x5 : !wood ? TextureImporterFormat.ASTC_4x4 : n.EndsWith("_n") ? TextureImporterFormat.ASTC_5x5 : TextureImporterFormat.ASTC_6x6;
         }
@@ -221,10 +221,10 @@ namespace Pofi.EditorTools
             {
                 // gerçekçi doğa (World/Nature): önceden pişmiş gökyüzü, kum, su. Sayı taşıyan dokular (_n, dalga, köpük, ışık ağı) renk sayılmaz.
                 var nt = (TextureImporter)assetImporter; var n = Path.GetFileNameWithoutExtension(assetPath); var sky = n.StartsWith("sky_");
-                nt.textureType = TextureImporterType.Default; nt.alphaSource = Yuzey(n) ? TextureImporterAlphaSource.FromInput : TextureImporterAlphaSource.None; nt.alphaIsTransparency = false; nt.mipmapEnabled = true;
+                nt.textureType = TextureImporterType.Default; nt.alphaSource = Yuzey(n) || n == "isle" ? TextureImporterAlphaSource.FromInput : TextureImporterAlphaSource.None; nt.alphaIsTransparency = n == "isle"; nt.mipmapEnabled = true;
                 nt.npotScale = TextureImporterNPOTScale.ToLarger;      // boyu ikinin kuvveti olmayan ve ara boylu doku sıkışmaz: 6144'lük gökyüzü derlemede 48 MB tutuyordu
-                nt.sRGBTexture = sky || n == "sand" || n == "rock" || n == "bark" || n == "birch" || n == "wood" || n == "grass"; nt.maxTextureSize = sky ? 8192 : 1024; nt.anisoLevel = sky ? 1 : 8; nt.filterMode = FilterMode.Trilinear;
-                nt.wrapModeU = TextureWrapMode.Repeat; nt.wrapModeV = sky ? TextureWrapMode.Clamp : TextureWrapMode.Repeat;
+                nt.sRGBTexture = sky || n == "sand" || n == "rock" || n == "bark" || n == "birch" || n == "wood" || n == "grass" || n == "view" || n == "isle"; nt.maxTextureSize = sky ? 8192 : n == "view" || n == "isle" ? 2048 : 1024; nt.anisoLevel = sky ? 1 : 8; nt.filterMode = FilterMode.Trilinear;
+                nt.wrapModeU = n == "view" || n == "isle" ? TextureWrapMode.Clamp : TextureWrapMode.Repeat; nt.wrapModeV = sky || n == "view" || n == "isle" ? TextureWrapMode.Clamp : TextureWrapMode.Repeat;
                 nt.textureCompression = TextureImporterCompression.CompressedHQ;
                 foreach (var pn in new[] { "iPhone", "Android" })
                     nt.SetPlatformTextureSettings(new TextureImporterPlatformSettings { name = pn, overridden = true, maxTextureSize = nt.maxTextureSize, format = NatureFormat(assetPath), compressionQuality = 100 });

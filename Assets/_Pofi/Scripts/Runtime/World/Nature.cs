@@ -23,6 +23,8 @@ namespace Pofi.World
         private static readonly Vector4 AmbR = new Vector4(-0.027f, 0.061f, 0.048f, 0.447f), AmbG = new Vector4(-0.018f, 0.141f, 0.024f, 0.484f), AmbB = new Vector4(0.002f, 0.293f, -0.021f, 0.534f);
 
         private static readonly int SkyTexId = Shader.PropertyToID("_PofiSkyTex"), SkyId = Shader.PropertyToID("_PofiSky"), DuskId = Shader.PropertyToID("_PofiDusk");
+        private static readonly int RoomId = Shader.PropertyToID("_PofiOda");      // oda ışığı: xy pencerenin güneşe dik düzlemdeki yeri, z arka duvar, w açık
+        private static readonly int SeaYId = Shader.PropertyToID("_PofiSu");      // deniz yüzeyinin dünya yüksekliği (adada 0)
         private static readonly int LandId = Shader.PropertyToID("_PofiLand"), LandRectId = Shader.PropertyToID("_PofiLandRect");
         private static readonly int AmbRId = Shader.PropertyToID("_PofiAmbR"), AmbGId = Shader.PropertyToID("_PofiAmbG"), AmbBId = Shader.PropertyToID("_PofiAmbB");
         private static readonly int SandId = Shader.PropertyToID("_PofiSand"), SandNId = Shader.PropertyToID("_PofiSandN"), CausticId = Shader.PropertyToID("_PofiCaustic"), RockId = Shader.PropertyToID("_PofiRock"), RockNId = Shader.PropertyToID("_PofiRockN");
@@ -49,11 +51,45 @@ namespace Pofi.World
             Keep.Clear(); Keep.Add(sky);
             Shader.SetGlobalTexture(SkyTexId, sky);
             Set(SandId, "sand"); Set(SandNId, "sand_n"); Set(CausticId, "caustic"); Set(RockId, "rock"); Set(RockNId, "rock_n");
-            Shader.SetGlobalVector(LandRectId, Vector4.zero);
+            Shader.SetGlobalVector(LandRectId, Vector4.zero); Shader.SetGlobalVector(RoomId, Vector4.zero); Shader.SetGlobalFloat(SeaYId, 0f);
             for (var i = 0; i < Rings.Length; i++) Rings[i] = new Vector4(0f, 0f, -100f, 0f);
             Shader.SetGlobalVectorArray(RingsId, Rings);
             Dusk(0f);
             if (stage != null) stage.Daylight(true, SunColor);
+        }
+
+        /// <summary>
+        /// Oda ışığı (Evim, dolap, dükkân): güneş çıtalı pencerelerden zemine düşer, gölge ahşabın ve badananın sekmesiyle ılıktır, tavan ve köşeler kuytudur
+        /// (PofiDoga: PofiPencere, PofiKuytu). <paramref name="wall"/>: arka duvarın dünya z'si.
+        /// </summary>
+        public static void Room(Stage stage, float wall)
+        {
+            Begin(stage); if (!On) return;
+            Shader.SetGlobalVector(RoomId, new Vector4(0f, 1.15f, wall, 1f)); Shader.SetGlobalVector(SkyId, new Vector4(SkyTurn, 1f, 3.6f, 1f));
+            Shader.SetGlobalVector(AmbRId, new Vector4(0.03f, 0.07f, 0.03f, 0.50f)); Shader.SetGlobalVector(AmbGId, new Vector4(0.03f, 0.065f, 0.03f, 0.44f)); Shader.SetGlobalVector(AmbBId, new Vector4(0.03f, 0.06f, 0.03f, 0.37f));
+        }
+
+        /// <summary>
+        /// Pencerenin ardındaki ada: gerçek adadan çekilmiş resim (Resources/Nature/view), <paramref name="half"/> yarıçaplı cam. Yeni görünüm kapalıysa null.
+        /// </summary>
+        public static GameObject View(Transform parent, Vector3 at, float half)
+        {
+            var sh = On ? Shader.Find("Pofi/View") : null; var tex = sh != null ? Load("view") : null; if (tex == null) return null;
+            if (_pane == null) _pane = Pane();
+            var go = new GameObject("view"); go.transform.SetParent(parent, false); go.transform.localPosition = at; go.transform.localScale = new Vector3(half, half, 1f); go.AddComponent<MeshFilter>().sharedMesh = _pane;
+            if (!Panes.TryGetValue(half, out var m) || m == null) { Panes[half] = m = new Material(sh) { name = "window_view" }; m.SetFloat("_Half", 1f); m.SetVector("_Span", new Vector4(3.4f / half, 2.12f / half, 0.74f, 0.30f)); }
+            m.SetTexture("_BaseMap", tex); var r = go.AddComponent<MeshRenderer>(); r.sharedMaterial = m;
+            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; r.receiveShadows = false; return go;
+        }
+
+        /// <summary>Cam boyu başına tek ortak malzeme; resmi yalnız oda açıkken tutar (<see cref="End"/> bırakır).</summary>
+        private static readonly Dictionary<float, Material> Panes = new Dictionary<float, Material>();
+        private static Mesh _pane;
+        private static Mesh Pane()
+        {
+            const int n = 48; var v = new Vector3[n + 1]; var t = new int[n * 3]; v[n] = Vector3.zero;
+            for (var i = 0; i < n; i++) { var a = i * 2f * Mathf.PI / n; v[i] = new Vector3(Mathf.Cos(a), Mathf.Sin(a), 0f); t[i * 3] = n; t[i * 3 + 1] = (i + 1) % n; t[i * 3 + 2] = i; }
+            var m = new Mesh { name = "window_pane", vertices = v, triangles = t }; m.RecalculateBounds(); return m;
         }
 
         private static void Set(int id, string name) { var t = Load(name); if (t == null) return; Keep.Add(t); Shader.SetGlobalTexture(id, t); }
@@ -61,8 +97,8 @@ namespace Pofi.World
         public static void End(Stage stage)
         {
             if (!On) return;
-            On = false; _landAt = Vector4.zero; Keep.Clear();
-            Shader.SetGlobalVector(SkyId, Vector4.zero); Shader.SetGlobalVector(LandRectId, Vector4.zero); Shader.SetGlobalVector(DuskId, Vector4.zero);
+            On = false; _landAt = Vector4.zero; Keep.Clear(); foreach (var m in Panes.Values) if (m != null) m.SetTexture("_BaseMap", null);
+            Shader.SetGlobalVector(SkyId, Vector4.zero); Shader.SetGlobalVector(LandRectId, Vector4.zero); Shader.SetGlobalVector(DuskId, Vector4.zero); Shader.SetGlobalVector(RoomId, Vector4.zero); Shader.SetGlobalFloat(SeaYId, 0f); Shader.SetGlobalVector("_PofiZeminRect", Vector4.zero);
             if (stage != null) stage.Daylight(false, Color.white);
         }
 
@@ -100,17 +136,40 @@ namespace Pofi.World
             if (!On) return;
             if (_landFor != t || _land == null)
             {
-                if (_land != null) Object.Destroy(_land);
-                var f = CoastField.Build(t.Height, t.MinX, t.MinZ, t.MaxX, t.MaxZ, 512);
-                var px = new ushort[f.Height.Length * 2];
-                for (var k = 0; k < f.Height.Length; k++) { px[k * 2] = Mathf.FloatToHalf(f.Height[k]); px[k * 2 + 1] = Mathf.FloatToHalf(f.Shore[k]); }
-                _land = new Texture2D(f.Nx, f.Nz, TextureFormat.RGHalf, false, true) { name = "PofiLand", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
-                _land.SetPixelData(px, 0); _land.Apply(false, true);
-                _landFor = t; _rect = new Vector4(f.X0, f.Z0, 1f / f.W, 1f / f.D);
+                Chart(CoastField.Build(t.Height, t.MinX, t.MinZ, t.MaxX, t.MaxZ, 512)); _landFor = t;
             }
             Shader.SetGlobalTexture(LandId, _land);
             _landAt = new Vector4(origin.x, origin.y, origin.z, 1f);
             Shader.SetGlobalVector(LandRectId, new Vector4(_rect.x + origin.x, _rect.y + origin.z, _rect.z, _rect.w));
+        }
+
+        /// <summary>
+        /// Ada dışındaki kıyı (giriş koyu): zemin <paramref name="height"/> (sahne metresi), deniz yüzeyi <paramref name="sea"/> yüksekliğinde. Harita, gölgelendiricinin
+        /// beklediği orandadır (512 × 451): <paramref name="width"/> en, boyu ondan gelir.
+        /// </summary>
+        public static void Shore(System.Func<float, float, float> height, float minX, float minZ, float width, float sea, Vector3 origin)
+        {
+            if (!On) return;
+            Chart(CoastField.Build((x, z) => height(x, z) - sea, minX, minZ, minX + width, minZ + width * 451f / 512f, 512)); _landFor = null;
+            Shader.SetGlobalTexture(LandId, _land); Shader.SetGlobalFloat(SeaYId, origin.y + sea); Shader.SetGlobalVector(LandRectId, new Vector4(_rect.x + origin.x, _rect.y + origin.z, _rect.z, _rect.w));
+        }
+
+        private static void Chart(CoastField f)
+        {
+            if (_land != null) Object.Destroy(_land);
+            var px = new ushort[f.Height.Length * 2];
+            for (var k = 0; k < f.Height.Length; k++) { px[k * 2] = Mathf.FloatToHalf(f.Height[k]); px[k * 2 + 1] = Mathf.FloatToHalf(f.Shore[k]); }
+            _land = new Texture2D(f.Nx, f.Nz, TextureFormat.RGHalf, false, true) { name = "PofiLand", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
+            _land.SetPixelData(px, 0); _land.Apply(false, true); _rect = new Vector4(f.X0, f.Z0, 1f / f.W, 1f / f.D);
+        }
+
+        /// <summary>Ufuktaki ada: adanın denizden çekilmiş resmi (Resources/Nature/isle, art/gercekci/pisir/uzakada.py); alt kenarı su çizgisidir.</summary>
+        public static GameObject Isle(Transform parent, Vector3 at, float width, List<Object> owned)
+        {
+            var sh = On ? Shader.Find("Pofi/Isle") : null; var tex = sh != null ? Load("isle") : null; if (tex == null) return null;
+            Keep.Add(tex); var m = new Material(sh); owned.Add(m); m.SetTexture("_BaseMap", tex); var h = width / 4.66f; var go = new GameObject("isle"); go.transform.SetParent(parent, false); go.transform.localPosition = at;
+            var q = new Mesh { name = "isle", vertices = new[] { new Vector3(-width * 0.5f, 0f, 0f), new Vector3(width * 0.5f, 0f, 0f), new Vector3(width * 0.5f, h, 0f), new Vector3(-width * 0.5f, h, 0f) }, uv = new[] { Vector2.zero, Vector2.right, Vector2.one, Vector2.up }, triangles = new[] { 0, 2, 1, 0, 3, 2 } }; owned.Add(q); q.RecalculateBounds();
+            go.AddComponent<MeshFilter>().sharedMesh = q; var r = go.AddComponent<MeshRenderer>(); r.sharedMaterial = m; r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; r.receiveShadows = false; return go;
         }
 
         private static Vector4 _rect;

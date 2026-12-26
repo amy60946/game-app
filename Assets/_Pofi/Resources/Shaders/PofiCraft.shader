@@ -87,9 +87,9 @@ Shader "Pofi/Craft"
                 float3 w = i.positionWS, n = normalize(i.normalWS) * (face > 0.0 ? 1.0 : -1.0);
                 float3 t = normalize(cross(float3(0.0, 1.0, 0.001), n) + float3(1e-4, 0, 0)), b = cross(n, t);
                 float2 ux = ddx(uv), uy = ddy(uv); float3 px = ddx(w), py = ddy(w);
-                half tur = kind < 0.1 ? M_BOYA : kind < 0.3 ? M_AHSAP : kind < 0.5 ? M_ORGU : kind < 0.7 ? M_KUMAS : kind < 0.9 ? M_TAS : M_CILA;
+                half tur = kind < 0.05 ? M_BOYA : kind < 0.15 ? M_SIVA : kind < 0.25 ? M_AHSAP : kind < 0.35 ? M_TOPRAK : kind < 0.5 ? M_ORGU : kind < 0.7 ? M_KUMAS : kind < 0.9 ? M_TAS : M_CILA;
                 half3 q0 = Noise3(uv * 0.33); Yuzey y = PofiYuzey(tur, i.color.rgb * _BaseColor.rgb, uv, ux, uy, 0.5);
-                half3 c = y.c; half gloss = kind > 0.9 ? 1.0 : kind < 0.1 ? 0.12 : 0.0, back = y.isik;
+                half3 c = y.c; half gloss = kind > 0.9 ? 1.0 : kind < 0.05 ? 0.12 : 0.0, back = y.isik;
                 if (kind > 0.5 && kind < 0.7) c *= lerp(0.82, 1.14, Noise3(uv * float2(0.55, 0.16)).r);      // kumaşın geniş kıvrım gölgesi
                 if (kind > 0.7 && kind < 0.9) { half moss = smoothstep(0.52, 0.72, q0.g * 0.6 + saturate(n.y) * 0.38 + (1.0 - ao) * 0.22); c = lerp(c, half3(0.10, 0.16, 0.045) * lerp(0.6, 1.5, y.gol * q0.r * 1.6), moss * 0.80); }
                 n = PofiTilt(n, px, py, ux, uy, y.e); ao *= lerp(1.0, y.gol, 0.7);

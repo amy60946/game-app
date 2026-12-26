@@ -12,7 +12,7 @@ namespace Pofi.World
     /// </summary>
     internal sealed class Craft
     {
-        public const float Paint = 0f, Wood = 0.2f, Weave = 0.4f, Cloth = 0.6f, Stone = 0.8f, Shine = 1f;
+        public const float Paint = 0f, Wood = 0.2f, Weave = 0.4f, Cloth = 0.6f, Stone = 0.8f, Shine = 1f, Lime = 0.1f, Soil = 0.3f;
 
         private readonly List<Vector3> _v = new List<Vector3>(), _n = new List<Vector3>();
         private readonly List<Vector2> _u = new List<Vector2>(), _x = new List<Vector2>();

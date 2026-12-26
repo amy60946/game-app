@@ -72,7 +72,7 @@ Shader "Pofi/Sea"
                 float2 hs = PofiLandAt(q); float d = PofiDepth(hs), foam; float2 g;
                 float phase = PofiPhase(q), y = Water(hs, d, phase, dot(q, float2(0.11, 0.07)), Swell(q, _Time.y, g), foam).x;
                 y *= 1.0 - smoothstep(120.0, 400.0, distance(cam.xz, q));
-                o.positionWS = float3(q.x, _Level + y, q.y); o.positionCS = TransformWorldToHClip(o.positionWS);
+                o.positionWS = float3(q.x, _PofiSu + _Level + y, q.y); o.positionCS = TransformWorldToHClip(o.positionWS);
                 o.toSea = float2(PofiLandAt(q + float2(0.7, 0.0)).y - PofiLandAt(q - float2(0.7, 0.0)).y, PofiLandAt(q + float2(0.0, 0.7)).y - PofiLandAt(q - float2(0.0, 0.7)).y) / 1.4;
                 o.edge = max(a.x, a.y);
                 return o;

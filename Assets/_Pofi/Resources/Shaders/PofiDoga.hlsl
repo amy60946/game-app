@@ -8,6 +8,8 @@ TEXTURE2D(_PofiLand); SAMPLER(sampler_PofiLand);
 float4 _PofiDusk;        // akşam: rgb gökyüzünün boyası, w 0 gündüz … 1 alacakaranlık (World/Nature.Dusk)
 float _PofiPlain;      // 1: hafif görüntü (eski telefon), ince ayrıntılar kapalı (World/ViewCare)
 float4 _PofiSky;         // x: gökyüzünün dönüşü (tur), y: parlaklığı, z: güneşin gücü, w: 1 = resim var
+float4 _PofiOda;         // ev içi: xy pencereden giren güneşin yeri (güneşe dik düzlemde, metre), z arka duvar (dünya z), w: 1 = oda (World/Nature.Room)
+float _PofiSu;           // deniz yüzeyinin dünya yüksekliği: adada 0, giriş koyunda kumsalın altında (World/Nature.Shore)
 float4 _PofiLandRect;    // x, z: başlangıç (dünya), z, w: 1 / boy
 
 // film eğrisi: parlak uç yumuşak kapanır, renk ölmez; sonuç yine doğrusal
@@ -21,8 +23,15 @@ float3 PofiTon(float3 c)
 }
 
 // gökyüzü resmi: enlem ufka yakın satırlarda daha sık (art/gercekci/pisir/gok.mjs ile aynı eğri)
+// odanın içi: zemin, sıvalı duvar, ahşap tavan ve güneşin girdiği pencere (cila ve gözdeki yansıma)
+float3 PofiOdaRengi(float3 d, float lod)
+{
+    float3 c = lerp(float3(0.17, 0.10, 0.055), float3(0.56, 0.46, 0.34), smoothstep(-0.35, 0.10, d.y)); c = lerp(c, float3(0.20, 0.13, 0.08), smoothstep(0.35, 0.85, d.y));
+    float w = 0.030 + 0.045 * lod; return c + float3(2.3, 2.15, 1.85) / (1.0 + lod * 0.55) * smoothstep(0.955 - w, 0.955 + w * 0.5, dot(d, float3(0.436, 0.462, -0.772)));
+}
 float3 PofiSkyColor(float3 d, float lod)
 {
+    [branch] if (_PofiOda.w > 0.5) return PofiOdaRengi(d, lod);
     float k = asin(clamp(d.y, 0.0, 1.0)) / 1.5707963;
     float2 u = float2(atan2(d.x, d.z) / 6.2831853 + _PofiSky.x, clamp((-0.45 + sqrt(0.2025 + 2.2 * k)) / 1.1, 0.010, 0.998));
     float3 c = SAMPLE_TEXTURE2D_LOD(_PofiSkyTex, sampler_PofiSkyTex, u, lod).rgb * 2.0; float l = dot(c, float3(0.2126, 0.7152, 0.0722));
@@ -73,6 +82,20 @@ float PofiSwash(float phase) { float3 b = PofiBeat(phase); return -0.030 + 0.190
 // gölgede kalan yerin ışığı: gökyüzü resminin ve yerden seken sıcak ışığın toplamı (World/Nature hesabı; yöne göre üç renk katsayısı)
 float4 _PofiAmbR, _PofiAmbG, _PofiAmbB;
 float3 PofiAmbient(float3 n) { float4 k = float4(n, 1.0); return max(float3(dot(_PofiAmbR, k), dot(_PofiAmbG, k), dot(_PofiAmbB, k)), 0.0); }
+// pencereden giren güneş: çıtalı pencerelerin aydınlığı zemine ve duvara eğik düşer, dışarıdaki palmiyenin gölgesi içinde salınır. 0 gölge … 1 güneş
+float PofiPencere(float3 ws, float3 L)
+{
+    float3 X = normalize(float3(L.z, 0.0, -L.x)), Y = cross(L, X); float2 q = float2(dot(ws, X), dot(ws, Y)) - _PofiOda.xy; q.x -= 3.8 * floor(q.x / 3.8 + 0.5);
+    float2 a = abs(q); const float s = 0.055; float w = smoothstep(1.50 + s, 1.50 - s, a.x) * smoothstep(1.95 + s, 1.95 - s, a.y);
+    w *= lerp(0.35, 1.0, smoothstep(0.022, 0.022 + s, abs(a.x - 0.50))) * lerp(0.35, 1.0, smoothstep(0.022, 0.022 + s, abs(a.y - 0.65)));
+    float t = _Time.y, y = PofiG(q * float2(3.1, 1.5) + float2(sin(t * 0.7) * 0.16, sin(t * 0.45 + 1.0) * 0.10) + floor(ws.x * 0.001)); return w * lerp(1.0, smoothstep(0.30, 0.62, y), 0.62 * smoothstep(-0.3, 1.3, q.y + q.x * 0.5));
+}
+// odanın kuytusu: tavana, köşeye ve duvar dibine doğru ortam ışığı azalır
+float PofiKuytu(float3 ws)
+{
+    float duvar = max(_PofiOda.z - ws.z, 0.0), y = max(ws.y, 0.0);
+    return lerp(1.0, 0.62, smoothstep(1.9, 4.1, y)) * (1.0 - 0.34 * exp(-duvar * 1.7) * exp(-y * 1.1)) * lerp(1.0, 0.72, smoothstep(3.4, 7.0, abs(ws.x)));
+}
 // uzak hava: kilometreler ötede ufkun rengine karışır
 float3 PofiAir(float3 c, float3 ws)
 {
@@ -98,13 +121,14 @@ float3 PofiAbsorb(float depth, float vy) { return exp(-float3(0.40, 0.062, 0.040
 // denizin içinde kalan parça (yüzen arkadaş, kazık, taş): suyun rengine girer
 float3 PofiSubmerged(float3 c, float3 ws, float vy)
 {
-    float d = _PofiLandRect.w > 0.0 ? max(-0.04 - ws.y, 0.0) : 0.0; return c * PofiAbsorb(d, vy);
+    float d = _PofiLandRect.w > 0.0 ? max(-0.04 - (ws.y - _PofiSu), 0.0) : 0.0; return c * PofiAbsorb(d, vy);
 }
 float PofiGGX(float nh, float rough) { float a = rough * rough, a2 = max(a * a, 1e-4), d = nh * nh * (a2 - 1.0) + 1.0; return a2 / (3.14159 * d * d); }
 // bir yüzeyin gerçekçi rengi: güneş + gök + yansıma + uzak hava + film eğrisi. rough pürüz, f0 dik bakışta yansıma,
 // trans arkadan süzülen ışık (yaprak, kumaş), ao kuytuluk. Gölge payı çağırandan gelir
 float3 PofiReal(float3 c, float3 n, float3 ws, float rough, float f0, float trans, float ao, float3 lightColor, float3 L, float sh)
 {
+    [branch] if (_PofiOda.w > 0.5) { sh *= PofiPencere(ws, L); ao *= PofiKuytu(ws); }
     float3 sun = lightColor * _PofiSky.z, V = normalize(_WorldSpaceCameraPos.xyz - ws); float nl = dot(n, L), ndv = max(dot(n, V), 0.03), nd = saturate(nl) * sh;
     float3 col = c * (sun * nd / 3.14159 + PofiAmbient(n) * ao * (1.35 - 0.35 * sh));
     col += c * float3(1.10, 1.05, 0.55) * sun * trans * sh * (0.10 + 0.22 * saturate(-nl) + 0.40 * pow(saturate(dot(-V, L)), 4.0)) * lerp(0.5, 1.0, ao);

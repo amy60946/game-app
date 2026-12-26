@@ -211,12 +211,12 @@ Shader "Pofi/Ground"
                 }
                 [branch] if (rockK > 0.01)
                 {
-                    float3 rn = n; float ra, rr; float3 rc = PofiStone(ws, rn, smoothstep(0.6, 2.4, ws.y), ra, rr); float low = 1.0 - smoothstep(0.25, 1.1, ws.y + nz.r * 0.5); rc *= lerp(1.0, 0.55, low * step(0.5, _PofiLandRect.w * 1000.0)); rr = lerp(rr, 0.35, low);
+                    float3 rn = n; float ra, rr; float3 rc = PofiStone(ws, rn, smoothstep(0.6, 2.4, ws.y), ra, rr); float low = 1.0 - smoothstep(0.25, 1.1, ws.y - _PofiSu + nz.r * 0.5); rc *= lerp(1.0, 0.55, low * step(0.5, _PofiLandRect.w * 1000.0)); rr = lerp(rr, 0.35, low);
                     c = lerp(c, rc, rockK); n = normalize(lerp(n, rn, rockK)); rough = lerp(rough, rr, rockK); cav = lerp(1.0, ra, rockK); sheen = rockK;
                 }
                 [branch] if (sand > 0.01)
                 {
-                    float2 slope, hs = _PofiLandRect.w > 0.0 ? PofiLandSoft(p) : float2(1.0, -20.0); float y = _PofiLandRect.w > 0.0 ? ws.y : 1.0, r;
+                    float2 slope, hs = _PofiLandRect.w > 0.0 ? PofiLandSoft(p) : float2(1.0, -20.0); float y = _PofiLandRect.w > 0.0 ? ws.y - _PofiSu : 1.0, r;
                     float3 k = PofiSandColor(p, 1.0 - smoothstep(9.0, 30.0, camd), nz.b, slope, r);
                     float swash = PofiSwash(PofiPhase(p)), film = 1.0 - smoothstep(swash, swash + 0.10, y); wet = 1.0 - smoothstep(0.08, 0.20, y + (nz.r - 0.5) * 0.07); under = 1.0 - smoothstep(-0.06, 0.03, y - swash);
                     depth = max(PofiDepth(hs) + swash * under, 0.0) * step(0.0, hs.y + 0.5);

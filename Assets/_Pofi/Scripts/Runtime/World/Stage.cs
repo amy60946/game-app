@@ -146,7 +146,7 @@ namespace Pofi.World
             Prop("r_pebble", 0.22f, new Vector3(1.3f, 0f, -1.2f), 40f);
             Prop("r_pebble", 0.15f, new Vector3(1.5f, 0f, -1.02f), 160f);
 
-            Clouds.Spawn(transform, Vector3.zero, 60f, 6, 9f, 17f, 6f, 3, 35f, 145f);   // adacığın arkasında pofuduk bulutlar
+            _puffs = Clouds.Spawn(transform, Vector3.zero, 60f, 6, 9f, 17f, 6f, 3, 35f, 145f);   // adacığın arkasında pofuduk bulutlar
 
             _holder = new GameObject("PetHolder").transform;
             _holder.SetParent(transform, false);
@@ -227,6 +227,7 @@ namespace Pofi.World
         /// <summary>Gerçek gökyüzü ve güneş rengi (World/Nature); kapanınca boyalı gökyüzü geri gelir.</summary>
         public void Daylight(bool on, Color sun)
         {
+            if (_puffs != null) _puffs.gameObject.SetActive(!on);      // gerçek gökyüzünde bulut resmin içinde
             if (on && _dayMat == null) { var sh = Shader.Find("Pofi/Daylight"); if (sh != null) _dayMat = new Material(sh); }
             if (_sun != null) _sun.color = on ? sun : _sunColor;
             var sky = on && _dayMat != null ? _dayMat : _skyMat;
@@ -257,7 +258,7 @@ namespace Pofi.World
             CosmeticModels.Apply(Pet, _petDef, items, _petStage);
         }
 
-        private Transform _scenery, _backdrop;
+        private Transform _scenery, _backdrop, _puffs;
 
         /// <summary>Petin arkasına büyük bir yapı koyar (ör. dükkân tezgâhı); adacık süsleri gizlenir. null: kaldırır.</summary>
         /// <summary>Arka plan yapısının kökü (yoksa null): dükkânda Kıskaç tezgâhın yanına konur.</summary>
@@ -280,20 +281,26 @@ namespace Pofi.World
         /// <summary>Okti'nin evinin içi (<see cref="HomeSet"/>): Evim, Evi süsle ve dolap ekranlarında. Kum adacığı, deniz ve süsler gizlenir.</summary>
         public void SetRoom(bool on, int paint = 0)
         {
-            if (!on) { if (_room != null) { Destroy(_room.gameObject); _room = null; } }
-            else if (_room == null) _room = HomeSet.Build(transform, paint);
+            if (!on) { if (_room != null) { Destroy(_room.gameObject); _room = null; Unlit(); } }
+            else if (_room == null) { Lit(s => Nature.Room(s, HomeSet.Back)); _room = HomeSet.Build(transform, paint); }
             else HomeSet.Paint(_room, paint);
             if (_scenery != null) _scenery.gameObject.SetActive(!on && _picture == null && _backdrop == null);
             if (_water != null) _water.SetActive(!on && _picture == null);
             if (_island != null) _island.SetActive(!on && _picture == null);
         }
 
+        /// <summary>Bu sahnenin açtığı gerçek ışık. Ada kendi ışığını kendisi açıp kapatır (MapScreen): burada yalnız sahnenin açtığı kapanır.</summary>
+        private bool _lit;
+        private void Lit(Action<Stage> light) { light(this); ViewCare.Begin(); _lit = Nature.On; }
+        private void Unlit() { if (!_lit) return; _lit = false; Nature.End(this); }
+
         private Transform _set;
         /// <summary>Ekrana özel üç boyutlu sahne (bahçe, dükkânın içi, koy). Kum adacığı, deniz ve süsler gizlenir; null: kaldırır.</summary>
-        public Transform SetScene(Func<Transform, Transform> build)
+        /// <param name="light">Sahnenin gerçek ışığı (<see cref="Nature.Begin"/> ya da <see cref="Nature.Room"/>); sahne kalkınca kapanır.</param>
+        public Transform SetScene(Func<Transform, Transform> build, Action<Stage> light = null)
         {
-            if (_set != null) { Destroy(_set.gameObject); _set = null; }
-            if (build != null) _set = build(transform);
+            if (_set != null) { Destroy(_set.gameObject); _set = null; Unlit(); }
+            if (build != null) { if (light != null) Lit(light); _set = build(transform); }
             var on = _set != null || _room != null; if (_scenery != null) _scenery.gameObject.SetActive(!on && _picture == null && _backdrop == null); if (_water != null) _water.SetActive(!on && _picture == null); if (_island != null) _island.SetActive(!on && _picture == null);
             return _set;
         }

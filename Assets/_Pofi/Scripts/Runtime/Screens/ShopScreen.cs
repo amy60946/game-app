@@ -45,7 +45,7 @@ namespace Pofi.Screens
             App.Stage.AllowDrag = false;
             PetCamera(0.2f, 0.08f, 0.60f);
             App.Stage.ShowPet(def, App.Growth, App.State.Inventory.Equipped.Values);
-            App.Stage.SetScene(t => { _set = World.ShopSet.Build(t, id => { var it = App.Data.Item(id); return it != null && Shelf.OnSale(it); }); return _set.transform; });
+            App.Stage.SetScene(t => { _set = World.ShopSet.Build(t, id => { var it = App.Data.Item(id); return it != null && Shelf.OnSale(it); }); return _set.transform; }, s => World.Nature.Room(s, World.ShopSet.WallZ));
 
             Candy.Caption(Root, T("shop.title"), 64, new Vector2(0.5f, 1f), new Vector2(600f, 90f), new Vector2(0f, -66f));
             _coins = Candy.Badge(Root, "ui_coin", "", new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(CoinRight, -24f), 84f, 250f);
