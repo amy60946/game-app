@@ -20,7 +20,8 @@ extern "C" void PofiHapticIOS(int strength)
 #include "UnityInterface.h"
 
 static int gPofiAudioTurn = 0;            // yeni deneme eskisini geçersiz kılar
-static bool gPofiAudioCall = false;       // kesinti sürüyor
+static bool gPofiAudioCall = false;       // kesinti sürüyor ya da oturum açılamıyor (hat meşgul)
+static bool gPofiAudioChain = false;      // kesinti sonrası deneme zinciri sürüyor
 static bool gPofiAudioLost = false;       // ses hizmeti baştan başladı: motor yeniden kurulmalı
 
 static BOOL PofiAudioOpen()
@@ -37,12 +38,14 @@ static void PofiAudioTry(int left, int turn)
     if (turn != gPofiAudioTurn) return;
     if (PofiAudioOpen())
     {
+        gPofiAudioCall = false; gPofiAudioChain = false;
         UnitySetAudioSessionActive(0);
         UnitySetAudioSessionActive(1);    // ses motoru uyanır; oturumun türünü kendi ayarına çevirebilir
         PofiAudioOpen();
         return;
     }
-    if (left <= 0) return;
+    gPofiAudioCall = true;            // hat hâlâ meşgul: ses motoru boşuna yeniden kurulmaz
+    if (left <= 0) { gPofiAudioChain = false; return; }
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.7 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{ PofiAudioTry(left - 1, turn); });
 }
 
@@ -55,7 +58,8 @@ static void PofiAudioWatch()
         [c addObserverForName:AVAudioSessionInterruptionNotification object:nil queue:q usingBlock:^(NSNotification *n) {
             NSUInteger type = [n.userInfo[AVAudioSessionInterruptionTypeKey] unsignedIntegerValue];
             gPofiAudioCall = type == AVAudioSessionInterruptionTypeBegan;
-            if (!gPofiAudioCall) PofiAudioTry(8, ++gPofiAudioTurn);
+            ++gPofiAudioTurn; gPofiAudioChain = !gPofiAudioCall;      // yeni kesinti, eskisinin bekleyen denemelerini durdurur
+            if (gPofiAudioChain) PofiAudioTry(8, gPofiAudioTurn);
         }];
         [c addObserverForName:AVAudioSessionMediaServicesWereResetNotification object:nil queue:q usingBlock:^(NSNotification *n) { gPofiAudioLost = true; }];
         [c addObserverForName:UIApplicationDidBecomeActiveNotification object:nil queue:q usingBlock:^(NSNotification *n) { gPofiAudioCall = false; }];
@@ -68,7 +72,7 @@ extern "C" void PofiAudioPlayback()
     PofiAudioOpen();
 }
 
-extern "C" void PofiAudioRevive() { PofiAudioTry(0, ++gPofiAudioTurn); }
+extern "C" void PofiAudioRevive() { if (!gPofiAudioChain) PofiAudioTry(0, ++gPofiAudioTurn); }
 
 // 1: görüşme / kesinti sürüyor · 2: ses motoru yeniden kurulmalı (okununca sıfırlanır)
 extern "C" int PofiAudioState()

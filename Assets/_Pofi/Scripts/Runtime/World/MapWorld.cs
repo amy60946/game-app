@@ -571,6 +571,7 @@ namespace Pofi.World
             else if (RegionAssets.TryGetValue(r.Id, out var asset))
             {
                 var m = RealAssets.EnvFootprint(asset, root, r.Size, 180f + r.Yaw);   // ham önü +z → güneye dön, sonra bölge açısı
+                if (r.Id == "region_pier") Nature.Pier(root.position, r.Yaw, r.Size);
                 if (r.Id == "region_shop")      // tezgâhın arkasındaki palmiye: adanın gerçek palmiyesi (25 Aralık 2026)
                 {
                     var palm = RealAssets.EnvFootprint("palm", root, 3.1f, 40f);

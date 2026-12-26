@@ -60,3 +60,6 @@ Assets/_Pofi/Plugins/Android/PofiNative.androidlib/src/main/res/values/firebase.
 /tools/esya-bak/obj/
 tools/hayvan-kare/bin/
 tools/hayvan-kare/obj/
+
+# Python ara dosyaları
+__pycache__/

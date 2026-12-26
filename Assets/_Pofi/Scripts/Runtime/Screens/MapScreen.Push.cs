@@ -7,7 +7,7 @@ namespace Pofi.Screens
     /// <summary>
     /// Çocuğa bildirim sorusu adada (ScreenBase.ChildPushAsk, GameBootstrap.PushOfferDue). İlk girişte soru arkadaş seçiminden
     /// sonra çıkar (PetSelectScreen); burası sonradan soranlar için: "Şimdi değil" diyen çocuk, eski kayıt, yeniden kurulum. Sakin
-    /// bir anda çıkar, ısrar etmez (en çok 3 kez, aralarında en az 20 saat).
+    /// bir anda çıkar, ısrar etmez: en çok iki kez, ikincisi ilk "Yaptım"dan sonra (asıl yeri TasksScreen.AskPush).
     /// </summary>
     public sealed partial class MapScreen
     {
@@ -62,7 +62,7 @@ namespace Pofi.Screens
         }
 
         /// <summary>
-        /// Soru sırası gelmişse (eski kayıt, yeniden kurulum, ilk girişte ağ yoktu, "Şimdi değil"in üstünden 20 saat geçti) rehberin bitmesi
+        /// Soru sırası gelmişse (eski kayıt, yeniden kurulum, ilk girişte ağ yoktu, "Yaptım"dan sonra pencere hemen kapandı) rehberin bitmesi
         /// beklenmez: rehberi yarım bırakan oyuncuya hiç çıkmıyordu. İki ipucu arasındaki boşlukta sorulur, sıradaki ipucu pencere kapanınca gelir.
         /// </summary>
         private bool PushBetweenTips()

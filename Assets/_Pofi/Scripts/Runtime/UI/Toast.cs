@@ -19,6 +19,9 @@ namespace Pofi.UI
 
         public static void Post(Transform overlay, Theme th, string text) => Push(overlay, th, text, 0);
 
+        /// <summary>Ekranda ya da sırada haber var: üstüne soru açılmaz.</summary>
+        public static bool Busy => _instance != null && (_instance._bar.Showing || _instance._queue.Count > 0);
+
         /// <summary>Sevinçli haber: Okti kutlar, yapraklar döner. <paramref name="big"/>: dans + daha çok yaprak (ailenin onayı).</summary>
         public static void Cheer(Transform overlay, Theme th, string text, bool big = false) => Push(overlay, th, text, big ? 2 : 1);
 

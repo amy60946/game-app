@@ -172,8 +172,9 @@ namespace Pofi.Core
                             }
                         }
                         break;
-                    case "push":        // iPhone izin penceresi denemesi: push ask (sunucuya bir şey gitmez) | push state
-                        if (parts.Length > 1 && parts[1] == "ask") PushBridge.Request(true, (token, why) => Debug.Log("[push] anahtar " + (token != null) + " neden " + (why ?? "-")));
+                    case "push":        // iPhone izin penceresi denemesi: push ask (sunucuya bir şey gitmez) | push state | push test [new]: soru akışı deneme kodunda da çalışır
+                        if (arg.StartsWith("test")) { app.PushTest = true; if (arg == "test new" && app.State != null) app.State.Push = new Logic.App.ChildPushState(); }
+                        if (arg == "ask") PushBridge.Request(true, (token, why) => Debug.Log("[push] anahtar " + (token != null) + " neden " + (why ?? "-")));
                         else Debug.Log("[push] yerel " + PushBridge.Native + " derleme " + (app.Server != null && app.Server.Push) + " açık " + app.PushAvailable + " sırası " + app.PushOfferDue + " " + Newtonsoft.Json.JsonConvert.SerializeObject(app.State?.Push));
                         break;
                     case "pushcard":    // çocuğa bildirim sorusu (görünüş denemesi)
@@ -249,6 +250,9 @@ namespace Pofi.Core
                             var t = b.GetComponentInChildren<UnityEngine.UI.Text>();
                             if (b.isActiveAndEnabled && b.interactable && t != null && t.text == arg) { b.onClick.Invoke(); break; }
                         }
+                        break;
+                    case "layout":      // yerleşim denetimi: örtülen, küçük kalan ya da ekrandan taşan düğme, kesilen yazı (Core/LayoutCheck)
+                        Debug.Log(LayoutCheck.Run(app.Page.ToString()));
                         break;
                     case "gather":      // ada aksiyonları: gather [near|site|give|state] (boş: eylem düğmesine bas)
                         Debug.Log("[PofiDebug] gather " + Object.FindAnyObjectByType<Screens.MapScreen>()?.DebugGather(arg));

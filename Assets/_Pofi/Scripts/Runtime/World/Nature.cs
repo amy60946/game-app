@@ -147,7 +147,7 @@ namespace Pofi.World
         public static void End(Stage stage)
         {
             if (!On) return;
-            On = false; Special(false); _landAt = Vector4.zero; Keep.Clear(); foreach (var m in Panes.Values) if (m != null) m.SetTexture("_BaseMap", null);
+            On = false; Shader.SetGlobalVector(PierId, Vector4.zero); Special(false); _landAt = Vector4.zero; Keep.Clear(); foreach (var m in Panes.Values) if (m != null) m.SetTexture("_BaseMap", null);
             Shader.SetGlobalVector(SkyId, Vector4.zero); Shader.SetGlobalVector(LandRectId, Vector4.zero); Shader.SetGlobalVector(DuskId, Vector4.zero); Shader.SetGlobalVector(RoomId, Vector4.zero); Shader.SetGlobalVector(DipId, Vector4.zero); Shader.SetGlobalVector(GeceId, Vector4.zero); Shader.SetGlobalVector(FenerId, Vector4.zero); Shader.SetGlobalFloat(SeaYId, 0f); Shader.SetGlobalFloat(LamNId, 0f); Shader.SetGlobalVector("_PofiZeminRect", Vector4.zero);
             if (stage != null) stage.Daylight(false, Color.white);
         }
@@ -161,6 +161,25 @@ namespace Pofi.World
         {
             Rings[_ring] = new Vector4(at.x, at.z, Time.timeSinceLevelLoad, Mathf.Clamp(power, 0.15f, 2f)); _ring = (_ring + 1) % Rings.Length;
             Shader.SetGlobalVectorArray(RingsId, Rings);
+        }
+
+        private static readonly int PileId = Shader.PropertyToID("_PofiKazik"), PierId = Shader.PropertyToID("_PofiIskele"), DeckId = Shader.PropertyToID("_PofiIskeleB");
+
+        /// <summary>
+        /// İskelenin kazıkları denize bildirilir (26 Aralık 2026): suya girdikleri yerde köpük, yüzeyde yansımaları çizilir. Ölçüler modelinki
+        /// (art/code3d/bld/b_pier.py: boy 3,2, kazık aralığı 1,45 × 1,40); <paramref name="size"/> bölgenin boyu.
+        /// </summary>
+        public static void Pier(Vector3 at, float yaw, float size)
+        {
+            var s = size / 3.74f; var turn = Quaternion.Euler(0f, yaw, 0f); var piles = new Vector4[6];
+            for (var i = 0; i < 6; i++)
+            {
+                float x = (i % 3 - 1) * 1.45f, z = i < 3 ? -0.70f : 0.70f; var w = at + turn * new Vector3(x * s, 0f, z * s);
+                piles[i] = new Vector4(w.x, w.z, 0.13f * s, (i % 3 == 2 ? 0.75f : z > 0f ? 0.86f : 0.52f) * s);
+            }
+            Shader.SetGlobalVectorArray(PileId, piles);
+            Shader.SetGlobalVector(PierId, new Vector4(at.x, at.z, 4.2f * s, 1f));
+            Shader.SetGlobalVector(DeckId, Mathf.Abs(Mathf.Sin(yaw * Mathf.Deg2Rad)) > 0.7f ? new Vector4(0.65f * s, 1.6f * s, 0.30f * s, 0.46f * s) : new Vector4(1.6f * s, 0.65f * s, 0.30f * s, 0.46f * s));
         }
 
         /// <summary>Nokta adanın denizinde ya da gölünde, su yüzüne yakın mı? (yeni görünüm kapalıyken hep false)</summary>

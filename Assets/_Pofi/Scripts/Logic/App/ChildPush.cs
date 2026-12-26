@@ -17,7 +17,9 @@ namespace Pofi.Logic.App
         public bool Denied;             // cihazın kendi izni kapalıydı (Refused ile birlikte): izin Ayarlar'dan açılırsa kendiliğinden kaydedilir
         public bool Known;              // bu durum bu cihazdaki gerçek izinle karşılaştırıldı (eski kurulumun yedeğinden gelen durum false kalır)
         public int Asker;               // soruyu en son hangi düzen sordu (0–1 = ebeveyn kapılı eski kart, 2 = çocuğun kendisi)
-        public bool ParentOn;           // ebeveynin Moyo'daki anahtarının son görülen hâli (kapalıdan açığa geçince davet yeniden çıkabilir)
+        public bool ParentOn;           // ebeveynin Moyo'daki anahtarının son görülen hâli (kapalıdan açığa geçince bir kez daha sorulabilir)
+        public bool ParentSeen;         // anahtar bu kayıtta en az bir kez okundu: ilk okunan "açık" yeni bir istek sayılmaz
+        public bool DidTask;            // ilk soruya "Şimdi değil" dedikten sonra bir maceraya "Yaptım" dedi: ikinci ve son sorunun zamanı
     }
 
     /// <summary>Sunucu çağrıları (ortak veritabani.md: child_push_settings_me, register_push_token, unregister_push_token).</summary>
@@ -34,26 +36,34 @@ namespace Pofi.Logic.App
     /// ortak akislar.md "Çocuğa push" ve "Çocuğa hatırlatma"). İlk açılışta ebeveyn kapısının arkasında kısa açıklama gösterilir; veli
     /// kabul ederse iOS izni istenir. Cihaz anahtarı yalnız ebeveyn Moyo'da "Çocuğa bildirim"i açtıysa kaydedilir (varsayılan KAPALI).
     /// Gönderim kuralları (günde en çok 1 haber + veli seçimiyle en çok 3 hatırlatma, sessiz saatler, genel metin) sunucudadır.
-    /// Kart ısrar etmez: en çok <see cref="MaxOffers"/> kez, aralarında en az <see cref="OfferGap"/>; veli "İstemiyorum" derse ya da
-    /// iOS izni reddedilirse kendiliğinden bir daha çıkmaz (Ayarlar'dan açılabilir).
+    /// Soru ısrar etmez: en çok <see cref="MaxOffers"/> kez. İlki ilk girişte; "Şimdi değil" denirse ikincisi ve sonuncusu çocuk ilk kez
+    /// "Yaptım" dediğinde (kullanıcı kararı 26 Aralık 2026: o an ailesinin onayını bekler, haberin ne işe yaradığını anlar). Süreye bağlı
+    /// değildir. Veli "İstemiyorum" derse ya da iOS izni reddedilirse kendiliğinden bir daha çıkmaz (Ayarlar'dan açılabilir).
     /// </summary>
     public static class ChildPush
     {
-        public const int MaxOffers = 3;
+        public const int MaxOffers = 2;
         /// <summary>Sorunun bugünkü düzeni: izni çocuk verir (26 Aralık 2026). Düzen değişince eski kartın sayıları geçmez (<see cref="Renew"/>).</summary>
         public const int Asker = 2;
-        public static readonly TimeSpan OfferGap = TimeSpan.FromHours(20);
         public const string ApprovedCounter = "tasks_approved";
 
         /// <summary>
-        /// Davet kartı şimdi gösterilsin mi. İlk açılıştan itibaren (kullanıcı kararı 19 Aralık 2026; önceden ebeveyn açtıktan ve ilk
-        /// macera onaylandıktan sonraydı): iOS izni önceden alınır, cihaz anahtarı ise yalnız ebeveyn açınca kaydedilir.
+        /// Soru şimdi sorulsun mu. İlki ilk açılıştan itibaren (kullanıcı kararı 19 Aralık 2026): iOS izni önceden alınır, cihaz anahtarı ise
+        /// yalnız ebeveyn açınca kaydedilir. İkincisi yalnız <see cref="TaskDone"/>'dan sonra.
         /// </summary>
-        public static bool ShouldOffer(ChildPushState st, DateTime nowUtc)
+        public static bool ShouldOffer(ChildPushState st)
         {
             if (st == null) return false;
             if (st.Allowed || st.Refused || st.Shown >= MaxOffers) return false;
-            return st.LastShownUtcTicks == 0 || nowUtc - new DateTime(st.LastShownUtcTicks, DateTimeKind.Utc) >= OfferGap;
+            return st.Shown <= 0 || st.DidTask;
+        }
+
+        /// <summary>Çocuk bir maceraya "Yaptım" dedi: ilk soruyu "Şimdi değil" ile geçtiyse ikinci sorunun sırası gelir. true = kaydedilmeli.</summary>
+        public static bool TaskDone(ChildPushState st)
+        {
+            if (st == null || st.DidTask || st.Allowed || st.Refused || st.Shown <= 0 || st.Shown >= MaxOffers) return false;
+            st.DidTask = true;
+            return true;
         }
 
         /// <summary>
@@ -64,7 +74,7 @@ namespace Pofi.Logic.App
         public static bool Renew(ChildPushState st)
         {
             if (st == null || st.Asker >= Asker) return false;
-            st.Asker = Asker; st.Known = false; st.Shown = 0; st.LastShownUtcTicks = 0;
+            st.Asker = Asker; st.Known = false; Again(st);
             return true;
         }
 
@@ -88,7 +98,7 @@ namespace Pofi.Logic.App
         public static bool Lost(ChildPushState st)
         {
             if (!st.Allowed) return false;
-            st.Allowed = false; st.Shown = 0; st.LastShownUtcTicks = 0;
+            st.Allowed = false; Again(st);
             return true;
         }
 
@@ -104,19 +114,28 @@ namespace Pofi.Logic.App
             if (why == "unasked" && (st.Allowed || st.Refused || st.Shown >= MaxOffers))
             {
                 st.Allowed = false; st.Refused = false; st.Denied = false; st.Token = null;
-                st.Shown = 0; st.LastShownUtcTicks = 0;
+                Again(st);
             }
-            else if (why == "off" && st.Allowed) Deny(st);               // cihaz ayarından kapatılmış: oradan açılınca kendiliğinden kaydedilir
+            else if (why == "off" && !st.Refused) Deny(st);              // cihaz ayarından kapalı: soru boşuna çıkmaz, oradan açılınca kendiliğinden kaydedilir
             st.Known = true;
             return true;
         }
 
-        /// <summary>Ebeveynin Moyo'daki anahtarı okundu. Kapalıdan açığa geçtiyse önceki "Sonra"lar ve ret silinir: istek yeni.</summary>
+        /// <summary>Soru baştan: ilki de ikincisi de yeniden sorulabilir.</summary>
+        private static void Again(ChildPushState st) { st.Shown = 0; st.LastShownUtcTicks = 0; st.DidTask = false; }
+
+        /// <summary>
+        /// Ebeveynin Moyo'daki anahtarı okundu. Kapalıdan açığa geçtiyse istek yeni: çocuk istemediyse de bir kez daha sorulur. İlk okumada
+        /// zaten açıksa yeni bir istek değildir (yoksa "Şimdi değil"in hemen ardından yeniden soruluyordu). Cihaz izni reddedilmişse yeniden
+        /// sorulmaz: telefon izin penceresini ikinci kez açmaz; ayarlardan açılınca kendiliğinden kaydedilir. true = kaydedilmeli.
+        /// </summary>
         public static bool ParentSwitch(ChildPushState st, bool on)
         {
-            if (st.ParentOn == on) return false;
-            st.ParentOn = on;
-            if (on && !st.Allowed) { st.Refused = false; st.Denied = false; st.Shown = 0; st.LastShownUtcTicks = 0; }
+            var first = !st.ParentSeen && !st.ParentOn;
+            if (st.ParentSeen && st.ParentOn == on) return false;
+            var opened = on && !st.ParentOn && !first;
+            st.ParentSeen = true; st.ParentOn = on;
+            if (opened && !st.Allowed && !st.Denied) { st.Refused = false; if (st.Shown > 0) { st.Shown = 1; st.DidTask = true; } }
             return true;
         }
 

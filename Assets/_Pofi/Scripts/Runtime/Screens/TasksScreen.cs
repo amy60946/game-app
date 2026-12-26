@@ -453,7 +453,7 @@ namespace Pofi.Screens
             Ui.Label(badge, "2×", Th.Font(96), Theme.Hex("#7A3B00"), new Vector2(0.5f, 0.5f), new Vector2(220f, 160f), FontStyle.Bold);
             Hover.On(badge, 5f, 0.1f);
             Ui.Label(box, T("boost.text"), Th.Font(40), Th.Text, new Vector2(0.5f, 0.48f), new Vector2(860f, 160f), FontStyle.Bold);
-            Ui.Button(box, Th, T("boost.try"), new Vector2(0.3f, 0.17f), new Vector2(380f, 120f), () =>
+            Ui.Button(box, Th, T("boost.try"), new Vector2(0.3f, 0.17f), new Vector2(400f, 124f), () =>
             {
                 Destroy(root.gameObject);
                 var t = App.State.Tasks.Find(task.Key);
@@ -463,8 +463,8 @@ namespace Pofi.Screens
                 App.Save();
                 Fill();
                 _ = App.SyncNow();
-            }, true, default, 44, true, Candy.Green);
-            Ui.Button(box, Th, T("boost.later"), new Vector2(0.72f, 0.17f), new Vector2(340f, 120f), Later, false, default, 40);
+            }, true, default, 44, false, Candy.Green);
+            Ui.Button(box, Th, T("boost.later"), new Vector2(0.73f, 0.17f), new Vector2(360f, 124f), Later, false, default, 40, false);
         }
 
         private void Mark(ChildTask task, ChildTaskStatus to)
@@ -481,6 +481,7 @@ namespace Pofi.Screens
                 if (Onboarding.Pending(App.State, Onboarding.Mark)) Onboarding.Done(App.State, Onboarding.Mark);
                 if (Onboarding.Pending(App.State, Onboarding.TasksDone)) Onboarding.Done(App.State, Onboarding.TasksDone);
             }
+            var ask = to == ChildTaskStatus.ChildDone && Logic.App.ChildPush.TaskDone(App.State.Push) && App.PushOfferDue;
             App.Save();
             Fill();
             if (finishes)
@@ -491,11 +492,32 @@ namespace Pofi.Screens
             }
             else if (to == ChildTaskStatus.ChildDone) Spark(task);
             if (to == ChildTaskStatus.ChildDone) AdvanceIfOn(Onboarding.TasksDone, Onboarding.Mark);
+            if (ask) StartCoroutine(AskPush());
             _ = App.SyncNow();
             if (to != ChildTaskStatus.DeclinedByChild) return;
             // "Yapamam": zor görevde önce 2× teklifi (kabul ederse görev yeniden açılır, neden sorulmaz); yoksa / "Şimdi değil"de kısa neden sorusu
             if (TaskBoosts.ShouldOffer(App.State.Boosts, App.State.Tasks.Find(task.Key), App.LocalNow)) BoostOffer(task);
             else AskDeclineReason(task);
+        }
+
+        private bool _askPush;
+
+        /// <summary>
+        /// "Şimdi değil" diyen çocuğa ikinci ve son bildirim sorusu (kullanıcı kararı 26 Aralık 2026): ilk "Yaptım"dan hemen sonra, sevinç yazısı
+        /// ve sesi bitince. Sıradaki ipucu soruyu bekler. Çocuk pencereyi hemen kapatırsa soru adada, ilk sakin anda çıkar (MapScreen.Push).
+        /// </summary>
+        private System.Collections.IEnumerator AskPush()
+        {
+            if (_askPush) yield break;
+            _askPush = true;
+            for (var calm = 0f; calm < 0.5f;)
+            {
+                yield return null;
+                if (App == null || App.State == null || !App.PushOfferDue) { _askPush = false; yield break; }
+                var busy = Toast.Busy || Audio.Voice.Speaking || _coach != null || StageView.Hidden || ChestMoment.AnyMoment || LevelUpCelebration.Showing || Root.Find("Modal") != null;
+                calm = busy ? 0f : calm + StageView.Step;
+            }
+            ChildPushAsk(() => { if (this != null) _askPush = false; });
         }
 
         /// <summary>
@@ -709,6 +731,7 @@ namespace Pofi.Screens
             var s = _intro[_introAt];
             if (_coach == null)
             {
+                if (_askPush) return;   // önce bildirim sorusu, sonra sıradaki ipucu
                 var rt = s.Target();
                 if (rt == null) { NextStep(); return; }
                 _aim = Center(rt);

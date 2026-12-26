@@ -13,4 +13,10 @@ get() { # paket sürüm
 }
 get unityengine.modules 2021.3.33
 get unity3d.unityengine.ui 2020.3.21
+# Telefona özel kod (#if UNITY_IOS / UNITY_ANDROID / UNITY_WEBGL): run.sh iphone | android | web; ad verilmezse ortak kod
+case "${1:-}" in
+  iphone) shift; set -- -p:DefineConstants=UNITY_IOS "$@" ;;
+  android) shift; set -- -p:DefineConstants=UNITY_ANDROID "$@" ;;
+  web) shift; set -- -p:DefineConstants=UNITY_WEBGL "$@" ;;
+esac
 dotnet build "$here/RuntimeCheck.csproj" -nologo -v q -p:UnityRef="$ref" "$@"

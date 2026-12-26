@@ -302,8 +302,9 @@ namespace Pofi.Screens
             var root = Modal(780f, out var box, closeOutside: false);
             ModalTitle(box, T("mg." + Id + ".title"));
             var how = HowTo;
-            var lab = Ui.Label(box, how, Th.Font(40), Th.Text, new Vector2(0.5f, 0.78f), new Vector2(820f, 130f), FontStyle.Bold);
-            VoiceButton.Attach((RectTransform)lab.transform, new Vector2(30f, 0f)).SetText(how);
+            var lab = Ui.Label(box, how, Th.Font(40), Th.Text, new Vector2(0.5f, 0.78f), new Vector2(770f, 130f), FontStyle.Bold);
+            MusicButton.Place(MusicButton.Corner);
+            VoiceButton.Attach((RectTransform)lab.transform, new Vector2(56f, 0f)).SetText(how);
             Audio.Voice.Say(how);
             IntroArt(box);
             Ui.Button(box, Th, StartText, new Vector2(0.5f, 0.14f), new Vector2(430f, 112f), () => { Destroy(root.gameObject); Begin(); }, true, new Vector2(155f, 0f), 48, false, GoldKit.RibbonGreenBot);

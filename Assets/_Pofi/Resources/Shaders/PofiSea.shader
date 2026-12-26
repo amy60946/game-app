@@ -33,6 +33,7 @@ Shader "Pofi/Sea"
                 float _Half, _Near, _Far, _Level, _Dipsiz;
             CBUFFER_END
             float4 _PofiSwim;      // yüzen Okti: xyz yer, w güç
+            float4 _PofiKazik[6], _PofiIskele, _PofiIskeleB;      // iskelenin kazıkları (x, z, yarıçap, sudan yükseklik); iskele: x, z, çevre, açık; güverte: yarı boy x, z, alt, üst (World/Nature.Pier)
             TEXTURE2D(_Waves); SAMPLER(sampler_Waves);
             TEXTURE2D(_FoamTex); SAMPLER(sampler_FoamTex);
             #define POFI_HALKA
@@ -124,6 +125,21 @@ Shader "Pofi/Sea"
                 float2 f1 = SAMPLE_TEXTURE2D(_FoamTex, sampler_FoamTex, fu + float2(ak * 0.25, ak)).rg, f2 = SAMPLE_TEXTURE2D(_FoamTex, sampler_FoamTex, PofiDon(p, 1.9) * 0.115 + float2(-ak * 0.2, ak * 0.35)).rg, f3 = SAMPLE_TEXTURE2D(_FoamTex, sampler_FoamTex, PofiDon(p, 0.8) * 0.93).rg;
                 float rim = (1.0 - smoothstep(0.0, 0.05, D)) * smoothstep(0.0, 0.005, D) * 1.05, thin = (1.0 - smoothstep(0.02, 0.40, D)) * (0.52 + 0.30 * PofiG(p * 0.8 + t * 0.1)) * w0.y;
                 float ka = saturate(max(max(k0, rim), max(thin, smoothstep(0.55, 0.95, ring) * 0.5 + smoothstep(0.62, 0.34, sr) * _PofiSwim.w * 0.6)));
+                // iskele: kazığın suya girdiği yerde köpük halkası, suyun yüzünde kazıkların ve güvertenin koyu yansıması (yoksa iskele havada duruyor gibi görünür)
+                [branch] if (_PofiIskele.w > 0.5 && dot(p - _PofiIskele.xy, p - _PofiIskele.xy) < _PofiIskele.z * _PofiIskele.z)
+                {
+                    float vh2 = max(length(V.xz), 0.05), slope = max(V.y / vh2, 0.02), dark = 0.0, touch = 0.0; float2 go = -V.xz / vh2, pe = p + eg * 0.55;
+                    for (int k = 0; k < 6; k++)
+                    {
+                        float4 g = _PofiKazik[k]; float2 q = g.xy - pe; float ahead = dot(q, go), side = abs(q.x * go.y - q.y * go.x), up = ahead * slope;
+                        dark = max(dark, smoothstep(g.z * 1.25, g.z * 0.70, side) * step(-g.z, ahead) * smoothstep(g.w, g.w * 0.75, up));
+                        float gap = length(p - g.xy) - g.z; touch = max(touch, smoothstep(0.42 + 0.16 * sin(t * 1.3 + k * 1.7), 0.0, gap));
+                    }
+                    float2 u0 = abs(pe + go * (_PofiIskeleB.z / slope) - _PofiIskele.xy) - _PofiIskeleB.xy, u1 = abs(pe + go * (_PofiIskeleB.w / slope) - _PofiIskele.xy) - _PofiIskeleB.xy;
+                    dark = max(dark, smoothstep(0.10, -0.10, min(max(u0.x, u0.y), max(u1.x, u1.y))));
+                    sky = lerp(sky, float3(0.055, 0.042, 0.032) * (skyUp * 2.0 + sun * 0.12), dark * 0.88); glint *= 1.0 - dark; inner *= 1.0 - 0.42 * max(dark * 0.7, touch);
+                    ka = max(ka, touch * 0.80);
+                }
                 float lace = saturate(max(f1.r, f2.r * 0.9) * 0.74 + f1.g * 0.10 + f3.r * 0.16 + f3.g * 0.08), ko = smoothstep(1.0 - ka, 1.42 - ka * 0.95, lace) * smoothstep(0.0, 0.05, ka) * 0.93;
                 float3 foam = (sun * (0.30 + 0.70 * saturate(dot(normalize(N + float3(eg.x, 0.0, eg.y) * 0.6), L))) * 0.27 + skyUp * 0.62) * float3(0.95, 0.97, 0.97) * (0.66 + 0.46 * lace);
                 // deniz fenerinin ışık gölü: ışık suya girer, dalgaların topladığı ağ kıpırdar, suyun içi turkuaza açılır, yüzünde parıltı oynar

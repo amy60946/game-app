@@ -26,7 +26,7 @@ namespace Pofi.EditorTools
 
             ProjectSetup.Run();
 
-            var simulator = target == BuildTarget.iOS && Arg("-iosSimulator", "") == "1";
+            var simulator = target == BuildTarget.iOS && Arg("-iosSimulator", "") == "1" || target == BuildTarget.Android && Arg("-androidSimulator", "") == "1";
             if (target == BuildTarget.iOS)
             {
                 // Mac'teki iPhone benzetimi (26 Aralık 2026): gerçek Metal derlemesi, imzasız denenir (ios.yml "sim"; docs/GORSEL.md)
@@ -58,6 +58,7 @@ namespace Pofi.EditorTools
                 // kurulup denenecek APK (Unity'nin deneme anahtarıyla).
                 var keystore = Arg("-androidKeystoreName", "");
                 var signed = !string.IsNullOrWhiteSpace(keystore) && System.IO.File.Exists(keystore);
+                if (simulator && signed) { Debug.LogError("[Pofi] deneme derlemesi mağaza anahtarıyla imzalanmaz"); EditorApplication.Exit(1); return; }
                 PlayerSettings.Android.useCustomKeystore = signed;
                 if (signed)
                 {

@@ -101,7 +101,7 @@ namespace Pofi.Screens
                 for (var i = 0; i < 8; i++)
                 {
                     var q = cam.WorldToScreenPoint(b.center + Vector3.Scale(b.extents, new Vector3((i & 1) == 0 ? -1 : 1, (i & 2) == 0 ? -1 : 1, (i & 4) == 0 ? -1 : 1)));
-                    if (q.z <= 0f) return false;
+                    if (q.z <= 0f) continue;
                     x0 = Mathf.Min(x0, q.x); y0 = Mathf.Min(y0, q.y); x1 = Mathf.Max(x1, q.x); y1 = Mathf.Max(y1, q.y);
                 }
             }
@@ -110,7 +110,7 @@ namespace Pofi.Screens
             if (screen.x < x0 - pad || screen.x > x1 + pad || screen.y < y0 - pad || screen.y > y1 + pad) return false;
             var far = Vector3.Distance(cam.transform.position, _boat.position) - 3f;
             foreach (var h in Physics.RaycastAll(ray, 400f))
-                if (h.collider.gameObject.name != "voyage" && h.distance < far) return false;
+                if (h.collider.gameObject.name == "pet" && h.distance < far + 3f || h.collider.gameObject.name != "voyage" && h.distance < far) return false;
             return true;
         }
 
@@ -131,7 +131,8 @@ namespace Pofi.Screens
             var foods = App.Data.Items.Where(i => i.Id.StartsWith("food_")).ToDictionary(i => i.Id, i => App.State.Inventory.CountOf(i.Id));
             var snack = Voyage.Snack(foods); var text = T(snack != null ? "voyage.pick" : "voyage.no_snack");
             var lab = Ui.Label(box, text, Th.Font(38), Th.Text, new Vector2(0.5f, 0.8f), new Vector2(860f, 110f), FontStyle.Bold);
-            VoiceButton.Attach(lab.rectTransform, new Vector2(30f, 0f)).SetText(text); Audio.Voice.Say(text);
+            VoiceButton.Attach(lab.rectTransform, new Vector2(-862f, 0f)).SetText(text); Audio.Voice.Say(text);      // solda: sağ üst köşe kapatma çarpısının
+            ModalClose(box, () => { Audio.Voice.StopIf(text); Destroy(root.gameObject); });
             var places = book.Places; var open = Voyage.Places(book, App.Level);
             for (var i = 0; i < places.Count; i++)
             {
