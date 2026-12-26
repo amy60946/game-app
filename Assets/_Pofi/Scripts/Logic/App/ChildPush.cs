@@ -16,6 +16,7 @@ namespace Pofi.Logic.App
         public string Token;            // sunucuya en son kaydedilen cihaz anahtarı (çıkışta silmek için)
         public bool Denied;             // cihazın kendi izni kapalıydı (Refused ile birlikte): izin Ayarlar'dan açılırsa kendiliğinden kaydedilir
         public bool Known;              // bu durum bu cihazdaki gerçek izinle karşılaştırıldı (eski kurulumun yedeğinden gelen durum false kalır)
+        public int Asker;               // soruyu en son hangi düzen sordu (0–1 = ebeveyn kapılı eski kart, 2 = çocuğun kendisi)
         public bool ParentOn;           // ebeveynin Moyo'daki anahtarının son görülen hâli (kapalıdan açığa geçince davet yeniden çıkabilir)
     }
 
@@ -39,6 +40,8 @@ namespace Pofi.Logic.App
     public static class ChildPush
     {
         public const int MaxOffers = 3;
+        /// <summary>Sorunun bugünkü düzeni: izni çocuk verir (26 Aralık 2026). Düzen değişince eski kartın sayıları geçmez (<see cref="Renew"/>).</summary>
+        public const int Asker = 2;
         public static readonly TimeSpan OfferGap = TimeSpan.FromHours(20);
         public const string ApprovedCounter = "tasks_approved";
 
@@ -53,17 +56,30 @@ namespace Pofi.Logic.App
             return st.LastShownUtcTicks == 0 || nowUtc - new DateTime(st.LastShownUtcTicks, DateTimeKind.Utc) >= OfferGap;
         }
 
+        /// <summary>
+        /// Eski, ebeveyn kapılı kartı üç kez kapatan ya da "İstemiyorum" diyen oyuncuya yeni soru hiç çıkmıyordu: iPhone izni hiç sorulmadığı için
+        /// Ayarlar › Bildirimler'de oyun da görünmüyordu (26 Aralık 2026, Oguz, Oyun 63). Eski sayılar bir kez silinir ve durum cihazın gerçek
+        /// izniyle yeniden karşılaştırılır (<see cref="Check"/>); cihazda verilmiş ya da reddedilmiş izin olduğu gibi kalır. true = kaydedilmeli.
+        /// </summary>
+        public static bool Renew(ChildPushState st)
+        {
+            if (st == null || st.Asker >= Asker) return false;
+            st.Asker = Asker; st.Known = false; st.Shown = 0; st.LastShownUtcTicks = 0;
+            return true;
+        }
+
         public static void MarkShown(ChildPushState st, DateTime nowUtc)
         {
+            st.Asker = Asker;
             st.Shown++;
             st.LastShownUtcTicks = nowUtc.Ticks;
         }
 
         /// <summary>Veli kabul etti ve iOS izni verildi.</summary>
-        public static void Accept(ChildPushState st) { st.Known = true; st.Allowed = true; st.Refused = false; st.Denied = false; }
+        public static void Accept(ChildPushState st) { st.Asker = Asker; st.Known = true; st.Allowed = true; st.Refused = false; st.Denied = false; }
 
         /// <summary>Veli istemedi ya da iOS izni reddedildi.</summary>
-        public static void Refuse(ChildPushState st) { st.Known = true; st.Allowed = false; st.Refused = true; st.Denied = false; }
+        public static void Refuse(ChildPushState st) { st.Asker = Asker; st.Known = true; st.Allowed = false; st.Refused = true; st.Denied = false; }
 
         /// <summary>iOS / Android izni reddedilmiş: kart kendiliğinden çıkmaz ama izin cihaz ayarından açılırsa anahtar kaydedilir.</summary>
         public static void Deny(ChildPushState st) { Refuse(st); st.Denied = true; }

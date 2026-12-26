@@ -62,13 +62,13 @@ namespace Pofi.Screens
         }
 
         /// <summary>
-        /// İzin bu cihazda hiç sorulmadıysa (eski kayıt, yeniden kurulum, ilk girişte ağ yoktu) rehberin bitmesi beklenmez:
-        /// iki ipucu arasındaki boşlukta sorulur, sıradaki ipucu pencere kapanınca gelir.
+        /// Soru sırası gelmişse (eski kayıt, yeniden kurulum, ilk girişte ağ yoktu, "Şimdi değil"in üstünden 20 saat geçti) rehberin bitmesi
+        /// beklenmez: rehberi yarım bırakan oyuncuya hiç çıkmıyordu. İki ipucu arasındaki boşlukta sorulur, sıradaki ipucu pencere kapanınca gelir.
         /// </summary>
         private bool PushBetweenTips()
         {
             if (_pushCardOpen) return true;
-            if (!_built || !App.PushOfferDue || App.State.Push.Shown > 0 || _overview || _storyBusy || _play != null || _giftOpen || StageView.Hidden) return false;
+            if (!_built || !App.PushOfferDue || _overview || _storyBusy || _play != null || _giftOpen || StageView.Hidden) return false;
             ShowPushInvite();
             return true;
         }

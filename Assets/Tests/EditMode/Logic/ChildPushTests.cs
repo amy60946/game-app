@@ -236,6 +236,31 @@ namespace Pofi.Tests.Logic
         }
 
         [Test]
+        public void Eski_ebeveyn_kapili_kartin_sayilari_cocugun_sorusunu_engellemez()
+        {
+            // Oyun 63 (26 Aralık 2026): eski kartı kapatmış oyuncuya yeni soru hiç çıkmıyordu, iPhone Ayarlar'da oyun görünmüyordu
+            var now = new DateTime(2026, 12, 26, 13, 0, 0, DateTimeKind.Utc);
+            foreach (var old in new[]
+            {
+                new ChildPushState { Known = true, Shown = ChildPush.MaxOffers, LastShownUtcTicks = now.Ticks },
+                new ChildPushState { Known = true, Shown = 1, LastShownUtcTicks = now.Ticks },
+                new ChildPushState { Known = true, Refused = true, Shown = 1 },
+            })
+            {
+                Assert.IsFalse(ChildPush.ShouldOffer(old, now));
+                Assert.IsTrue(ChildPush.Renew(old)); ChildPush.Check(old, "unasked");
+                Assert.IsTrue(ChildPush.ShouldOffer(old, now));
+                ChildPush.MarkShown(old, now);
+                Assert.IsFalse(ChildPush.Renew(old), "yalnız bir kez"); Assert.IsFalse(ChildPush.ShouldOffer(old, now.AddHours(2)));
+            }
+            var allowed = new ChildPushState { Known = true, Allowed = true };
+            ChildPush.Renew(allowed); ChildPush.Check(allowed, null); Assert.IsTrue(allowed.Allowed); Assert.IsFalse(ChildPush.ShouldOffer(allowed, now));
+            var denied = new ChildPushState { Known = true, Refused = true, Denied = true };
+            ChildPush.Renew(denied); ChildPush.Check(denied, "off"); Assert.IsFalse(ChildPush.ShouldOffer(denied, now), "iPhone izni reddedilmiş: yalnız Ayarlar'dan");
+            var fresh = new ChildPushState(); ChildPush.MarkShown(fresh, now); Assert.IsFalse(ChildPush.Renew(fresh), "yeni oyuncuya aynı gün iki kez sorulmaz");
+        }
+
+        [Test]
         public void Cihaz_denetimi_bu_cihazdaki_karari_bozmaz()
         {
             var now = new DateTime(2026, 12, 26, 9, 0, 0, DateTimeKind.Utc);

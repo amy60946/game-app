@@ -125,6 +125,7 @@ namespace Pofi.Core
             if (!PushAvailable || State == null || UtcNow - _pushReadAt < TimeSpan.FromMinutes(10)) return;
             _pushReadAt = UtcNow;
             var mine = State.Push ?? (State.Push = new Logic.App.ChildPushState());
+            if (Logic.App.ChildPush.Renew(mine)) Save();   // eski, ebeveyn kapılı kartın sayıları yeni soruyu engellemez
             if (!mine.Known)   // izin durumu eski kurulumdan kalmış olabilir: ebeveynin anahtarını beklemeden cihaza sorulur (soru açılmaz)
             {
                 var answer = new TaskCompletionSource<string>();
