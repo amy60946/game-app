@@ -30,7 +30,11 @@ namespace Pofi.Screens
             Haze("#BFDDF2", 0.62f, 26f, 60f); Mood(0f);
             var far = new GameObject("Far").transform; far.SetParent(Root3, false); Set = far;
             // yarın arkasındaki dünya: deniz, çamlı tepeler, bulut kümeleri
-            float Hill(float x, float z) { var d = Mathf.Abs(x) * 0.018f; return -19f + 25f * Mathf.PerlinNoise(x * 0.021f + 3f, z * 0.024f + 8f) * Mathf.Clamp01(0.25f + d) + 6f * Mathf.PerlinNoise(x * 0.09f, z * 0.09f); }
+            float Hill(float x, float z)
+            {
+                var d = Mathf.Abs(x) * 0.018f; var y = -19f + 25f * Mathf.PerlinNoise(x * 0.021f + 3f, z * 0.024f + 8f) * Mathf.Clamp01(0.25f + d) + 6f * Mathf.PerlinNoise(x * 0.09f, z * 0.09f); if (!Nature.On) return y;
+                var kiyi = Mathf.Min(Mathf.InverseLerp(34f, 56f, z + 5f * (Mathf.PerlinNoise(x * 0.06f, 2f) - 0.5f)), Mathf.Min(Mathf.InverseLerp(120f, 104f, z), Mathf.InverseLerp(150f, 128f, Mathf.Abs(x)))); return Mathf.Lerp(-21f, y, Mathf.SmoothStep(0f, 1f, kiyi));      // tepeler havada kesilmez: her yanda denize iner
+            }
             var near = RealSea((x, z) => z < 34f || z > 124f || Mathf.Abs(x) > 150f ? -28f : Hill(x, z), -16f, -200f, 20f, 400f); if (near == null) Sea(-240f, 240f, 30f, 420f, 9f, null, 0.25f).localPosition = Vector3.up * -16f;
             Land("Hills", Hill, (x, z, y) => { var c = Color.Lerp(GrassDark, Grass, Mathf.PerlinNoise(x * 0.11f, z * 0.11f)); if (near == null) return c; c = Color.Lerp(Sand, c, Mathf.InverseLerp(-15.2f, -14f, y)); c.a = c.g > c.r ? 0f : 1f; return c; }, -150f, 150f, 34f, 120f, near != null ? 2.5f : 4f, 128, near != null ? -19.5f : -2.4f);
             foreach (var kind in new[] { "t_pine0", "t_pine1", "t_round1" })
