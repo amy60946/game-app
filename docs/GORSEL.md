@@ -35,6 +35,8 @@ Ton eşlemesi gölgelendiricinin içinde (`PofiTon`).
 | Adalıların yüzeyi | `art/code3d/adali/yuzey.py` |
 | Takılar ve kumaş | `art/code3d/orme.py`, `takilar3.py`, `takilar4.py`; oyunda `Logic/Cosmetics/ItemSurface`, `World/ItemWeave` |
 
+Gerçekçi hayvanlar (kaplumbağa, martı, kelebek; `Resources/Fauna`, `World/FaunaRig`, tek ayar `Fauna.On`): üretim, kaynak ve lisans kaydı `art/hayvan/KAYNAK.md`.
+
 ## Mac'te deneme (derleme beklemeden)
 - `tools/preview/canli.cjs`: son CI paketini açar, `YAMA="Ground=_RippleStrength"` gibi seçilen gölgelendiriciyi depodaki hâliyle değiştirir. `ZORLA` genel değerleri zorlar, `KAMERA` serbest kamera, `DERIN` derinlik okur (`derinlik.js`). Komut içindeki `;` yerine `§`. `GOLGE` başka gölgelendirici klasörü, `OZEL=0` adanın hafif sürümü, `SINIRSIZ=1` + `DPR=4` tam yükte hız karşılaştırması (`fps`; Mac başka iş yaparken oynar, sırayla ikişer kez ölç).
   Serbest kamerada gök çizilmez ve oyun kendi kamerasına göre eler: önce geniş bir film kamerası açılır (`art/gercekci/film/sahne/ada.txt`).

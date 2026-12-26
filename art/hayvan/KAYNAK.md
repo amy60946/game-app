@@ -3,8 +3,12 @@
 Kaplumbağa (çöl kaplumbağası), martı ve kelebek (kral kelebeği) modellerinin aslı: https://github.com/SkyeShark/eidoverse-video
 `work/bestiary/animals_in_progress/models/{desert_tortoise,western_gull,monarch}.glb`, commit `0676dc105387dd164e312ff13547bd31bf3a53f6`.
 
-**Lisans (26 Aralık 2026'da okundu):** yapımcı X'te hayvanların CC0 olduğunu ve ticari kullanılabileceğini yazdı; deponun LICENSE dosyası ise AGPL-3.0 ve
-model dosyaları için ayrı bir not yok. Dosya düzeltilmeden App Store'a çıkılmaz; TestFlight'a girmeden önce yeniden okunur. Depodan kod alınmadı.
+**Lisans kaydı (26 Aralık 2026):**
+- Yapımcının sözü: X'te (https://x.com/SkyeSharkie/status/2136258846113120573 altında) hayvanların CC0 olduğunu ve ticari kullanılabileceğini yazdı.
+- Deponun o günkü hâli: LICENSE AGPL-3.0; `eidoverse/bestiary/README.md` "kit ve varlıkları deponun lisansıyla" diyor; bu üç model için ayrı bir not yok. Yazılı lisans ile yapımcının sözü henüz aynı değil.
+- Proje kararı: yapımcının sözüne dayanılarak TestFlight denemesine girer. App Store incelemesinden önce lisansa yeniden bakılır.
+- Depodan kod alınmadı, çalıştırılmadı.
+
 Lisans metni: https://github.com/SkyeShark/eidoverse-video/blob/0676dc105387dd164e312ff13547bd31bf3a53f6/LICENSE. Buradaki üç model o dosyalardan küçültülerek ve dokusu yeniden pişirilerek türetildi; bizim eserimiz değildir.
 
 ## Üretim
