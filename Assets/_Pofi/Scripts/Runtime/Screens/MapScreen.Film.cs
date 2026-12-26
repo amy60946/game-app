@@ -147,7 +147,7 @@ namespace Pofi.Screens
             (Vector2 O, Vector2 D, Vector2 S)? best = null; var bestScore = -90f; var hidden = 0; var posts = Posts(anchor, reach + 20f); var rocks = Rocks(anchor, reach + 24f);
             foreach (var o in spots)
             {
-                if (clock.ElapsedMilliseconds >= 4) { yield return null; clock.Restart(); }   // arama karelere bölünür, ada takılmaz
+                if (clock.ElapsedMilliseconds >= 4) { yield return null; if (_world == null || w == null) { found(null); yield break; } clock.Restart(); }   // arama karelere bölünür, ada takılmaz
                 for (var k = 0; k < 24; k++)
                 {
                     var a = k * Mathf.PI / 12f; var d = new Vector2(Mathf.Cos(a), Mathf.Sin(a));

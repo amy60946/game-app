@@ -31,11 +31,15 @@ namespace Pofi.Screens
         private static float Shore(float x) => 7.5f + 0.7f * Mathf.Sin(x * 0.33f) + 0.35f * Mathf.Sin(x * 0.9f + 1f);
         private static float Ground(float x, float z) => 0.03f * Mathf.Sin(x * 1.7f + z) * Mathf.Sin(z * 1.3f) - Mathf.Max(0f, z - Shore(x) + 2.2f) * 0.15f + Mathf.Max(0f, Mathf.Abs(x) - 7f) * 0.09f;
 
+        /// <summary>Denizin tabanı: kumsal + açıktaki iki kayanın eteği (dibinde köpük ve sığ turkuaz olmazsa kaya suyun üstünde asılı duruyor gibi görünür).</summary>
+        private static float Bed(float x, float z) => Mathf.Max(Ground(x, z), Mathf.Max(Skirt(x + 17f, z - 27f, 2.1f), Skirt(x - 20f, z - 33f, 4.4f)));
+        private static float Skirt(float x, float z, float r) => Mathf.Min(0.1f, -0.30f - (Mathf.Sqrt(x * x + z * z) - r) * 0.55f);
+
         protected override void Restart()
         {
             NewSet("Grove"); Rnd = new System.Random(DaySeed); _g = new NutOrders(Band, DaySeed); _fruit.Clear(); _crowns.Clear(); _shake.Clear(); _fly.Clear(); _sand.Clear(); _inBasket.Clear(); _x = _v = _squash = _end = _crabHop = _hop = 0f; _photo = _paid = _saidWrong = false; _clip = null;
             Land("Beach", Ground, (x, z, y) => { var n = Mathf.PerlinNoise(x * 0.5f + 3f, z * 0.5f); var c = Color.Lerp(Sand, Sand * 0.93f, n); c = Color.Lerp(c, new Color(0.74f, 0.62f, 0.44f), Mathf.InverseLerp(Shore(x) - 1.9f, Shore(x) - 0.4f, z) * 0.7f); c = Color.Lerp(c, Color.Lerp(GrassDark, Grass, n), Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(6.2f, 8.2f, Mathf.Abs(x) + n * 1.5f))); c.a = c.g > c.r ? 0f : 1f; return c; }, -30f, 30f, -8f, Nature.On ? 30f : 16f, 0.5f, 256, -4.2f);
-            if (RealSea(Ground, -0.30f, -45f, -10f, 90f) == null) Sea(-110f, 110f, 5f, 130f, 1.6f, (x, z) => (z - Shore(x)) * 1.1f, 0.06f).localPosition = Vector3.down * 0.30f;
+            if (RealSea(Bed, -0.30f, -45f, -10f, 90f) == null) Sea(-110f, 110f, 5f, 130f, 1.6f, (x, z) => (z - Shore(x)) * 1.1f, 0.06f).localPosition = Vector3.down * 0.30f;
             for (var i = 0; i < _g.Palms; i++) { var k = (int)NutOrders.Tree(i); var p = GroveCraft.Palm(k, Set, out var cr); var c = GroveCraft.Crown(k); p.localPosition = new Vector3(_g.PalmX(i) - c.x, -0.04f, PalmZ - c.z - GroveCraft.Hang(k).z - (PalmZ - PlayZ)); _crowns.Add(cr); _shake.Add(0f); }
             for (var i = 0; i < 12; i++) { var s = i % 2 == 0 ? -1f : 1f; var x = s * R(6.6f, 16f); var z = R(1.5f, 7f); Model("palm", Set, new Vector3(x, Ground(x, z) - 0.1f, z), R(0.95f, 1.35f), R(0f, 360f), true, Grass, 5f); }
             for (var i = 0; i < 9; i++) { var s = i % 2 == 0 ? -1f : 1f; var x = s * R(4.6f, 11f); var z = R(3.4f, 7.4f); Rock(i % 3 == 0 ? RockKind.Slab : RockKind.Boulder, i % 5, new Vector3(x, Ground(x, z) - 0.2f, z), R(0.35f, 0.95f), R(0f, 360f)); } Rock(RockKind.Spire, 2, new Vector3(-17f, -2.3f, 27f), 3.8f, 30f); Rock(RockKind.Boulder, 1, new Vector3(20f, -2.6f, 33f), 4.4f, 90f);

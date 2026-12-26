@@ -29,13 +29,14 @@ namespace Pofi.EditorTools
         public void Read(BuildReport report)
         {
             if (report == null) return;
-            foreach (var m in report.steps.SelectMany(s => s.messages)) if (Ours(m.content)) _bad.Add(First(m.content));
+            foreach (var m in report.steps.SelectMany(s => s.messages)) if (Ours(m.content)) lock (_bad) _bad.Add(First(m.content));
         }
 
         public bool Clean()
         {
-            if (_bad.Count == 0) { Debug.Log("[Pofi] Gölgelendirici bekçisi: hata yok"); return true; }
-            Debug.LogError($"[Pofi] Gölgelendirici bekçisi: {_bad.Count} hata, derleme durduruldu (bu sürümlerde nesneler görünmez olur)\n" + string.Join("\n", _bad.Take(12)));
+            string[] bad; lock (_bad) bad = _bad.ToArray();
+            if (bad.Length == 0) { Debug.Log("[Pofi] Gölgelendirici bekçisi: hata yok"); return true; }
+            Debug.LogError($"[Pofi] Gölgelendirici bekçisi: {bad.Length} hata, derleme durduruldu (bu sürümlerde nesneler görünmez olur)\n" + string.Join("\n", bad.Take(12)));
             return false;
         }
 

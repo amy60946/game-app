@@ -55,7 +55,7 @@ namespace Pofi.Screens
             pill.gameObject.AddComponent<Hover>(); _pick = pill.gameObject;
             BuildLeft(page);
             if (_change) CloseRect = (RectTransform)CloseButton(Root, () => { if (!_going) App.Open(AppPage.Map); }).transform;
-            if (_change) MusicButton.SetVisible(false); else MusicButton.Place(-74f);   // başlığın sağı: çarpı varken ona yer kalmaz (müzik avatar menüsünde de var)
+            if (_change) MusicButton.SetVisible(false); else MusicButton.Place(MusicButton.Corner);   // başlığın sağı: çarpı varken ona yer kalmaz (müzik avatar menüsünde de var)
 
             Show(false);
             if (!_change && FirstDay.Current(App.State, App.LocalNow, App.UtcNow) == FirstDayStep.Story) IntroFilm();

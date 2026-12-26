@@ -99,7 +99,7 @@ namespace Pofi.Screens
         {
             Ui.Clear(Root);
             var root = Modal(840f, out var box, closeOutside: false);   // 4:3 tablette kart müzik düğmesine değmesin
-            ModalTitle(box, Title);
+            ModalTitle(box, Title); MusicButton.Place(MusicButton.Corner);
             // GB20-12a (kullanıcı, 2 Kasım 2026: "çok uzun yazı → çok kısa, sesli hikâye"; benchmark WarioWare tek fiil, Subway Surfers
             // yazısız kovalamaca): tek kısa cümle, sesli; kaydırma hareketleri ilk iki koşudaki yavaş öğreticide gösterilir
             var how = T("mg.runner.howto", App.State.PetName);

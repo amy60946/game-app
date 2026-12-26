@@ -101,7 +101,7 @@ namespace Pofi.Screens
                 for (var i = 0; i < 8; i++)
                 {
                     var q = cam.WorldToScreenPoint(b.center + Vector3.Scale(b.extents, new Vector3((i & 1) == 0 ? -1 : 1, (i & 2) == 0 ? -1 : 1, (i & 4) == 0 ? -1 : 1)));
-                    if (q.z <= 0f) return false;
+                    if (q.z <= 0f) continue;
                     x0 = Mathf.Min(x0, q.x); y0 = Mathf.Min(y0, q.y); x1 = Mathf.Max(x1, q.x); y1 = Mathf.Max(y1, q.y);
                 }
             }
@@ -110,7 +110,7 @@ namespace Pofi.Screens
             if (screen.x < x0 - pad || screen.x > x1 + pad || screen.y < y0 - pad || screen.y > y1 + pad) return false;
             var far = Vector3.Distance(cam.transform.position, _boat.position) - 3f;
             foreach (var h in Physics.RaycastAll(ray, 400f))
-                if (h.collider.gameObject.name != "voyage" && h.distance < far) return false;
+                if (h.collider.gameObject.name == "pet" && h.distance < far + 3f || h.collider.gameObject.name != "voyage" && h.distance < far) return false;
             return true;
         }
 

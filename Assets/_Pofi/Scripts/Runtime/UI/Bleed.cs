@@ -32,10 +32,13 @@ namespace Pofi.UI
             _pad = p; graphic.raycastPadding = -p; graphic.SetVerticesDirty();
         }
 
+        protected override void OnDisable() { _pad = Vector4.zero; if (graphic != null) graphic.raycastPadding = Vector4.zero; base.OnDisable(); }
+
         public override void ModifyMesh(VertexHelper vh)
         {
             if (!IsActive() || _pad == Vector4.zero || vh.currentVertCount != 4) return;
             var r = graphic.rectTransform.rect; if (r.width < 1f || r.height < 1f) return; _v.Clear(); var v = new UIVertex(); vh.PopulateUIVertex(ref v, 0); var lo = v; vh.PopulateUIVertex(ref v, 2); var hi = v;
+            if (Mathf.Abs(hi.position.x - lo.position.x) < 1e-3f || Mathf.Abs(hi.position.y - lo.position.y) < 1e-3f) return;
             var du = (hi.uv0.x - lo.uv0.x) / (hi.position.x - lo.position.x); var dv = (hi.uv0.y - lo.uv0.y) / (hi.position.y - lo.position.y); var mid = r.center;
             for (var i = 0; i < 4; i++)
             {

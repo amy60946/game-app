@@ -10,14 +10,16 @@ namespace Pofi.UI
     /// </summary>
     internal sealed class HoldStep : MonoBehaviour, IPointerDownHandler, IPointerUpHandler, IPointerExitHandler
     {
-        private Func<bool> _step; private bool _down; private float _next; private int _count;
+        private Func<bool> _step; private bool _down; private int _finger; private float _next; private int _count;
 
         public static HoldStep Add(GameObject go, Func<bool> step) { var h = go.AddComponent<HoldStep>(); h._step = step; return h; }
 
-        public void OnPointerDown(PointerEventData e) { _down = true; _count = 0; _next = Time.unscaledTime + 0.5f; Take(); }
-        public void OnPointerUp(PointerEventData e) => _down = false;
-        public void OnPointerExit(PointerEventData e) => _down = false;
+        public void OnPointerDown(PointerEventData e) { if (_down) return; _down = true; _finger = e.pointerId; _count = 0; _next = Time.unscaledTime + 0.5f; Take(); }
+        public void OnPointerUp(PointerEventData e) { if (e.pointerId == _finger) _down = false; }
+        public void OnPointerExit(PointerEventData e) { if (e.pointerId == _finger) _down = false; }
         private void OnDisable() => _down = false;
+        private void OnApplicationFocus(bool on) { if (!on) _down = false; }      // arama ya da bildirim araya girerse sayaç kendi kendine saymaz
+        private void OnApplicationPause(bool off) { if (off) _down = false; }
 
         private void Update()
         {

@@ -28,6 +28,8 @@ namespace Pofi.UI
         public const float DefaultX = -386f, BesideClose = -466f;
         /// <summary>Kapat düğmesinin hemen solu (coin rozeti olmayan ekranlar: Gezegen Koşusu; üst ortadaki çubuğa binmez).</summary>
         public const float NextToClose = -186f;
+        /// <summary>Kapat düğmesi olmayan ekran (oyunların giriş kartı): köşenin kendisi; 4:3 tablette kartın köşesine değmez.</summary>
+        public const float Corner = -74f;
 
         /// <summary>Düğmeyi sağ üstte yatayda taşır (ekran değişince <see cref="GameBootstrap.Route"/> varsayılana döndürür).</summary>
         public static void Place(float x)

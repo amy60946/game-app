@@ -201,6 +201,7 @@ namespace Pofi.Screens
         private const int Column = 12, Trail = 9; private RectTransform _mark, _markTip; private RawImage _markPic; private Image _markClam; private float _markIn;
         private void BuildMark()
         {
+            _markIn = 0f;
             _mark = Ui.Rect(Hud, "Mark", new Vector2(0.5f, 0.5f), new Vector2(132f, 132f)); _markTip = Ui.Rect(_mark, "Tip", new Vector2(0.5f, 0.5f), new Vector2(46f, 46f)); var ti = _markTip.gameObject.AddComponent<Image>(); ti.color = Theme.Hex("#F2B63A"); ti.raycastTarget = false;
             var disc = Ui.Rect(_mark, "Disc", new Vector2(0.5f, 0.5f), new Vector2(132f, 132f)); GoldKit.RimDisc(disc, GoldKit.CreamTop, GoldKit.CreamBot, 6f); var p = Ui.Rect(disc, "Pic", new Vector2(0.5f, 0.5f), new Vector2(88f, 88f)); _markPic = p.gameObject.AddComponent<RawImage>(); _markPic.texture = _shots; _markPic.color = Shade; _markPic.raycastTarget = false;
             _markClam = Ui.IconImage(disc, "mo_oyster", new Vector2(0.5f, 0.5f), 92f).GetComponent<Image>(); _mark.localScale = Vector3.zero; _mark.gameObject.SetActive(false);
