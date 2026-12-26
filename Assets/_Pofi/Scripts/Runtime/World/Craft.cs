@@ -148,6 +148,13 @@ namespace Pofi.World
                     if (su * sw > 0) Quad(a, b, c, d); else Quad(d, c, b, a);
                 }
             }
+            // köşe üçgenleri: pahların buluştuğu yerde delik kalmasın (26 Aralık 2026)
+            for (var q = 0; q < 8; q++)
+            {
+                var s = new Vector3((q & 1) == 0 ? -1f : 1f, (q & 2) == 0 ? -1f : 1f, (q & 4) == 0 ? -1f : 1f); var o = new int[3];
+                for (var ax = 0; ax < 3; ax++) { var p = Vector3.zero; for (var k = 0; k < 3; k++) p[k] = s[k] * (k == ax ? h[k] : i[k]); o[ax] = Add(p, s, new Vector2(p.x, p.y), 1.08f); }
+                Tri(o[0], o[1], o[2]);
+            }
             return this;
         }
 
