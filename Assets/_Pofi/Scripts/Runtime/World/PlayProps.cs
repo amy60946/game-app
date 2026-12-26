@@ -101,10 +101,16 @@ namespace Pofi.World
                 // kabuk kenarı ve kesik yüz: halkalar iç içe, dışı açık renk
                 c.With("#5D4029", Craft.Wood).Lathe(new[] { new Vector2(r, 0.92f), new Vector2(r * 0.97f, 0.945f), new Vector2(r * 0.90f, 0.94f) }, 30, false, W);
                 for (var i = 0; i < 9; i++) { float a0 = 0.90f - i * 0.1f, a1 = Mathf.Max(0f, a0 - 0.1f); c.With(i % 2 == 0 ? "#E2B981" : "#BF8D55", Craft.Wood, i == 0 ? 0.8f : 1f).Lathe(new[] { new Vector2(r * a0, 0.94f - i * 0.004f), new Vector2(r * (a1 + 0.025f), 0.938f - i * 0.004f), new Vector2(r * a1, 0.936f - i * 0.004f) }, 30, false, W); }
-                foreach (var (a, y, s) in new[] { (200f, 0.42f, 0.13f), (228f, 0.55f, 0.10f), (182f, 0.60f, 0.08f) })
-                {   // raf mantarları
-                    var d = Quaternion.Euler(0f, a, 0f) * Vector3.forward; c.Push(d * r * 0.98f + Vector3.up * y, Quaternion.LookRotation(d));
-                    c.With("#F0A94E", Craft.Paint).Ball(new Vector3(s, s * 0.34f, s * 0.85f), 14, 7); c.With("#FFF0CF", Craft.Paint, 0.8f).Ball(new Vector3(s * 0.9f, s * 0.16f, s * 0.78f), 12, 5, q => 1f); c.Pop();
+                // raf mantarları: yelpaze yelpaze, üst üste; kenarı krem, üstü halka halka, altı açık
+                foreach (var (a, y, s) in new[] { (196f, 0.36f, 0.150f), (207f, 0.45f, 0.125f), (192f, 0.525f, 0.095f), (214f, 0.555f, 0.075f), (318f, 0.30f, 0.110f), (328f, 0.375f, 0.085f), (72f, 0.48f, 0.12f) })
+                {
+                    var d = Quaternion.Euler(0f, a, 0f) * Vector3.forward; c.Push(d * r * 0.95f + Vector3.up * y, Quaternion.LookRotation(d) * Quaternion.Euler(8f, 0f, 5f * Mathf.Sin(a)));
+                    foreach (var top in new[] { true, false }) c.With("#FFFFFF", Craft.Cloth).Sheet(26, 12, (u, w) =>
+                    {
+                        var k = Mathf.Lerp(-0.25f, Mathf.PI + 0.25f, u); var q = s * w * (1f + 0.07f * Mathf.Sin(k * 5f + a) + 0.035f * Mathf.Sin(k * 11f + a)); var dal = 0.055f * Mathf.Sin(k * 6f + a) * w * w;
+                        return new Vector3(Mathf.Cos(k) * q, s * (dal + (top ? 0.20f : -0.16f) * (1f - w * w * w)), Mathf.Sin(k) * q * 0.95f);
+                    }, new Vector2(0.8f, 0.3f), top, (u, w) => top ? Mathf.Lerp(0.72f, 1f, w) : 0.70f, (u, w) => !top ? UI.Theme.Hex("#F3DFB8") : w > 0.92f ? UI.Theme.Hex("#FBEBC8") : Color.Lerp(UI.Theme.Hex("#8A5327"), UI.Theme.Hex("#D9974A"), Mathf.Clamp01(w * 0.75f + 0.28f * Mathf.Sin(w * 19f))));
+                    c.Pop();
                 }
                 c.With("#4E8A35", Craft.Paint);
                 for (var i = 0; i < 9; i++) { var a = 40f * i; var d = Quaternion.Euler(0f, a, 0f) * Vector3.forward; c.Leaf(d * r * 1.1f, d + Vector3.up * 1.6f, d * -1f + Vector3.up * 0.2f, 0.26f, 0.09f, 0.4f, 4); }
