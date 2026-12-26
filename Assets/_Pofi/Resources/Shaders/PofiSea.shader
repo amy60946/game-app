@@ -108,7 +108,7 @@ Shader "Pofi/Sea"
                 float3 skyUp = PofiSkyColor(float3(0.0, 1.0, 0.0), 6.0), glow = sun * L.y * 0.20 + skyUp * 0.75;
                 float3 inner = lerp(float3(0.0120, 0.2296, 0.2138), float3(0.004, 0.080, 0.150), smoothstep(2.0, 9.0, d0)) * glow * (1.0 - exp(-(path * 0.17 + d0 * 0.10)));
                 float3 bed = float3(0.62, 0.56, 0.44) * (sun * L.y / 3.14159 + skyUp) * exp(-float3(0.40, 0.062, 0.040) * (path + d0 * 0.9));
-                float back = pow(saturate(dot(V, -normalize(L + N * 0.35))), 3.0) * max(w0.x + 0.06, 0.0) * 3.2;             // dalga tepesinden süzülen güneş
+                float back = pow(saturate(dot(V, -normalize(L + N * 0.35))), 3.0) * max(w0.x + 0.06, 0.0) * 3.2 * smoothstep(55.0, 9.0, far) * (0.25 + 0.75 * PofiG(p * float2(0.31, 0.23) + t * 0.12));             // dalga tepesinden süzülen güneş
                 inner += float3(0.03, 0.42, 0.36) * back * sun * 0.32;
                 // yansıma
                 float3 R = reflect(-V, N); R.y = abs(R.y) + 0.02 + 0.20 * smoothstep(12.0, 140.0, far); float rough = lerp(0.035, 0.20, smoothstep(10.0, 400.0, far));
@@ -124,6 +124,14 @@ Shader "Pofi/Sea"
                 float ka = saturate(max(max(k0, rim), max(thin, smoothstep(0.55, 0.95, ring) * 0.5 + smoothstep(0.62, 0.34, sr) * _PofiSwim.w * 0.6)));
                 float lace = saturate(max(f1.r, f2.r * 0.9) * 0.74 + f1.g * 0.10 + f3.r * 0.16 + f3.g * 0.08), ko = smoothstep(1.0 - ka, 1.42 - ka * 0.95, lace) * smoothstep(0.0, 0.05, ka) * 0.93;
                 float3 foam = (sun * (0.30 + 0.70 * saturate(dot(normalize(N + float3(eg.x, 0.0, eg.y) * 0.6), L))) * 0.27 + skyUp * 0.62) * float3(0.95, 0.97, 0.97) * (0.66 + 0.46 * lace);
+                // deniz fenerinin ışık gölü: ışık suya girer, dalgaların topladığı ağ kıpırdar, suyun içi turkuaza açılır, yüzünde parıltı oynar
+                [branch] if (_PofiFener.w > 0.001)
+                {
+                    float3 fl; float fs = PofiFenerPay(i.positionWS, fl); float2 fq = p + eg * 0.5;
+                    float na = SAMPLE_TEXTURE2D(_PofiCaustic, sampler_PofiCaustic, fq * 0.17 + t * float2(0.020, 0.014)).r, nb = SAMPLE_TEXTURE2D(_PofiCaustic, sampler_PofiCaustic, fq * 0.21 - t * float2(0.017, 0.023) + 0.4).g, ag = min(na, nb) * 2.6 + na * nb * 1.2;
+                    float3 fc = _PofiFenerC.rgb * fs; inner += fc * float3(0.030, 0.112, 0.150) * (0.30 + 0.85 * ag);
+                    inner += fc * min(GGX(saturate(dot(N, normalize(V + fl))), 0.16) * 0.25, 5.0) * 0.045; foam += fc * 0.30 * (0.66 + 0.46 * lace);
+                }
                 // yüzeyin üstüne ekleme: dip görünürken saydam, derinde ve harita dışında dibi de kendisi çizer
                 // kabaran dalganın içi su doludur: alçaktan bakınca tepenin içinden arkadaki dip görünmez
                 // harita ağının bittiği yerde dip yoktur: son birkaç metrede dibi deniz kendisi çizer (yoksa kenar düz çizgi, arkası gök)

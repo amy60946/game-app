@@ -144,11 +144,14 @@ def onizle(o, yol):
     else: b.inputs['Base Color'].default_value = (.42, .36, .28, 1); b.inputs['Roughness'].default_value = .6; o.data.materials.clear(); o.data.materials.append(m); cek(yol, 1280, 590, (0, -9.2, 11.3), (0, .35, .3), 26, 48, (.3, -.4, .85)); return
     b.inputs['Roughness'].default_value = .35; o.data.materials.clear(); o.data.materials.append(m); v = kose(o); c = (v.min(0) + v.max(0)) / 2; e = max(v.max(0) - v.min(0)); cek(yol, 800, 700, tuple(c + np.array([.85, -1.25, .85]) * e * 1.05), tuple(c), 45, 48, (.6, -.5, .7))
 
-if __name__ == '__main__':
-    for ad in ISTE or OLC:
-        temiz(); N, kf = OLC[ad]; hi, uc, k = globals()[ad](); os.makedirs(f'{C}/{ad}', exist_ok=True)
+def calis(adlar, olc, G):
+    """kur, pişir, yaz: başka takımlar da kullanır (fener.py, ay.py)"""
+    for ad in adlar:
+        temiz(); N, kf = olc[ad]; hi, uc, k = G[ad](); os.makedirs(f'{C}/{ad}', exist_ok=True)
         if hi: L = pisir_birlik(hi, uc, N, kf, ad); o = birles([L] + k)
         else: o = birles(k); resim_yaz(np.full((64, 64, 3), .7), f'{C}/{ad}/{ad}_basecolor.png'); resim_yaz(np.full((64, 64, 3), (.5, .5, 1.)), f'{C}/{ad}/{ad}_normal.png')
         v = kose(o); say(ad, 'üçgen', sum(len(p.vertices) - 2 for p in o.data.polygons), 'kutu', v.min(0).round(2), v.max(0).round(2))
         if KIP == 'gor': onizle(o, f'{C}/{ad}.png'); continue
         o.data.materials.clear(); o.data.materials.append(bpy.data.materials.new(ad)); o.name = 'model'; [bpy.data.objects.remove(x, do_unlink=True) for x in list(bpy.data.objects) if x != o]; o.data.uv_layers.active_index = 0; duzenle(o, 'TRIANGULATE'); sec(o); bpy.ops.export_scene.fbx(filepath=f'{C}/{ad}/{ad}.fbx', use_selection=True, apply_scale_options='FBX_SCALE_ALL', axis_forward='-Z', axis_up='Y', bake_space_transform=True, mesh_smooth_type='FACE', colors_type='LINEAR', add_leaf_bones=False); say(ad, 'yazıldı', os.path.getsize(f'{C}/{ad}/{ad}.fbx') // 1024, 'KB')
+
+if __name__ == '__main__': calis(ISTE or OLC, OLC, globals())

@@ -35,14 +35,14 @@ namespace Pofi.Screens
 
         private void Guest(float dt, bool lit)
         {
-            if (_gRoot == null) return; var t = Time.time; var calm = new Color(0.72f, 0.78f, 1.08f);
+            if (_gRoot == null) return; var t = Time.time; var calm = _real ? Color.white : new Color(0.72f, 0.78f, 1.08f);
             if (_gT < 0f)
             {
                 _gGlint.localScale = Vector3.one * (1.1f + 0.35f * Mathf.Sin(t * 2.4f)) * (1f - _dawn); if (_gKind == 1) { _gBody[0].localPosition = new Vector3(0f, 0.05f * Mathf.Sin(t), 0f); _gLook[0].Set(calm); } if (_gKind == 4) { _gBody[0].localPosition = new Vector3(0f, 3.2f + 0.2f * Mathf.Sin(t), 0f); _gBody[0].localRotation = Quaternion.Euler(0f, 180f, 0f); _gLook[0].Set(calm); }
                 _gHeld = Playing && lit && _dawn < 0.35f && _power > 0.6f ? _gHeld + dt : Mathf.Max(0f, _gHeld - dt); if (_gHeld < 0.75f) return;
                 _gT = 0f; Audio.Sfx.Play(Audio.SfxKind.Sparkle); Audio.Haptics.Medium(); Say.Say(T("beam.guest." + _gKind), 3f);
             }
-            _gT += dt; var warm = new Color(1.2f, 1.08f, 0.86f); _gGlint.localScale = Vector3.one * Mathf.Max(0f, 1.4f - _gT * 1.5f); foreach (var l in _gLook) l.Set(Color.Lerp(warm, calm, Mathf.Clamp01((_gT - 5f) / 3f))); if (!_gShot && _gT > (_gKind == 0 ? 1.0f : 2.1f)) { _gShot = true; Photo(); }
+            _gT += dt; var warm = _real ? Color.white : new Color(1.2f, 1.08f, 0.86f); _gGlint.localScale = Vector3.one * Mathf.Max(0f, 1.4f - _gT * 1.5f); foreach (var l in _gLook) l.Set(Color.Lerp(warm, calm, Mathf.Clamp01((_gT - 5f) / 3f))); if (!_gShot && _gT > (_gKind == 0 ? 1.0f : 2.1f)) { _gShot = true; Photo(); }
             switch (_gKind)
             {
                 case 0:      // balina: iki kez sıçrar, soluğu ışıl ışıl

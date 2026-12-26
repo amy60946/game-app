@@ -53,7 +53,7 @@ namespace Pofi.World
             Keep.Clear(); Keep.Add(sky);
             Shader.SetGlobalTexture(SkyTexId, sky);
             Set(SandId, "sand"); Set(SandNId, "sand_n"); Set(CausticId, "caustic"); Set(RockId, "rock"); Set(RockNId, "rock_n");
-            Shader.SetGlobalVector(LandRectId, Vector4.zero); Shader.SetGlobalVector(RoomId, Vector4.zero); Shader.SetGlobalVector(DipId, Vector4.zero); Shader.SetGlobalFloat(SeaYId, 0f); Shader.SetGlobalFloat(LamNId, 0f);
+            Shader.SetGlobalVector(LandRectId, Vector4.zero); Shader.SetGlobalVector(RoomId, Vector4.zero); Shader.SetGlobalVector(DipId, Vector4.zero); Shader.SetGlobalVector(GeceId, Vector4.zero); Shader.SetGlobalVector(FenerId, Vector4.zero); Shader.SetGlobalFloat(SeaYId, 0f); Shader.SetGlobalFloat(LamNId, 0f);
             for (var i = 0; i < Rings.Length; i++) Rings[i] = new Vector4(0f, 0f, -100f, 0f);
             Shader.SetGlobalVectorArray(RingsId, Rings);
             Dusk(0f);
@@ -137,7 +137,7 @@ namespace Pofi.World
         {
             if (!On) return;
             On = false; _landAt = Vector4.zero; Keep.Clear(); foreach (var m in Panes.Values) if (m != null) m.SetTexture("_BaseMap", null);
-            Shader.SetGlobalVector(SkyId, Vector4.zero); Shader.SetGlobalVector(LandRectId, Vector4.zero); Shader.SetGlobalVector(DuskId, Vector4.zero); Shader.SetGlobalVector(RoomId, Vector4.zero); Shader.SetGlobalVector(DipId, Vector4.zero); Shader.SetGlobalFloat(SeaYId, 0f); Shader.SetGlobalFloat(LamNId, 0f); Shader.SetGlobalVector("_PofiZeminRect", Vector4.zero);
+            Shader.SetGlobalVector(SkyId, Vector4.zero); Shader.SetGlobalVector(LandRectId, Vector4.zero); Shader.SetGlobalVector(DuskId, Vector4.zero); Shader.SetGlobalVector(RoomId, Vector4.zero); Shader.SetGlobalVector(DipId, Vector4.zero); Shader.SetGlobalVector(GeceId, Vector4.zero); Shader.SetGlobalVector(FenerId, Vector4.zero); Shader.SetGlobalFloat(SeaYId, 0f); Shader.SetGlobalFloat(LamNId, 0f); Shader.SetGlobalVector("_PofiZeminRect", Vector4.zero);
             if (stage != null) stage.Daylight(false, Color.white);
         }
 
@@ -180,6 +180,28 @@ namespace Pofi.World
             Shader.SetGlobalVector(SkyId, new Vector4(_turn, Mathf.Lerp(1f, 0.90f, gold), SunPower, 1f)); Shader.SetGlobalVector(DuskId, new Vector4(1.05f, 0.70f, 0.57f, gold));
             Vector4 Turn(Vector4 a, float dim) { dim *= shade; var v = q * new Vector3(a.x, a.y, a.z) * dim; return new Vector4(v.x, v.y, v.z, a.w * dim); }
             Shader.SetGlobalVector(AmbRId, Turn(AmbR, Mathf.Lerp(1f, 0.92f, gold))); Shader.SetGlobalVector(AmbGId, Turn(AmbG, Mathf.Lerp(1f, 0.74f, gold))); Shader.SetGlobalVector(AmbBId, Turn(AmbB, Mathf.Lerp(1f, 0.72f, gold)));
+        }
+
+        private static readonly int GeceId = Shader.PropertyToID("_PofiGece"), FenerId = Shader.PropertyToID("_PofiFener"), FenerPId = Shader.PropertyToID("_PofiFenerP"), FenerCId = Shader.PropertyToID("_PofiFenerC");
+
+        /// <summary>
+        /// Gece (Fener Nöbeti): 1 dolunaylı gece … 0 gün doğumu. Gök lacivertleşir, güneşin yerini dolunay ve yıldızlar alır (ay ana ışığın yönündedir), gölge mavi bir ay
+        /// ışığıyla dolar. Ana ışığın rengini ve eğimini sahne ayarlar.
+        /// </summary>
+        public static void Night(float yaw, float k, float gold)
+        {
+            if (!On) return;
+            Face(yaw, gold); Shader.SetGlobalVector(GeceId, new Vector4(k, 0.085f, 0.130f, 0.250f)); if (k <= 0.001f) return;
+            Shader.SetGlobalVector(SkyId, new Vector4(_turn, Mathf.Lerp(Mathf.Lerp(1f, 0.90f, gold), 1f, k), Mathf.Lerp(SunPower, 1f, k), 1f));
+            Vector4 Mix(Vector4 a, Vector4 b) => Vector4.Lerp(a * Mathf.Lerp(1f, 0.74f, gold), b, k);
+            Shader.SetGlobalVector(AmbRId, Mix(AmbR, new Vector4(0.006f, 0.028f, 0.004f, 0.060f))); Shader.SetGlobalVector(AmbGId, Mix(AmbG, new Vector4(0.009f, 0.044f, 0.006f, 0.092f))); Shader.SetGlobalVector(AmbBId, Mix(AmbB, new Vector4(0.014f, 0.080f, 0.010f, 0.165f)));
+        }
+
+        /// <summary>Deniz fenerinin ışığı: suda <paramref name="at"/> çevresinde <paramref name="radius"/> yarıçaplı aydınlık; hüzmenin içindeki her şey <paramref name="lens"/>'ten gelen ışıkla aydınlanır.</summary>
+        public static void Beacon(Vector3 at, float radius, float power, Vector3 lens, Color c)
+        {
+            if (!On) return; var l = c.linear;
+            Shader.SetGlobalVector(FenerId, new Vector4(at.x, at.z, Mathf.Max(0.2f, radius), power)); Shader.SetGlobalVector(FenerPId, lens); Shader.SetGlobalVector(FenerCId, new Vector4(l.r, l.g, l.b, 0f) * (6f * power));
         }
 
         private static float _turn = CoveTurn;

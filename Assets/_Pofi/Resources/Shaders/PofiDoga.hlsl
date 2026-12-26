@@ -7,6 +7,10 @@ TEXTURE2D(_PofiSkyTex); SAMPLER(sampler_PofiSkyTex);
 TEXTURE2D(_PofiLand); SAMPLER(sampler_PofiLand);
 TEXTURE2D(_PofiCaustic); SAMPLER(sampler_PofiCaustic);
 float4 _PofiDusk;        // akşam: rgb gökyüzünün boyası, w 0 gündüz … 1 alacakaranlık (World/Nature.Dusk)
+float4 _PofiGece;        // gece: x 0 gündüz … 1 gece, yzw göğün gece boyası (World/Nature.Night)
+float4 _PofiFener;       // deniz fenerinin suya düşen ışığı: xy yeri (dünya x, z), z yarıçapı, w gücü (0 yok)
+float4 _PofiFenerP;      // fenerin merceği (dünya)
+float4 _PofiFenerC;      // ışığının rengi × gücü
 float _PofiPlain;      // 1: hafif görüntü (eski telefon), ince ayrıntılar kapalı (World/ViewCare)
 float4 _PofiSky;         // x: gökyüzünün dönüşü (tur), y: parlaklığı, z: güneşin gücü, w: 1 = resim var
 float4 _PofiOda;         // ev içi: xy pencereden giren güneşin yeri (güneşe dik düzlemde, metre), z arka duvar (dünya z), w: 1 = oda (World/Nature.Room), 2 = mağara: xyz tavandaki delikten giren ışığın yerdeki ortası (Nature.Cave)
@@ -40,10 +44,12 @@ float3 PofiOdaRengi(float3 d, float lod)
 float3 PofiGokResmi(float3 d, float lod)
 {
     float k = asin(clamp(d.y, 0.0, 1.0)) / 1.5707963;
-    float2 u = float2(atan2(d.x, d.z) / 6.2831853 + _PofiSky.x, clamp((-0.45 + sqrt(0.2025 + 2.2 * k)) / 1.1, 0.010, 0.998));
+    // tam tepede yön yoktur: açı tanımsız kalırsa ekran kartı çizgi çizgi değer uydurur
+    float2 u = float2(atan2(d.x, d.z + 0.00001) / 6.2831853 + _PofiSky.x, clamp((-0.45 + sqrt(0.2025 + 2.2 * k)) / 1.1, 0.010, 0.998));
     float3 c = SAMPLE_TEXTURE2D_LOD(_PofiSkyTex, sampler_PofiSkyTex, u, lod).rgb * 2.0; float l = dot(c, float3(0.2126, 0.7152, 0.0722));
     c = max(lerp(float3(l, l, l), c, 1.22), 0.0) * _PofiSky.y;
-    return lerp(c, c * _PofiDusk.rgb + float3(0.55, 0.20, 0.10) * exp(-max(d.y, 0.0) * 9.0), _PofiDusk.w);
+    c = lerp(c, c * _PofiDusk.rgb + float3(0.55, 0.20, 0.10) * exp(-max(d.y, 0.0) * 9.0), _PofiDusk.w);
+    return lerp(c, c * _PofiGece.yzw + float3(0.012, 0.020, 0.040) * exp(-max(d.y, 0.0) * 6.0), _PofiGece.x);
 }
 // su altında bakılan yönün rengi: aşağısı koyu, yukarısı aydınlık, güneşin geldiği yan parlak
 float3 PofiDipRenk(float3 d)
@@ -71,7 +77,7 @@ float2 PofiLandAt(float2 p)
 {
     float2 u = (p - _PofiLandRect.xy) * _PofiLandRect.zw, k = clamp(u, 0.004, 0.996);
     float2 r = SAMPLE_TEXTURE2D_LOD(_PofiLand, sampler_PofiLand, k, 0.0).rg;
-    return float2(r.x, r.y + length((u - k) / max(_PofiLandRect.zw, 1e-6)));
+    float o = length((u - k) / max(_PofiLandRect.zw, 1e-6)); return float2(r.x * exp(-o * 0.30), r.y + o);      // kenardaki zemin biçimi dışarı uzamasın: çizgi çizgi görünürdü
 }
 // aynısı, köşesiz (kübik; dört okuma): su kenarı arazinin üçgenlerini göstermesin
 float2 PofiLandSoft(float2 p)
@@ -82,7 +88,7 @@ float2 PofiLandSoft(float2 p)
     float2 g0 = w0 + w1, g1 = w2 + w3, h0 = (i - 0.5 + w1 / g0) / size, h1 = (i + 1.5 + w3 / g1) / size;
     float2 a = lerp(SAMPLE_TEXTURE2D_LOD(_PofiLand, sampler_PofiLand, float2(h1.x, h0.y), 0.0).rg, SAMPLE_TEXTURE2D_LOD(_PofiLand, sampler_PofiLand, h0, 0.0).rg, g0.x);
     float2 b = lerp(SAMPLE_TEXTURE2D_LOD(_PofiLand, sampler_PofiLand, h1, 0.0).rg, SAMPLE_TEXTURE2D_LOD(_PofiLand, sampler_PofiLand, float2(h0.x, h1.y), 0.0).rg, g0.x);
-    float2 r = lerp(b, a, g0.y); return float2(r.x, r.y + length((u - k) / max(_PofiLandRect.zw, 1e-6)));
+    float2 r = lerp(b, a, g0.y); float o = length((u - k) / max(_PofiLandRect.zw, 1e-6)); return float2(r.x * exp(-o * 0.30), r.y + o);
 }
 // denizin derinliği (m): arazi −0,6 m'de kesik; açıkta kıyıya uzaklıktan iner
 float PofiDepth(float2 hs)
@@ -117,6 +123,12 @@ float PofiDelik(float3 ws, float3 L)
     float3 e = ws - _PofiOda.xyz; e -= L * dot(e, L); float r = length(e); float2 q = float2(dot(e, normalize(float3(L.z, 0.0, -L.x))), e.y); return smoothstep(5.6, 2.4, r + (PofiG(q * 0.55 + 3.0) - 0.5) * 3.4 + (PofiG(q * 1.7) - 0.5) * 1.0);
 }
 // yakındaki ışıklar: dağınık payı döner, parlamayı parla'ya ekler
+// deniz fenerinin ışık konisi: mercekten bakılan noktaya uzanan doğru su yüzünde ışık gölünün içine düşüyorsa nokta aydınlıktır
+float PofiFenerPay(float3 ws, out float3 l)
+{
+    float3 e = _PofiFenerP.xyz - ws; l = e / max(length(e), 0.01); float2 q = _PofiFenerP.xz - e.xz * ((_PofiFenerP.y - _PofiSu) / max(e.y, 0.5));
+    return _PofiFener.w * smoothstep(1.10, 0.62, distance(q, _PofiFener.xy) / max(_PofiFener.z, 0.01));
+}
 float3 PofiLambalar(float3 ws, float3 n, float3 V, float rough, float sar, inout float3 parla)
 {
     float3 t = float3(0.0, 0.0, 0.0);
@@ -182,6 +194,7 @@ float3 PofiReal(float3 c, float3 n, float3 ws, float rough, float f0, float tran
     float3 col = c * (sun * nd / 3.14159 + PofiAmbient(n) * ao * (1.35 - 0.35 * sh));
     col += c * float3(1.10, 1.05, 0.55) * sun * trans * sh * (0.10 + 0.22 * saturate(-nl) + 0.40 * pow(saturate(dot(-V, L)), 4.0)) * lerp(0.5, 1.0, ao);
     [branch] if (_PofiLamN > 0.5) { float3 par = float3(0.0, 0.0, 0.0), lam = PofiLambalar(ws, n, V, rough, trans, par); col += (c * lam + par * (f0 + 0.02)) * ao; }
+    [branch] if (_PofiFener.w > 0.001) { float3 fl; float fs = PofiFenerPay(ws, fl); col += _PofiFenerC.rgb * fs * (c * saturate((dot(n, fl) + trans * 0.5) / (1.0 + trans * 0.5)) / 3.14159 + PofiGGX(saturate(dot(n, normalize(V + fl))), max(rough, 0.15)) * f0 * 0.25 * saturate(dot(n, fl) * 4.0)); }
     float3 H = normalize(V + L); float fr = pow(1.0 - ndv, 5.0), F = (f0 + (max(1.0 - rough, f0) - f0) * fr) * ao;
     col += sun * min(PofiGGX(saturate(dot(n, H)), rough) * 0.25 / max(ndv, 0.25), 6.0) * nd * (f0 + (1.0 - f0) * pow(1.0 - saturate(dot(V, H)), 5.0));
     col = lerp(col, PofiSkyColor(normalize(reflect(-V, n) + float3(0.0, 0.05, 0.0)), 1.0 + rough * 6.0) * (0.35 + 0.65 * sh), F);

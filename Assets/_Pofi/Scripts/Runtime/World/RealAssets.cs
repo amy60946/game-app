@@ -385,7 +385,7 @@ namespace Pofi.World
             var sh = stylized ? Look.ToonShader : _base != null ? _base.shader : null;
             if (m == null || sh == null) return;
             if (stylized && m.name == "Env/sf_jelly/sf_jelly") { var jel = Shader.Find("Pofi/Jelly"); if (jel != null) { m.shader = jel; m.renderQueue = -1; return; } }      // saydam çan, nabız ve dokunaçlar gölgelendiricide
-            if (stylized && m.name.StartsWith("Env/kr_")) { var kr = Shader.Find(m.name.StartsWith("Env/kr_cavern/") ? "Pofi/Cave" : "Pofi/Crystal"); if (kr != null) { m.shader = kr; m.renderQueue = -1; return; } }      // mağara takımı: kristalin içi, ayna, ıslak kireç taşı
+            if (stylized && (m.name.StartsWith("Env/kr_") || m.name.StartsWith("Env/fn_"))) { var kr = Shader.Find(m.name.StartsWith("Env/kr_cavern/") ? "Pofi/Cave" : "Pofi/Crystal"); if (kr != null) { m.shader = kr; m.renderQueue = -1; return; } }      // mağara ve fener takımı: kristalin içi, ayna, ıslak taş, metal, ışıyan cam
             if (m.shader != sh) m.shader = sh;
             m.SetFloat("_Smoothness", stylized ? info.ToonSmooth : info.LitSmooth);
             if (stylized) m.SetFloat("_OutlineWidth", info.Outline);

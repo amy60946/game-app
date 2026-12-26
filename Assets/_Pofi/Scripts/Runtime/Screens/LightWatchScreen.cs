@@ -35,6 +35,8 @@ namespace Pofi.Screens
 
         private LightWatch _watch;
         private Material _sea, _beam;
+        private bool _real;                                            // yeni görünüm: ayın yolu düşen gerçek deniz, dolunay, tekne ve liman fenerlerinin ışığı
+        private const float MoonYaw = 212f;
         private Transform _cone, _lamp, _set, _okti, _pet, _friend, _friendHint, _gallery;
         private readonly List<BoatView> _boats = new List<BoatView>();
         private readonly List<SparkView> _sparks = new List<SparkView>();
@@ -66,18 +68,21 @@ namespace Pofi.Screens
 
         protected override void BuildWorld()
         {
-            Tones(0f);
-            _sea = ShaderMat("Pofi/NightSea", Theme.Hex("#16305C"));
-            _sea.SetVector(OriginId, Origin);
-            Shape("Sea", Root3, Quad(-420f, -14f, 420f, 560f), _sea, Vector3.zero);
-            Stars(Root3, 210, 11, 520f, 75f);
-            var moon = new GameObject("Moon").transform; moon.SetParent(Root3, false); moon.localPosition = new Vector3(118f, 74f, 480f);
-            GainFx.Glow(moon, Theme.Hex("#8FA6E8"), 0.34f, false).localScale = Vector3.one * 150f;
-            GainFx.Glow(moon, Theme.Hex("#FFF3D0"), 2.6f, false).localScale = Vector3.one * 34f;
+            _real = RealSky(MoonYaw); Tones(0f);
+            if (!_real)
+            {
+                _sea = ShaderMat("Pofi/NightSea", Theme.Hex("#16305C"));
+                _sea.SetVector(OriginId, Origin);
+                Shape("Sea", Root3, Quad(-420f, -14f, 420f, 560f), _sea, Vector3.zero);
+                Stars(Root3, 210, 11, 520f, 75f);
+                var moon = new GameObject("Moon").transform; moon.SetParent(Root3, false); moon.localPosition = new Vector3(118f, 74f, 480f);
+                GainFx.Glow(moon, Theme.Hex("#8FA6E8"), 0.34f, false).localScale = Vector3.one * 150f;
+                GainFx.Glow(moon, Theme.Hex("#FFF3D0"), 2.6f, false).localScale = Vector3.one * 34f;
+            }
             _gallery = Model("fn_gallery", Root3, new Vector3(0f, CamY - 4.5f, CamZ + 0.4f), 1.25f, 0f, false);
-            new Look(_gallery).Set(new Color(0.62f, 0.62f, 0.84f));
+            if (!_real) new Look(_gallery).Set(new Color(0.62f, 0.62f, 0.84f));
             var harbor = Model("fn_harbor", Root3, new Vector3(0f, 0f, SeaMap.HarborZ - 0.8f), 1f, 0f, false, Theme.Hex("#96693F"), 2f);
-            new Look(harbor).Set(new Color(0.86f, 0.78f, 0.8f));
+            if (!_real) new Look(harbor).Set(new Color(0.86f, 0.78f, 0.8f));
             foreach (var x in new[] { -3.1f, 3.1f }) Lantern(x < 0f ? "#FF8A5C" : "#7FD6AE", new Vector3(x, 2.25f, SeaMap.HarborZ + 1.2f), 1.7f);
             foreach (var x in new[] { -3.5f, 3.5f }) Lantern("#FFD56A", new Vector3(x, 2.1f, SeaMap.HarborZ - 1.9f), 1.3f);
             _beam = ShaderMat("Pofi/Beam", Theme.Hex("#FFE2A0"));
@@ -86,17 +91,24 @@ namespace Pofi.Screens
             _okti = Okti(Root3, out _pet);
             _okti.localRotation = Quaternion.Euler(0f, -32f, 0f);        // denize bakar, yüzünün yarısı görünür
             foreach (var r in _okti.GetComponentsInChildren<Renderer>()) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            _lamp = GainFx.Glow(_okti, Theme.Hex("#FFD58A"), 0.35f, false); _lamp.localPosition = new Vector3(0f, 1f, -0.4f); _lamp.localScale = Vector3.one * 3.2f;
+            _lamp = GainFx.Glow(_okti, Theme.Hex("#FFD58A"), _real ? 0f : 0.35f, false); _lamp.localPosition = new Vector3(0f, 1f, -0.4f); _lamp.localScale = Vector3.one * 3.2f;
         }
 
+        private readonly List<(Vector3 At, Color C, float Size)> _lanterns = new List<(Vector3, Color, float)>();
         private void Lantern(string hex, Vector3 pos, float size)
         {
-            var g = GainFx.Glow(Root3, Theme.Hex(hex), 1.1f, false); g.localPosition = pos; g.localScale = Vector3.one * size;
+            var g = GainFx.Glow(Root3, Theme.Hex(hex), _real ? 0.45f : 1.1f, false); g.localPosition = pos; g.localScale = Vector3.one * size; _lanterns.Add((pos, Theme.Hex(hex), size));
         }
 
         /// <summary>Gece (0) → gün doğumu (1): gök, ışık ve ortam rengi birlikte.</summary>
         private void Tones(float d)
         {
+            if (_real)
+            {
+                var k = Mathf.SmoothStep(1f, 0f, d);
+                Nature.Night(MoonYaw, k, d * 0.85f); Lamp("Rim", 30f, -20f, Color.black, 0f);
+                Lamp("Sun", Mathf.Lerp(34f, 24f, d), MoonYaw, Color.Lerp(new Color(1f, 0.76f, 0.52f), new Color(0.81f, 0.89f, 1f), k), Mathf.Lerp(1.15f, 1f, k)); return;
+            }
             Color C(string a, string b) => Color.Lerp(Theme.Hex(a), Theme.Hex(b), d);
             var hor = C("#46589A", "#FFC9A0");
             App.Stage.SetSkyTones(C("#0A1030", "#5C8FD6"), C("#1C2A60", "#9DBDE8"), hor, C("#16305C", "#8FB8C8"), d * 0.35f, 0f);
@@ -119,7 +131,8 @@ namespace Pofi.Screens
                 _rocks.Add((new Look(t), r.X, r.Z));
                 if (i < _rockData.Length) _rockData[i] = new Vector4(r.X, r.Z, r.R * 1.05f, 0f);
             }
-            _sea.SetVectorArray(RocksId, _rockData);
+            if (_sea != null) _sea.SetVectorArray(RocksId, _rockData);
+            if (_real) RealSea(Bed, 0f, -34f, -13f, 68f);
             foreach (var s in _watch.Map.Sparks)
             {
                 var g = GainFx.Glow(_set, Theme.Hex("#6FF2E4"), 1.0f, false); g.localPosition = new Vector3(s.X, 0.35f, s.Z);
@@ -141,6 +154,16 @@ namespace Pofi.Screens
             _light = _aim = new Vector2(0f, 14f); _dawn = 0f; _shown = 0f; _ending = false; _moved = false; _saidBump = false; _wait = 0f;
             _power = FirstLight ? 0f : 0.35f;
             BuildGuest(); Tones(0f); PlaceCamera(); Draw(0f);
+        }
+
+        /// <summary>Denizin dibi: açık derin; kayaların ve mendireğin çevresinde sığlaşır, köpük ve turkuaz oradan gelir.</summary>
+        private float Bed(float x, float z)
+        {
+            var y = -9f;
+            foreach (var r in _watch.Map.Rocks) y = Mathf.Max(y, (r.R * 0.86f - Mathf.Sqrt((x - r.X) * (x - r.X) + (z - r.Z) * (z - r.Z))) * 1.3f);
+            var hz = z - (SeaMap.HarborZ - 0.8f); var a = Mathf.Clamp01((hz + 2.6f) / 4.6f); var dx = Mathf.Abs(x) - (4.4f - 1.3f * a * a); var dz = hz - (-2.6f + 4.6f * a);
+            y = Mathf.Max(y, (0.62f - Mathf.Sqrt(dx * dx + dz * dz)) * 1.3f);
+            return Mathf.Min(y, 0.6f);
         }
 
         protected override void BuildHud()
@@ -224,7 +247,7 @@ namespace Pofi.Screens
                     break;
                 case WatchEvent.Bump:
                     Audio.Sfx.Play(Audio.SfxKind.Pop); Audio.Haptics.Light();
-                    foreach (var b in _boats) if (b.B.Cooldown > 0.8f) b.Bump = 1f;
+                    foreach (var b in _boats) if (b.B.Cooldown > 0.8f) { b.Bump = 1f; Nature.Ring(b.T.position, 1.4f); }
                     if (!_saidBump) { _saidBump = true; Say.Say(T("beam.bump"), 2.6f); }
                     break;
                 case WatchEvent.Spark: Audio.Sfx.Play(Audio.SfxKind.Sparkle); if (_sparkText != null) Bump.Play(_sparkText.transform.parent, 0.12f); break;
@@ -252,7 +275,7 @@ namespace Pofi.Screens
             var t = new GameObject("Boat").transform; t.SetParent(_set, false);
             Model(BoatModels[k], t, Vector3.zero, BoatScale, 0f, false, Theme.Hex(BoatColors[k]), 1.2f);
             var v = new BoatView { B = b, T = t, Look = new Look(t), Slot = new Vector3(-2.7f + b.Id % 5 * 1.35f, 0f, SeaMap.HarborZ - 0.2f - b.Id / 5 * 1.3f) };
-            v.Lamp = GainFx.Glow(t, Theme.Hex("#FFC860"), 1.2f, false); v.Lamp.localPosition = new Vector3(0f, 1.25f, 1.45f); v.Lamp.localScale = Vector3.one * 1.5f;
+            v.Lamp = GainFx.Glow(t, Theme.Hex("#FFC860"), _real ? 0.5f : 1.2f, false); v.Lamp.localPosition = new Vector3(0f, 1.25f, 1.45f); v.Lamp.localScale = Vector3.one * 1.5f;
             v.Ring = GainFx.Glow(t, Theme.Hex("#BFE6FF"), 0.8f, true); v.Ring.localRotation = Quaternion.Euler(90f, 0f, 0f); v.Ring.localPosition = new Vector3(0f, 0.06f, 0f); v.Ring.gameObject.SetActive(false);
             _boats.Add(v);
         }
@@ -261,11 +284,20 @@ namespace Pofi.Screens
         {
             var r = _watch.Radius; _shown = Mathf.Lerp(_shown, r, dt <= 0f ? 1f : 1f - Mathf.Exp(-dt * 5f));
             var glow = _power * (1f - _dawn * 0.85f);
-            _sea.SetVector(SpotId, new Vector4(_light.x, _light.y, Mathf.Max(0.2f, _shown), glow));
+            if (_sea != null) _sea.SetVector(SpotId, new Vector4(_light.x, _light.y, Mathf.Max(0.2f, _shown), glow));
             var target = new Vector3(_light.x, 0f, _light.y); var dir = target - _cone.localPosition;
             _cone.localRotation = Quaternion.LookRotation(dir); _cone.localScale = new Vector3(_shown * 0.92f, _shown * 0.72f, dir.magnitude);
-            _beam.SetFloat(IntensityId, 0.42f * glow);
-            var night = Color.Lerp(new Color(0.74f, 0.80f, 1.12f), Color.white, _dawn); var warm = new Color(1.22f, 1.08f, 0.82f);
+            _beam.SetFloat(IntensityId, (_real ? 0.20f : 0.42f) * glow);
+            var night = _real ? Color.white : Color.Lerp(new Color(0.74f, 0.80f, 1.12f), Color.white, _dawn); var warm = _real ? Color.white : new Color(1.22f, 1.08f, 0.82f);
+            if (_real)
+            {
+                Nature.Beacon(Root3.position + target, _shown, glow, Root3.position + _cone.localPosition, new Color(1f, 0.89f, 0.66f));
+                var sc = Root3.position; Nature.LampsBegin(); var on = 1f - 0.8f * _dawn;
+                Nature.Lamp(sc + _okti.localPosition + new Vector3(0.9f, 2.0f, -0.5f), 5.5f, new Color(1f, 0.80f, 0.52f), 1.5f * on * (0.4f + 0.6f * _power));      // fener odasından sızan ışık
+                foreach (var l in _lanterns) Nature.Lamp(sc + l.At, 2.6f * l.Size, l.C, 1.3f * on);
+                foreach (var b in _boats) Nature.Lamp(b.T.position + b.T.rotation * new Vector3(0f, 1.5f, 1.35f), 2.8f, new Color(1f, 0.72f, 0.38f), 1.1f * on * (0.92f + 0.08f * Mathf.Sin(Time.time * 5f + b.B.Id)));
+                Nature.LampsEnd();
+            }
             float Lit(float x, float z) => Mathf.Clamp01((r * 1.1f - Vector2.Distance(_light, new Vector2(x, z))) / (r * 0.45f)) * glow;
             foreach (var k in _rocks) k.L.Set(Color.Lerp(night, warm, Lit(k.X, k.Z)));
             Guest(dt, Lit(_gAt.x, _gAt.z) > 0.45f);
@@ -282,12 +314,12 @@ namespace Pofi.Screens
                     if (b.B.Home && b.Hop < 1f) b.Hop = Mathf.Min(1f, b.Hop + dt / 0.6f);
                 }
                 b.Bump = Mathf.MoveTowards(b.Bump, 0f, dt * 1.6f);
-                pos.y = -0.12f + bob * 0.07f + Mathf.Sin(b.Hop * Mathf.PI) * 0.7f;
+                pos = Float(pos, -0.12f + bob * 0.07f, 0.7f, out var tilt); pos.y += Mathf.Sin(b.Hop * Mathf.PI) * 0.7f - (_real ? 0.36f : 0f);
                 t.localPosition = pos;
-                t.localRotation = Quaternion.Euler(bob * 2.2f - b.B.Speed * 0.9f, yaw, Mathf.Cos(Time.time * 1.3f + b.B.Id) * 3.2f + Mathf.Sin(b.Bump * 18f) * 14f * b.Bump);
+                t.localRotation = tilt * Quaternion.Euler(bob * 2.2f - b.B.Speed * 0.9f, yaw, Mathf.Cos(Time.time * 1.3f + b.B.Id) * 3.2f + Mathf.Sin(b.Bump * 18f) * 14f * b.Bump);
                 b.Lit = Mathf.Lerp(b.Lit, b.B.Home ? 1f : Lit(b.B.X, b.B.Z), 1f - Mathf.Exp(-dt * 6f));
                 b.Look.Set(Color.Lerp(night, warm, b.Lit));
-                b.Ring.gameObject.SetActive(b.Bump > 0.01f); b.Ring.localScale = Vector3.one * Mathf.Lerp(6f, 2f, b.Bump);
+                b.Ring.gameObject.SetActive(!_real && b.Bump > 0.01f); b.Ring.localScale = Vector3.one * Mathf.Lerp(6f, 2f, b.Bump);
                 b.Lamp.localScale = Vector3.one * (1.35f + 0.15f * Mathf.Sin(Time.time * 5f + b.B.Id));
             }
             foreach (var s in _sparks)
