@@ -80,12 +80,14 @@ Shader "Pofi/Fur"
                 float4 k = SAMPLE_TEXTURE2D(_KurkMap, sampler_KurkMap, i.uv); if (k.b < 0.05) discard;
                 float2 u = i.uv * _Sik; float2 o = SAMPLE_TEXTURE2D(_PofiTel, sampler_PofiTel, u).ba * 2.0 - 1.0;
                 float4 q = SAMPLE_TEXTURE2D(_PofiTel, sampler_PofiTel, u - o * (_Kat * _Kat * _Obek * 0.055));                   // uçlar öbeğin ortasına toplanır
-                float h = q.r * lerp(0.80, 1.12, k.a), w = max(fwidth(h) * 0.9, 0.05), a = saturate((h - _Kat) / w + 0.5); if (a < 0.12) discard;
+                // tel bir iki pikselden inceyse tek tek seçilmez, kum gibi karıncalanır: telin karanlığı ve tonu ortalamaya yaklaşır
+                float ince = smoothstep(0.22, 0.75, max(length(ddx(u)), length(ddy(u))) * 56.0), kat = lerp(_Kat, 0.62 + 0.38 * _Kat, ince * 0.80); q.g = lerp(q.g, 0.5, ince * 0.75);
+                float h = q.r * lerp(0.80, 1.12, k.a), w = max(fwidth(h) * 0.9, 0.05 + 0.25 * ince), a = saturate((h - _Kat) / w + 0.5); if (a < 0.12) discard;
                 float3 c = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv).rgb, n = normalize(i.normalWS), T = normalize(i.telWS), V = normalize(_WorldSpaceCameraPos.xyz - i.positionWS);
-                float uzun = smoothstep(0.10, 0.50, k.b); c *= lerp(lerp(0.88, 0.70, uzun), lerp(1.12, 1.30, uzun), q.g) * lerp(lerp(0.66, 0.26, uzun), lerp(1.08, 1.16, uzun), smoothstep(0.0, 0.85, _Kat));                                      // dip karanlık, uç açık; her tel kendi tonunda
+                float uzun = smoothstep(0.10, 0.50, k.b); c *= lerp(lerp(0.88, 0.70, uzun), lerp(1.12, 1.30, uzun), q.g) * lerp(lerp(0.66, 0.26, uzun), lerp(1.08, 1.16, uzun), smoothstep(0.0, 0.85, kat));                                      // dip karanlık, uç açık; her tel kendi tonunda
                 Light light = GetMainLight(TransformWorldToShadowCoord(i.positionWS + n * 0.03)); float sh = light.shadowAttenuation; float3 L = light.direction, sun = light.color * (_PofiSky.w > 0.5 ? _PofiSky.z : 2.2);
                 float nl = dot(n, L), tl = dot(T, L), ndv = saturate(dot(n, V)); float dif = saturate((nl + 0.30) / 1.30) * lerp(1.0, sqrt(saturate(1.0 - tl * tl)), 0.45);
-                float3 col = c * (sun * dif * sh / 3.14159 + PofiAmbient(n) * lerp(0.50, 1.12, _Kat));
+                float3 col = c * (sun * dif * sh / 3.14159 + PofiAmbient(n) * lerp(0.50, 1.12, kat));
                 // iki parıltı: telin yüzünden beyaz, içinden geçip dönen tüy renginde
                 float3 H = normalize(V + L); float t1 = dot(normalize(T + n * (0.10 + 0.22 * (q.g - 0.5))), H), t2 = dot(normalize(T - n * (0.12 + 0.22 * (q.g - 0.5))), H); float is = saturate(nl * 1.6 + 0.35) * sh * _Kat * _Parla;
                 col += sun * is * (0.030 * pow(saturate(1.0 - t1 * t1), 40.0) + c * 0.42 * pow(saturate(1.0 - t2 * t2), 9.0));

@@ -386,7 +386,7 @@ namespace Pofi.Screens
             if (xp.Grant.CapReached || xp.Grant.Granted < xp.Grant.Requested)
                 Ui.Label(box, T("mg.cap"), Th.Font(28), Th.SubtleText, new Vector2(0.5f, low ? 0.562f : 0.6f), new Vector2(860f, 44f));
             var card = Ui.Rect(box, "Fact", new Vector2(0.5f, 0.41f), new Vector2(840f, 230f));
-            var ci = card.gameObject.AddComponent<Image>(); ci.sprite = GoldKit.Capsule(GoldKit.CreamTop, GoldKit.CreamBot); ci.type = Image.Type.Sliced; ci.raycastTarget = false; ci.pixelsPerUnitMultiplier = 0.8f;
+            Page.Note(card, Page.Plain);
             var icon = !string.IsNullOrEmpty(factIcon) && Ui.IconImage(card, factIcon, new Vector2(0.11f, 0.5f), 150f) != null;
             var fx = icon ? 0.58f : 0.5f; var fw = icon ? 630f : 780f;
             Ui.Label(card, factTitle, Th.Font(34), GoldKit.CreamInk, new Vector2(fx, 0.8f), new Vector2(fw, 50f), FontStyle.Bold);
@@ -401,7 +401,7 @@ namespace Pofi.Screens
         private System.Collections.IEnumerator Reveal(List<RectTransform> stars, List<RectTransform> cells, Text gain, int xp, LivePortrait pet, RectTransform card, string fact)
         {
             var cover = Ui.Fill(card, "Back");
-            var bi = cover.gameObject.AddComponent<Image>(); bi.sprite = GoldKit.Capsule(Theme.Hex("#4A7CF0"), Theme.Hex("#2A4FB8")); bi.type = Image.Type.Sliced; bi.raycastTarget = false; bi.pixelsPerUnitMultiplier = 0.8f;
+            Page.Plaque(cover);
             Ui.IconImage(cover, "ui_star", new Vector2(0.5f, 0.5f), 130f);
             yield return new WaitForSecondsRealtime(0.25f); var note = 0;
             foreach (var s in stars)

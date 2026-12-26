@@ -322,8 +322,7 @@ namespace Pofi.Screens
                 Ui.Label(box, T("runner.out_text"), Th.Font(34), Th.SubtleText, new Vector2(0.5f, 0.69f), new Vector2(860f, 60f));
             // bilgi kartı (kart bulunduysa "Kartta yazan")
             var card = Ui.Rect(box, "Fact", new Vector2(0.5f, 0.47f), new Vector2(840f, 240f));
-            var ci = card.gameObject.AddComponent<Image>(); ci.sprite = GoldKit.Capsule(GoldKit.CreamTop, GoldKit.CreamBot); ci.type = Image.Type.Sliced; ci.raycastTarget = false;
-            ci.pixelsPerUnitMultiplier = 96f / 120f;
+            Page.Note(card, Page.Plain);
             if (_run.CardFound) Ui.IconImage(card, _kit.CardIcon, new Vector2(0.09f, 0.5f), 120f);
             var fx = _run.CardFound ? 0.56f : 0.5f;
             var fw = _run.CardFound ? 660f : 780f;
@@ -357,8 +356,7 @@ namespace Pofi.Screens
             rays.SetSiblingIndex(card.GetSiblingIndex());
             var ri = rays.gameObject.AddComponent<RawImage>(); ri.texture = LevelUpCelebration.RaysTex(); ri.raycastTarget = false; ri.color = new Color(1f, 0.85f, 0.4f, 0f);
             var back = Ui.Fill(card, "Back");
-            var bi = back.gameObject.AddComponent<Image>(); bi.sprite = GoldKit.Capsule(Theme.Hex("#4A7CF0"), Theme.Hex("#2A4FB8")); bi.type = Image.Type.Sliced; bi.raycastTarget = false;
-            bi.pixelsPerUnitMultiplier = 96f / 120f;
+            Page.Plaque(back);
             Ui.IconImage(back, found ? _kit.CardIcon : "ui_star", new Vector2(0.5f, 0.5f), 150f);
             var flash = Ui.Fill(card, "Flash");
             var fi = flash.gameObject.AddComponent<Image>(); fi.color = new Color(1f, 1f, 1f, 0f); fi.raycastTarget = false;
