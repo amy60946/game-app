@@ -287,6 +287,14 @@ namespace Pofi.Screens
             if (_here.gameObject.activeSelf != on) { _here.gameObject.SetActive(on); _hereRing.gameObject.SetActive(on); if (on) Bump.Play(_here, 0.3f); }
         }
 
+        private readonly List<(RectTransform rt, float z, bool on)> _tags = new List<(RectTransform, float, bool)>();
+
+        private static bool TagsMeet(RectTransform a, RectTransform b)
+        {
+            var d = a.anchoredPosition - b.anchoredPosition;
+            return Mathf.Abs(d.x) < (a.sizeDelta.x + b.sizeDelta.x) * 0.5f - 12f && Mathf.Abs(d.y) < 60f;
+        }
+
         private RectTransform Label(RegionView v)
         {
             var rt = Ui.Rect(_labelLayer, v.Region.Id, new Vector2(0f, 0f), new Vector2(300f, 64f));
@@ -530,6 +538,7 @@ namespace Pofi.Screens
             var cam = App.Stage.Camera;
             var scale = Root.rect.width / Mathf.Max(1f, Screen.width);
             var petPos = _world.Walker != null ? _world.Walker.transform.position : _camLook;
+            _tags.Clear();
             foreach (var kv in _labels)
             {
                 var t = _world.Regions[kv.Key];
@@ -537,10 +546,19 @@ namespace Pofi.Screens
                 var lh = _world.LabelHeights.TryGetValue(kv.Key, out var hh) ? hh : 1.5f;
                 if (!_overview) lh = Mathf.Min(lh, 3.4f);   // yakın kamerada etiket kadrajda kalsın (kapı üstü)
                 var sp = cam.WorldToScreenPoint(t.position + Vector3.up * lh);
-                kv.Value.gameObject.SetActive(near && sp.z > 0f);
                 // üst şeritteki göstergelerin altında kalmaz: ad (ve üstündeki "Oyna!", "Yeni!") şeridin altına iner
                 var room = 218f + 64f + (kv.Value.Find("New") != null ? 154f : kv.Value.Find("Play") != null ? 100f : 0f);
                 kv.Value.anchoredPosition = new Vector2(sp.x * scale, _overview ? sp.y * scale : Mathf.Min(sp.y * scale, Root.rect.height - room));
+                _tags.Add((kv.Value, sp.z, near && sp.z > 0f));
+            }
+            // iki yerin adı üst üste binerse yakındaki kalır (dükkânın adı arkadaki festivalinkiyle karışıyordu; 26 Aralık 2026)
+            foreach (var (rt, z, on) in _tags)
+            {
+                var show = on;
+                if (show && !_overview)
+                    foreach (var (other, oz, oon) in _tags)
+                        if (oon && other != rt && oz < z && TagsMeet(rt, other)) { show = false; break; }
+                if (rt.gameObject.activeSelf != show) rt.gameObject.SetActive(show);
             }
             foreach (var (rt, at) in _places)
             {

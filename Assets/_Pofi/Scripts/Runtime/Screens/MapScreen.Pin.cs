@@ -219,16 +219,19 @@ namespace Pofi.Screens
                 var near = Vector2.Distance(_world.Walker.Position, c0) < 7f;   // yanındayken eylem tuşu "Taşı koy" yeter
                 var sp = cam.WorldToScreenPoint(BeaconWorld(spot));
                 var w = Root.rect.width; var h = Root.rect.height;
-                var inView = sp.z > 0f && sp.x > 0f && sp.x < Screen.width && sp.y > 0f && sp.y < Screen.height;
-                _beaconOff = inView ? 0f : _beaconOff + dt;
-                on = !near && (inView || _beaconOff > 0.6f);
+                var seen = sp.z > 0f && sp.x > 0f && sp.x < Screen.width && sp.y > 0f && sp.y < Screen.height;
+                _beaconOff = seen ? 0f : _beaconOff + dt;
+                on = !near && (seen || _beaconOff > 0.6f);
+                // sisin yeri ekranın ucundaysa rozet taşıyor ya da göstergelerin üstüne biniyordu (iPad mini, 26 Aralık 2026): orada da kenara yaslanır
+                float bx = sp.x * scale, by = sp.y * scale + 70f;
+                var inView = seen && bx > 170f && bx < w - 170f && by > 140f && by < h - 250f && !(bx < 300f && Mathf.Abs(by - h * 0.5f + 40f) < 170f);
                 if (on)
                 {
                     _beaconNum.text = SunStoneBook.Available(App.State.SunStones).ToString();   // Moyo Oyun 4 A: adaya koyabileceğin taş (kalan gereksinim haritadaki yer etiketinde)
                     _beaconEdge = !inView;
                     if (inView)
                     {
-                        _beacon.anchoredPosition = new Vector2(sp.x * scale, sp.y * scale + 70f);
+                        _beacon.anchoredPosition = new Vector2(bx, by);
                         _beaconTip.anchoredPosition = new Vector2(0f, -62f);
                         _beaconBob.anchoredPosition = new Vector2(0f, Theme.ReduceMotion ? 0f : Mathf.Sin(Time.unscaledTime * 2.4f) * 8f);
                     }
