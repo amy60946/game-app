@@ -116,7 +116,7 @@ namespace Pofi.Logic.App
                 st.Allowed = false; st.Refused = false; st.Denied = false; st.Token = null;
                 Again(st);
             }
-            else if (why == "off" && st.Allowed) Deny(st);               // cihaz ayarından kapatılmış: oradan açılınca kendiliğinden kaydedilir
+            else if (why == "off" && !st.Refused) Deny(st);              // cihaz ayarından kapalı: soru boşuna çıkmaz, oradan açılınca kendiliğinden kaydedilir
             st.Known = true;
             return true;
         }
@@ -126,7 +126,8 @@ namespace Pofi.Logic.App
 
         /// <summary>
         /// Ebeveynin Moyo'daki anahtarı okundu. Kapalıdan açığa geçtiyse istek yeni: çocuk istemediyse de bir kez daha sorulur. İlk okumada
-        /// zaten açıksa yeni bir istek değildir (yoksa "Şimdi değil"in hemen ardından yeniden soruluyordu). true = kaydedilmeli.
+        /// zaten açıksa yeni bir istek değildir (yoksa "Şimdi değil"in hemen ardından yeniden soruluyordu). Cihaz izni reddedilmişse yeniden
+        /// sorulmaz: telefon izin penceresini ikinci kez açmaz; ayarlardan açılınca kendiliğinden kaydedilir. true = kaydedilmeli.
         /// </summary>
         public static bool ParentSwitch(ChildPushState st, bool on)
         {
@@ -134,7 +135,7 @@ namespace Pofi.Logic.App
             if (st.ParentSeen && st.ParentOn == on) return false;
             var opened = on && !st.ParentOn && !first;
             st.ParentSeen = true; st.ParentOn = on;
-            if (opened && !st.Allowed) { st.Refused = false; st.Denied = false; if (st.Shown > 0) { st.Shown = 1; st.DidTask = true; } }
+            if (opened && !st.Allowed && !st.Denied) { st.Refused = false; if (st.Shown > 0) { st.Shown = 1; st.DidTask = true; } }
             return true;
         }
 

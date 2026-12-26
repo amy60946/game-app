@@ -226,6 +226,9 @@ namespace Pofi.Tests.Logic
             ChildPush.Refuse(st);
             Assert.IsFalse(ChildPush.ParentSwitch(st, true), "anahtar açık kaldıkça ret geçerli");
             Assert.IsFalse(ChildPush.ShouldOffer(st));
+            ChildPush.Deny(st); ChildPush.ParentSwitch(st, false); Assert.IsTrue(ChildPush.ParentSwitch(st, true));
+            Assert.IsFalse(ChildPush.ShouldOffer(st), "telefon izni reddedilmiş: pencere ikinci kez açılmaz"); Assert.IsTrue(ChildPush.ShouldRegister(st, true), "ayarlardan açılırsa kaydedilir");
+            var off = new ChildPushState(); Assert.IsTrue(ChildPush.Check(off, "off")); Assert.IsFalse(ChildPush.ShouldOffer(off), "bildirim telefonda kapalı: soru boşuna çıkmaz");
         }
 
         [Test]

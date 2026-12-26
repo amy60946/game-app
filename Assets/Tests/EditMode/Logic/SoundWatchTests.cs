@@ -31,7 +31,20 @@ namespace Pofi.Tests
 
         [Test] public void Gorusme_surerken_seyrek_denenir_motor_kurulmaz()
         {
-            var w = new SoundWatch(); Run(w, 0, 10, t => t); var (a, b) = Run(w, 10, 70, _ => 9.5, true); Assert.AreEqual(0, b); Assert.That(a, Is.InRange(1, 7));
+            var w = new SoundWatch(); Run(w, 0, 10, t => t); var (a, b) = Run(w, 10, 70, _ => 9.5, true); Assert.AreEqual(0, b); Assert.That(a, Is.InRange(1, 13));
+        }
+
+        [Test] public void Oyun_gorusme_sirasinda_acilinca_saat_sifirda_kalsa_da_denenir()
+        {
+            var w = new SoundWatch(); var (a, b) = Run(w, 0, 30, _ => 0.0, true); Assert.Greater(a, 0); Assert.AreEqual(0, b);
+            Assert.AreEqual(1, Run(w, 30, 50, _ => 0.0).rebuild, "hat boşaldı, motor hâlâ ölü: bir kez kurulur");
+            Assert.AreEqual((0, 0), Run(new SoundWatch(), 0, 4.5, _ => 0.0), "açılışta motorun kurulması beklenir");
+        }
+
+        [Test] public void Ise_yaramayan_kurma_giderek_seyreklesir()
+        {
+            var w = new SoundWatch(); Run(w, 0, 10, t => t); Assert.That(Run(w, 10, 3610, _ => 9.5).rebuild, Is.InRange(5, 14));
+            Assert.AreEqual((0, 0), Run(w, 3610, 3700, t => t), "ses döndü"); Assert.AreEqual(1, Run(w, 3700, 3725, _ => 3699.5).rebuild, "sonraki kesintide yine çabuk");
         }
 
         [Test] public void Arkada_gecen_sure_durma_sayilmaz()

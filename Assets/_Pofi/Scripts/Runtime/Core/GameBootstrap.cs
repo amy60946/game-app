@@ -116,10 +116,11 @@ namespace Pofi.Core
         public bool PushEnabledByParent { get; private set; }
         private DateTime _pushReadAt = DateTime.MinValue;
         private bool _pushRegistered;   // bu oturumda cihaz anahtarı kaydedildi
+        private bool _pushChecking;     // cihazın gerçek izni soruluyor: yanıt gelmeden davet çıkmaz (izin isteği yarıda kesilirdi)
 
         /// <summary>Davet kartı şimdi gösterilebilir mi (ada sakin bir andayken MapScreen sorar).</summary>
         /// İzin ilk açılışta istenir (kullanıcı kararı 19 Aralık 2026); ebeveynin anahtarını beklemez, anahtar kaydı bekler (RegisterPush).
-        public bool PushOfferDue => PushAvailable && State != null
+        public bool PushOfferDue => PushAvailable && State != null && !_pushChecking
             && Logic.App.ChildPush.ShouldOffer(State.Push ?? (State.Push = new Logic.App.ChildPushState()));
 
         private async Task RefreshChildPush()
@@ -132,7 +133,8 @@ namespace Pofi.Core
             {
                 var answer = new TaskCompletionSource<string>();
                 PushBridge.Request(false, (token, why) => answer.TrySetResult(token != null ? null : why));
-                var state = await answer.Task;
+                _pushChecking = true; string state;
+                try { state = await answer.Task; } finally { _pushChecking = false; }
                 if (State == null || State.Push != mine) return;
                 if (Logic.App.ChildPush.Check(mine, state)) Save();
             }
