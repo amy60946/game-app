@@ -18,7 +18,7 @@ namespace Pofi.UI
         public static void Desk(RectTransform root)
         {
             var art = Ui.Art("Art/page_desk");
-            var clip = Ui.Fill(root, "Desk"); clip.SetAsFirstSibling(); clip.gameObject.AddComponent<RectMask2D>();
+            var clip = Ui.Fill(root, "Desk"); clip.SetAsFirstSibling(); clip.gameObject.AddComponent<RectMask2D>(); Bleed.Fit(clip);
             var rt = Ui.Rect(clip, "Wood", new Vector2(0.5f, 0.5f), Vector2.zero); var img = rt.gameObject.AddComponent<Image>(); img.raycastTarget = false;
             if (art == null) { rt.anchorMin = Vector2.zero; rt.anchorMax = Vector2.one; img.color = Theme.Hex("#A8794A"); return; }
             img.sprite = art; var fit = rt.gameObject.AddComponent<AspectRatioFitter>(); fit.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent; fit.aspectRatio = art.rect.width / art.rect.height;

@@ -207,7 +207,7 @@ namespace Pofi.Screens
         protected RectTransform Modal(float height, out RectTransform box, bool closeOutside = true, System.Action onOutside = null)
         {
             var root = Ui.Fill(Root, "Modal");
-            root.gameObject.AddComponent<Image>().color = new Color(0f, 0.08f, 0.2f, 0.5f);
+            var shade = root.gameObject.AddComponent<Image>(); shade.color = new Color(0f, 0.08f, 0.2f, 0.5f); Bleed.On(shade);
             box = Ui.Rect(root, "Box", new Vector2(0.5f, 0.5f), new Vector2(960f, Mathf.Min(height, 980f)));
             Candy.Shell(box, new Color(1f, 0.99f, 0.96f)).raycastTarget = true;   // kabarık beyaz kutu
             box.GetComponent<Image>().raycastTarget = true;

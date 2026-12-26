@@ -43,7 +43,7 @@ namespace Pofi.Screens
         {
             App.Stage.SetPetVisible(false);
             var veil = Ui.Fill(Root, "Veil").gameObject.AddComponent<Image>();
-            veil.color = new Color(0f, 0.08f, 0.2f, 0.16f); veil.raycastTarget = false;
+            veil.color = new Color(0f, 0.08f, 0.2f, 0.16f); veil.raycastTarget = false; Bleed.On(veil);
             BuildWindow();
             _coins = Header(T("home.daily"));   // "Görevler" kurdelesi pencerenin sol üst köşesine taşar; coin sağ üstte
             if (App.Backend != null)
