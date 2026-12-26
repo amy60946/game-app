@@ -453,7 +453,7 @@ namespace Pofi.Screens
             Ui.Label(badge, "2×", Th.Font(96), Theme.Hex("#7A3B00"), new Vector2(0.5f, 0.5f), new Vector2(220f, 160f), FontStyle.Bold);
             Hover.On(badge, 5f, 0.1f);
             Ui.Label(box, T("boost.text"), Th.Font(40), Th.Text, new Vector2(0.5f, 0.48f), new Vector2(860f, 160f), FontStyle.Bold);
-            Ui.Button(box, Th, T("boost.try"), new Vector2(0.3f, 0.17f), new Vector2(380f, 120f), () =>
+            Ui.Button(box, Th, T("boost.try"), new Vector2(0.3f, 0.17f), new Vector2(400f, 124f), () =>
             {
                 Destroy(root.gameObject);
                 var t = App.State.Tasks.Find(task.Key);
@@ -463,8 +463,8 @@ namespace Pofi.Screens
                 App.Save();
                 Fill();
                 _ = App.SyncNow();
-            }, true, default, 44, true, Candy.Green);
-            Ui.Button(box, Th, T("boost.later"), new Vector2(0.72f, 0.17f), new Vector2(340f, 120f), Later, false, default, 40);
+            }, true, default, 44, false, Candy.Green);
+            Ui.Button(box, Th, T("boost.later"), new Vector2(0.73f, 0.17f), new Vector2(360f, 124f), Later, false, default, 40, false);
         }
 
         private void Mark(ChildTask task, ChildTaskStatus to)

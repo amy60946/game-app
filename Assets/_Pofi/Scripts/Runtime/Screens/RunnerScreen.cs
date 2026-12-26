@@ -119,9 +119,9 @@ namespace Pofi.Screens
                 cap.lineSpacing = 0.82f; cap.raycastTarget = false;
             }
             // GB20-12b: düğmeler üst üste binmesin — Başla (yeşil, büyük) sağda, Çık solda, ikisi de kutunun içinde aynı hizada
-            Ui.Button(box, Th, T("mg.start"), new Vector2(0.62f, 0.13f), new Vector2(430f, 112f), () => { Destroy(root.gameObject); Play(); },
-                true, default, 48, true, GoldKit.RibbonGreenBot);
-            Ui.Button(box, Th, T("mg.exit"), new Vector2(0.24f, 0.13f), new Vector2(280f, 88f), () => App.Open(AppPage.Map), false, default, 34);
+            Ui.Button(box, Th, T("mg.start"), new Vector2(0.64f, 0.13f), new Vector2(450f, 116f), () => { Destroy(root.gameObject); Play(); },
+                true, default, 48, false, GoldKit.RibbonGreenBot);
+            Ui.Button(box, Th, T("mg.exit"), new Vector2(0.21f, 0.13f), new Vector2(290f, 96f), () => App.Open(AppPage.Map), false, default, 34, false);
         }
 
         /// <summary>Uzay takımları: takım, kask/başlık, sırt parçası (art/code3d/space_wear; dükkânda da satılır).</summary>
@@ -332,14 +332,14 @@ namespace Pofi.Screens
             var factLab = Ui.Label(card, factText, Th.Font(36), GoldKit.CreamInk, new Vector2(fx, 0.4f), new Vector2(fw, 150f));
             _factToSay = factText;
             VoiceButton.Attach(card, new Vector2(-10f, -6f)).SetText(factText);
-            Ui.Button(box, Th, T("mg.again"), new Vector2(0.62f, 0.12f), new Vector2(430f, 112f), () =>
+            Ui.Button(box, Th, T("mg.again"), new Vector2(0.64f, 0.12f), new Vector2(450f, 116f), () =>
             {
                 Destroy(root.gameObject);
                 App.RecordActivity("runner_retry");
                 Reset(Environment.TickCount);
                 Play();
-            }, true, default, 48, true, GoldKit.RibbonGreenBot);
-            Ui.Button(box, Th, T("mg.exit"), new Vector2(0.24f, 0.12f), new Vector2(280f, 88f), () => App.Open(AppPage.Map), false, default, 34);
+            }, true, default, 48, false, GoldKit.RibbonGreenBot);
+            Ui.Button(box, Th, T("mg.exit"), new Vector2(0.21f, 0.12f), new Vector2(290f, 96f), () => App.Open(AppPage.Map), false, default, 34, false);
             StartCoroutine(CardReveal(card, _run.CardFound));
         }
 
