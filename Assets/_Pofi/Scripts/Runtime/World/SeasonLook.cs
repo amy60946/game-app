@@ -139,7 +139,7 @@ namespace Pofi.World
         /// <summary>Kodla çizilen tek parça: kar = yumuşak nokta, yaprak = turuncu/kızıl damla yaprak, çiçek = pembe yaprak.</summary>
         private static Texture2D Tex(Season s)
         {
-            const int n = 48;
+            const int n = 96;
             var t = new Texture2D(n, n, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, name = "season_" + s };
             var px = new Color32[n * n];
             for (var y = 0; y < n; y++)
@@ -150,17 +150,17 @@ namespace Pofi.World
                     if (s == Season.Winter)
                     {
                         var d = Mathf.Sqrt(u * u + v * v);
-                        c = new Color(1f, 1f, 1f, Mathf.Clamp01((1f - d) * 2.2f));
+                        var a = Mathf.Clamp01(1f - d); c = new Color(1f, 1f, 1f, a * a * (3f - 2f * a));
                     }
                     else
                     {
-                        // damla yaprak: |u| ≤ (1 − v²)·0.55
-                        var w = (1f - v * v) * 0.55f;
-                        var a = Mathf.Clamp01((w - Mathf.Abs(u)) * 14f) * (Mathf.Abs(v) < 0.95f ? 1f : 0f);
-                        var vein = Mathf.Abs(u) < 0.04f ? 0.8f : 1f;
+                        // sivri uçlu, sapı olan yaprak: orta damar, yan damarlar, kenara doğru koyulaşma
+                        var w = v < -0.78f ? (s == Season.Autumn ? 0.035f : 0f) : Mathf.Pow(Mathf.Max(0f, Mathf.Sin(Mathf.Clamp01((v + 0.78f) / 1.72f) * Mathf.PI)), 0.8f) * (s == Season.Autumn ? 0.50f * (1f - 0.18f * (v + 0.78f)) + 0.018f * Mathf.Sin(v * 34f) : 0.56f);
+                        var a = Mathf.Clamp01((w - Mathf.Abs(u)) * 26f) * (v < 0.96f && v > -0.97f ? 1f : 0f); var kenar = Mathf.Clamp01(Mathf.Abs(u) / Mathf.Max(w, 0.02f));
+                        var orta = Mathf.Clamp01(1f - Mathf.Abs(u) / 0.035f); var yan = v > -0.7f ? Mathf.Clamp01(1f - Mathf.Abs(Mathf.Repeat((v - Mathf.Abs(u) * 0.9f) * 5.5f, 1f) - 0.5f) / 0.13f) * (1f - kenar) : 0f; var ben = Mathf.PerlinNoise(x * 0.11f + 3f, y * 0.11f);
                         c = s == Season.Autumn
-                            ? Color.Lerp(new Color(0.95f, 0.55f, 0.15f), new Color(0.85f, 0.25f, 0.15f), (v + 1f) * 0.5f) * vein
-                            : Color.Lerp(new Color(1f, 0.8f, 0.88f), new Color(1f, 0.62f, 0.76f), (v + 1f) * 0.5f);
+                            ? Color.Lerp(Color.Lerp(new Color(0.93f, 0.60f, 0.16f), new Color(0.80f, 0.27f, 0.11f), Mathf.Clamp01((v + 1f) * 0.35f + ben * 0.5f)) * (1.05f - 0.32f * kenar * kenar), new Color(0.98f, 0.80f, 0.42f), Mathf.Max(orta * 0.75f, yan * 0.40f))
+                            : Color.Lerp(new Color(1f, 0.92f, 0.95f), new Color(0.97f, 0.60f, 0.74f), Mathf.Clamp01((v + 1f) * 0.35f + kenar * 0.25f)) * (1f - 0.06f * yan);
                         c.a = a;
                     }
                     px[y * n + x] = c;
@@ -170,70 +170,41 @@ namespace Pofi.World
         }
     }
 
-    /// <summary>Yılbaşı ışıkları: meydanın çevresinde direkler arasında sarkık ışık dizisi; ampuller sırayla yavaşça yanıp söner.</summary>
+    /// <summary>Yılbaşı ışıkları: meydanın çevresinde kurdeleli direkler arasında sarkık ışık dizisi; üç grup cam ampul sırayla yavaşça parlar.
+    /// Bütün kablo tek ağ, her yanma grubu tek ağ: direklerle birlikte 14 çizim.</summary>
     public sealed class HolidayLights : MonoBehaviour
     {
-        private readonly List<(Renderer R, Material M, int Group)> _bulbs = new List<(Renderer, Material, int)>();
-        private static readonly Color[] Colors = { new Color(1f, 0.35f, 0.35f), new Color(1f, 0.85f, 0.3f), new Color(0.4f, 0.85f, 0.5f), new Color(0.45f, 0.7f, 1f) };
-
-        private readonly List<Material> _own = new List<Material>();
-        private Material Own(Material m) { _own.Add(m); return m; }
-        private void OnDestroy() { foreach (var m in _own) if (m != null) Destroy(m); }
+        private const int Poles = 10, PerSpan = 7;
+        private static readonly int Glow = Shader.PropertyToID("_Glow");
+        private readonly Material[] _glow = new Material[3];
+        private readonly List<Mesh> _own = new List<Mesh>();
+        private void OnDestroy() { foreach (var m in _glow) if (m != null) Destroy(m); foreach (var m in _own) if (m != null) Destroy(m); }
 
         public static void Build(MapWorld world)
         {
-            var root = new GameObject("holiday_lights").transform;
-            root.SetParent(world.transform, false);
-            var h = root.gameObject.AddComponent<HolidayLights>();
-            var cx = world.Terrain.PlazaX; var cz = world.Terrain.PlazaZ;
-            const int poles = 10; const float rad = 7.5f, top = 2.7f;
-            var pole = h.Own(PetModels.NewMaterial(new Color(0.35f, 0.25f, 0.2f), 0.3f));
-            var glow = new Material[12];   // 4 renk × 3 yanma grubu: 70 ampul 12 malzemeyi paylaşır
-            var tops = new Vector3[poles];
-            for (var i = 0; i < poles; i++)
+            var root = new GameObject("holiday_lights").transform; root.SetParent(world.transform, false);
+            var h = root.gameObject.AddComponent<HolidayLights>(); var cx = world.Terrain.PlazaX; var cz = world.Terrain.PlazaZ; const float rad = 7.5f, top = 2.7f; var tops = new Vector3[Poles];
+            for (var i = 0; i < Poles; i++)
             {
-                var a = i * Mathf.PI * 2f / poles;
-                var x = cx + Mathf.Cos(a) * rad; var z = cz + Mathf.Sin(a) * rad;
-                var y = world.Terrain.Height(x, z);
-                var p = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-                Destroy(p.GetComponent<Collider>());
-                p.transform.SetParent(root, false);
-                p.transform.localPosition = new Vector3(x, y + top * 0.5f, z); p.transform.localScale = new Vector3(0.09f, top * 0.5f, 0.09f);
-                p.GetComponent<MeshRenderer>().sharedMaterial = pole;
-                tops[i] = new Vector3(x, y + top, z);
+                var a = i * Mathf.PI * 2f / Poles; var x = cx + Mathf.Cos(a) * rad; var z = cz + Mathf.Sin(a) * rad; var y = world.Terrain.Height(x, z);
+                var p = FestivalProps.WinterPost(root, top); p.localPosition = new Vector3(x, y, z); p.localRotation = Quaternion.Euler(0f, 90f - a * Mathf.Rad2Deg, 0f);   // fiyonk dışa, gelene bakar
+                tops[i] = new Vector3(x, y + top - 0.05f, z);
             }
-            var k = 0;
-            for (var i = 0; i < poles; i++)
-            {
-                var a = tops[i]; var b = tops[(i + 1) % poles];
-                for (var j = 1; j < 8; j++)
-                {
-                    var t = j / 8f;
-                    var at = Vector3.Lerp(a, b, t) + Vector3.down * Mathf.Sin(t * Mathf.PI) * 0.55f;
-                    var bulb = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-                    Destroy(bulb.GetComponent<Collider>());
-                    bulb.transform.SetParent(root, false);
-                    bulb.transform.localPosition = at; bulb.transform.localScale = Vector3.one * 0.16f;
-                    var m = glow[k % 12] != null ? glow[k % 12] : glow[k % 12] = h.Own(PetModels.NewMaterial(Colors[k % Colors.Length], 0.9f));
-                    var r = bulb.GetComponent<MeshRenderer>(); r.sharedMaterial = m;
-                    r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-                    h._bulbs.Add((r, m, k % 3));
-                    k++;
-                }
-            }
+            var wire = new Craft(); var bulbs = new[] { new Craft(), new Craft(), new Craft() }; var k = 0;
+            for (var i = 0; i < Poles; i++) FestivalProps.LightString(wire, bulbs, tops[i], tops[(i + 1) % Poles], 0.55f, PerSpan, ref k);
+            h.Show("kablo", wire, Craft.Solid); for (var g = 0; g < 3; g++) h.Show("ampul" + g, bulbs[g], h._glow[g] = Craft.Make(2f, 0f));
         }
 
+        private void Show(string name, Craft c, Material m)
+        {
+            var go = new GameObject(name); go.transform.SetParent(transform, false); var mesh = c.Mesh(name); _own.Add(mesh); go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            var r = go.AddComponent<MeshRenderer>(); r.sharedMaterial = m; r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        }
+
+        /// <summary>Üç grup sırayla parlar (yumuşak nefes; yanıp sönme ve parlama yok).</summary>
         private void Update()
         {
-            // üç grup sırayla parlar: ampul hafifçe büyür, kenar ışığı güçlenir (parlama yok)
-            var t = Time.time;
-            foreach (var (r, m, g) in _bulbs)
-            {
-                if (r == null) continue;
-                var on = 0.65f + 0.35f * Mathf.Sin(t * 1.6f + g * 2.1f);
-                r.transform.localScale = Vector3.one * (0.14f + 0.04f * on);
-                if (m.HasProperty("_Rim")) m.SetFloat("_Rim", 1f + on * 3f);
-            }
+            for (var g = 0; g < 3; g++) if (_glow[g] != null) _glow[g].SetFloat(Glow, 0.75f + 0.45f * Mathf.Sin(Time.time * 1.6f + g * 2.1f));
         }
     }
 }
