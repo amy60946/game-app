@@ -50,3 +50,10 @@ Web önizlemesi iPhone'un grafik sistemini (Metal) denemez: 62 ve 63'te `Pofi/Cr
 3. `xcrun simctl install <cihaz> <PofiAdas.app>`, sonra `simctl launch --console-pty`. Komutlar uygulamanın `Documents/pofi_cmd.txt` dosyasına yazılır (`Core/SimCommands`, yalnız bu derlemede); `fps`, `mem`, `pink` ölçer.
 
 `Editor/ShaderGuard` derlenemeyen gölgelendiricide işi durdurur, `ShaderMetalTests` bilinen tuzakları yakalar. Benzetim iPhone'un hızını göstermez; akıcılık telefonda ölçülür.
+
+## iPad ve Android sürümü bu Mac'te (26 Aralık 2026)
+
+- iPad: aynı `pofi-ios-sim` uygulaması iPad benzetimine kurulur.
+- Android: `gh workflow run ci.yml --repo amy60946/game-app --ref <dal> -f sim=true` → `pofi-android-sim` (yalnız APK, mağaza anahtarıyla imzalanmaz, Play'e gitmez, web önizlemesini yenilemez). Emülatör: ARM64, `-gpu host`; hem `-force-vulkan` hem `-force-gles30` ile açılır (Android telefonlar ikisinden birini kullanır).
+- Aynı betikler üç cihazda da çalışır (`tools/cihaz/`; `CIHAZ` = simctl UDID'si ya da adb adı, `KLASOR` = çıktı klasörü): `cihaz.py ac|yolla|resim`, `sayfalar.py` (bütün sayfalar + yerleşim ölçümü), `tur.py oyunlar.txt` (13 oyun), `filmler.py` (25 sahne), `firtina.py <sn> <tohum>` (zorlama).
+- `PofiDebug layout` (`Core/LayoutCheck`): örtülen, parmağa küçük ya da ekrandan taşan düğme ve kesilen yazı. Yeni sayfa ya da pencere eklenince üç cihazda 0 sorun olmalı.
