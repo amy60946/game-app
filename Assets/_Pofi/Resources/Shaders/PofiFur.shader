@@ -81,7 +81,7 @@ Shader "Pofi/Fur"
                 float2 u = i.uv * _Sik; float2 o = SAMPLE_TEXTURE2D(_PofiTel, sampler_PofiTel, u).ba * 2.0 - 1.0;
                 float4 q = SAMPLE_TEXTURE2D(_PofiTel, sampler_PofiTel, u - o * (_Kat * _Kat * _Obek * 0.055));                   // uçlar öbeğin ortasına toplanır
                 // tel bir iki pikselden inceyse tek tek seçilmez, kum gibi karıncalanır: telin karanlığı ve tonu ortalamaya yaklaşır
-                float ince = smoothstep(0.22, 0.75, max(length(ddx(u)), length(ddy(u))) * 56.0), kat = lerp(_Kat, 0.62 + 0.38 * _Kat, ince * 0.80); q.g = lerp(q.g, 0.5, ince * 0.75);
+                float ince = smoothstep(0.34, 1.0, max(length(ddx(u)), length(ddy(u))) * 56.0), kat = lerp(_Kat, 0.50 + 0.50 * _Kat, ince * 0.70); q.g = lerp(q.g, 0.5, ince * 0.60);
                 float h = q.r * lerp(0.80, 1.12, k.a), w = max(fwidth(h) * 0.9, 0.05 + 0.25 * ince), a = saturate((h - _Kat) / w + 0.5); if (a < 0.12) discard;
                 float3 c = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv).rgb, n = normalize(i.normalWS), T = normalize(i.telWS), V = normalize(_WorldSpaceCameraPos.xyz - i.positionWS);
                 float uzun = smoothstep(0.10, 0.50, k.b); c *= lerp(lerp(0.88, 0.70, uzun), lerp(1.12, 1.30, uzun), q.g) * lerp(lerp(0.66, 0.26, uzun), lerp(1.08, 1.16, uzun), smoothstep(0.0, 0.85, kat));                                      // dip karanlık, uç açık; her tel kendi tonunda
@@ -91,6 +91,7 @@ Shader "Pofi/Fur"
                 // iki parıltı: telin yüzünden beyaz, içinden geçip dönen tüy renginde
                 float3 H = normalize(V + L); float t1 = dot(normalize(T + n * (0.10 + 0.22 * (q.g - 0.5))), H), t2 = dot(normalize(T - n * (0.12 + 0.22 * (q.g - 0.5))), H); float is = saturate(nl * 1.6 + 0.35) * sh * _Kat * _Parla;
                 col += sun * is * (0.030 * pow(saturate(1.0 - t1 * t1), 40.0) + c * 0.42 * pow(saturate(1.0 - t2 * t2), 9.0));
+                col += PofiAmbient(n) * (0.030 + 0.10 * pow(1.0 - ndv, 3.0)) * kat * saturate(1.0 - 2.2 * dot(c, float3(0.299, 0.587, 0.114)));                                               // göğün ince parlaklığı: koyu tüy gölgede kara lekeye dönmez
                 // güneşe karşı: kenardaki uçlar ışığı geçirir
                 col += (sun * sh * pow(saturate(dot(-V, L) * 0.5 + 0.5), 3.0) * 0.55 + PofiAmbient(float3(0.0, 1.0, 0.0)) * 0.45) * c * pow(1.0 - ndv, 2.5) * _Kat;
                 if (_PofiSky.w < 0.5) return half4(saturate(c * (0.62 + 0.62 * saturate(nl * 0.5 + 0.5) * lerp(0.75, 1.0, sh))), a);      // iç mekân ve seçim ekranı: düz yumuşak ışık

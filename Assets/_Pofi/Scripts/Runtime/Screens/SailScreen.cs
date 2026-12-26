@@ -94,7 +94,7 @@ namespace Pofi.Screens
             var off = (N + 1) * (M + 1); for (var i = 0; i < N; i++) for (var j = 0; j < M; j++) { int a = i * (M + 1) + j, b = a + 1, c = a + M + 1, d = c + 1; outer.AddRange(new[] { a, b, c, b, d, c }); inner.AddRange(new[] { off + a, off + c, off + b, off + b, off + c, off + d }); }
             _hullMesh = Own(new Mesh { name = "hull" }); _hullMesh.SetVertices(v); _hullMesh.SetUVs(0, uv); _hullMesh.subMeshCount = 2; _hullMesh.SetTriangles(outer, 0); _hullMesh.SetTriangles(inner, 1); _hullMesh.RecalculateNormals(); _hullMesh.RecalculateBounds(); if (_hullMesh.normals[4].y > 0f) { outer.Reverse(); inner.Reverse(); _hullMesh.SetTriangles(outer, 0); _hullMesh.SetTriangles(inner, 1); _hullMesh.RecalculateNormals(); }
             // kıç aynası (kamera hep arkadan bakar) ve su hattının üstünde döşeme tahtaları
-            var tv = new List<Vector3>(); var tu = new List<Vector2>(); var tt = new List<int>(); for (var j = 0; j <= M; j++) { tv.Add(P(-1f, 2f * j / M, 0f)); tu.Add(new Vector2(tv[j].x * 0.5f + 0.5f, 0.12f + 0.75f * j / M)); } for (var j = 1; j < M; j++) tt.AddRange(new[] { 0, j, j + 1, 0, j + 1, j }); var back = Own(new Mesh { name = "transom" }); back.SetVertices(tv); back.SetUVs(0, tu); back.SetTriangles(tt, 0); back.normals = Enumerable.Repeat(Vector3.back, tv.Count).ToArray(); back.RecalculateBounds();
+            var tv = new List<Vector3>(); var tu = new List<Vector2>(); var tt = new List<int>(); for (var j = 0; j <= M; j++) { tv.Add(P(-1f, 2f * j / M, 0f)); tu.Add(new Vector2(tv[j].x * 0.5f + 0.5f, 0.98f - (tv[0].y - tv[j].y) * 0.383f)); } for (var j = 1; j < M; j++) tt.AddRange(new[] { 0, j, j + 1, 0, j + 1, j }); var back = Own(new Mesh { name = "transom" }); back.SetVertices(tv); back.SetUVs(0, tu); back.SetTriangles(tt, 0); back.normals = Enumerable.Repeat(Vector3.back, tv.Count).ToArray(); back.RecalculateBounds();
             var fv = new List<Vector3>(); var fu = new List<Vector2>(); var ft = new List<int>(); for (var i = 0; i <= N; i++) { var u = -1f + 1.94f * i / N; var g = P(u, 0f, 0.07f); var b = P(u, 1f, 0.07f); var c = Mathf.Pow(Mathf.Clamp01((g.y - DeckY) / Mathf.Max(0.01f, g.y - b.y)), 1f / 0.85f); var half = Mathf.Abs(g.x) * Mathf.Pow(Mathf.Sqrt(Mathf.Max(0f, 1f - c * c)), 0.72f); foreach (var sd in new[] { -1f, 1f }) { fv.Add(new Vector3(sd * half, DeckY, g.z)); fu.Add(new Vector2(g.z * 0.6f, sd * half * 0.55f + 0.5f)); } if (i < N) { var q = i * 2; ft.AddRange(new[] { q, q + 2, q + 1, q + 1, q + 2, q + 3 }); } } var floor = Own(new Mesh { name = "deck" }); floor.SetVertices(fv); floor.SetUVs(0, fu); floor.SetTriangles(ft, 0); floor.normals = Enumerable.Repeat(Vector3.up, fv.Count).ToArray(); floor.RecalculateBounds();
             var paint = Mat(Color.white, 0.35f); paint.SetTexture("_BaseMap", Planks(Theme.Hex("#1F9AA8"), Theme.Hex("#F6EAD2"))); var wood = Mat(Color.white, 0.2f); wood.SetTexture("_BaseMap", Planks(Theme.Hex("#B9824E"), Theme.Hex("#B9824E"))); var hr = Shape("Shell", _hull, _hullMesh, paint, Vector3.zero).GetComponent<MeshRenderer>(); hr.sharedMaterials = new[] { paint, wood }; hr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On; hr.receiveShadows = true; Shape("Transom", _hull, back, paint, Vector3.zero); Shape("Deck", _hull, floor, wood, Vector3.zero).GetComponent<MeshRenderer>().receiveShadows = true;
             // küpeşte, oturak, direk, bumba, serenler: adanın ahşabıyla aynı gölgelendirici
@@ -118,7 +118,22 @@ namespace Pofi.Screens
 
         private Texture2D Planks(Color a, Color band)
         {
-            const int n = 128; var t = Own(new Texture2D(n, n, TextureFormat.RGBA32, true) { wrapMode = TextureWrapMode.Repeat }); for (var y = 0; y < n; y++) for (var x = 0; x < n; x++) { var v = y / (float)n; var row = Mathf.Floor(v * 9f); var f = v * 9f - row; var g = Mathf.PerlinNoise(x * 0.05f + row * 7f, y * 0.45f); var c = (row < 1f || row > 7f ? band : a) * (0.80f + 0.32f * g); if (f < 0.09f) c *= 0.55f; if (Mathf.Repeat(x + row * 47f, n) < 1.5f) c *= 0.6f; c.a = 1f; t.SetPixel(x, y, c); } t.Apply(true, true); return t;
+            // dokuz tahta: pahlı kenar, uzun lif, ek yerinde çivi, kenarlarda boyası aşınmış ahşap
+            const int w = 256, h = 512, rows = 9; var px = new Color32[w * h]; var bare = Theme.Hex("#8F623A");
+            for (var y = 0; y < h; y++)
+            {
+                var v = y / (float)h * rows; var row = Mathf.Floor(v); var f = v - row; var paint = row < 1f || row > 7f ? band : a; var tone = 0.93f + 0.12f * Mathf.PerlinNoise(row * 3.7f + 0.3f, 4.1f);
+                var edge = Mathf.Min(f, 1f - f); var bevel = Mathf.Lerp(0.38f, 1f, Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(f / 0.07f))) * Mathf.Lerp(0.72f, 1f, Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((1f - f) / 0.10f))) * (1f + 0.07f * Mathf.Clamp01(1f - Mathf.Abs(f - 0.86f) / 0.06f));
+                for (var x = 0; x < w; x++)
+                {
+                    var lif = Mathf.PerlinNoise(x * 0.022f + row * 7f, y * 0.11f); var ince = Mathf.PerlinNoise(x * 0.055f + row * 13f + 50f, y * 0.62f + 9f);
+                    var worn = Mathf.Clamp01((Mathf.PerlinNoise(x * 0.045f + row * 5f, y * 0.10f + 30f) + 0.55f * ince + (edge < 0.16f ? 0.30f * (1f - edge / 0.16f) : 0f) - 1.02f) * 4f);
+                    var c = Color.Lerp(paint, bare, worn * 0.75f) * (tone * (0.80f + 0.20f * lif + 0.12f * ince) * bevel);
+                    var ek = Mathf.Repeat(x + row * 94f, w); if (ek < 2f) c *= 0.5f; else { var dx = Mathf.Min(Mathf.Abs(ek - 10f), Mathf.Abs(ek - (w - 8f))); var dy = Mathf.Min(Mathf.Abs(f - 0.28f), Mathf.Abs(f - 0.72f)) * h / rows; if (dx * dx + dy * dy < 6f) c *= 0.45f; }
+                    c.a = 1f; px[y * w + x] = c;
+                }
+            }
+            var t = Own(new Texture2D(w, h, TextureFormat.RGBA32, true) { wrapMode = TextureWrapMode.Repeat, anisoLevel = 4 }); t.SetPixels32(px); t.Apply(true, true); return t;
         }
 
         /// <summary>Yelken bezi: krem üstüne mercan şeritler, dikiş izleri ve ortada küçük güneş.</summary>

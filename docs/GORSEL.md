@@ -31,6 +31,7 @@ Ton eşlemesi gölgelendiricinin içinde (`PofiTon`).
 | Pencere, düğme, simge, kutlama resimleri | `art/gercekci/arayuz/` (kurulum `kur.py --pencere / --simge`, `kutlama.py --kur`) |
 | Film ve yükleme resimleri | `art/gercekci/film/` (oyunun içinden çekilir, tarif `sahneler.md`) |
 | Arkadaşların tüyü ve derisi | `art/arkadas/kurk.py`, `art/gercekci/model/tel.py`, oyunda `World/FurLayers` |
+| Arkadaşların göz kapağı | model yeniden kurulunca sırayla, birer kez: `art/arkadas/kapak_boya.py` (kapalı gözdeki yerinden boyar), `art/arkadas/kapak_normal.py` (FBX'e kapalı gözün normalini yazar; Unity biçimlerin normalini almaz) |
 | Adalıların yüzeyi | `art/code3d/adali/yuzey.py` |
 | Takılar ve kumaş | `art/code3d/orme.py`, `takilar3.py`, `takilar4.py`; oyunda `Logic/Cosmetics/ItemSurface`, `World/ItemWeave` |
 
