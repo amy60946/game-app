@@ -102,7 +102,7 @@ Shader "Pofi/Sea"
                 // alçak kameradan (giriş koyu) yatık bakışta dalgalar birbirini gizler: eğim yatışır, yansıma çizgi çizgi kırılmaz
                 eg *= lerp(1.0, 0.24, (1.0 - smoothstep(0.6, 2.6, _WorldSpaceCameraPos.y)) * smoothstep(0.36, 0.05, V.y) * smoothstep(2.0, 7.0, far));
                 // yüksekten bakınca komşu pikseller göğün uzak yerlerini yansıtıp leke yapmasın: eğim yatışır, dalga gölgeyle okunur
-                float2 e0 = eg; float du = smoothstep(2.5, 8.0, far) * smoothstep(0.10, 0.42, V.y); eg *= lerp(1.0, 0.38, du); float3 N = normalize(float3(-eg.x, 1.0, -eg.y)); float ndv = dot(N, V); if (ndv < 0.02) { N = normalize(N + V * (0.02 - ndv)); ndv = 0.02; }
+                float2 e0 = eg; float du = smoothstep(2.5, 8.0, far) * smoothstep(0.10, 0.42, V.y); eg *= lerp(1.0, 0.38, du); float3 N = normalize(float3(-eg.x, 1.0, -eg.y)); float ndv = dot(N, V), nm = 0.62 * V.y + 0.02, nt = 0.5 * (ndv + nm + sqrt((ndv - nm) * (ndv - nm) + 0.030)); N = normalize(N + V * (nt - ndv)); ndv = max(dot(N, V), 0.02);      // dalganın öte yüzü görünmez: eğim yumuşakça kameraya çekilir (yoksa yansıma ufku iki kez geçip lekenin kenarına parlak çizgi çiziyordu)
                 // suyun içi: derinlikle koyulaşan turkuaz, saçılan ışık
                 float path = min(d0 / max(V.y * 0.75 + 0.25, 0.08), 60.0); path = max(path, D);
                 float3 skyUp = PofiSkyColor(float3(0.0, 1.0, 0.0), 6.0), glow = sun * L.y * 0.20 + skyUp * 0.75;
@@ -111,9 +111,9 @@ Shader "Pofi/Sea"
                 float back = pow(saturate(dot(V, -normalize(L + N * 0.35))), 3.0) * max(w0.x + 0.06, 0.0) * 3.2 * smoothstep(55.0, 9.0, far) * (0.25 + 0.75 * PofiG(p * float2(0.31, 0.23) + t * 0.12));             // dalga tepesinden süzülen güneş
                 inner += float3(0.03, 0.42, 0.36) * back * sun * 0.32;
                 // yansıma
-                float3 R = reflect(-V, N); R.y = abs(R.y) + 0.02 + 0.20 * smoothstep(12.0, 140.0, far); float rough = lerp(0.035, 0.20, smoothstep(10.0, 400.0, far));
-                float3 sky = PofiSkyColor(normalize(R), lerp(1.5, 5.5, smoothstep(8.0, 140.0, far))); // dalganın kameradan kaçan yüzünü tepe gizler: düz sudan çok ayna olmaz (kıyıda mavi çizgi yapıyordu)
-                float low = 1.0 - smoothstep(0.6, 2.6, _WorldSpaceCameraPos.y); float nf = max(ndv, V.y * 0.92); float F = lerp(0.02 + 0.98 * pow(1.0 - nf, 5.0), 0.02 + 0.98 * pow(1.0 - max(nf, 0.10), 3.8) / 1.9, low) * lerp(1.0, 0.62, smoothstep(60.0, 900.0, far));
+                float3 R = reflect(-V, N); R.y = sqrt(R.y * R.y + 0.022) - 0.05 + 0.20 * smoothstep(12.0, 140.0, far); float rough = lerp(0.035, 0.20, smoothstep(10.0, 400.0, far));
+                float3 sky = PofiSkyColor(normalize(R), min(lerp(1.5, 5.5, smoothstep(8.0, 140.0, far)) + 6.8 * smoothstep(0.01, 0.14, length(eg)), 8.2));     // eğimli yüzde görünmeyen kırışıklar göğü dağıtır: bulutun kenarı suda keskin leke olmaz // dalganın kameradan kaçan yüzünü tepe gizler: düz sudan çok ayna olmaz (kıyıda mavi çizgi yapıyordu)
+                float low = 1.0 - smoothstep(0.6, 2.6, _WorldSpaceCameraPos.y); float nb0 = V.y * 0.92, nf = 0.5 * (ndv + nb0 + sqrt((ndv - nb0) * (ndv - nb0) + 0.020)); float F = lerp(0.02 + 0.98 * pow(1.0 - nf, 5.0), 0.02 + 0.98 * pow(1.0 - max(nf, 0.10), 3.8) / 1.9, low) * lerp(1.0, 0.62, smoothstep(60.0, 900.0, far));
                 inner *= clamp(1.0 - dot(e0, normalize(L.xz)) * 0.9 * du, 0.62, 1.5);
                 float3 H = normalize(V + L); float vh = saturate(dot(V, H));
                 float glint = min(GGX(saturate(dot(N, H)), max(rough, 0.055) * 1.25 + 0.02) * 0.25 / max(ndv, 0.12) * (0.02 + 0.98 * pow(1.0 - vh, 5.0)), 22.0) * saturate(dot(N, L));

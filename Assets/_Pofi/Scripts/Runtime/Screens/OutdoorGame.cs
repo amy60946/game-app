@@ -110,6 +110,19 @@ namespace Pofi.Screens
 
         protected Transform Rock(RockKind kind, int variant, Vector3 at, float r, float yaw) { var t = NatureMeshes.Stone(Set, kind, variant, r, yaw); if (t == null) { t = new GameObject("rock").transform; t.SetParent(Set, false); } t.localPosition = at; return t; }
 
+        /// <summary>Kayanın üstündeki ağaçlar: yalnız düze yakın yüzlere, kökü kayanın içinde (rastgele konan ağaç kayanın yanında havada kalıyordu).</summary>
+        protected void TreesOn(RockKind kind, int variant, Vector3 at, float r, float yaw, string asset, int count, float min, float max, float above = 1.2f)
+        {
+            var d = NatureShape.Stone(kind, variant, 3); var q = Quaternion.Euler(0f, yaw, 0f); var ok = new List<Vector3>();
+            for (var i = 0; i < d.Count; i++) if (d.N[i * 3 + 1] > 0.70f) { var p = at + q * new Vector3(d.V[i * 3], d.V[i * 3 + 1], d.V[i * 3 + 2]) * r; if (p.y > above) ok.Add(p); }
+            var l = new List<(Vector3, float, float)>(); for (var i = 0; i < count * 4 && l.Count < count && ok.Count > 0; i++)
+            {
+                var p = ok[Rnd.Next(ok.Count)]; var near = false; foreach (var o in l) near |= (o.Item1 - p).sqrMagnitude < min * min * 0.10f; if (near) continue;
+                var size = R(min, max); l.Add((p + Vector3.down * size * 0.05f, size, R(0f, 360f)));
+            }
+            if (l.Count > 0) Forest(asset, l);
+        }
+
         /// <summary>Çiçek, eğrelti, uzun ot… tek ağda (adanın bitki kalıpları).</summary>
         protected Transform Plants(IEnumerable<Plant> list, Func<float, float, float> h, bool low = false)
         {

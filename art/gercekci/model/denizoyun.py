@@ -23,9 +23,10 @@ def kat(*L): L = [o for o in L if o]; sec(*L[1:], L[0]); bpy.ops.object.join() i
 def yerles(o, yer=(0, 0, 0), don=0., olc=1.): v = kose(o); a = math.radians(don); c, s = math.cos(a), math.sin(a); v = v * olc; yaz_kose(o, np.stack([v[:, 0] * c - v[:, 1] * s, v[:, 0] * s + v[:, 1] * c, v[:, 2]], 1) + yer); return o
 
 # ---------- türler ----------
+TABAN = [None]      # az çokgenli ağın indirgeneceği düz yüzey (küçük kabartı yalnız normal haritasında)
 def sf_whale():
     """kambur balina (tanıtım sayfasındaki model)"""
-    import balina; o = balina.o; o.data.materials.clear(); return o
+    import balina; o = balina.o; o.data.materials.clear(); TABAN[0] = balina.duz; return o
 def sf_dolphin():
     """şişe burunlu yunus: koyu pelerin, açık böğür, pembemsi karın, gülümseyen ağız çizgisi, orak sırt yüzgeci"""
     L = 2.5; S = np.array([0, .02, .05, .08, .10, .13, .17, .24, .33, .42, .52, .62, .72, .82, .90, .96, 1.]); GEN = np.array([.022, .042, .050, .058, .088, .132, .170, .206, .226, .228, .212, .178, .132, .085, .050, .034, .026]); UST = np.array([.018, .030, .036, .050, .118, .182, .206, .210, .228, .234, .222, .196, .156, .114, .084, .060, .044]); ALT = np.array([.022, .040, .050, .066, .094, .128, .162, .216, .250, .254, .232, .190, .138, .088, .058, .042, .034])
@@ -119,7 +120,7 @@ if __name__ == '__main__':
         f, uc, N, kf, ao, (wk, wy), (olc, kay), aci = TUR[ad]; temiz(); hi = f(); vh = kose(hi); say(ad, len(vh), 'köşe', 'kutu', vh.min(0).round(2), vh.max(0).round(2))
         if KIP == 'gor':
             m = bpy.data.materials.new('b'); m.use_nodes = True; a = m.node_tree.nodes.new('ShaderNodeVertexColor'); a.layer_name = 'Col'; b = m.node_tree.nodes['Principled BSDF']; b.inputs['Roughness'].default_value = .32 if ad[:2] == 'sf' else .6; m.node_tree.links.new(a.outputs[0], b.inputs['Base Color']); hi.data.materials.clear(); hi.data.materials.append(m); c = (vh.min(0) + vh.max(0)) / 2; b_ = max(vh.max(0) - vh.min(0)); cek(f'{C}/{ad}.png', 900, 700, tuple(c + np.array([.95, -1.25, .42]) * b_ * .66), tuple(c), 40, 40, (.6, -.5, .7)); continue
-        lo = sadelestir(hi, uc, 'model'); lo.data.shade_smooth(); [lo.data.color_attributes.remove(a) for a in list(lo.data.color_attributes)]; uvac(lo, aci, .005); R = pisir(hi, lo, N, 'renk', 4, kf); Q = pisir(hi, lo, N, 'NORMAL', 8, kf); bpy.context.scene.world = bpy.data.worlds.new('w'); G = pisir(hi, lo, N, 'AO', 48, kf); os.makedirs(f'{C}/{ad}', exist_ok=True)
+        kb = hi if TABAN[0] is None else kopya(hi, 'taban'); TABAN[0] is None or yaz_kose(kb, TABAN[0]); lo = sadelestir(kb, uc, 'model'); TABAN[0] = None; kb is hi or bpy.data.objects.remove(kb); lo.data.shade_smooth(); [lo.data.color_attributes.remove(a) for a in list(lo.data.color_attributes)]; uvac(lo, aci, .005); R = pisir(hi, lo, N, 'renk', 4, kf); Q = pisir(hi, lo, N, 'NORMAL', 8, kf); bpy.context.scene.world = bpy.data.worlds.new('w'); G = pisir(hi, lo, N, 'AO', 48, kf); os.makedirs(f'{C}/{ad}', exist_ok=True)
         dolu = R[..., 3] > .5; ort = R[dolu][:, :3].mean(0); r = np.where(dolu[..., None], R[..., :3] * mix(1, G[..., :1], ao), ort); resim_yaz(srgb(r), f'{C}/{ad}/{ad}_basecolor.png'); resim_yaz(np.where(dolu[..., None], np.clip(Q[..., :3], 0, 1), (.5, .5, 1.)), f'{C}/{ad}/{ad}_normal.png')
         v = kose(lo); m = lo.data; li = np.empty(len(m.loops), np.int32); m.loops.foreach_get('vertex_index', li); ek = m.uv_layers.new(name='ek'); ek.data.foreach_set('uv', np.stack([wk(v), wy(v)], 1)[li].astype(np.float32).ravel()); m.uv_layers.active_index = 0; yaz_kose(lo, v * (-olc, -olc, olc) * 1. + kay); v2 = kose(lo); m.materials.clear(); m.materials.append(bpy.data.materials.new(ad)); [bpy.data.objects.remove(o, do_unlink=True) for o in list(bpy.data.objects) if o != lo]
         sec(lo); bpy.ops.export_scene.fbx(filepath=f'{C}/{ad}/{ad}.fbx', use_selection=True, apply_scale_options='FBX_SCALE_ALL', axis_forward='-Z', axis_up='Y', bake_space_transform=True, mesh_smooth_type='FACE', add_leaf_bones=False); say(ad, 'üçgen', len(m.polygons), 'oyun kutusu', v2.min(0).round(2), v2.max(0).round(2))

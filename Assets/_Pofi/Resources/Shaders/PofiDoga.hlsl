@@ -153,11 +153,12 @@ float PofiKuytu(float3 ws)
     return lerp(1.0, 0.62, smoothstep(1.9, 4.1, y)) * (1.0 - 0.34 * exp(-duvar * 1.7) * exp(-y * 1.1)) * lerp(1.0, 0.72, smoothstep(3.4, 7.0, abs(ws.x)));
 }
 // su altına inen güneş: önce kırmızısı söner, dalgaların topladığı ışık ağı kıpırdar (derinde yayılır ve silikleşir)
-float3 PofiDipIsik(float3 ws, float3 L)
+// pay: yüzeyin ağı ne kadar aldığı (dik yamaçta ağ perde gibi uzar, uzakta kum gibi karıncalanır: ikisinde de söner)
+float3 PofiDipIsik(float3 ws, float3 L, float pay)
 {
-    float d = max(_PofiDipK.x - ws.y, 0.0), lod = max(log2(distance(_WorldSpaceCameraPos.xyz, ws) * 0.16 + 0.02), 0.0) + d * 0.05; float2 q = ws.xz + L.xz / max(L.y, 0.4) * ws.y * 0.72;
+    float uz = distance(_WorldSpaceCameraPos.xyz, ws), d = max(_PofiDipK.x - ws.y, 0.0); d = d > 120.0 ? 0.0 : d; float lod = max(log2(uz * 0.16 + 0.02), 0.0) + d * 0.05; float2 q = ws.xz + L.xz / max(L.y, 0.4) * ws.y * 0.72;
     float a = SAMPLE_TEXTURE2D_LOD(_PofiCaustic, sampler_PofiCaustic, q * 0.21 + _Time.y * float2(0.022, 0.015), lod).r, b = SAMPLE_TEXTURE2D_LOD(_PofiCaustic, sampler_PofiCaustic, q * 0.26 - _Time.y * float2(0.018, 0.025) + 0.4, lod).g;
-    return exp(-float3(0.082, 0.026, 0.018) * d * _PofiDipK.w) * lerp(1.0, 0.62 + (min(a, b) * 2.6 + a * b * 1.2) * 1.45, _PofiDipK.z * exp(-d * 0.045));
+    return exp(-float3(0.082, 0.026, 0.018) * d * _PofiDipK.w) * lerp(1.0, 0.68 + (min(a, b) * 2.6 + a * b * 1.2) * 1.22, _PofiDipK.z * exp(-d * 0.045) * pay * lerp(1.0, 0.22, smoothstep(14.0, 40.0, uz)));
 }
 float3 PofiDipHava(float3 c, float3 ws)
 {
@@ -190,14 +191,15 @@ float3 PofiAbsorb(float depth, float vy) { return exp(-float3(0.40, 0.062, 0.040
 // denizin içinde kalan parça (yüzen arkadaş, kazık, taş): suyun rengine girer
 float3 PofiSubmerged(float3 c, float3 ws, float vy)
 {
-    float d = _PofiLandRect.w > 0.0 ? max(-0.04 - (ws.y - _PofiSu), 0.0) : 0.0; return c * PofiAbsorb(d, vy);
+    float d = _PofiLandRect.w > 0.0 ? max(-0.04 - (ws.y - _PofiSu), 0.0) : 0.0; d = d > 120.0 ? 0.0 : d; return c * PofiAbsorb(d, vy);      // canlı portrenin stüdyosu -420 m'de: deniz değil
 }
 // bir yüzeyin gerçekçi rengi: güneş + gök + yansıma + uzak hava + film eğrisi. rough pürüz, f0 dik bakışta yansıma,
 // trans arkadan süzülen ışık (yaprak, kumaş), ao kuytuluk. Gölge payı çağırandan gelir
 float3 PofiReal(float3 c, float3 n, float3 ws, float rough, float f0, float trans, float ao, float3 lightColor, float3 L, float sh)
 {
     [branch] if (_PofiOda.w > 1.5) sh *= PofiDelik(ws, L); else if (_PofiOda.w > 0.5) { sh *= PofiPencere(ws, L); ao *= PofiKuytu(ws); }
-    [branch] if (_PofiDip.w > 0.5) lightColor *= PofiDipIsik(ws, L);
+    lightColor *= ws.y < -300.0 ? 0.66 : 1.0;      // canlı portrenin stüdyosu: gölgesiz öğle güneşi rengi sarartmasın
+    [branch] if (_PofiDip.w > 0.5) lightColor *= PofiDipIsik(ws, L, lerp(0.12, 1.0, smoothstep(0.35, 0.85, n.y)));
     float3 sun = lightColor * _PofiSky.z, V = normalize(_WorldSpaceCameraPos.xyz - ws); float nl = dot(n, L), ndv = max(dot(n, V), 0.03), nd = saturate(nl) * sh;
     float3 col = c * (sun * nd / 3.14159 + PofiAmbient(n) * ao * (1.35 - 0.35 * sh));
     col += c * float3(1.10, 1.05, 0.55) * sun * trans * sh * (0.10 + 0.22 * saturate(-nl) + 0.40 * pow(saturate(dot(-V, L)), 4.0)) * lerp(0.5, 1.0, ao);
@@ -214,7 +216,8 @@ float3 PofiReal(float3 c, float3 n, float3 ws, float rough, float f0, float tran
 float3 PofiDeri(float3 c, float3 n, float3 ws, float isl, float ao, float3 lightColor, float3 L, float sh)
 {
     [branch] if (_PofiOda.w > 1.5) sh *= PofiDelik(ws, L);
-    [branch] if (_PofiDip.w > 0.5) lightColor *= PofiDipIsik(ws, L);
+    lightColor *= ws.y < -300.0 ? 0.66 : 1.0;      // canlı portrenin stüdyosu: gölgesiz öğle güneşi rengi sarartmasın
+    [branch] if (_PofiDip.w > 0.5) lightColor *= PofiDipIsik(ws, L, 0.55);
     float3 sun = lightColor * _PofiSky.z, V = normalize(_WorldSpaceCameraPos.xyz - ws); float nl = dot(n, L), ndv = max(dot(n, V), 0.03), nd = saturate(nl) * sh, deri = 1.0 - smoothstep(0.72, 0.95, isl), rough = lerp(0.48, 0.060, isl);
     float3 col = c * (sun * nd / 3.14159 + PofiAmbient(n) * ao * (1.35 - 0.35 * sh)); float w = 0.42;
     col += c * sun / 3.14159 * (saturate((nl + w) / (1.0 + w)) - saturate(nl)) * float3(0.68, 0.21, 0.09) * deri * lerp(0.30, 1.0, sh);

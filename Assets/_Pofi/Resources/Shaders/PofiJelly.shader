@@ -68,7 +68,7 @@ Shader "Pofi/Jelly"
                 else { renk = _Tint.rgb * 0.95; ort = (0.50 + 0.25 * pow(abs(sin(i.uv.y * 60.0)), 6.0)) * (1.0 - 0.75 * i.uv.y); }
                 renk = lerp(renk, dot(renk, float3(0.3, 0.5, 0.2)) * float3(0.92, 1.0, 1.05), saturate(_Pale)) * _BaseColor.rgb;
 
-                Light l = GetMainLight(); float3 L = l.direction, isik = l.color, H = normalize(L + V); [branch] if (_PofiDip.w > 0.5) isik *= PofiDipIsik(i.w, L);
+                Light l = GetMainLight(); float3 L = l.direction, isik = l.color, H = normalize(L + V); [branch] if (_PofiDip.w > 0.5) isik *= PofiDipIsik(i.w, L, 1.0);
                 float3 amb = _PofiSky.w > 0.5 ? PofiAmbient(n) : max(SampleSH(n), 0.0); float arka = pow(saturate(dot(-V, L) * 0.5 + 0.5), 3.0);
                 float3 c = renk * (amb * 1.25 + isik * (0.20 + 0.22 * saturate(dot(n, L) * 0.5 + 0.5) + 0.55 * arka)); float3 par = isik * pow(saturate(abs(dot(n, H))), 90.0) * (parca == 0 ? 0.55 : 0.08);
                 ort = saturate(ort); [branch] if (_PofiDip.w > 0.5) c = PofiDipHava(c, i.w);
