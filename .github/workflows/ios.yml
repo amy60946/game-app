@@ -19,6 +19,10 @@ on:
         description: "Çocuğa bildirim: uygulamaya bildirim yetkisi eklenir (önce Apple'da uygulama kimliğinde Push Notifications açık olmalı; docs/TESTFLIGHT.md)"
         type: boolean
         default: false
+      sim:
+        description: "Deneme: Mac'teki iPhone benzetimi için derle (imza ve TestFlight yok; çıktı pofi-ios-sim)"
+        type: boolean
+        default: false
   push:
     branches: [claude/zen-noether-nlt3wm, main]
 
@@ -74,7 +78,7 @@ jobs:
           targetPlatform: iOS
           buildMethod: Pofi.EditorTools.BuildScript.Build
           buildName: PofiAdasi
-          customParameters: -iosBundleId ${{ steps.bid.outputs.id }}
+          customParameters: -iosBundleId ${{ steps.bid.outputs.id }} ${{ inputs.sim && '-iosSimulator 1' || '' }}
           allowDirtyBuild: true
       - name: Xcode projesini paketle
         run: |
@@ -83,14 +87,14 @@ jobs:
           du -sh "$GITHUB_WORKSPACE/xcode.tgz"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02   # v4
         with:
-          name: pofi-ios-xcode
+          name: ${{ inputs.sim && 'pofi-ios-sim' || 'pofi-ios-xcode' }}
           path: xcode.tgz
           retention-days: 3
 
   # Apple Silicon (varsayılan). GitHub boş makine bulamazsa iş adımsız "cancelled" olur; o zaman aşağıdaki Intel işi devralır.
   testflight:
     needs: xcode-project
-    if: github.event_name != 'workflow_dispatch' || inputs.mac != 'intel'
+    if: ${{ !inputs.sim && (github.event_name != 'workflow_dispatch' || inputs.mac != 'intel') }}
     runs-on: macos-15
     timeout-minutes: 120
     outputs:
@@ -124,7 +128,7 @@ jobs:
   testflight-intel:
     needs: [xcode-project, testflight]
     # makine bulunamayan iş GitHub'da "cancelled" görünür ama needs.result'ta "failure" gelir (iOS 33): başlamadıysa (işaret yok) devral
-    if: always() && needs.xcode-project.result == 'success' && ((needs.testflight.result != 'success' && needs.testflight.outputs.started != '1') || (github.event_name == 'workflow_dispatch' && inputs.mac == 'intel'))
+    if: always() && !inputs.sim && needs.xcode-project.result == 'success' && ((needs.testflight.result != 'success' && needs.testflight.outputs.started != '1') || (github.event_name == 'workflow_dispatch' && inputs.mac == 'intel'))
     runs-on: macos-15-intel
     timeout-minutes: 150
     steps:

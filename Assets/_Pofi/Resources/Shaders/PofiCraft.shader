@@ -14,15 +14,15 @@ Shader "Pofi/Craft"
     HLSLINCLUDE
     #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
     CBUFFER_START(UnityPerMaterial)
-        half4 _BaseColor;
-        half _Glow;
-        half _Sway;
-        half _Fade;
-        half _Env;
+        float4 _BaseColor;
+        float _Glow;
+        float _Sway;
+        float _Fade;
+        float _Env;
         float _Cull;
     CBUFFER_END
-    half _PofiSnow;
-    float3 Swayed(float3 p, half kind, float2 uv)
+    float _PofiSnow;
+    float3 Swayed(float3 p, float kind, float2 uv)
     {
         float k = _Sway * step(0.5, kind) * step(kind, 0.7);      // yalnız kumaş
         return p + float3(sin(_Time.y * 2.1 + p.x * 1.7 + p.z), sin(_Time.y * 2.7 + p.x * 2.3), cos(_Time.y * 1.9 + p.z * 1.6)) * (0.035 * k);
@@ -45,6 +45,16 @@ Shader "Pofi/Craft"
             #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
             #pragma multi_compile_fog
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+            // iPhone derleyicisi (Metal) kısa sayılarla (half) bu gölgelendiriciyi derleyemiyor: "Incompatible min precision type".
+            // Hata yalnız iPhone'da çıkıyor, el işi eşyaların hepsi görünmez oluyordu (Oyun 62 ve 63, 26 Aralık 2026). Buradan sonrası tam sayıyla.
+            #undef half
+            #undef half2
+            #undef half3
+            #undef half4
+            #define half float
+            #define half2 float2
+            #define half3 float3
+            #define half4 float4
             #include "PofiHaze.hlsl"
             #include "PofiDoga.hlsl"
             #include "PofiMalzeme.hlsl"

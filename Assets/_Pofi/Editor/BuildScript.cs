@@ -26,8 +26,12 @@ namespace Pofi.EditorTools
 
             ProjectSetup.Run();
 
+            var simulator = target == BuildTarget.iOS && Arg("-iosSimulator", "") == "1";
             if (target == BuildTarget.iOS)
             {
+                // Mac'teki iPhone benzetimi (26 Aralık 2026): gerçek Metal derlemesi, imzasız denenir (ios.yml "sim"; docs/GORSEL.md)
+                PlayerSettings.iOS.sdkVersion = simulator ? iOSSdkVersion.SimulatorSDK : iOSSdkVersion.DeviceSDK;
+                if (simulator) PlayerSettings.iOS.simulatorSdkArchitecture = AppleMobileArchitectureSimulator.ARM64;
                 // Bundle ID: -iosBundleId (CI secret IOS_BUNDLE_ID; yoksa varsayılan), derleme no: CI çalışma numarası
                 var bundle = Arg("-iosBundleId", "");
                 if (!string.IsNullOrWhiteSpace(bundle)) PlayerSettings.SetApplicationIdentifier(UnityEditor.Build.NamedBuildTarget.iOS, bundle.Trim());
@@ -82,8 +86,10 @@ namespace Pofi.EditorTools
             };
             // 26 Ekim 2026 (derleme 148): yalnız EditorUserBuildSettings yetmedi, BuildPlayer seçeneklerdeki alt hedefi (varsayılan 0) kullanıyor
             if (target == BuildTarget.WebGL) options.subtarget = (int)WebGLTextureSubtarget.ASTC;
-            Debug.Log($"[Pofi] Derleniyor: {target} → {path}");
-            var report = BuildPipeline.BuildPlayer(options);
+            if (simulator) options.extraScriptingDefines = new[] { "POFI_SIM" };      // komut dosyası yalnız benzetimde okunur (Core/SimCommands)
+            Debug.Log($"[Pofi] Derleniyor: {target} → {path}{(simulator ? " (benzetim)" : "")}");
+            BuildReport report;
+            using (var guard = new ShaderGuard()) { report = BuildPipeline.BuildPlayer(options); guard.Read(report); if (!guard.Clean()) EditorApplication.Exit(1); }
             var s = report.summary;
             Debug.Log($"[Pofi] Sonuç: {s.result}, boyut {s.totalSize / (1024f * 1024f):0.0} MB, süre {s.totalTime}");
             if (s.result != BuildResult.Succeeded) EditorApplication.Exit(1);
