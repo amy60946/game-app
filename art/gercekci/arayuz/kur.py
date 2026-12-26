@@ -1,9 +1,9 @@
-"""Çizilen arayüz görsellerini oyuna yerleştirir (25 Aralık 2026). Kullanım: python kur.py <oyun.py çıktısı> <simge.py çıktısı>
+"""Çizilen arayüz görsellerini oyuna yerleştirir (25 Aralık 2026). Kullanım: python kur.py <oyun.py çıktısı> <simge.py çıktısı> | python kur.py --pencere <pencere.py çıktısı>
 Saydam kenar kırpılır, eski simgenin kapladığı boya oturtulur, ad değişmez. Boşluğu olan simgelerin delik maskesi yenilenir (art/scripts/icon_holes.py)."""
 import os, sys
 import numpy as np
 from PIL import Image
-K = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../..')); R = os.path.join(K, 'Assets/_Pofi/Resources'); OYUN, SIMGE = sys.argv[1:3]
+K = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../..')); R = os.path.join(K, 'Assets/_Pofi/Resources'); PENCERE = sys.argv[1] == '--pencere'; OYUN, SIMGE = sys.argv[2:3] * 2 if PENCERE else sys.argv[1:3]
 def ac(y): return Image.open(y).convert('RGBA')
 def kutu(im, e=10): return im.getchannel('A').point(lambda v: 255 if v > e else 0).getbbox()
 def olcekle(im, w, h):                                                             # saydam kenar kararmasın: önce saydamlıkla çarp
@@ -13,6 +13,10 @@ def simge(kaynak, hedef, boy=512, pay=.97):
 def parca(ad, kaynak=None, wh=None, kirp=False):
     im = ac(kaynak or os.path.join(OYUN, ad + '.png')); im = im.crop(kutu(im)) if kirp else im; im = olcekle(im, *wh) if wh else im; im.save(os.path.join(R, 'UI', ad + '.png'), optimize=True)
 if __name__ == '__main__':
+    if PENCERE:                                                                    # eski parçanın boyu aynen kalır (9 dilim payları ona göre)
+        for y in sorted(os.listdir(OYUN)):
+            if y.endswith('.png'): parca(y[:-4], wh=Image.open(os.path.join(R, 'UI', y)).size, kirp=True)
+        sys.exit()
     for a, b in dict(yildiz='ui_star', harita='ui_map', zarf='ui_mail', canta='ui_bag', gunestasi='ui_sunstone', inci='ui_coin', kalp='ui_heart', elma='food_apple', sabun='clean_soap', supurge='ui_broom').items(): simge(os.path.join(SIMGE, a + '.png'), b)
     for a in 'act_jump act_dive act_surface act_swim act_play act_enter act_glide act_talk act_walk act_bell'.split(): simge(os.path.join(OYUN, a + '.png'), a)
     for a in 'act_base gk_disc gk_gem gk_face gk_capsule gk_glass gk_parchment'.split(): parca(a)

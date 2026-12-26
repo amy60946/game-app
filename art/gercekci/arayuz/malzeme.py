@@ -87,9 +87,10 @@ def isik(gun=1.):
     def alan(yer, en, boy, guc, renk, yans=True):
         l = bpy.data.objects.new('a', bpy.data.lights.new('a', 'AREA')); l.data.shape = 'RECTANGLE'; l.data.size, l.data.size_y = en, boy; l.data.energy = guc * gun; l.data.color = renk; l.location = yer; l.rotation_euler = Vector(yer).to_track_quat('Z', 'Y').to_euler(); s.collection.objects.link(l); l.visible_glossy = yans
     alan((-3.4, -3.6, 4.6), 1.9, 1.9, 520, (1, .93, .82)); alan((4.6, 1.6, 2.6), .7, 4.2, 260, (.86, .94, 1)); alan((-1.5, 4.5, 2.2), 3.4, .6, 200, (1, .96, .9)); alan((1.8, -5.5, -.8), 4, 1.4, 60, (1, .95, .88), False)
+BAKIS = ('AgX', 'AgX - Medium High Contrast')
 def foto(yol, W=640, H=640, gen=2.2, orn=160, yuks=.16, mm=110, merkez=(0, 0, 0), poz=0.):
     s = bpy.context.scene; c = bpy.data.objects.new('k', bpy.data.cameras.new('k')); s.collection.objects.link(c); c.data.lens = mm; d = gen * mm / 36.; h = Vector(merkez); c.location = h + Vector((0, -d * math.cos(yuks), d * math.sin(yuks))); c.rotation_euler = (h - c.location).to_track_quat('-Z', 'Y').to_euler(); s.camera = c
-    s.render.resolution_x, s.render.resolution_y = W, H; s.cycles.samples = orn; s.cycles.use_denoising = True; s.cycles.max_bounces = 14; s.cycles.transmission_bounces = 12; s.render.film_transparent = True; s.cycles.film_transparent_glass = False; s.view_settings.view_transform = 'AgX'; s.view_settings.look = 'AgX - Medium High Contrast'; s.view_settings.exposure = poz
+    s.render.resolution_x, s.render.resolution_y = W, H; s.cycles.samples = orn; s.cycles.use_denoising = True; s.cycles.max_bounces = 14; s.cycles.transmission_bounces = 12; s.render.film_transparent = True; s.cycles.film_transparent_glass = False; s.view_settings.view_transform, s.view_settings.look = BAKIS; s.view_settings.exposure = poz
     s.render.image_settings.file_format = 'PNG'; s.render.image_settings.color_mode = 'RGBA'; s.render.filepath = yol; bpy.ops.render.render(write_still=True); bpy.data.objects.remove(c)
 
 # ---------- biçimler
