@@ -48,6 +48,16 @@ namespace Pofi.UI
             Lift(img, 6f, 0.30f); return img;
         }
 
+        /// <summary>Düğme dizisinin arkasındaki dikey tahta: yan yatırılmış tek kalas, damarı boyuna.</summary>
+        public static Image Rail(RectTransform rt)
+        {
+            var w = Ui.Rect(rt, "Wood", new Vector2(0.5f, 0.5f), new Vector2(rt.sizeDelta.y, rt.sizeDelta.x), Vector2.zero); w.localRotation = Quaternion.Euler(0f, 0f, 90f);
+            var img = w.gameObject.AddComponent<Image>(); var sp = Skin.Load9("plank", 60f); img.type = Image.Type.Sliced; img.raycastTarget = false;
+            if (sp != null) { img.sprite = sp; img.pixelsPerUnitMultiplier = 1.5f; img.color = new Color(0.90f, 0.86f, 0.83f); } else { img.sprite = Ui.Rounded; img.color = Theme.Hex("#A9703B"); }
+            var s = w.gameObject.AddComponent<Shadow>(); s.effectColor = new Color(0.16f, 0.08f, 0.02f, 0.34f); s.effectDistance = new Vector2(-8f, 0f);   // çocuk 90° dönük: yerelde sola = ekranda aşağı
+            return img;
+        }
+
         /// <summary>Liste içinde bölüm başlığı: yazısı kadar geniş levha, solda.</summary>
         public static void Head(Transform list, string name, string text, Theme th, bool on = true)
         {

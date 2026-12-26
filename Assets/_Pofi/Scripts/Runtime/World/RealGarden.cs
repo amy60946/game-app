@@ -18,7 +18,7 @@ namespace Pofi.World
         private static float Path(float x, float z)
         {
             var cross = Mathf.Abs(x) < 3.2f ? Mathf.Abs(z - 0.32f) - 0.20f : 9f; var front = Mathf.Abs(z + 1.75f) - 0.38f; var lane = z > -2f && z < 3.4f ? Mathf.Abs(Mathf.Abs(x) - 1.01f) - 0.13f : 9f;
-            return Mathf.Max(0f, Mathf.Min(cross, Mathf.Min(front, lane)) + 0.05f * Mathf.Sin(x * 5f + z * 3f));
+            return Mathf.Max(0f, Mathf.Min(cross, Mathf.Min(front, lane)) + 0.05f * Mathf.Sin(x * 5f + z * 3f) + 0.06f * Mathf.Sin(x * 2.3f - z * 1.1f + 1f) + 0.04f * Mathf.Sin(x * 7.3f + z * 6.1f));
         }
         private static bool Bed(float x, float z) => Mathf.Abs(x) < 3.05f && (Mathf.Abs(z + 0.55f) < 0.60f || Mathf.Abs(z - 1.15f) < 0.60f);
         /// <summary>Yapıların tabanı: seracık, kovan, fıçı ve kapıdaki taşlar (çimen içinden geçmesin).</summary>

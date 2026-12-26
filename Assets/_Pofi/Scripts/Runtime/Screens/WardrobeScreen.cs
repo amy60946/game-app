@@ -44,7 +44,7 @@ namespace Pofi.Screens
 
             _sheet = Ui.Rect(Root, "Sheet", new Vector2(1f, 0.5f), new Vector2(_sw, 800f), new Vector2(-_sw * 0.5f - 34f, -34f)); Page.Sheet(_sheet);
             var rail = Ui.Rect(Root, "Rail", new Vector2(1f, 0.5f), new Vector2(128f, 700f), new Vector2(-_sw - 34f - 58f, -34f));
-            Ui.Panel(Ui.Rect(rail, "Edge", new Vector2(0.5f, 0.5f), rail.sizeDelta, new Vector2(0f, -5f)), new Color(0.42f, 0.25f, 0.11f, 0.95f), 46f).raycastTarget = false; Ui.Panel(Ui.Rect(rail, "Wood", new Vector2(0.5f, 0.5f), rail.sizeDelta - new Vector2(4f, 4f)), new Color(0.76f, 0.54f, 0.31f, 0.98f), 44f).raycastTarget = false; Ui.Panel(Ui.Rect(rail, "Inner", new Vector2(0.5f, 0.5f), rail.sizeDelta - new Vector2(18f, 18f)), new Color(0.66f, 0.44f, 0.23f, 0.95f), 38f).raycastTarget = false;
+            Page.Rail(rail);
             for (var i = 0; i < Slot.All.Length; i++)
             {
                 var slot = Slot.All[i];

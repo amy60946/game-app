@@ -54,7 +54,7 @@ namespace Pofi.Screens
             Candy.Caption(info.transform, "i", 48, new Vector2(0.5f, 0.52f), new Vector2(72f, 72f));
 
             // sekmeler halatla asılı tahtanın üstünde
-            var board = Ui.Rect(Root, "Signs", new Vector2(0f, 1f), new Vector2(146f, Tabs.Length * 118f + 34f), new Vector2(96f, -96f - (Tabs.Length - 1) * 59f)); Ui.Panel(Ui.Rect(board, "Edge", new Vector2(0.5f, 0.5f), board.sizeDelta, new Vector2(0f, -5f)), new Color(0.42f, 0.25f, 0.11f, 0.95f), 46f).raycastTarget = false; Ui.Panel(Ui.Rect(board, "Wood", new Vector2(0.5f, 0.5f), board.sizeDelta - new Vector2(4f, 4f)), new Color(0.76f, 0.54f, 0.31f, 0.97f), 44f).raycastTarget = false; Ui.Panel(Ui.Rect(board, "Inner", new Vector2(0.5f, 0.5f), board.sizeDelta - new Vector2(20f, 20f)), new Color(0.66f, 0.44f, 0.23f, 0.95f), 38f).raycastTarget = false;
+            var board = Ui.Rect(Root, "Signs", new Vector2(0f, 1f), new Vector2(146f, Tabs.Length * 118f + 34f), new Vector2(96f, -96f - (Tabs.Length - 1) * 59f)); Page.Rail(board);
             _tabButtons = new Button[Tabs.Length];
             if (_tab == RealTab && !RewardsOpen) _tab = ItemCategory.Food;
             // özellik yeni açıldıysa dükkân doğrudan Gerçek ödüller sekmesiyle açılır (tanıtım kartı Fill'den sonra)
