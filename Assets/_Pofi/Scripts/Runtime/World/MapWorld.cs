@@ -633,6 +633,11 @@ namespace Pofi.World
                 RealAssets.AddLod(t, p.Asset, p.Asset == "t_bush" || p.Asset.StartsWith("r_"));
                 t.localPosition = new Vector3(p.X, float.IsNaN(p.Y) ? Terrain.Height(p.X, p.Z) : p.Y, p.Z) - cell.localPosition;
                 if (clear != null && (p.Asset.StartsWith("t_") || p.Asset == "palm" || (p.Asset.StartsWith("r_boulder") && p.Size > 1.6f))) clear.Add(t, 0f, TreeRoots.Has(p.Asset));
+                if (clear != null && p.Asset == "b_temple")
+                {
+                    Vector4 Part(float x, float z, float r, float h) { var q = transform.TransformPoint(new Vector3(p.X + x, 0f, p.Z + z)); return new Vector4(q.x, q.z, r, h); }
+                    clear.AddParts(t, 0.2f, Part(-10.5f, 6f, 4.4f, 14f), Part(-3f, 6.5f, 4.2f, 7f), Part(3f, 6.5f, 4.2f, 7f), Part(11.5f, 4.5f, 4f, 6f));   // yerleri IslandTerrain.BlockTempleSolids ile aynı
+                }
                 if (p.Asset != "p_crab")      // canlı: sırtı karlanmasın (kervan da aynı malzemeyi kullanır)
                     SeasonLook.Mark(t, p.Asset.StartsWith("t_round") || p.Asset == "t_birch" || p.Asset == "t_bush");
                 if (TreeRoots.Has(p.Asset))

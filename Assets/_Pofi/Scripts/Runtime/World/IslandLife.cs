@@ -60,7 +60,7 @@ namespace Pofi.World
     /// </summary>
     public sealed class CameraClear : MonoBehaviour
     {
-        private sealed class Entry { public Renderer[] R; public Vector2 C, Foot; public float Rad, Y0, Y1, Fade = 1f, Target = 1f, Min; public bool Rooted; }
+        private sealed class Entry { public Renderer[] R; public Vector2 C, Foot; public float Rad, Y0, Y1, Fade = 1f, Target = 1f, Min; public bool Rooted; public Vector4[] Parts; }
         private const float Cell = 8f;
         private readonly Dictionary<long, List<Entry>> _grid = new Dictionary<long, List<Entry>>();
         private readonly List<Entry> _active = new List<Entry>();
@@ -101,6 +101,20 @@ namespace Pofi.World
             var key = Key(Mathf.FloorToInt(e.C.x / Cell), Mathf.FloorToInt(e.C.y / Cell));
             if (!_grid.TryGetValue(key, out var l)) _grid[key] = l = new List<Entry>();
             l.Add(e);
+        }
+
+        /// <summary>Avlusuna girilen geniş yapı (tapınak): tek ağdır ama önü kapatan yalnız yüksek parçalarıdır (köşk, salonlar).
+        /// Parça = merkez x, z (dünya), yarıçap, yükseklik. 26 Aralık 2026: tapınağın arkasındaki yolda köşkün çatısı ekranı kaplıyordu.</summary>
+        public void AddParts(Transform t, float min, params Vector4[] parts)
+        {
+            var rs = t.GetComponentsInChildren<Renderer>(true); if (rs.Length == 0) return;
+            var e = new Entry { R = rs, Foot = new Vector2(t.position.x, t.position.z), Y0 = t.position.y, Min = min, Parts = parts };
+            foreach (var p in parts)
+            {
+                var key = Key(Mathf.FloorToInt(p.x / Cell), Mathf.FloorToInt(p.y / Cell));
+                if (!_grid.TryGetValue(key, out var l)) _grid[key] = l = new List<Entry>();
+                if (!l.Contains(e)) l.Add(e);
+            }
         }
 
         private static long Key(int i, int j) => ((long)i << 32) ^ (uint)j;
@@ -154,13 +168,20 @@ namespace Pofi.World
         /// kameraya yakın kısım tacı kesse de solmuyordu). Petin hemen yanı (son %8) sayılmaz: yanındaki çalı yerinde kalır.</summary>
         private static bool Blocks(Entry e, Vector3 a, Vector3 b)
         {
+            if (e.Parts == null) return Blocks(e.C, e.Rad, e.Y0, e.Y1, e.Min, a, b);
+            foreach (var p in e.Parts) if (Blocks(new Vector2(p.x, p.y), p.z, e.Y0, e.Y0 + p.w, e.Min, a, b)) return true;
+            return false;
+        }
+
+        private static bool Blocks(Vector2 c, float rad, float y0, float y1, float min, Vector3 a, Vector3 b)
+        {
             var a2 = new Vector2(a.x, a.z);
             var ab = new Vector2(b.x - a.x, b.z - a.z); var l2 = ab.sqrMagnitude;
             // kamera ağacın dallarının içindeyse (göz hizası kamerada sık olur) ekranı kaplayan kesik dallar da kalkar
-            if (e.Min <= 0f && a.y > e.Y0 && a.y < e.Y1 && (a2 - e.C).magnitude < e.Rad * 1.25f + 0.3f) return true;
+            if (min <= 0f && a.y > y0 && a.y < y1 && (a2 - c).magnitude < rad * 1.25f + 0.3f) return true;
             if (l2 < 1e-4f) return false;
-            var r = e.Rad + 0.35f;
-            var f = a2 - e.C;
+            var r = rad + 0.35f;
+            var f = a2 - c;
             var bq = Vector2.Dot(f, ab); var cq = f.sqrMagnitude - r * r;
             var disc = bq * bq - l2 * cq;
             if (disc < 0f) return false;
@@ -169,7 +190,7 @@ namespace Pofi.World
             if (t0 > t1) return false;
             var yHi = Mathf.Lerp(a.y, b.y, t0); var yLo = Mathf.Lerp(a.y, b.y, t1);
             if (yHi < yLo) { var q = yHi; yHi = yLo; yLo = q; }
-            return yHi > e.Y0 + 0.2f && yLo < e.Y1;
+            return yHi > y0 + 0.2f && yLo < y1;
         }
     }
 

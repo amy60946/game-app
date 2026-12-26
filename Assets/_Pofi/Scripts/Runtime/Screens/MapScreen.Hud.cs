@@ -1014,6 +1014,7 @@ namespace Pofi.Screens
                 _questGoT = 90f;
                 Audio.Sfx.Play(Audio.SfxKind.Chime);
             }
+            if (_questGoT > 0f && _coach != null) { _coach.Done(); _coach = null; _tipGap = 0f; }   // yola çıkarken ekranda kalan başka ipucu kalkar
         }
 
         /// <summary>

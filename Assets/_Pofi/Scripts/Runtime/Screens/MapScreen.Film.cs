@@ -412,6 +412,9 @@ namespace Pofi.Screens
         /// Plan: oyuncuların boyu ve ekranın oranından kadraj. Alt bant ve yazı görüntünün alt ~%17'sini kapatır; kadraj onun üstüne oturur.
         /// Son sözcük "yumusak" ise kesme yerine kayar.
         /// </summary>
+        /// <summary>Oyuncunun yarı eni, boyuna oranla. Pus boyundan geniştir: iPad'de kadrajın kenarında kesik kalıyordu.</summary>
+        private static float Girth(FilmActor a) => a.Id == "pus" ? 0.74f : 0.4f;
+
         private void FilmShot(FilmStep x)
         {
             var s = _set; var cam = App.Stage.Camera; var cut = !x.Args.Contains("yumusak"); var kind = x.A(0);
@@ -422,7 +425,7 @@ namespace Pofi.Screens
             void Group(List<FilmActor> g, float pad, float turn, float rise, out Vector3 p, out Vector3 l)
             {
                 float a0 = 1e9f, a1 = -1e9f, y0 = 1e9f, y1 = -1e9f, near = -1e9f; var c = Vector3.zero;
-                foreach (var a in g) { var r = a.At - Spot(0f, 0f); var al = Vector3.Dot(r, u); var ph = a.Height * Mathf.Max(1f, a.Puff); a0 = Mathf.Min(a0, al - ph * 0.4f); a1 = Mathf.Max(a1, al + ph * 0.4f); near = Mathf.Max(near, Vector3.Dot(r, v)); y0 = Mathf.Min(y0, a.At.y); y1 = Mathf.Max(y1, a.At.y + a.Lift + ph + a.Hat); c += a.At; }
+                foreach (var a in g) { var r = a.At - Spot(0f, 0f); var al = Vector3.Dot(r, u); var ph = a.Height * Mathf.Max(1f, a.Puff); a0 = Mathf.Min(a0, al - ph * Girth(a)); a1 = Mathf.Max(a1, al + ph * Girth(a)); near = Mathf.Max(near, Vector3.Dot(r, v)); y0 = Mathf.Min(y0, a.At.y); y1 = Mathf.Max(y1, a.At.y + a.Lift + ph + a.Hat); c += a.At; }
                 c /= g.Count; var mid = Spot(0f, 0f) + u * (a0 + a1) * 0.5f; mid.y = y0; y1 -= y0; mid += v * Vector3.Dot(c - mid, v);
                 var tall = y1 * 0.5f / 0.72f + pad * 0.35f; var wide = ((a1 - a0) * 0.5f + pad) / Mathf.Max(0.8f, cam.aspect);
                 var dist = Far(Mathf.Max(tall, wide), fov) + (near - Vector3.Dot(c - Spot(0f, 0f), v)) * 0.6f;
@@ -488,8 +491,8 @@ namespace Pofi.Screens
             {
                 if (a == null) continue; if (kind == "wide" || kind == "land" || kind == "high" || kind == "sea" || kind == "top" || kind == "show" || kind == "vista" || kind == "up" && (a.Prop || a.Float < 0.3f) || named.Contains(a)) { a.Solo(false); continue; }
                 var r = a.At + up * (a.Float + a.Height * 0.5f) - pos; var z = Vector3.Dot(r, fwd); if (z < 0.3f) { a.Solo(false); continue; }
-                var c = Vector3.Dot(r, right) / (z * tan); var half = a.Height * 0.5f / (z * tan);
-                var cy = Vector3.Dot(r, Vector3.Cross(fwd, right)) / (z * tan) * cam.aspect; var hy = half * cam.aspect;
+                var c = Vector3.Dot(r, right) / (z * tan); var half = a.Height * a.Puff * Mathf.Max(0.5f, Girth(a)) / (z * tan);
+                var cy = Vector3.Dot(r, Vector3.Cross(fwd, right)) / (z * tan) * cam.aspect; var hy = a.Height * a.Puff * 0.5f / (z * tan) * cam.aspect;
                 a.Solo(Mathf.Abs(c) - half < 1f && Mathf.Abs(c) + half > 1f || !a.Prop && Mathf.Abs(c) < 1f && a.Float > 0.3f && cy - hy < 1f && cy + hy > 1f || !a.Prop && kind != "at" && z < subject * 0.8f && Mathf.Abs(c) < 1f);
             }
         }

@@ -23,7 +23,10 @@ namespace Pofi.Screens
                 _sandAt = new Vector2(w.x, w.z); var root = new GameObject("sand_spot").transform; root.SetParent(_world.transform, false); root.localPosition = new Vector3(w.x, _terrain.Height(w.x, w.z) - 0.04f, w.z); root.localRotation = Quaternion.Euler(0f, 150f, 0f);
                 RealAssets.ItemFootprint("decor_sandcastle", root, 1.7f); var star = RealAssets.EnvScaled("p_starfish", root, 0.9f); if (star != null) star.localPosition = new Vector3(1.25f, 0.02f, -0.5f); _world.Plants?.KeepClear(w.x, w.z, 2.2f);
             }
-            if (_terrain.Temple.HasValue) { var tm = _terrain.Temple.Value; _temple = TempleGarden.Build(_world.transform, new Vector3(tm.X, tm.Y, tm.Z)); }
+            if (_terrain.Temple.HasValue) { var tm = _terrain.Temple.Value; _temple = TempleGarden.Build(_world.transform, new Vector3(tm.X, tm.Y, tm.Z));
+                // göz hizasındaki fenerler ve bayraklar Okti'nin önüne gelince solar (26 Aralık 2026: yaprak dansında arkadaşın önünü kapatıyordu)
+                if (_world.GetComponent<World.CameraClear>() is { } clear) foreach (Transform c in _temple.GetComponentsInChildren<Transform>()) if (c.name.StartsWith("lantern") || c.name.StartsWith("banner")) clear.Add(c, 0.15f);
+            }
             Delights.Create(_world, () => _overview || _cine || StoryPlayer.Playing);
             if (ok == null) return; _leaves = LeafDance.Create(_world, ok, App.State.Counters.Total("leaves_danced") + Day, () => _overview || _cine || StoryPlayer.Playing, OnLeafShape); if (_leaves != null) _leaves.First = () => { if (App.State.Counters.Total("leaves_danced") == 0) _toast.Say(T("leaves.pile")); };
             StartRain();

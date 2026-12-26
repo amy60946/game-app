@@ -24,15 +24,19 @@ def yol():
             _yol = m[-1] if m else f"/storage/emulated/0/Android/data/{AND_ID}/files/pofi_cmd.txt"
     return _yol
 
+def gunluk():
+    """Boş günlük, sona ekleyerek yazılır: kapanan eski oyunun son satırı dosyanın ortasına boşluk açmasın."""
+    open(LOG, "wb").close(); return open(LOG, "ab")
+
 def ac(ek=""):
     """Oyunu baştan açar; günlük sıfırdan yazılır. ek: Unity komut satırı (Android: -force-vulkan | -force-gles30)."""
     if ANDROID:
-        adb("shell", "am", "force-stop", AND_ID); adb("logcat", "-c"); f = open(LOG, "wb")
+        adb("shell", "am", "force-stop", AND_ID); adb("logcat", "-c"); f = gunluk()
         subprocess.Popen([ADB, "-s", C, "logcat", "-v", "raw", "-s", "Unity:V", "CRASH:V", "DEBUG:V", "AndroidRuntime:E"], stdout=f, stderr=f, start_new_session=True)
         p = adb("shell", "cmd", "package", "resolve-activity", "--brief", "-c", "android.intent.category.LAUNCHER", AND_ID).stdout.decode().split()[-1]
         adb("shell", f"am start -n {p}" + (f" -e unity '{ek}'" if ek else ""))
     else:
-        f = open(LOG, "wb"); subprocess.Popen(["xcrun", "simctl", "launch", "--console-pty", "--terminate-running-process", C, IOS_ID], stdout=f, stderr=f, start_new_session=True)
+        f = gunluk(); subprocess.Popen(["xcrun", "simctl", "launch", "--console-pty", "--terminate-running-process", C, IOS_ID], stdout=f, stderr=f, start_new_session=True)
     t = time.time()
     while time.time() - t < 180:
         if "[PofiSim] hazır" in oku(0)[0]: return True
