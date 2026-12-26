@@ -16,7 +16,7 @@ namespace Pofi.UI
         public static void On(Graphic g) { if (g != null && g.GetComponent<Bleed>() == null) g.gameObject.AddComponent<Bleed>(); }
 
         /// <summary>Ekranın üst ya da alt kenarına yapışan sinema bandı: iki yana ve yalnız kendi kenarına uzar.</summary>
-        public static void Edge(Graphic g, bool top) { On(g); g.GetComponent<Bleed>()._sides = new Vector4(1f, top ? 0f : 1f, 1f, top ? 1f : 0f); }
+        public static void Edge(Graphic g, bool top) { if (g == null) return; On(g); g.GetComponent<Bleed>()._sides = new Vector4(1f, top ? 0f : 1f, 1f, top ? 1f : 0f); }
 
         /// <summary>Kendi alanı da ekranı kaplasın: çocukları ona göre yerleşen fonlar (Okti'nin masası).</summary>
         public static void Fit(RectTransform rt) { if (rt != null && rt.GetComponent<BleedFit>() == null) rt.gameObject.AddComponent<BleedFit>(); }
@@ -31,7 +31,9 @@ namespace Pofi.UI
 
         private void LateUpdate()
         {
-            if (graphic == null || !Pad(graphic.rectTransform, graphic.canvas, out var p) || ((p = Vector4.Scale(p, _sides)) - _pad).sqrMagnitude < 0.25f) return;
+            if (graphic == null || !Pad(graphic.rectTransform, graphic.canvas, out var p)) return;
+            var r = graphic.rectTransform.rect; p = r.width < 1f || r.height < 1f ? Vector4.zero : Vector4.Scale(p, _sides);      // kapanmış bant dokunuşu da tutmaz
+            if ((p - _pad).sqrMagnitude < 0.25f) return;
             _pad = p; graphic.raycastPadding = -p; graphic.SetVerticesDirty();
         }
 

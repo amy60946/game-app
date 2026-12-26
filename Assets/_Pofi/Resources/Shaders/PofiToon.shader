@@ -125,15 +125,15 @@ Shader "Pofi/Toon"
             #include "PofiBark.hlsl"
             #include "PofiMalzeme.hlsl"
             TEXTURE2D(_PofiOt); SAMPLER(sampler_PofiOt);
-            // foot: kökün ağacı (x, z) ve z = 1 ise kök; damar gövdede yukarı, kökte ağaçtan dışarı doğru akar. dn: kabuğun eğimi
-            half3 Bark(half3 albedo, float3 ws, float3 n, float rootH, float nearK, half wood, float3 foot, out float3 dn)
+            // foot: kökün ağacı (x, z) ve z = 1 ise kök; damar gövdede yukarı, kökte kökün boyunca akar (kok: enine, boyuna metre; TreeRoots). dn: kabuğun eğimi
+            half3 Bark(half3 albedo, float3 ws, float3 n, float rootH, float nearK, half wood, float3 foot, float2 kok, out float3 dn)
             {
                 float3 q = SAMPLE_TEXTURE2D(_PofiNoise, sampler_PofiNoise, (ws.xz * 0.7 + ws.y * float2(0.35, 0.52)) / 8.0).rgb;      // r iri ton, g yosun öbeği, b ince tane
                 float px = distance(_WorldSpaceCameraPos.xyz, ws) * 0.0014; float3 c; float4 r;
                 [branch] if (foot.z > 0.5)
                 {
                     float2 o = ws.xz - foot.xy; float d = length(o) + 1e-3; float2 a = o / d;
-                    BarkFace(float2(atan2(a.y, a.x) * d * 0.8 + ws.y * 1.1, d), q.g, px, c, r); dn = float3(-a.y * r.x + a.x * r.y, r.x * 0.5, a.x * r.x + a.y * r.y);
+                    BarkFace(kok, q.g, px, c, r); dn = float3(-a.y * r.x + a.x * r.y, r.x * 0.5, a.x * r.x + a.y * r.y);
                 }
                 else
                 {
@@ -209,7 +209,7 @@ Shader "Pofi/Toon"
                     half wood = saturate((albedo.r - albedo.g * 1.08) * 14.0);
                     float bd = distance(_WorldSpaceCameraPos.xyz, i.positionWS);
                     float rootH = _Bark > 1.5 ? 0.25 : i.positionWS.y - UNITY_MATRIX_M._m13;
-                    albedo = Bark(albedo, i.positionWS, n, rootH, saturate(1.4 - bd / 18.0), wood, float3(i.uv, _Bark - 1.0), barkN);
+                    albedo = Bark(albedo, i.positionWS, n, rootH, saturate(1.4 - bd / 18.0), wood, float3(i.uv, _Bark - 1.0), i.yapi, barkN);
                     n = normalize(n + barkN);
                 }
                 // kış: ada süslerinin ve yapıların üste bakan yüzleri karla örtülür (pet ve eşya karlanmaz)

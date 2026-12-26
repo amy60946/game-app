@@ -1,0 +1,19 @@
+"""Oyun içi görevlerin "Git"i: her sayaç için okları açar, hedefin yanına götürür ve orada yapılacak iş var mı bakar (düğme "hud.jump" kalırsa yok demektir).
+
+Kullanım: CIHAZ=... KLASOR=... python3 gorevler.py [sayaç…]. Önce yüksek seviyeli deneme kodu ve "showall 1" (kilitli yer kalmasın). Resimler KLASOR/gorev_<cihaz>/.
+"""
+import json, os, re, sys, time
+import cihaz as c
+KOK = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "Assets", "_Pofi")
+beklemede = {"pets_helped", "card_games_played"}      # GameHold: yeri "Yakında"
+okti = {"pet_fed", "pet_washed", "pet_played"}        # hedef arkadaşın kendisi: el gösterir, ok yok
+hepsi = [q["counter"] for q in json.load(open(os.path.join(KOK, "Resources", "Data", "daily_quests.json"), encoding="utf-8"))["quests"]]
+out = os.path.join(c.K, "gorev_" + c.C); os.makedirs(out, exist_ok=True); kotu = 0
+for s in sys.argv[1:] or [x for x in dict.fromkeys(hepsi) if x not in beklemede]:
+    pos = c.boy(); c.yolla(["dismiss", "flow", "story", "open Map"]); time.sleep(1.5); c.yolla(["story", "questgo " + s]); time.sleep(2.5); c.resim(s + "_1", out)
+    if s not in okti: c.yolla(["questgo var"]); time.sleep(2.8)
+    c.yolla(["questgo"]); time.sleep(0.6); c.resim(s + "_2", out); y = c.oku(pos)[0]
+    d = [l for l in y.splitlines() if l.startswith("[PofiDebug] questgo ")]; son = d[-1][20:] if d else "yanıt yok"
+    tamam = s in okti and "ipucu -" not in son or s not in okti and "yol yok" not in y and "hedef -" not in d[0] and not re.search(r"düğme (hud\.jump|-|)( |$)", son); kotu += not tamam
+    print("✓" if tamam else "✗", s, son[:200], c.hatalar(y)[:1] or "", flush=True)
+print("sorunlu:", kotu)

@@ -1023,8 +1023,9 @@ namespace Pofi.Screens
         public string DebugQuestGo(string arg)
         {
             var w = _world.Walker; if (w == null) return "yürüyen yok";
-            if (arg == "var" && _questGoT > 0f)
+            if (arg == "var")
             {
+                if (_questGoT <= 0f) return "açık hedef yok";
                 var path = _terrain.FindPath(w.Position.x, w.Position.y, _questGoAt.x, _questGoAt.y);
                 if (path == null || path.Count == 0) return "yol yok " + _questGoAt;
                 var stop = path[path.Count - 1];

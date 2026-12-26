@@ -30,14 +30,14 @@ namespace Pofi.World
             if (bark.HasProperty("_Bark")) bark.SetFloat("_Bark", 2f);
             if (bark.HasProperty("_Env")) bark.SetFloat("_Env", 1f);
             owned.Add(bark);
-            var v = new List<Vector3>(); var n = new List<Vector3>(); var t = new List<int>(); var foot = new List<Vector2>();
+            var v = new List<Vector3>(); var n = new List<Vector3>(); var t = new List<int>(); var foot = new List<Vector2>(); var grain = new List<Vector2>();
             foreach (var kv in Cells)
             {
                 if (kv.Key == null) continue;
-                v.Clear(); n.Clear(); t.Clear(); foot.Clear();
+                v.Clear(); n.Clear(); t.Clear(); foot.Clear(); grain.Clear();
                 foreach (var p in kv.Value)
                 {
-                    Tree(world, kv.Key, p, v, n, t);
+                    Tree(world, kv.Key, p, v, n, t, grain);
                     // uv = ağacın ayak noktası: ağaç kamera önünde solunca kökü de solar (CameraClear, _PofiRootFade)
                     var w = kv.Key.TransformPoint(new Vector3(p.X, 0f, p.Z) - kv.Key.localPosition);
                     while (foot.Count < v.Count) foot.Add(new Vector2(w.x, w.z));
@@ -45,7 +45,7 @@ namespace Pofi.World
                 if (t.Count == 0) continue;
                 var mesh = new Mesh { name = "Roots" };
                 if (v.Count > 65000) mesh.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
-                mesh.SetVertices(v); mesh.SetNormals(n); mesh.SetUVs(0, foot); mesh.SetTriangles(t, 0); mesh.UploadMeshData(true);
+                mesh.SetVertices(v); mesh.SetNormals(n); mesh.SetUVs(0, foot); mesh.SetUVs(1, grain); mesh.SetTriangles(t, 0); mesh.UploadMeshData(true);
                 owned.Add(mesh);
                 var go = new GameObject("roots");
                 go.transform.SetParent(kv.Key, false);
@@ -57,7 +57,7 @@ namespace Pofi.World
             Cells.Clear();
         }
 
-        private static void Tree(MapWorld world, Transform cell, PropSpot p, List<Vector3> v, List<Vector3> n, List<int> t)
+        private static void Tree(MapWorld world, Transform cell, PropSpot p, List<Vector3> v, List<Vector3> n, List<int> t, List<Vector2> grain)
         {
             var terrain = world.Terrain; var r = Mathf.Clamp(Trunk(p.Asset) * p.Size, 0.12f, 0.75f);
             var rnd = new System.Random((int)(p.X * 131f) ^ (int)(p.Z * 57f));
@@ -70,7 +70,7 @@ namespace Pofi.World
                 var a = turn + (k + R(-0.28f, 0.28f)) * Mathf.PI * 2f / count;
                 var len = r * R(2.4f, 4.6f); var bend = R(-0.9f, 0.9f); var rad0 = r * R(0.30f, 0.46f); var lift = r * R(0.7f, 1.35f);
                 var pos = new Vector2(p.X, p.Z) + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * r * 0.55f;
-                var i0 = v.Count;
+                var i0 = v.Count; var run = k * 1.7f + p.X * 0.37f; var was = Vector3.zero;      // damar kökün boyunca akar (enine, boyuna metre): dik inen yerde çizgi çizgi görünüyordu
                 for (var i = 0; i <= seg; i++)
                 {
                     var s = i / (float)seg; var ang = a + bend * s * s + 0.22f * Mathf.Sin(s * 7f + k);
@@ -82,11 +82,12 @@ namespace Pofi.World
                     var side = new Vector3(-d.y, 0f, d.x); var fwd = new Vector3(d.x, 0f, d.y);
                     var steep = Mathf.Clamp01(1f - s * 2.2f); var top = (Vector3.up + fwd * steep * 1.2f).normalized;
                     var c = new Vector3(pos.x, y, pos.y) - origin;
+                    if (i > 0) run += Vector3.Distance(c, was); was = c;
                     for (var q = 0; q < ring; q++)
                     {
                         var th = Mathf.Lerp(-0.62f, 0.62f, q / (ring - 1f)) * Mathf.PI;      // alt yarı yok: toprağın içinde
                         var o = side * Mathf.Sin(th) + top * Mathf.Cos(th);
-                        v.Add(c + new Vector3(o.x * rad, o.y * rad * 1.15f, o.z * rad)); n.Add(o);
+                        v.Add(c + new Vector3(o.x * rad, o.y * rad * 1.15f, o.z * rad)); n.Add(o); grain.Add(new Vector2(th * rad + k * 0.9f, run));
                     }
                     pos += d * len / seg;
                 }
