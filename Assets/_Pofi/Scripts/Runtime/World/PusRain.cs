@@ -14,11 +14,10 @@ namespace Pofi.World
     public sealed class PusRain : MonoBehaviour
     {
         private const int Drops = 46, Flowers = 28; private const float Reach = 2.1f;
-        private static readonly Vector2[] Places = { new Vector2(44f, -20f), new Vector2(-38f, -9f), new Vector2(8f, -19f), new Vector2(38f, 14f), new Vector2(19f, -4f), new Vector2(-14f, -26f), new Vector2(28f, 8f) };
         private Transform _pus, _okti, _root; private MapWorld _world; private Action _bloomed; private Mesh _rain, _arc; private readonly List<Mesh> _own = new List<Mesh>(); private Material _rainM, _arcM, _flora; private readonly Vector3[] _v = new Vector3[Drops * 4]; private readonly Vector3[] _d = new Vector3[Drops];
         private readonly List<Transform> _fl = new List<Transform>(); private Vector3 _at; private float _t, _k, _wet; private bool _done;
 
-        public static Vector2 Today(IslandTerrain terrain, int day) { var p = Places[((day % Places.Length) + Places.Length) % Places.Length]; var w = terrain.NearestWalkable(p.x, p.y, 8f); return new Vector2(w.x, w.z); }
+        public static Vector2 Today(IslandTerrain terrain, int day) { var w = PusPlaces.Today(terrain, day); return new Vector2(w.x, w.z); }
 
         public static PusRain Create(MapWorld world, Transform pus, Transform okti, Vector2 at, Action bloomed)
         {

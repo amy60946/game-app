@@ -361,6 +361,23 @@ namespace Pofi.Tests.Logic
             Assert.IsEmpty(bad, string.Join("\n", bad.Take(12)));
         }
 
+        /// <summary>Aynı kural Pus'un saklandığı köşeler ve bütün kapılar için: ok gösterilen her yere yürüyerek varılır.</summary>
+        [Test]
+        public void Pusun_yerlerine_ve_butun_kapilara_yuruyerek_varilir()
+        {
+            var terrain = TestData.Terrain(); var bad = new System.Collections.Generic.List<string>();
+            var (hx, hz) = terrain.Door(terrain.Regions.First(r => r.Id == "region_home"));
+            void Check(string who, float x, float z, float ok)
+            {
+                var path = terrain.FindPath(hx, hz, x, z);
+                var far = path == null || path.Count == 0 ? (Math.Abs(x - hx) + Math.Abs(z - hz) < 1f ? 0f : 999f) : (float)Math.Sqrt(Math.Pow(path[path.Count - 1].x - x, 2) + Math.Pow(path[path.Count - 1].z - z, 2));
+                if (far > ok) bad.Add($"{who} ({x:0}; {z:0}): {far:0.0} m kala yol bitiyor");
+            }
+            for (var day = 0; day < PusPlaces.All.Length; day++) { var p = PusPlaces.Today(terrain, day); Check("Pus " + day, p.x, p.z, 3.2f); }
+            foreach (var r in terrain.Regions) { var d = terrain.Door(r); Check(r.Id, d.x, d.z, 2.4f); }
+            Assert.IsEmpty(bad, string.Join("\n", bad));
+        }
+
         [Test]
         public void Bekcinin_sayfalari_bolum_acilinca_yerinde_bulunur()
         {
