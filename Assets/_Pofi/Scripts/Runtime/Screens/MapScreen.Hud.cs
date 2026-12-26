@@ -640,6 +640,7 @@ namespace Pofi.Screens
             if (BridgePlaceTip()) return;   // 1 Aralık listesi, Moyo Oyun 1: köprüde el "Taşı koy"a
             _tipGap += Time.deltaTime;
             if (_tipGap < 2.5f) return;                                     // ipuçları arasında kısa nefes
+            if (PushBetweenTips()) return;                                  // bildirim sorusu hiç sorulmadıysa ipucundan önce, tek başına
             var st = App.State;
             var basicsDone = !Onboarding.Pending(st, Onboarding.Walk) && !Onboarding.Pending(st, Onboarding.Look);
             if (basicsDone && guide == null)   // rehber varken bağlamsal ipuçları (kapı, oyun yeri, parıltı) araya girmez: el rehberin hedefinde kalır

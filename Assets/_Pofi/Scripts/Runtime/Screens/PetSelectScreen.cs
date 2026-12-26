@@ -163,6 +163,13 @@ namespace Pofi.Screens
             _card.localRotation = Quaternion.Euler(0f, 0f, Mathf.Lerp(-1.6f, 0f, u));
         }
 
+        /// <summary>İlk girişte bildirim izni burada sorulur (kullanıcı kararı 26 Aralık 2026): film bitti, adanın rehberi daha başlamadı.</summary>
+        private IEnumerator AskThenGo()
+        {
+            yield return new WaitForSecondsRealtime(0.9f);
+            ChildPushAsk(() => { if (this != null && isActiveAndEnabled) StartCoroutine(GoAfter(0f)); });
+        }
+
         /// <summary>Seçim tamam: ad karakterin kendi adı, hoş geldin hediyesi bir kez; kısa sevinçten sonra ada.</summary>
         private void Pick()
         {
@@ -174,7 +181,7 @@ namespace Pofi.Screens
             App.Stage.Tapped = null;
             App.Stage.AllowDrag = false;
             App.Stage.Hop();
-            StartCoroutine(GoAfter(0.9f));
+            StartCoroutine(!_change && App.PushOfferDue ? AskThenGo() : GoAfter(0.9f));
         }
 
         private IEnumerator GoAfter(float seconds)

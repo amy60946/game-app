@@ -86,7 +86,7 @@ extern "C" void PofiKeychainDelete(const char *key)
 }
 
 // PofiQrScan: giriş ekranında QR okuma (26 Ekim 2026; ortak akislar.md §2.0). Yalnız AVFoundation (ek kütüphane yok): tam ekran
-// kamera önizlemesi, ortada kılavuz kare, altta "Vazgeç". İlk QR okununca kamera kapanır, metin Unity'ye gider
+// kamera önizlemesi, ortada kılavuz kare, altta "Vazgeç". Giriş kodunun QR'ı okununca kamera kapanır (başka QR: ipucu yazılır, aramayı sürdürür), metin Unity'ye gider
 // (UnitySendMessage → <alıcı>.OnQrScanned). Vazgeç / izin yok → <alıcı>.OnQrCancel("cancel" | "denied" | "nocamera").
 // Görüntü hiçbir yere kaydedilmez ya da gönderilmez. ARC açık ya da kapalı derlenebilir (retain/release çağrısı yok).
 #include "UnityInterface.h"
@@ -98,6 +98,7 @@ extern "C" void PofiKeychainDelete(const char *key)
 @property (nonatomic, copy) NSString *receiver;
 @property (nonatomic, copy) NSString *titleText;
 @property (nonatomic, copy) NSString *cancelText;
+@property (nonatomic, copy) NSString *hintText;     // başka bir QR görülünce başlığın yerine yazılır
 @property (nonatomic, assign) BOOL finished;
 @property (nonatomic, copy) NSString *failReason;   // viewDidLoad'da kurulamadıysa: sunum bitince (viewDidAppear) kapanır
 @end
@@ -198,6 +199,12 @@ static PofiQrController *gPofiQr = nil;   // gösterilirken canlı tut
         if (![o isKindOfClass:[AVMetadataMachineReadableCodeObject class]]) continue;
         NSString *text = ((AVMetadataMachineReadableCodeObject *)o).stringValue;
         if (text.length == 0) continue;
+        // Moyo'nun kartında oyunu indirme karesi de var (https://…): giriş kodu taşımayan bağlantı okumayı bitirmez
+        if (self.hintText.length > 0 && [text containsString:@"://"] && ![text.lowercaseString hasPrefix:@"pofiadasi://"])
+        {
+            ((UILabel *)[self.view viewWithTag:11]).text = self.hintText;
+            continue;
+        }
         UINotificationFeedbackGenerator *g = [[UINotificationFeedbackGenerator alloc] init];
         [g notificationOccurred:UINotificationFeedbackTypeSuccess];
         [self finish:text reason:nil];
@@ -230,16 +237,17 @@ extern "C" int PofiQrAvailable()
     return [AVCaptureDevice defaultDeviceWithMediaType:AVMediaTypeVideo] != nil ? 1 : 0;
 }
 
-extern "C" void PofiQrScan(const char *receiver, const char *title, const char *cancel)
+extern "C" void PofiQrScan(const char *receiver, const char *title, const char *cancel, const char *hint)
 {
     NSString *recv = [NSString stringWithUTF8String:receiver ? receiver : "PofiQr"];
     NSString *t = [NSString stringWithUTF8String:title ? title : ""];
     NSString *c = [NSString stringWithUTF8String:cancel ? cancel : "Vazgeç"];
+    NSString *h = [NSString stringWithUTF8String:hint ? hint : ""];
     dispatch_async(dispatch_get_main_queue(), ^{
         if (gPofiQr != nil) return;
         void (^open)(void) = ^{
             PofiQrController *vc = [[PofiQrController alloc] init];
-            vc.receiver = recv; vc.titleText = t; vc.cancelText = c;
+            vc.receiver = recv; vc.titleText = t; vc.cancelText = c; vc.hintText = h;
             vc.modalPresentationStyle = UIModalPresentationFullScreen;
             gPofiQr = vc;
             [UnityGetGLViewController() presentViewController:vc animated:YES completion:nil];

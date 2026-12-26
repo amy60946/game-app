@@ -223,9 +223,53 @@ namespace Pofi.Screens
         }
 
         /// <summary>
-        /// Çocuğa anlık bildirim açıklaması (K7 B). YALNIZ ebeveyn kapısının arkasında çağrılır (adadaki davet kartı ya da Ayarlar).
+        /// Çocuğa bildirim sorusu (kullanıcı kararı 26 Aralık 2026: izni çocuk verir; "ebeveynine göster" ve ebeveyn sorusu kalktı).
+        /// Tek kısa pencere, aynı boyda iki düğme: "Evet, gönder" → cihazın kendi izin sorusu; "Şimdi değil" → sonra yeniden sorulabilir. Bildirimi
+        /// yine yalnız ebeveyn Moyo'da "Çocuğa bildirim"i açarak başlatır, cihaz anahtarı da ancak o zaman sunucuya gider.
+        /// <paramref name="onDone"/>: soru bitti (yanıt ne olursa olsun bir kez); cihazın sorusu ekrandayken çağrılmaz.
+        /// </summary>
+        protected void ChildPushAsk(System.Action onDone)
+        {
+            var app = App; var th = Th;
+            Logic.App.ChildPush.MarkShown(app.State.Push, app.UtcNow);
+            app.Save();
+            var say = T("push.ask_text");
+            var ok = T("push.ask_ok"); var wait = T("push.ask_wait"); var no = T("push.ask_no");
+            var root = Modal(480f, out var box, false);
+            void Close() { Audio.Voice.StopIf(say); if (root != null) Destroy(root.gameObject); }
+            ModalTitle(box, T("push.ask_title"));
+            Ui.Label(box, say, Th.Font(42), Th.Text, new Vector2(0.5f, 0.6f), new Vector2(880f, 150f), FontStyle.Bold);
+            var size = new Vector2(400f, 116f);   // iki yanıt aynı boyda; "Evet, gönder" oyunun yeşil düğmesi (kullanıcı, 26 Aralık 2026)
+            Ui.Button(box, Th, T("push.ask_yes"), new Vector2(0.27f, 0.17f), size, () =>
+            {
+                Close();
+                StartCoroutine(AskDevice(app, th, ok, wait, no, onDone));
+            }, true, default, 38, false, Candy.Green);
+            Ui.Button(box, Th, T("push.ask_later"), new Vector2(0.73f, 0.17f), size, () => { Close(); onDone?.Invoke(); }, false, default, 38, false, Candy.White);
+            Audio.Voice.Say(say);
+        }
+
+        /// <summary>Cihazın izin sorusu açıkken oyun odakta değildir; yanıt gelince ya da soru kapandıktan kısa süre sonra (anahtar ağdan geç gelebilir) sürer.</summary>
+        private System.Collections.IEnumerator AskDevice(Core.GameBootstrap app, Theme th, string ok, string wait, string no, System.Action onDone)
+        {
+            var answered = false; var asked = false; var t = 0f;
+            app.AcceptChildPush(r =>
+            {
+                answered = true;
+                if (app != null && app.Overlay != null) Toast.Post(app.Overlay.transform, th, r == "denied" ? no : r == "ok" ? ok : wait);
+            });
+            while (!answered && t < (asked ? 1.5f : 5f))
+            {
+                yield return null;
+                if (!Application.isFocused) { asked = true; t = 0f; } else t += StageView.Step;
+            }
+            onDone?.Invoke();
+        }
+
+        /// <summary>
+        /// Çocuğa anlık bildirim açıklaması (K7 B). YALNIZ ebeveyn kapısının arkasında çağrılır (Ayarlar); çocuğa sorulan pencere <see cref="ChildPushAsk"/>.
         /// "İzin ver" → iOS'un bildirim sorusu → cihaz anahtarı (ebeveyn Moyo'da açtıysa) sunucuya; "İstemiyorum" → davet bir daha
-        /// kendiliğinden çıkmaz. Kart ilk açılışta çıkar (kullanıcı kararı 19 Aralık 2026).
+        /// kendiliğinden çıkmaz.
         /// Metinler veliye yazılmıştır (taslak; ortak hukuk_notlari 31), seslendirilmez.
         /// </summary>
         protected void ChildPushExplain()
