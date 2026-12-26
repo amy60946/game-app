@@ -40,3 +40,13 @@ Ton eşlemesi gölgelendiricinin içinde (`PofiTon`).
   Serbest kamerada gök çizilmez ve oyun kendi kamerasına göre eler: önce geniş bir film kamerası açılır (`art/gercekci/film/sahne/ada.txt`).
 - `tools/preview/masa.cjs` + `masa_ag.py`: tek modele bakma masası. `tools/esya-bak`: kodla kurulan eşyayı dosyaya döker.
 - Paket: `tools/preview/pack.sh`, sonra `sik.py` (önizlemeyi küçültür). iPhone belleği simülatörde `footprint -p <WebContent>` ile ölçülür.
+
+## iPhone sürümü bu Mac'te (26 Aralık 2026)
+
+Web önizlemesi iPhone'un grafik sistemini (Metal) denemez: 62 ve 63'te `Pofi/Craft` yalnız iPhone'da derlenemediği için ev içi, dalış eşyaları ve sepet görünmedi, web'de her şey yerindeydi. Bu yüzden görünüş değişikliği TestFlight'tan önce benzetimde açılır:
+
+1. `gh workflow run ios.yml --repo amy60946/game-app --ref <dal> -f sim=true -f push=true` → `pofi-ios-sim` paketi (imza ve TestFlight yok).
+2. `xcodebuild -project Unity-iPhone.xcodeproj -scheme Unity-iPhone -configuration Release -sdk iphonesimulator -derivedDataPath <klasör> ARCHS=arm64 CODE_SIGNING_ALLOWED=NO`
+3. `xcrun simctl install <cihaz> <PofiAdas.app>`, sonra `simctl launch --console-pty`. Komutlar uygulamanın `Documents/pofi_cmd.txt` dosyasına yazılır (`Core/SimCommands`, yalnız bu derlemede); `fps`, `mem`, `pink` ölçer.
+
+`Editor/ShaderGuard` derlenemeyen gölgelendiricide işi durdurur, `ShaderMetalTests` bilinen tuzakları yakalar. Benzetim iPhone'un hızını göstermez; akıcılık telefonda ölçülür.

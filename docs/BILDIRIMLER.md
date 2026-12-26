@@ -61,9 +61,11 @@ Oyunun yaptığı (yalnız iOS uygulaması, yalnız "push" işaretli derleme):
    pencere: "Sana adadan haber gönderelim mi?" (çocuk Moyo'yu bilmez, metinde adı geçmez; ailenin onayı yalnız "Evet, gönder"den sonraki
    kısa yazıda). Aynı boyda iki düğme: yeşil "Evet, gönder" → iOS / Android'in kendi sorusu; açık renkli, kolay okunan "Şimdi değil". "Ebeveynine göster" ve ebeveyn sorusu (çarpma) kalktı. Eski kayıt ve yeniden kurulumda adada, iki
    ipucu arasında sorulur. En çok 3 kez, aralarında en az 20 saat.
+   Eski "Ebeveynine göster" kartının sayıları bu soruyu engellemez: `ChildPush.Renew` onları bir kez siler (63'te eski oyuncuya soru hiç çıkmıyordu,
+   izin istenmediği için oyun iPhone Ayarlar › Bildirimler'de de görünmüyordu). iPhone'da verilmiş ya da reddedilmiş izin korunur.
 3. Oyun Kids Category dışında olduğundan Apple 1.3'teki ebeveyn kapısı şartı uygulanmaz; Kids'e geçilirse kapı geri gelmelidir.
 4. İzin tek başına bildirim başlatmaz: cihaz anahtarı yalnız ebeveyn Moyo'da "Çocuğa bildirim"i açtıysa `register_push_token(anahtar, 'child', 'ios')` ile kaydedilir; her oturumda yenilenir.
-5. Veli fikrini değiştirirse: ebeveyn kapısı › Ayarlar › "Çocuğa bildirim". Çıkışta anahtar `unregister_push_token` ile silinir.
+5. "Şimdi değil" diyen sonradan açabilir: Ayarlar › "Çocuğa bildirim" satırı, Moyo'daki anahtar kapalı olsa da hep görünür (26 Aralık 2026). Çıkışta anahtar `unregister_push_token` ile silinir.
 
 Kod: `Logic/App/ChildPush.cs` (kurallar, testli), `Runtime/Core/PushBridge.cs` + `Plugins/iOS/PofiNative.mm` `PofiPush*` (iOS),
 `GameBootstrap` (ayar okuma, kayıt), `ScreenBase.ChildPushAsk` (çocuğa soru), `PetSelectScreen` ve `MapScreen.Push.cs` (ne zaman), `ScreenBase.ChildPushExplain` (Ayarlar'daki veli açıklaması).
