@@ -5,7 +5,7 @@ using UnityEngine;
 namespace Pofi.Core
 {
     /// <summary>
-    /// Yalnız Mac'teki iPhone benzetiminde derlenir (ios.yml "sim" → BuildScript POFI_SIM): Documents/pofi_cmd.txt dosyasına yazılan
+    /// Yalnız Mac'teki iPhone ve Android benzetiminde derlenir (ios.yml ve ci.yml "sim" → BuildScript POFI_SIM): uygulamanın belge klasöründeki pofi_cmd.txt dosyasına yazılan
     /// <see cref="DebugCommands"/> satırlarını sırayla çalıştırır, sonucu günlüğe yazar. Telefona giden sürümde bu dosya yoktur.
     /// </summary>
     public sealed class SimCommands : MonoBehaviour

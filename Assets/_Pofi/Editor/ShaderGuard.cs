@@ -12,7 +12,7 @@ namespace Pofi.EditorTools
     /// <summary>
     /// Gölgelendirici bekçisi (26 Aralık 2026). Unity, derlenemeyen bir gölgelendirici sürümünü yalnız günlüğe yazar ve oyunu yine de "başarılı" sayar: Oyun 62 ve 63'te
     /// Pofi/Craft iPhone'da derlenmedi, ev içi, sepet, istiridye görünmedi; web önizlemesinde her şey yerindeydi. Artık (1) her platform derlemesi hatada durur,
-    /// (2) <see cref="Metal"/> bütün gölgelendiricileri iPhone için her itişte dener (Unity testi <c>ShaderMetalTests</c>).
+    /// (2) <see cref="Compile"/> bütün gölgelendiricileri iPhone (Metal) ve Android (Vulkan, GLES) için her itişte dener (Unity testi <c>ShaderMetalTests</c>).
     /// </summary>
     public sealed class ShaderGuard : IDisposable
     {
@@ -39,8 +39,8 @@ namespace Pofi.EditorTools
             return false;
         }
 
-        /// <summary>Oyunun bütün gölgelendiricilerini iPhone (Metal) için derler; hatalar "ad · geçiş · anahtarlar: ileti" olarak döner.</summary>
-        public static List<string> Metal(out int tried)
+        /// <summary>Oyunun bütün gölgelendiricilerini verilen telefon için derler; hatalar "ad · geçiş · anahtarlar: ileti" olarak döner.</summary>
+        public static List<string> Compile(ShaderCompilerPlatform api, BuildTarget phone, out int tried)
         {
             var bad = new List<string>(); tried = 0;
             foreach (var sh in Resources.LoadAll<Shader>("Shaders"))
@@ -53,10 +53,10 @@ namespace Pofi.EditorTools
                     foreach (var type in new[] { ShaderType.Vertex, ShaderType.Fragment })
                     {
                         if (!pass.HasShaderStage(type)) continue;
-                        var known = new HashSet<string>(ShaderUtil.GetPassKeywords(sh, new PassIdentifier(0u, (uint)p), type, ShaderCompilerPlatform.Metal).Select(k => k.name));
+                        var known = new HashSet<string>(ShaderUtil.GetPassKeywords(sh, new PassIdentifier(0u, (uint)p), type, api).Select(k => k.name));
                         foreach (var set in Sets.Select(s => s.Where(known.Contains).ToArray()).GroupBy(s => string.Join(" ", s)).Select(g => g.First()))
                         {
-                            tried++; var info = pass.CompileVariant(type, set, ShaderCompilerPlatform.Metal, BuildTarget.iOS);
+                            tried++; var info = pass.CompileVariant(type, set, api, phone);
                             var err = info.Messages == null ? null : info.Messages.Where(m => m.severity == ShaderCompilerMessageSeverity.Error).Select(m => m.message).FirstOrDefault();
                             if (!info.Success || err != null) bad.Add($"{sh.name} · {pass.Name} · {type} · {(set.Length == 0 ? "sade" : string.Join(" ", set))}: {err ?? "derlenmedi"}");
                         }
