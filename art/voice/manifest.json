@@ -6835,15 +6835,15 @@
    "tts": "Söylediğin için teşekkürler!"
   },
   {
-   "key": "a122642934630fb0",
-   "text": "Sana adadan haber gönderelim mi? Ailen de onaylarsa sana haber gönderebiliriz.",
+   "key": "a2d603674820c5d6",
+   "text": "Sana adadan haber gönderelim mi?",
    "role": "anlatici",
    "src": "tr:push.ask_text",
    "who": "narrator",
-   "sec": 4.76,
+   "sec": 1.9,
    "seed": "film",
    "cer": 0.0,
-   "tts": "Sana adadan haber gönderelim mi? Ailen de onaylarsa sana haber gönderebiliriz."
+   "tts": "Sana adadan haber gönderelim mi?"
   },
   {
    "key": "681a93e2f3ea820a",
