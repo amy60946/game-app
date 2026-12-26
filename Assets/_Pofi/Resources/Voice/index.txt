@@ -619,7 +619,7 @@ eeb09d4eea789f27	anlatici	Orası suyun ötesinde. Yüzerek gidebilirsin!
 a2f4a83dbbbdcb14	anlatici	Yüzmek harika! Gerçek denize girerken yanında hep bir büyük olsun.
 8b1d19ad3caa4b85	anlatici	Sorun değil! Bugün neden olmadı? İstersen seç, istemezsen geç.
 c0110de66e3ae0cf	anlatici	Söylediğin için teşekkürler!
-413027793e3943ca	anlatici	Okti sana haber gönderebilir! İzin için bu ekranı ebeveynine göster.
+a2d603674820c5d6	anlatici	Sana adadan haber gönderelim mi?
 681a93e2f3ea820a	anlatici	Ailenden gelen maceralar burada. Yapınca Güneş Taşı kazanırsın!
 40b82e9dfbd24345	anlatici	Yaptın mı? Yaptım'a bas, Mavi ailene götürsün.
 4bd33d627fcc39b5	anlatici	Oyun görevleri yıldız verir. Hepsini bitir, sandığı aç!
@@ -1181,10 +1181,6 @@ e5b2ec8afdcf45ef	anlatici	Seki'nin üstüne dokun, aksesuarını tak.
 2f06937650ff3918	anlatici	Seki'ye dokun, birlikte top oynayın!
 8d4ba753bd40a5c8	anlatici	Tını'ya dokun, birlikte top oynayın!
 bf940de629be7b5d	anlatici	Kömür'e dokun, birlikte top oynayın!
-914258134b56561e	anlatici	Çıt sana haber gönderebilir! İzin için bu ekranı ebeveynine göster.
-84fcfb884d95211d	anlatici	Seki sana haber gönderebilir! İzin için bu ekranı ebeveynine göster.
-06968705e8458529	anlatici	Tını sana haber gönderebilir! İzin için bu ekranı ebeveynine göster.
-e3b055eb29faaecd	anlatici	Kömür sana haber gönderebilir! İzin için bu ekranı ebeveynine göster.
 c1ba471a736e1d9a	anlatici	Yeni takımın hazır! Çıt'a dokun, Giydir'i seç.
 b2efd822f7fb06ee	anlatici	Yeni takımın hazır! Seki'ye dokun, Giydir'i seç.
 4aa53180901be4c2	anlatici	Yeni takımın hazır! Tını'ya dokun, Giydir'i seç.
