@@ -17,11 +17,12 @@ namespace Pofi.Logic.Cosmetics
 
         static ItemSurface()
         {
-            Put(Cloth, "shirt_stripes shirt_hawaii apron_sailor hoodie_soft vest_explorer set_captain set_team set_garden set_pajama outfit_knit outfit_kite outfit_bee outfit_maestro outfit_pilot outfit_star outfit_burger outfit_chicken " +
-                       "hat_beanie hat_bucket hat_propeller set_star_cape scarf_knit cape_hero sash_belt socks_arm pompom mask_hero hat_shark back_star_cape base_top base_bottom");
-            Put(Baked, "hat_straw hat_cap hat_crown set_captain_hat glasses_round glasses_sun glasses_star backpack_small badge_patch glove_mitten hand_flag");
+            Put(Cloth, "shirt_stripes shirt_hawaii apron_sailor hoodie_soft vest_explorer set_captain set_team set_garden set_pajama outfit_knit outfit_kite outfit_bee outfit_maestro outfit_pilot outfit_star " +
+                       "hat_beanie hat_bucket hat_propeller set_star_cape scarf_knit cape_hero sash_belt socks_arm pompom mask_hero back_star_cape base_top base_bottom");
+            Put(Baked, "hat_straw hat_cap hat_crown set_captain_hat glasses_round glasses_sun glasses_star backpack_small badge_patch glove_mitten hand_flag " +
+                       "hat_banana hat_shark outfit_burger outfit_chicken backpack_rocket float_flamingo");
             Put(Straw, "outfit_hula");
-            Put(Paint, "raincoat set_diver float_flamingo hat_cake hat_banana hat_watermelon headphones backpack_rocket bracelet_rope hat_flowers hat_leaf cape_leaf outfit_astro back_astro_pack back_pilot_jetpack");
+            Put(Paint, "raincoat set_diver hat_cake hat_watermelon headphones bracelet_rope hat_flowers hat_leaf cape_leaf outfit_astro back_astro_pack back_pilot_jetpack");
             Put(Gloss, "glasses_heart glasses_nose glasses_snorkel glasses_swim hat_crown_tilt hat_fishbowl bag_shell hat_astro_helmet hat_pilot_goggles hat_star_antenna");
         }
 

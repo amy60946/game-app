@@ -1,11 +1,11 @@
 # Giyilebilir eşya simgesi (256², şeffaf) oyundaki modelden: Resources/Items/<id>/<id>.fbx + _basecolor (+ varsa _spin parçası).
 # Simge sayfasındaki eşyalarla aynı hava: parlak vinyl, yumuşak stüdyo ışığı, 3/4 açı, kareyi dolduran çerçeve.
-# Kullanım: python -I wear_icon.py -- <id> [çıktı.png] [yaw=28] [pitch=14]   (çıktı yoksa Resources/Icons/<id>.png)
+# Kullanım: python -I wear_icon.py -- <id> [çıktı.png] [yaw=28] [pitch=14]   (backpack_rocket yaw 205: penceresi görünsün; çıktı yoksa Resources/Icons/<id>.png)
 import sys, os, math, glob
 import bpy
 from mathutils import Vector as V
 HERE = os.path.dirname(os.path.abspath(__file__))
-ORULU = 'hat_straw hat_cap hat_crown set_captain_hat glasses_round glasses_sun glasses_star backpack_small badge_patch glove_mitten hand_flag'.split()      # ItemSurface.Baked ile aynı
+ORULU = 'hat_straw hat_cap hat_crown set_captain_hat glasses_round glasses_sun glasses_star backpack_small badge_patch glove_mitten hand_flag hat_banana hat_shark outfit_burger outfit_chicken backpack_rocket float_flamingo'.split()      # ItemSurface.Baked ile aynı
 RES = os.path.normpath(os.path.join(HERE, '../../Assets/_Pofi/Resources'))
 a = sys.argv[sys.argv.index('--') + 1:]
 iid = a[0]; out = a[1] if len(a) > 1 and a[1] else os.path.join(RES, 'Icons', iid + '.png')

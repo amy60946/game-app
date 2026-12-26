@@ -100,8 +100,9 @@ def birlestir(*p):
 class Esya:
     def __init__(s, ad): s.ad, s.P = ad, []; bpy.ops.wm.read_factory_settings(use_empty=True)
 
-    def ekle(s, bicim, mal, w=1.):
-        v, f, a = bicim; e = v[f]; f = f[np.linalg.norm(np.cross(e[:, 1] - e[:, 0], e[:, 2] - e[:, 0]), axis=1) > 1e-9]; s.P.append(dict(v=v, f=f, a=a, n=koseler(v, f), mal=mal, w=w)); return s
+    def ekle(s, bicim, mal, w=1., golge=True, serit=None):
+        """serit=(çevre, parça): halka gibi borular kendi koordinatından düz şerit olarak açılır."""
+        v, f, a = bicim; e = v[f]; f = f[np.linalg.norm(np.cross(e[:, 1] - e[:, 0], e[:, 2] - e[:, 0]), axis=1) > 1e-9]; s.P.append(dict(v=v, f=f, a=a, n=koseler(v, f), mal=mal, w=w, golge=golge, serit=serit)); return s
 
     def bitir(s, kok, lo, hi, tex=1024, ntex=512):
         """Eski modelin kutusuna oturtur (yerleşim kuralları kutuya göre), boyar, yazar."""
@@ -111,13 +112,18 @@ class Esya:
         # -- açılım: parça parça, sonra tek sayfa
         sel = np.zeros(len(Fc), bool); UV = np.zeros((len(Fc) * 3, 2))
         for i, p in enumerate(P):
-            q = bmesh_('p', p['V'], p['f']); q.data.uv_layers.new(name='uv'); only(q); bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.mesh.remove_doubles(threshold=1e-5) if False else None; bpy.ops.uv.smart_project(angle_limit=math.radians(66), island_margin=.004, area_weight=.3); bpy.ops.uv.average_islands_scale(); bpy.ops.object.mode_set(mode='OBJECT')
-            u = np.zeros(len(p['f']) * 6, np.float32); q.data.uv_layers.active.data.foreach_get('uv', u); u = np.nan_to_num(u).reshape(-1, 3, 2).astype(float); e = p['V'][p['f']]; a3 = np.linalg.norm(np.cross(e[:, 1] - e[:, 0], e[:, 2] - e[:, 0]), axis=1).sum(); d1, d2 = u[:, 1] - u[:, 0], u[:, 2] - u[:, 0]; a2 = np.abs(d1[:, 0] * d2[:, 1] - d1[:, 1] * d2[:, 0]).sum(); UV[np.repeat(kim == i, 3)] = (u * p['w'] * math.sqrt(a3 / a2) * .1 + [i * 3 % 7, i % 5]).reshape(-1, 2); bpy.data.objects.remove(q)
+            if p['serit']:
+                cev, say = p['serit']; q = bmesh_('p', p['V'][:3], A([[0, 1, 2]])); u = p['a'][p['f']][:, :, :2] * [1, cev]; k_ = np.minimum(u[:, :, 0].mean(1) / (u[:, :, 0].max() + 1e-9) * say, say - 1).astype(int); u[:, :, 1] += (k_ * cev * 1.3)[:, None]; u[:, :, 0] -= (k_ * u[:, :, 0].max() / say)[:, None]
+            else:
+                q = bmesh_('p', p['V'], p['f']); q.data.uv_layers.new(name='uv'); only(q); bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.mesh.remove_doubles(threshold=1e-5) if False else None; bpy.ops.uv.smart_project(angle_limit=math.radians(66), island_margin=.004, area_weight=.3); bpy.ops.uv.average_islands_scale(); bpy.ops.object.mode_set(mode='OBJECT')
+                u = np.zeros(len(p['f']) * 6, np.float32); q.data.uv_layers.active.data.foreach_get('uv', u); u = np.nan_to_num(u).reshape(-1, 3, 2).astype(float);
+            e = p['V'][p['f']]; a3 = np.linalg.norm(np.cross(e[:, 1] - e[:, 0], e[:, 2] - e[:, 0]), axis=1).sum(); d1, d2 = u[:, 1] - u[:, 0], u[:, 2] - u[:, 0]; a2 = np.abs(d1[:, 0] * d2[:, 1] - d1[:, 1] * d2[:, 0]).sum(); UV[np.repeat(kim == i, 3)] = (u * p['w'] * math.sqrt(a3 / a2) * .1 + [i * 3 % 7, i % 5]).reshape(-1, 2); bpy.data.objects.remove(q)
         ul = o.data.uv_layers.active; ul.data.foreach_set('uv', UV.astype(np.float32).ravel()); only(o); bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.select_all(action='SELECT'); bpy.ops.uv.pack_islands(rotate=True, margin=.005, shape_method='CONCAVE'); bpy.ops.object.mode_set(mode='OBJECT')
         u = np.zeros(len(Fc) * 6, np.float32); o.data.uv_layers.active.data.foreach_get('uv', u); u = u.reshape(-1, 2).astype(float); u = .003 + (u - u.min(0)) / (u.max(0) - u.min(0)).max() * .994; o.data.uv_layers.active.data.foreach_set('uv', u.astype(np.float32).ravel()); UV = u.reshape(-1, 3, 2)
         o.data.normals_split_custom_set_from_vertices(N.astype(np.float32).tolist())
         # -- kuytu: her köşeden 40 ışın
-        bv = BVHTree.FromPolygons(V.tolist(), Fc.tolist()); boy = (hi - lo).max(); rg = np.random.default_rng(3); D = rg.normal(size=(40, 3)); D /= np.linalg.norm(D, axis=1)[:, None]; ao = np.ones(len(V))
+        gk = np.repeat([p['golge'] for p in P], [len(p['f']) for p in P]); bv = BVHTree.FromPolygons(V.tolist(), Fc[gk].tolist())      # golge=False: küçük parça (susam) altındakini karartmaz
+        boy = (hi - lo).max(); rg = np.random.default_rng(3); D = rg.normal(size=(40, 3)); D /= np.linalg.norm(D, axis=1)[:, None]; ao = np.ones(len(V))
         for i in range(len(V)):
             t = 0
             for d in D:
