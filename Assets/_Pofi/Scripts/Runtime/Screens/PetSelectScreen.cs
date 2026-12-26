@@ -46,7 +46,7 @@ namespace Pofi.Screens
 
             // 1920 birim genişliğe göre kurulur: 4:3 iPad'de hep birlikte küçülür, geniş telefonda aynı boyda kalır
             var page = Ui.FitLayer(Root, "Selection", 1920f);
-            Candy.Ribbon(page, T("pet.pick_title"), new Vector2(0.5f, 1f), new Vector2(0f, -84f), 130f, 54);
+            Candy.Ribbon(page, T("pet.pick_title"), new Vector2(CardX, 1f), new Vector2(-24f, -84f), 130f, 54);   // kâğıdın üstünde: ortadayken arkadaşın yüzünü kapatıyordu (26 Aralık 2026)
             StarSparkles.Around(Root, new Vector2(PetX, 0.56f), new Vector2(0.15f, 0.24f), 7, 3, 0f);
 
             BuildCard(page);
@@ -55,7 +55,7 @@ namespace Pofi.Screens
             pill.gameObject.AddComponent<Hover>(); _pick = pill.gameObject;
             BuildLeft(page);
             if (_change) CloseRect = (RectTransform)CloseButton(Root, () => { if (!_going) App.Open(AppPage.Map); }).transform;
-            if (_change) MusicButton.Place(MusicButton.BesideClose);
+            if (_change) MusicButton.SetVisible(false); else MusicButton.Place(-74f);   // başlığın sağı: çarpı varken ona yer kalmaz (müzik avatar menüsünde de var)
 
             Show(false);
             if (!_change && FirstDay.Current(App.State, App.LocalNow, App.UtcNow) == FirstDayStep.Story) IntroFilm();

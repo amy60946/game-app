@@ -12,7 +12,7 @@ namespace Pofi.Core
     {
         private string _path; private float _next, _t0; private int _frames; private float _worst;
 
-        private void Start() { _path = Path.Combine(Application.persistentDataPath, "pofi_cmd.txt"); _t0 = Time.realtimeSinceStartup; Debug.Log("[PofiSim] hazır " + _path + " · " + SystemInfo.graphicsDeviceType + " · " + SystemInfo.deviceModel); }
+        private void Start() { Debug.developerConsoleEnabled = false; _path = Path.Combine(Application.persistentDataPath, "pofi_cmd.txt"); _t0 = Time.realtimeSinceStartup; Debug.Log("[PofiSim] hazır " + _path + " · " + SystemInfo.graphicsDeviceType + " · " + SystemInfo.deviceModel); }
 
         private void Update()
         {
