@@ -6835,15 +6835,15 @@
    "tts": "Söylediğin için teşekkürler!"
   },
   {
-   "key": "9ab4d1ff044e239a",
-   "text": "Sana adadan haber gönderelim mi? Haberler yalnız ailen Moyo'dan açarsa gelir.",
+   "key": "a122642934630fb0",
+   "text": "Sana adadan haber gönderelim mi? Ailen de onaylarsa sana haber gönderebiliriz.",
    "role": "anlatici",
    "src": "tr:push.ask_text",
    "who": "narrator",
-   "sec": 5.02,
+   "sec": 4.76,
    "seed": "film",
    "cer": 0.0,
-   "tts": "Sana adadan haber gönderelim mi? Haberler yalnız ailen Moyo'dan açarsa gelir."
+   "tts": "Sana adadan haber gönderelim mi? Ailen de onaylarsa sana haber gönderebiliriz."
   },
   {
    "key": "681a93e2f3ea820a",

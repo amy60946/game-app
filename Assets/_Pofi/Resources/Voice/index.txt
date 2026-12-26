@@ -619,7 +619,7 @@ eeb09d4eea789f27	anlatici	Orası suyun ötesinde. Yüzerek gidebilirsin!
 a2f4a83dbbbdcb14	anlatici	Yüzmek harika! Gerçek denize girerken yanında hep bir büyük olsun.
 8b1d19ad3caa4b85	anlatici	Sorun değil! Bugün neden olmadı? İstersen seç, istemezsen geç.
 c0110de66e3ae0cf	anlatici	Söylediğin için teşekkürler!
-9ab4d1ff044e239a	anlatici	Sana adadan haber gönderelim mi? Haberler yalnız ailen Moyo'dan açarsa gelir.
+a122642934630fb0	anlatici	Sana adadan haber gönderelim mi? Ailen de onaylarsa sana haber gönderebiliriz.
 681a93e2f3ea820a	anlatici	Ailenden gelen maceralar burada. Yapınca Güneş Taşı kazanırsın!
 40b82e9dfbd24345	anlatici	Yaptın mı? Yaptım'a bas, Mavi ailene götürsün.
 4bd33d627fcc39b5	anlatici	Oyun görevleri yıldız verir. Hepsini bitir, sandığı aç!
