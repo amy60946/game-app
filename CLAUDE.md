@@ -366,3 +366,4 @@
   Geri dönüş etiketi `gorsel-geri-donus-2026-12-25`; görsel iş ayrı commit'lerde tutulur. Yeni görünümün dalları `_PofiSky.w > 0.5` iken çalışır; yeni ekran ortamını `World/Nature` ile açar ve `OnDisable`'da `Nature.End` ile kapatır.
   Film ve yükleme resimleri oyunun içinden çekilir (`art/gercekci/film/sahneler.md`); eski çizim betikleri `art/loading/` yalnız arşiv.
   Ebeveyn resimleri (`UI/Avatars`, 7 adet) Moyo'daki yeni profil resimleriyle aynı (26 Aralık 2026, kullanıcı onayı); kaynak ve sıra `art/parent_avatars/README.md`.
+  **iOS 62 TestFlight'a yüklendi** (26 Aralık 2026, Apple Silicon, game-app 67039f96, iş https://github.com/amy60946/game-app/actions/runs/51926581013, **push işaretli**, mağaza derlemesi değil): yeni görünümün ilk telefon sürümü, bu daldan derlendi; ana dalda yok (kullanıcı onayı ayrı). Telefonda akıcılık ölçülmedi. Bildirim sorusunun görünüşü: `PofiDebug pushcard`.

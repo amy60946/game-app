@@ -73,6 +73,9 @@ namespace Pofi.Screens
             return true;
         }
 
+        /// <summary>Ayıklama (`PofiDebug pushcard`): soru önizlemede de görünsün; web'de cihaz izni istenmez.</summary>
+        public void DebugPushCard() { if (_built && !_pushCardOpen) ShowPushInvite(); }
+
         private void ShowPushInvite()
         {
             _pushCardOpen = true;

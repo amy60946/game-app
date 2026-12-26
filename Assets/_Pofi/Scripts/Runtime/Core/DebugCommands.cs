@@ -172,6 +172,9 @@ namespace Pofi.Core
                             }
                         }
                         break;
+                    case "pushcard":    // çocuğa bildirim sorusu (görünüş denemesi)
+                        Object.FindAnyObjectByType<Screens.MapScreen>()?.DebugPushCard();
+                        break;
                     case "news":        // Mavi'nin yeni görev haberi denemesi
                         Object.FindAnyObjectByType<Screens.MapScreen>()?.MaviNews(app.Loc.Get("mavi.news_many", 2));
                         break;
