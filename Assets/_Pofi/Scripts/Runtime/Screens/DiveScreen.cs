@@ -102,7 +102,7 @@ namespace Pofi.Screens
                 c.With(i % 3 == 0 ? "#5E9A3E" : "#6FAE4A", Craft.Cloth).Push(new Vector3(x, y, z), Quaternion.Euler(0f, i * 77f, 0f)).Sheet(22, 3, (u, w) => { var e = Mathf.Lerp(0.16f, 6.12f, u); return new Vector3(Mathf.Cos(e) * w * s, 0.03f * Mathf.Sin(e * 5f) * w, Mathf.Sin(e) * w * s); }, new Vector2(2f, 1f), false, (u, w) => 0.72f + 0.35f * w).Pop();
                 c.With("#5C7F3C", Craft.Cloth, 0.9f).Tube(new[] { new Vector3(x, y - 0.02f, z), new Vector3(x + R(-0.5f, 0.5f), Mathf.Lerp(b, y, 0.6f), z + R(-0.5f, 0.5f)), new Vector3(x + R(-0.7f, 0.7f), Mathf.Lerp(b, y, 0.3f), z + R(-0.7f, 0.7f)), new Vector3(x + R(-0.9f, 0.9f), b - 0.1f, z + R(-0.9f, 0.9f)) }, k => 0.030f, 6);
             }
-            Shape("Pads", Set, BothSides(Own(c.Mesh("pads"))), Craft.Solid, Vector3.zero).GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.On;
+            Shape("Pads", Set, Own(c.Mesh("pads")), Craft.TwoSided, Vector3.zero).GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.On;
             var m = _trip.Mounds[1]; var t = NatureMeshes.Wild(Set, new WildSpot { Kind = WildKind.GiantLog, Variant = 1, Size = 1.4f, Yaw = 0f }); if (t != null) { t.localPosition = At(m.X * 0.7f, m.Z * 0.7f, 0.5f); t.localRotation = Quaternion.Euler(0f, R(0f, 360f), 11f); }
         }
 
