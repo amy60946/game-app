@@ -25,9 +25,10 @@ namespace Pofi.World
 
         public static void Create(MapWorld world)
         {
-            var real = FaunaKit.Model(FaunaKit.Butterfly); var body = real != null ? real.GetComponentInChildren<MeshFilter>(true) : null; var skin = body != null ? FaunaKit.NewSkin(FaunaKit.Butterfly) : null;
+            if (world.Plants == null) return;
+            var real = FaunaKit.Model(FaunaKit.Butterfly); var body = real != null ? real.GetComponentInChildren<MeshFilter>(true) : null; var skin = body != null && body.sharedMesh != null ? FaunaKit.NewSkin(FaunaKit.Butterfly) : null;
             var sh = Shader.Find("Pofi/Flutter");
-            if (sh == null || world.Plants == null) return;
+            if (sh == null && skin == null) return;
             var go = new GameObject("butterflies"); go.transform.SetParent(world.transform, false);
             var b = go.AddComponent<Butterflies>(); b._world = world; if (skin == null) b._mesh = Wings();
             for (var i = 0; i < Count; i++)

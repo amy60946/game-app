@@ -64,6 +64,8 @@ namespace Pofi.World
             }
         }
 
+        /// <summary>Herhangi bir kamera görüyor mu (gölge dahil).</summary>
+        public bool Seen { get { foreach (var r in _r) if (r != null && r.isVisible) return true; return false; } }
         /// <summary>Hafif görüntüde hayvanın gölgesi çizilmez.</summary>
         public void Shadow(bool on) { if (_shadow == on) return; _shadow = on; foreach (var r in _r) if (r != null) r.shadowCastingMode = on ? ShadowCastingMode.On : ShadowCastingMode.Off; }
     }
@@ -82,6 +84,8 @@ namespace Pofi.World
             var r = FaunaKit.Attach(FaunaKit.Gull, h, GullPose.Bones); if (r != null && r.Ok) return new GullRig(r, root); Object.Destroy(h.gameObject); return null;
         }
 
+        internal bool Seen => _rig.Seen;
+
         /// <param name="down">Ayaklar inişe uzanır (havadayken).</param>
         public void Step(float open, float beat, float peck, float look, bool down, float t, float dt)
         {
@@ -96,7 +100,7 @@ namespace Pofi.World
     public sealed class GullFlight : MonoBehaviour
     {
         internal GullRig Rig; private float _t;
-        private void LateUpdate() { if (Rig == null) return; var dt = Mathf.Min(0.05f, Time.deltaTime); _t += dt; Rig.Step(1f, Mathf.Sin(_t * 0.9f) > 0.35f ? 9f + 3f * Mathf.Sin(_t * 1.7f) : 27f * Mathf.Sin(_t * 12f), 0f, 12f * Mathf.Sin(_t * 0.6f), false, _t, dt); }
+        private void LateUpdate() { if (Rig == null) return; var dt = Mathf.Min(0.05f, Time.deltaTime); _t += dt; if (_t > 0.2f && !Rig.Seen) return; Rig.Step(1f, Mathf.Sin(_t * 0.9f) > 0.35f ? 9f + 3f * Mathf.Sin(_t * 1.7f) : 27f * Mathf.Sin(_t * 12f), 0f, 12f * Mathf.Sin(_t * 0.6f), false, _t, dt); }
     }
 
     /// <summary>
@@ -144,7 +148,7 @@ namespace Pofi.World
         {
             if (_all.Count == 0) return "yok"; var s = ""; foreach (var o in _all) s += $"({o.Mind.X:F1}; {o.Mind.Z:F1}) {o.Mind.State} bakış {o.Mind.LookYaw:F0} sakla {o.Mind.Hide:F2} · "; return s;
         }
-        internal Vector2 At(int i) => new Vector2(_all[i % _all.Count].Mind.X, _all[i % _all.Count].Mind.Z);
+        internal Vector2 At(int i) { var m = _all[Mathf.Abs(i) % _all.Count].Mind; return new Vector2(m.X, m.Z); }
         internal int Count => _all.Count;
     }
 }

@@ -43,7 +43,7 @@ namespace Pofi.World
                 var far = (new Vector2(f.At.x, f.At.z) - p).magnitude; var scare = !quiet && far < Near && w.SpeedRatio > 0.12f; var any = false;
                 foreach (var g in f.Gulls)
                 {
-                    var on = (far < See || g.Mode != Mode.Rest) && (g.Rig == null || ViewCare.Level > 0 || f.Gulls.IndexOf(g) < 2); if (g.T.gameObject.activeSelf != on) g.T.gameObject.SetActive(on); if (!on) continue;
+                    var on = g.Mode != Mode.Rest || far < See && (g.Rig == null || ViewCare.Level > 0 || f.Gulls.IndexOf(g) < 2); if (g.T.gameObject.activeSelf != on) g.T.gameObject.SetActive(on); if (!on) continue;
                     if (g.Mode == Mode.Rest && scare && g.Wait <= 0f) { g.Wait = 0.02f + 0.16f * f.Gulls.IndexOf(g); any = true; }
                     Fly(g, f, dt, far, p); if (g.Rig != null) Pose(g, dt);
                 }
@@ -122,7 +122,7 @@ namespace Pofi.World
             _bloom = 15f; _note = 0; _chime = 0.05f; Whirl.Play(w.transform, 1.35f, bell >= orange ? Whirl.Bluebells : Whirl.Leaves, 52, 0.95f);
         }
 
-        internal Vector2 At(int i) => new Vector2(_flocks[i % _flocks.Count].At.x, _flocks[i % _flocks.Count].At.z);
+        internal Vector2 At(int i) { if (_flocks.Count == 0) return Vector2.zero; var f = _flocks[Mathf.Abs(i) % _flocks.Count]; return new Vector2(f.At.x, f.At.z); }
         internal string Describe() { var s = ""; foreach (var f in _flocks) { s += "["; foreach (var g in f.Gulls) s += g.Mode + (g.Rig != null ? "* " : " "); s += "] "; } return s; }
 
         // ------------------------------------------------------------ martı (kodla)
@@ -167,7 +167,7 @@ namespace Pofi.World
 
         public static void Preview_gull(Transform p)
         {
-            for (var i = 0; i < 3; i++) { var g = Make(p); g.T.localPosition = new Vector3(-0.55f + 0.55f * i, i == 2 ? 0.25f : 0f, 0f); g.T.localRotation = Quaternion.Euler(0f, 150f + 40f * i, 0f); g.Head.localRotation = Quaternion.Euler(i == 1 ? 45f : 0f, 0f, 0f); Wings(g, i == 2 ? 1f : 0f, 18f); }
+            for (var i = 0; i < 3; i++) { var g = Make(p); g.T.localPosition = new Vector3(-0.55f + 0.55f * i, i == 2 ? 0.25f : 0f, 0f); g.T.localRotation = Quaternion.Euler(0f, 150f + 40f * i, 0f); g.Head.localRotation = Quaternion.Euler(i == 1 ? 45f : 0f, 0f, 0f); Wings(g, i == 2 ? 1f : 0f, 18f); if (g.Rig != null) Pose(g, 0.02f); }
         }
     }
 }

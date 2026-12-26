@@ -74,7 +74,8 @@ Shader "Pofi/Hayvan"
             {
                 Varyings o; float3 p = v.positionOS.xyz, n = v.normalOS; Kanat(p, n, v.uv2);
                 o.positionWS = TransformObjectToWorld(p); o.positionCS = TransformWorldToHClip(o.positionWS); o.normalWS = TransformObjectToWorldNormal(n);
-                o.tangentWS = float4(TransformObjectToWorldDir(v.tangentOS.xyz), v.tangentOS.w * GetOddNegativeScale()); o.uv = v.uv; return o;
+                float3 yer = v.positionOS.xyz, teg = v.tangentOS.xyz; Kanat(yer, teg, v.uv2);      // kabartmanın yönü de kanatla döner
+                o.tangentWS = float4(TransformObjectToWorldDir(teg), v.tangentOS.w * GetOddNegativeScale()); o.uv = v.uv; return o;
             }
 
             float4 frag(Varyings i, FRONT_FACE_TYPE yuz : FRONT_FACE_SEMANTIC) : SV_Target
