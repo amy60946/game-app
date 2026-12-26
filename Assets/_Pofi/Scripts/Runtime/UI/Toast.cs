@@ -15,7 +15,8 @@ namespace Pofi.UI
         private readonly Queue<Item> _queue = new Queue<Item>();
         private InfoBar _bar;
         private RectTransform _root;
-        private float _gap;
+        private float _gap, _shown;
+        private Item _now;
 
         public static void Post(Transform overlay, Theme th, string text) => Push(overlay, th, text, 0);
 
@@ -46,10 +47,17 @@ namespace Pofi.UI
 
         private void Update()
         {
-            if (_bar.Showing) { _gap = 0.22f; return; }
+            if (_bar.Showing)
+            {
+                _gap = 0.22f; _shown += Time.unscaledDeltaTime;
+                if (!StageView.Hidden) return;
+                // haber ekrandayken sahne başladı: alt şeridin arkasında kalıyordu (iPad, 26 Aralık 2026). Çekilir; okunmaya vakit kalmadıysa sahneden sonra yeniden gelir
+                _bar.Hide(); if (_shown < 1.5f) _queue.Enqueue(new Item { Text = _now.Text });
+                return;
+            }
             if (_gap > 0f) { _gap -= Time.unscaledDeltaTime; return; }
             if (_queue.Count == 0 || StageView.Hidden) return;      // hikâye konuşurken haber bekler (yazının üstüne biniyordu)
-            var it = _queue.Dequeue();
+            var it = _now = _queue.Dequeue(); _shown = 0f;
             var words = it.Text.Split(' ').Length;
             var secs = Mathf.Clamp(1.4f + words * 0.32f, 2.4f, 5f);           // okuyacak kadar; kuyruk uzunsa biraz kısalır
             if (_queue.Count > 2) secs = Mathf.Min(secs, 2.4f);

@@ -4,7 +4,7 @@ import cihaz as c
 out = os.path.join(c.K, "film_" + c.C); os.makedirs(out, exist_ok=True); kok = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../..")
 sahneler = sys.argv[1:] or re.findall(r"^# (ch\d_\w+)", open(kok + "/Assets/_Pofi/Resources/Data/film.txt", encoding="utf-8").read(), re.M)
 for s in sahneler:
-    c.yolla(["dismiss", "story"]); time.sleep(1.0); pos = c.boy(); t0 = time.time(); c.yolla("story film " + s); y = ""; n = 0
+    c.yolla(["dismiss", "story", "tap Daha sonra"]); time.sleep(2.5); pos = c.boy(); t0 = time.time(); c.yolla("story film " + s); y = ""; n = 0
     while time.time() - t0 < 110:
         time.sleep(0.7); y = c.oku(pos)[0]
         if n < 3 and time.time() - t0 > (6, 13, 20)[n]: c.resim(f"{s}_{n}", out); n += 1
