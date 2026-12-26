@@ -57,14 +57,16 @@ bir, sessiz saatlerde hiç, metin genel ("Adada yeni bir haber var!").
 Oyunun yaptığı (yalnız iOS uygulaması, yalnız "push" işaretli derleme):
 
 1. Her eşitlemede (en çok 10 dakikada bir) `child_push_settings_me()` okunur.
-2. Ebeveyn açtıysa ve çocuğun en az bir macerası onaylandıysa adada sakin bir anda kart: "Ebeveynine göster". En çok 3 kez,
-   aralarında en az 20 saat.
-3. "Ebeveynim burada" → ebeveyn kapısı → kısa açıklama → "İzin ver" (iOS'un bildirim sorusu) ya da "İstemiyorum".
-4. İzin verilince cihaz anahtarı `register_push_token(anahtar, 'child', 'ios')` ile kaydedilir; her oturumda yenilenir.
+2. **26 Aralık 2026 kullanıcı kararı: izni çocuk verir.** İlk girişte, arkadaş seçildikten sonra ve ada açılmadan önce tek kısa
+   pencere: "Sana adadan haber gönderelim mi? Haberler yalnız ailen Moyo'dan açarsa gelir." İki eşit düğme: "Evet" → iOS / Android'in
+   kendi sorusu; "Şimdi değil". "Ebeveynine göster" ve ebeveyn sorusu (çarpma) kalktı. Eski kayıt ve yeniden kurulumda adada, iki
+   ipucu arasında sorulur. En çok 3 kez, aralarında en az 20 saat.
+3. Oyun Kids Category dışında olduğundan Apple 1.3'teki ebeveyn kapısı şartı uygulanmaz; Kids'e geçilirse kapı geri gelmelidir.
+4. İzin tek başına bildirim başlatmaz: cihaz anahtarı yalnız ebeveyn Moyo'da "Çocuğa bildirim"i açtıysa `register_push_token(anahtar, 'child', 'ios')` ile kaydedilir; her oturumda yenilenir.
 5. Veli fikrini değiştirirse: ebeveyn kapısı › Ayarlar › "Çocuğa bildirim". Çıkışta anahtar `unregister_push_token` ile silinir.
 
 Kod: `Logic/App/ChildPush.cs` (kurallar, testli), `Runtime/Core/PushBridge.cs` + `Plugins/iOS/PofiNative.mm` `PofiPush*` (iOS),
-`GameBootstrap` (ayar okuma, kayıt), `MapScreen.Push.cs` (davet kartı), `ScreenBase.ChildPushExplain` (veli açıklaması).
+`GameBootstrap` (ayar okuma, kayıt), `ScreenBase.ChildPushAsk` (çocuğa soru), `PetSelectScreen` ve `MapScreen.Push.cs` (ne zaman), `ScreenBase.ChildPushExplain` (Ayarlar'daki veli açıklaması).
 
 Henüz denenmedi: yerel (iOS) kod ve bildirim yetkisi ilk kez "push" işaretli TestFlight derlemesinde doğrulanır
 (`docs/TESTFLIGHT.md` "Çocuğa bildirim"). Bildirimin çalışması için ayrıca Moyo'daki ebeveyn anahtarı gerekir.

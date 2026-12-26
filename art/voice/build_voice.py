@@ -93,7 +93,7 @@ SPOKEN_EXTRA = {# 22 Aralık 2026 (canlı ada): yüzme, "Oyna" oyunları, sandı
                 # "Yapamam" nedeni (rapor Karar 12, 2 Aralık 2026): soru sesli, teşekkür sesli; seçenek düğmeleri seslendirilmez
                 "decline.ask": "", "decline.thanks": "",
                 # çocuğa bildirim daveti (K7 B): çocuğun gördüğü tek cümle; veliye yazılan açıklama seslendirilmez
-                "push.invite_text": ""}
+                "push.ask_text": ""}
 # Tosbi Dede köprüde konuşur (adalı sesi; değişkenli olanların sesi .say eşinden)
 TOSBI = ("bridge.tour_place", "bridge.tour_need.say", "bridge.tour_first.say")
 
