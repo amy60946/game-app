@@ -89,5 +89,13 @@
  "t_round0": 1.3095,
  "t_round1": 1.3663,
  "t_round2": 1.3637,
- "t_round3": 1.4273
+ "t_round3": 1.4273,
+ "gr_govde0": 4.4188,
+ "gr_govde1": 3.2191,
+ "gr_govde2": 4.4044,
+ "gr_tac0": 3.3518,
+ "gr_tac1": 2.4764,
+ "gr_tac2": 2.8764,
+ "gr_meyve0": 0.4589,
+ "gr_meyve2": 0.586
 }

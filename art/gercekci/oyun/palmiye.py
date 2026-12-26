@@ -73,13 +73,14 @@ def yaprakcik(a, o, yon, boy, en, seg, ser, sal, ao, kivir, r):
         on = (L, Q); p = p + y * boy / seg; y = bir(y - Z * kivir / seg)
 
 
-def dal(a, r, taban, yon, boy, kuru, ayr, kaba):
-    n = 16; y = bir(yon); P, D = [taban], [y]; eg = (2.7 if kuru else 1.6) * r.uniform(.85, 1.2)
+def dal(a, r, taban, yon, boy, kuru, ayr, kaba, diri=1., yb=1.):
+    """diri < 1: dal az sarkar (hurma); yb: yaprakçık boyu payı"""
+    n = 16; y = bir(yon); P, D = [taban], [y]; eg = (2.7 if kuru else 1.6) * r.uniform(.85, 1.2) * diri
     for i in range(n): f = i / n; y = bir(y - Z * eg / n * (.35 + 1.4 * f)); P.append(P[-1] + y * boy / n); D.append(y)
     ad = 4 if kaba else 2; sel = list(range(0, n + 1, ad)); ic = lambda i: .42 + .58 * min(1, sel[i] / n * 2.2); u = X['kuru'] if kuru else X['sap']; ub = (u[0] + .01, u[0] + .05) if kuru else (u[0] + .005, u[1] - .005)
     a.boru([P[i] for i in sel], lambda i: boy * .0135 * (1 - sel[i] / n * .86) * (1.9 if i == 0 else 1), 3, ub[0], ub[1], lambda i: .01 + .98 * sel[i] / n, lambda i: (ic(i), (sel[i] / n) ** 1.7 * .30))
     for i in range(ayr):
-        f = .12 + .88 * (i + .5) / ayr; q = f * n; j = min(n - 1, int(q)); o = kar(P[j], P[j + 1], q - j); dy = D[j]; yan = bir(np.cross(dy, Z)); ust = bir(np.cross(yan, dy)); L = boy * .285 * math.sin(min(1, f * 1.15 + .13) * 2.55) ** .7 * r.uniform(.86, 1.1) + .05
+        f = .12 + .88 * (i + .5) / ayr; q = f * n; j = min(n - 1, int(q)); o = kar(P[j], P[j + 1], q - j); dy = D[j]; yan = bir(np.cross(dy, Z)); ust = bir(np.cross(yan, dy)); L = boy * .285 * math.sin(min(1, f * 1.15 + .13) * 2.55) ** .7 * r.uniform(.86, 1.1) * yb + .05
         for s in (-1, 1):
             if r.random() < (.24 if kuru else .03): continue
             b = yan * s + dy * kar(.45, 1.5, f) + ust * (kar(.42, .10, f) * (-1 if kuru else 1) + (r.random() - .5) * .24)

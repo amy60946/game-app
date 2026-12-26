@@ -308,9 +308,12 @@ namespace Pofi.World
             return Materials.TryGetValue(texBase, out var m) ? m : null;
         }
 
+        private static bool PalmSkin(string t) => t.StartsWith("Env/gr_govde0") || t.StartsWith("Env/gr_govde2") || t.StartsWith("Env/gr_tac0") || t.StartsWith("Env/gr_tac2");
+
         private static void ApplyMaterial(GameObject go, string texBase, float smoothness)
         {
-            if (texBase.StartsWith("Env/t_palm_")) texBase = "Env/palm/palm";      // palmiyeler tek dokuyu paylaşır (art/gercekci/oyun/palmiye.py)
+            if (texBase.StartsWith("Env/t_palm_") || PalmSkin(texBase)) texBase = "Env/palm/palm";      // palmiyeler tek dokuyu paylaşır (art/gercekci/oyun/palmiye.py)
+            else if (texBase.StartsWith("Env/gr_")) texBase = "Env/gr_agac/gr_agac";      // Ceviz Yakala'nın muzu ve meyveleri (art/gercekci/oyun/koru.py)
             if (!Materials.TryGetValue(texBase, out var mat))
             {
                 if (_base == null) _base = Resources.Load<Material>("Materials/VinylPlaceholder");
@@ -409,7 +412,7 @@ namespace Pofi.World
                 if (Surfaced.Contains(m.name.Substring(m.name.LastIndexOf('/') + 1))) m.SetFloat("_Yapi", 1f);      // yapının ikinci UV'si hangi yüzün ahşap, kumaş, taş olduğunu söyler (art/code3d/bld/bld_kit.py)
                 if (m.name.StartsWith("Env/res_")) m.SetFloat("_Tuy", 1f);      // adalı: renk dokusunun saydamlığı parlaklıktır (göz ıslak, kabuk cilalı, kumaş mat; art/code3d/adali/yuzey.py)
                 if (Swims.TryGetValue(m.name.Substring(m.name.LastIndexOf('/') + 1), out var swim)) { m.SetVector("_Swim", swim); m.SetFloat("_Rim", 0f); if (swim.z > 0f || swim.x > 0f) m.SetFloat("_Cull", 0f); }      // yüzgeçler ince: iki yüzü de çizilir
-                if (m.name == "Env/palm/palm") { m.SetFloat("_Frond", 1f); m.SetFloat("_Cull", 0f); }      // yaprakçıklar tek kat: iki yüzü de çizilir
+                if (m.name == "Env/palm/palm" || m.name == "Env/gr_agac/gr_agac") { m.SetFloat("_Frond", 1f); m.SetFloat("_Cull", 0f); }      // yaprakçıklar tek kat: iki yüzü de çizilir
             }
             if (stylized && m.name.StartsWith("Items/")) { ItemWeave.Kind(m, m.name); m.SetFloat("_BumpScale", 1f); }      // kumaş, hasır, cila: boyanın üstünde yakından görünen doku
             if (stylized && m.name.StartsWith("Pets/"))

@@ -196,6 +196,7 @@ namespace Pofi.EditorTools
             if (p.Contains("/Resources/Items/")) return normal ? (Mathf.Min(size, 256), iyi) : (Mathf.Min(size, 512), az);
             if (p.Contains("/Resources/Env/"))
             {
+                if (n.StartsWith("gr_")) return (Mathf.Min(size, normal ? 512 : 1024), iyi);
                 if (n.StartsWith("res_")) return (Mathf.Min(size, normal ? 512 : 1024), iyi);
                 if (n.StartsWith("leaf_") || n.StartsWith("ground_")) return (size, iyi);
                 if (n.StartsWith("rs_") || n.StartsWith("rn_")) return (Mathf.Min(size, n.StartsWith("rs_ground") || n.StartsWith("rs_crater") ? 1024 : 512), az);
@@ -342,7 +343,7 @@ namespace Pofi.EditorTools
                 "/Resources/Items/(outfit_(astro|pilot|star)|hat_(astro_helmet|pilot_goggles|star_antenna)|back_(astro_pack|pilot_jetpack|star_cape))/");
             // deniz canlıları ve resif (26 Aralık 2026; art/gercekci/model/denizoyun.py): balina, yunus, kaplumbağa ve vatoz yakından, kemer başın üstünden görülür
             var deniz = !normal && System.Text.RegularExpressions.Regex.IsMatch(file, "^(sf_(whale|dolphin|turtle|ray)|rf_(arch|coral_c))_");
-            var palm = assetPath.Replace('\\', '/').Contains("/Resources/Env/palm/");      // dört palmiyenin ortak dokusu
+            var palm = assetPath.Replace('\\', '/').Contains("/Resources/Env/palm/") || assetPath.Replace('\\', '/').Contains("/Resources/Env/gr_agac/");      // palmiyelerin ve Ceviz Yakala ağaçlarının ortak dokuları
             // dokusu modeliyle birlikte örülen şapka, gözlük, çanta (26 Aralık 2026; art/code3d/takilar3.py): iplik ve dikiş 1024'te görünür
             var ek = assetPath.Replace('\\', '/'); var yer = ek.IndexOf("/Resources/Items/", System.StringComparison.Ordinal);
             var orulu = yer >= 0 && Pofi.Logic.Cosmetics.ItemSurface.Of(Pofi.Logic.Cosmetics.ItemSurface.IdOf(ek.Substring(yer + 11))) == Pofi.Logic.Cosmetics.ItemSurface.Baked;

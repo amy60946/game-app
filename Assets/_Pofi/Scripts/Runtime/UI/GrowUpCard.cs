@@ -37,7 +37,9 @@ namespace Pofi.UI
             c._title = new Party.Unroll(title);
             // bilgi kartı: krem, altın kenar; evrenin adı + yeni hareketler + kıyafet notu
             var card = Ui.Rect(root, "Info", new Vector2(0.5f, 0f), new Vector2(1060f, 250f), new Vector2(0f, 345f));
-            var inner = GoldKit.RimCapsule(card, Theme.Hex("#FFF7E0"), Theme.Hex("#F4DEA8"), 7f);
+            RectTransform inner;
+            if (Skin.Card != null) { var bg = card.gameObject.AddComponent<Image>(); bg.raycastTarget = false; Skin.Apply(bg, Skin.Card, 170f); bg.color = Color.white; inner = Ui.Fill(card, "In"); }   // seviye kartıyla aynı çerçeve
+            else inner = GoldKit.RimCapsule(card, Theme.Hex("#FFF7E0"), Theme.Hex("#F4DEA8"), 7f);
             var key = stage == GrowthStage.Yetiskin ? "grow.yetiskin" : "grow.genc";
             var friend = app.State.PetId != "pet_13";   // "genç bir ahtapot" yalnız Okti'ye
             var t1 = Ui.Label(inner, loc.Get(friend ? key.Replace("grow.", "grow.friend_") : key, app.State.PetName), 44, Theme.Hex("#6B3F0E"), new Vector2(0.5f, 0.74f), new Vector2(960f, 64f), FontStyle.Bold);
