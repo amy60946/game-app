@@ -284,7 +284,7 @@ namespace Pofi.Screens
                 if (r != null && r.gameObject.activeSelf) { r.gameObject.SetActive(false); s.Hidden.Add(r.gameObject); }
             // adanın kendi canlıları (martı, kelebek, yengeç) filmde oyuncuların önünden geçmesin
             foreach (var m in _world.GetComponentsInChildren<MonoBehaviour>())
-                if ((m is Delights || m is Butterflies || m is CrabCaravan || m is CrabFlee) && m.gameObject.activeSelf) { m.gameObject.SetActive(false); s.Hidden.Add(m.gameObject); }
+                if ((m is Delights || m is Butterflies || m is CrabCaravan || m is Tortoises || m is CrabFlee) && m.gameObject.activeSelf) { m.gameObject.SetActive(false); s.Hidden.Add(m.gameObject); }
             foreach (var l in App.Stage.GetComponentsInChildren<Light>()) s.Lights.Add((l, l.color, l.intensity));
             s.AmbSky = RenderSettings.ambientSkyColor; s.AmbEq = RenderSettings.ambientEquatorColor; s.AmbGround = RenderSettings.ambientGroundColor;
             FilmShot(new FilmStep { Verb = "cam", Args = new[] { "wide" } });

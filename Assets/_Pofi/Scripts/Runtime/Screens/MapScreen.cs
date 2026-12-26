@@ -89,7 +89,7 @@ namespace Pofi.Screens
             WindColumn.PlaceAll(_world);
             _rings = SkyRings.Create(_world);
             BuildFinds();
-            CrabCaravan.Place(_world);
+            CrabCaravan.Place(_world); Tortoises.Place(_world);
             if (_world.Walker != null) { BindWalker(); }
             var taken = App.State.Story.SurpriseDay == Day ? App.State.Story.SurprisesTaken : null;
             for (var i = 0; i < _surprises.Count; i++)

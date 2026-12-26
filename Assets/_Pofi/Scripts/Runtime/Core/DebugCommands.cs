@@ -268,6 +268,9 @@ namespace Pofi.Core
                     case "wind":        // yukarı esen rüzgâr: wind [0-2] (yanına, yarına dönük) | wind state | wind caravan (yengeçlerin yanına)
                         Debug.Log("[PofiDebug] wind " + Object.FindAnyObjectByType<Screens.MapScreen>()?.DebugWind(arg));
                         break;
+                    case "fauna":       // gerçekçi hayvanlar: fauna 0|1 (ada yeniden açılınca) | tortoise [i] | gull [i] | state
+                        Debug.Log("[PofiDebug] fauna " + Object.FindAnyObjectByType<Screens.MapScreen>()?.DebugFauna(arg));
+                        break;
                     case "wonder":      // adadaki harikalar: wonder sand | leaves [0-3] | rain | state
                         Debug.Log("[PofiDebug] wonder " + Object.FindAnyObjectByType<Screens.MapScreen>()?.DebugWonder(arg));
                         break;

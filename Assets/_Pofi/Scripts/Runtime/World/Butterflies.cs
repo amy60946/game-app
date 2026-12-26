@@ -19,18 +19,25 @@ namespace Pofi.World
         private static readonly Color[] Inner = { new Color(1f, 0.74f, 0.26f), new Color(0.44f, 0.74f, 1f), new Color(1f, 0.96f, 0.78f), new Color(0.98f, 0.56f, 0.62f), new Color(0.74f, 0.62f, 1f), new Color(1f, 0.86f, 0.36f) };
         private static readonly Color[] Edge = { new Color(0.36f, 0.19f, 0.12f), new Color(0.13f, 0.22f, 0.45f), new Color(0.76f, 0.52f, 0.24f), new Color(0.48f, 0.16f, 0.26f), new Color(0.28f, 0.18f, 0.48f), new Color(0.42f, 0.26f, 0.12f) };
 
+        // gerçek kelebeğin kanat renkleri (saydamlık: dokunun turuncusundan ne kadar uzaklaşacağı): kral kelebeği, mavi, limon, krem
+        private static readonly Color[] Wing = { new Color(1f, 1f, 1f, 0f), new Color(0.20f, 0.52f, 1f, 0.92f), new Color(1f, 0.86f, 0.22f, 0.85f), new Color(1f, 1f, 1f, 0f), new Color(1f, 0.94f, 0.80f, 0.85f), new Color(1f, 0.40f, 0.24f, 0.55f) };
+        private const float Size = 0.155f;
+
         public static void Create(MapWorld world)
         {
+            var real = FaunaKit.Model(FaunaKit.Butterfly); var body = real != null ? real.GetComponentInChildren<MeshFilter>(true) : null; var skin = body != null ? FaunaKit.NewSkin(FaunaKit.Butterfly) : null;
             var sh = Shader.Find("Pofi/Flutter");
             if (sh == null || world.Plants == null) return;
             var go = new GameObject("butterflies"); go.transform.SetParent(world.transform, false);
-            var b = go.AddComponent<Butterflies>(); b._world = world; b._mesh = Wings();
+            var b = go.AddComponent<Butterflies>(); b._world = world; if (skin == null) b._mesh = Wings();
             for (var i = 0; i < Count; i++)
             {
                 var f = new GameObject("butterfly"); f.transform.SetParent(go.transform, false);
-                f.AddComponent<MeshFilter>().sharedMesh = b._mesh;
-                var r = f.AddComponent<MeshRenderer>(); var m = new Material(sh);
-                m.SetColor("_ColorA", Inner[i]); m.SetColor("_ColorB", Edge[i]); m.SetFloat("_Seed", i * 3.7f);
+                f.AddComponent<MeshFilter>().sharedMesh = skin != null ? body.sharedMesh : b._mesh;
+                var r = f.AddComponent<MeshRenderer>(); var m = skin != null ? (i == 0 ? skin : new Material(skin)) : new Material(sh);
+                if (skin != null) { m.SetColor("_Boya", Wing[i]); f.transform.localScale = Vector3.one * Size * (0.88f + 0.06f * (i % 4)); r.localBounds = new Bounds(Vector3.zero, new Vector3(1.8f, 1.8f, 1.4f)); }
+                else { m.SetColor("_ColorA", Inner[i]); m.SetColor("_ColorB", Edge[i]); }
+                m.SetFloat("_Seed", i * 3.7f);
                 r.sharedMaterial = m; r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; r.receiveShadows = false;
                 f.SetActive(false);
                 b._f[i] = new Fly { T = f.transform, M = m, Phase = i * 1.9f, Wait = i * 0.7f };
