@@ -36,5 +36,15 @@ namespace Pofi.Tests
         {
             for (var l = ViewQuality.Light; l < ViewQuality.Full; l++) { Assert.Less(ViewQuality.Scale(l), ViewQuality.Scale(l + 1)); Assert.LessOrEqual(ViewQuality.Samples(l), ViewQuality.Samples(l + 1)); Assert.Less(ViewQuality.Shadow(l), ViewQuality.Shadow(l + 1)); }
         }
+
+        [Test]
+        public void Android_ekraninda_pay_kisa_kenara_gore()
+        {
+            Assert.AreEqual(1f, ViewQuality.AndroidScale(ViewQuality.Full, 1080)); Assert.Less(ViewQuality.AndroidScale(ViewQuality.Full, 1440), 0.9f);
+            Assert.Greater(ViewQuality.AndroidScale(ViewQuality.Light, 720), 0.85f, "ucuz telefonda bulanık olmaz"); Assert.Less(ViewQuality.AndroidScale(ViewQuality.Light, 1080), 0.7f);
+            foreach (var px in new[] { 480, 720, 1080, 1440, 1600, 2160 })
+                for (var l = ViewQuality.Light; l < ViewQuality.Full; l++) Assert.LessOrEqual(ViewQuality.AndroidScale(l, px), ViewQuality.AndroidScale(l + 1, px));
+            Assert.AreEqual(ViewQuality.Scale(ViewQuality.Middle), ViewQuality.AndroidScale(ViewQuality.Middle, 0));
+        }
     }
 }

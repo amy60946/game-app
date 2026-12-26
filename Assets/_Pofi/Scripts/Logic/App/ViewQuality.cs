@@ -36,6 +36,16 @@ namespace Pofi.Logic.App
 
         /// <summary>Çözünürlük payı.</summary>
         public static float Scale(int level) => level >= Full ? 1f : level == Middle ? 0.85f : 0.72f;
+        /// <summary>
+        /// Android'de çözünürlük payı ekranın kısa kenarına göre (26 Aralık 2026): 1440 piksellik ekranda tam çözünürlük iPhone'un üstünde iş demek,
+        /// 720 piksellik ucuz telefonda ise 0,72 pay görüntüyü bulanıklaştırırdı. Arayüz her zaman ekranın kendi çözünürlüğünde çizilir.
+        /// </summary>
+        public static float AndroidScale(int level, int shortSide)
+        {
+            if (shortSide <= 0) return Scale(level);
+            var lines = level >= Full ? 1200f : level == Middle ? 960f : 660f;
+            return Math.Max(0.45f, Math.Min(1f, lines / shortSide));
+        }
         public static int Samples(int level) => level >= Middle ? 4 : 2;
         public static float Shadow(int level) => level >= Full ? 28f : level == Middle ? 24f : 18f;
         /// <summary>Gölgelendiricilere giden sadelik (0 hepsi, 1 ince ayrıntılar kapalı).</summary>

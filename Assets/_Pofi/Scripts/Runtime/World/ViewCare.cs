@@ -43,7 +43,7 @@ namespace Pofi.World
         {
             var l = _q.Level; Shader.SetGlobalFloat(PlainId, ViewQuality.Plain(l));
             var urp = UniversalRenderPipeline.asset; if (urp == null) return;
-            urp.renderScale = ViewQuality.Scale(l); urp.msaaSampleCount = ViewQuality.Samples(l); urp.shadowDistance = ViewQuality.Shadow(l);
+            urp.renderScale = Application.platform == RuntimePlatform.Android ? ViewQuality.AndroidScale(l, Mathf.Min(Screen.width, Screen.height)) : ViewQuality.Scale(l); urp.msaaSampleCount = ViewQuality.Samples(l); urp.shadowDistance = ViewQuality.Shadow(l);
         }
     }
 }
