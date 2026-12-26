@@ -158,7 +158,7 @@ float3 PofiDipIsik(float3 ws, float3 L, float pay)
 {
     float uz = distance(_WorldSpaceCameraPos.xyz, ws), d = max(_PofiDipK.x - ws.y, 0.0); d = d > 120.0 ? 0.0 : d; float lod = max(log2(uz * 0.16 + 0.02), 0.0) + d * 0.05; float2 q = ws.xz + L.xz / max(L.y, 0.4) * ws.y * 0.72;
     float a = SAMPLE_TEXTURE2D_LOD(_PofiCaustic, sampler_PofiCaustic, q * 0.21 + _Time.y * float2(0.022, 0.015), lod).r, b = SAMPLE_TEXTURE2D_LOD(_PofiCaustic, sampler_PofiCaustic, q * 0.26 - _Time.y * float2(0.018, 0.025) + 0.4, lod).g;
-    return exp(-float3(0.082, 0.026, 0.018) * d * _PofiDipK.w) * lerp(1.0, 0.68 + (min(a, b) * 2.6 + a * b * 1.2) * 1.22, _PofiDipK.z * exp(-d * 0.045) * pay * lerp(1.0, 0.22, smoothstep(14.0, 40.0, uz)));
+    return exp(-float3(0.082, 0.026, 0.018) * d * _PofiDipK.w) * lerp(1.0, 0.78 + (min(a, b) * 2.6 + a * b * 1.2) * 0.84, _PofiDipK.z * exp(-d * 0.045) * pay * lerp(1.0, 0.22, smoothstep(14.0, 40.0, uz)));
 }
 float3 PofiDipHava(float3 c, float3 ws)
 {

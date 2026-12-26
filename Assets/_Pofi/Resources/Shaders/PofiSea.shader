@@ -11,6 +11,7 @@ Shader "Pofi/Sea"
         _Near ("Yakındaki sıklık (m)", Float) = 20
         _Far ("Ufuk (m)", Float) = 3800
         _Level ("Su seviyesi", Float) = -0.02
+        _Dipsiz ("Altında çizilmiş dip yok: sığ yerde saydamlaşmaz (gece feneri)", Float) = 0
     }
     SubShader
     {
@@ -28,7 +29,7 @@ Shader "Pofi/Sea"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
 
             CBUFFER_START(UnityPerMaterial)
-                float _Half, _Near, _Far, _Level;
+                float _Half, _Near, _Far, _Level, _Dipsiz;
             CBUFFER_END
             float4 _PofiSwim;      // yüzen Okti: xyz yer, w güç
             TEXTURE2D(_Waves); SAMPLER(sampler_Waves);
@@ -107,7 +108,7 @@ Shader "Pofi/Sea"
                 float path = min(d0 / max(V.y * 0.75 + 0.25, 0.08), 60.0); path = max(path, D);
                 float3 skyUp = PofiSkyColor(float3(0.0, 1.0, 0.0), 6.0), glow = sun * L.y * 0.20 + skyUp * 0.75;
                 float3 inner = lerp(float3(0.0120, 0.2296, 0.2138), float3(0.004, 0.080, 0.150), smoothstep(2.0, 9.0, d0)) * glow * (1.0 - exp(-(path * 0.17 + d0 * 0.10)));
-                float3 bed = float3(0.62, 0.56, 0.44) * (sun * L.y / 3.14159 + skyUp) * exp(-float3(0.40, 0.062, 0.040) * (path + d0 * 0.9));
+                float3 bed = float3(0.62, 0.56, 0.44) * (sun * L.y / 3.14159 + skyUp) * exp(-float3(0.40, 0.062, 0.040) * (path + d0 * 0.9)) * lerp(1.0, lerp(0.62, 1.0, smoothstep(0.2, 2.4, d0)), _Dipsiz);
                 float back = pow(saturate(dot(V, -normalize(L + N * 0.35))), 3.0) * max(w0.x + 0.06, 0.0) * 3.2 * smoothstep(55.0, 9.0, far) * (0.25 + 0.75 * PofiG(p * float2(0.31, 0.23) + t * 0.12));             // dalga tepesinden süzülen güneş
                 inner += float3(0.03, 0.42, 0.36) * back * sun * 0.32;
                 // yansıma
@@ -136,7 +137,7 @@ Shader "Pofi/Sea"
                 // kabaran dalganın içi su doludur: alçaktan bakınca tepenin içinden arkadaki dip görünmez
                 // harita ağının bittiği yerde dip yoktur: son birkaç metrede dibi deniz kendisi çizer (yoksa kenar düz çizgi, arkası gök)
                 float2 ue = abs((p - _PofiLandRect.xy) * _PofiLandRect.zw - 0.5); float edge = smoothstep(0.468, 0.496, max(ue.x, ue.y)) * step(0.0000001, _PofiLandRect.w);
-                float own = max(max(smoothstep(1.1, 2.6, d0), edge), smoothstep(0.10, 0.55, d0 + w0.x) * (1.0 - smoothstep(0.15, 0.50, V.y))), a = lerp(F, 1.0, own); float3 col = lerp(inner + bed * own, sky, F) + sun * glint;
+                float own = max(max(smoothstep(1.1, 2.6, d0), edge), max(smoothstep(0.10, 0.55, d0 + w0.x) * (1.0 - smoothstep(0.15, 0.50, V.y)), _Dipsiz)), a = lerp(F, 1.0, own); float3 col = lerp(inner + bed * own, sky, F) + sun * glint;
                 col = lerp(col, foam, ko); a = lerp(a, 1.0, ko); float seen = smoothstep(0.0, 0.012, D);
                 float3 hd = normalize(float3(-V.x, 0.012, -V.z)); float fog = 1.0 - exp(-far / 5200.0 * (1.0 + far / 5200.0 * 0.6)); col = lerp(col, PofiSkyColor(hd, 5.0), fog); 
                 col = lerp(col, PofiSkyColor(hd, 2.0), smoothstep(1800.0, 3300.0, far));

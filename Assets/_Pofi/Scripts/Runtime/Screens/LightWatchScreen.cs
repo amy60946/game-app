@@ -132,7 +132,7 @@ namespace Pofi.Screens
                 if (i < _rockData.Length) _rockData[i] = new Vector4(r.X, r.Z, r.R * 1.05f, 0f);
             }
             if (_sea != null) _sea.SetVectorArray(RocksId, _rockData);
-            if (_real) RealSea(Bed, 0f, -34f, -13f, 68f);
+            if (_real) { var sea = RealSea(Bed, 0f, -34f, -13f, 68f); if (sea != null) foreach (var m in sea.GetComponentsInChildren<MeshRenderer>(true)) if (m.sharedMaterial != null) m.sharedMaterial.SetFloat("_Dipsiz", 1f); }      // gecede çizilmiş dip yok
             foreach (var s in _watch.Map.Sparks)
             {
                 var g = GainFx.Glow(_set, Theme.Hex("#6FF2E4"), 1.0f, false); g.localPosition = new Vector3(s.X, 0.35f, s.Z);
@@ -159,10 +159,10 @@ namespace Pofi.Screens
         /// <summary>Denizin dibi: açık derin; kayaların ve mendireğin çevresinde sığlaşır, köpük ve turkuaz oradan gelir.</summary>
         private float Bed(float x, float z)
         {
-            var y = -9f;
-            foreach (var r in _watch.Map.Rocks) y = Mathf.Max(y, (r.R * 0.86f - Mathf.Sqrt((x - r.X) * (x - r.X) + (z - r.Z) * (z - r.Z))) * 1.3f);
+            var y = -2.8f;      // haritanın dışındaki derinlikle aynı: kenarı denizde koyu bir köşe bırakmaz
+            foreach (var r in _watch.Map.Rocks) y = Mathf.Max(y, (r.R * 0.60f - Mathf.Sqrt((x - r.X) * (x - r.X) + (z - r.Z) * (z - r.Z))) * 1.3f);
             var hz = z - (SeaMap.HarborZ - 0.8f); var a = Mathf.Clamp01((hz + 2.6f) / 4.6f); var dx = Mathf.Abs(x) - (4.4f - 1.3f * a * a); var dz = hz - (-2.6f + 4.6f * a);
-            y = Mathf.Max(y, (0.62f - Mathf.Sqrt(dx * dx + dz * dz)) * 1.3f);
+            y = Mathf.Max(y, (0.34f - Mathf.Sqrt(dx * dx + dz * dz)) * 1.3f);
             return Mathf.Min(y, 0.6f);
         }
 
@@ -288,7 +288,7 @@ namespace Pofi.Screens
             var target = new Vector3(_light.x, 0f, _light.y); var dir = target - _cone.localPosition;
             _cone.localRotation = Quaternion.LookRotation(dir); _cone.localScale = new Vector3(_shown * 0.92f, _shown * 0.72f, dir.magnitude);
             _beam.SetFloat(IntensityId, (_real ? 0.20f : 0.42f) * glow);
-            var night = _real ? Color.white : Color.Lerp(new Color(0.74f, 0.80f, 1.12f), Color.white, _dawn); var warm = _real ? Color.white : new Color(1.22f, 1.08f, 0.82f);
+            var night = _real ? Color.Lerp(new Color(5.4f, 5.9f, 7.0f), new Color(2.2f, 2.1f, 2.1f), _dawn) : Color.Lerp(new Color(0.74f, 0.80f, 1.12f), Color.white, _dawn); var warm = _real ? Color.white : new Color(1.22f, 1.08f, 0.82f);
             if (_real)
             {
                 Nature.Beacon(Root3.position + target, _shown, glow, Root3.position + _cone.localPosition, new Color(1f, 0.89f, 0.66f));

@@ -63,8 +63,12 @@ namespace Pofi.World
                 case "lid":
                     return Craft.Put(parent, "film_lid", c =>
                     {
-                        c.With("#D8DEE6", Craft.Shine).Lathe(new[] { Q(0.56f, 0f), Q(0.58f, 0.03f), Q(0.5f, 0.1f), Q(0.32f, 0.19f), Q(0.001f, 0.23f) }, 40);
-                        c.With("#C9523B", Craft.Shine).Push(V(0f, 0.27f, 0f)).Ball(V(0.08f, 0.065f, 0.08f), 18, 12).Pop();
+                        // dövme teneke: koyu kıvrık kenar, iki kabarık halka, ortada pul ve ahşap topuz
+                        c.With("#AEB6BC", Craft.Shine).Lathe(new[] { Q(0.545f, 0.02f), Q(0.51f, 0.075f), Q(0.485f, 0.088f), Q(0.462f, 0.118f), Q(0.438f, 0.118f), Q(0.415f, 0.112f), Q(0.31f, 0.158f), Q(0.288f, 0.182f), Q(0.264f, 0.182f), Q(0.242f, 0.172f), Q(0.12f, 0.203f), Q(0.001f, 0.212f) }, 56);
+                        c.With("#767F86", Craft.Shine).Push(V(0f, 0.02f, 0f), E(90f, 0f, 0f)).Ring(0.555f, 0.026f, 56, 10).Pop();
+                        c.With("#5F676E", Craft.Shine).Lathe(new[] { Q(0.125f, 0.196f), Q(0.125f, 0.216f), Q(0.105f, 0.226f), Q(0.001f, 0.228f) }, 32);
+                        for (var i = 0; i < 4; i++) { var a = i * 1.5708f + 0.4f; c.Push(V(Mathf.Cos(a) * 0.088f, 0.229f, Mathf.Sin(a) * 0.088f)).Ball(V(0.013f, 0.008f, 0.013f), 10, 6).Pop(); }
+                        c.With("#8C3B26", Craft.Wood).Lathe(new[] { Q(0.034f, 0.222f), Q(0.030f, 0.258f), Q(0.066f, 0.278f), Q(0.080f, 0.306f), Q(0.062f, 0.336f), Q(0.001f, 0.346f) }, 28);
                     });
                 case "bucket":
                     return Craft.Put(parent, "film_bucket", c =>
