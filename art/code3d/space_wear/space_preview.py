@@ -87,7 +87,7 @@ def pose(B, clip, frame):
 
 def stage_scene(st):
     K.reset_scene(); B = K.Body(st)
-    B.body.data.materials.clear(); B.body.data.materials.append(tex_mat('pet', os.path.join(B.dir, B.name + '_basecolor.jpg')))
+    B.body.data.materials.clear(); B.body.data.materials.append(tex_mat('pet', next(q for q in (os.path.join(B.dir, B.name + '_basecolor' + u) for u in ('.png', '.jpg')) if os.path.exists(q))))
     for p in B.body.data.polygons: p.use_smooth = True
     return B
 
