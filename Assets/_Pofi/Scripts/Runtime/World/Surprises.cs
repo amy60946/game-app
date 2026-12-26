@@ -11,6 +11,8 @@ namespace Pofi.World
     public sealed class SurpriseView : MonoBehaviour
     {
         public string Kind { get; private set; }
+        /// <summary>Bulundu: tepkisi oynuyor, birazdan kaybolur.</summary>
+        public bool Taken => _gone >= 0f;
         private readonly List<Transform> _parts = new List<Transform>();
         private readonly List<Vector3> _base = new List<Vector3>();
         private float _t, _gone = -1f, _seed;

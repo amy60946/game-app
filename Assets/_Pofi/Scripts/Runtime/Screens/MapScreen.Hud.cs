@@ -640,7 +640,8 @@ namespace Pofi.Screens
         {
             if (_xpTipT > 0f) { _xpTipT -= Time.deltaTime; if (_xpTipT <= 0f) TipDone(Onboarding.Xp); }
             if (Onboarding.OutgrowMoveTips(App.State, App.Level)) App.Save();   // Moyo Oyun 14: 2. seviyeden sonra yürüme ipucu yok
-            var guide = Guide.Current(App.State, App.Level);
+            var going = _questGoT > 0f;   // çocuk bir göreve "Git" dedi: rehberin eli başka yeri göstermez
+            var guide = going ? null : Guide.Current(App.State, App.Level);
             var gBasics = !Onboarding.Pending(App.State, Onboarding.Walk) && !Onboarding.Pending(App.State, Onboarding.Look);
             var stage = gBasics && guide != null && !_overview ? GuideStageFor(guide) : null;
             // adım ya da adımın alt aşaması değişti (Okti'ye dokun → elmaya dokun → eylem tuşu …): el hemen yeni hedefe geçer
@@ -673,6 +674,7 @@ namespace Pofi.Screens
                     }
                 }
             }
+            if (going) return;   // yol ve hedefin üstündeki im yeter; tanıtımlar görevden sonra
             // hedef uzakta ve çocuk durdu: ilk kez el Harita'yı gösterir (GB18-8, haritada sarı im)
             if (MapFarTip(basicsDone)) return;
             // rehberli zincir: sıradaki adım, işaret eli hedefini gösterir; ilk gün pano/taş ipuçlarının yerine geçer
@@ -943,23 +945,27 @@ namespace Pofi.Screens
             // GB20: hikâye sahnesi sırada ya da oynarken, seviye kutlaması açıkken yeni adımın okları çıkmaz (önce konuşma, sonra yol)
             var calm = !_storyBusy && !StoryPlayer.Playing && App.Overlay.transform.Find("LevelUp") == null;
             var hints = Hints.On(App.State);   // K6 A: ipuçları kapalıysa rehber okları ve kendiliğinden yol gösterme yok (çocuğun istediği "Git" ve im kalır)
-            var guide = hints && basicsDone && calm && !_overview && !_cine ? Guide.Current(App.State, App.Level) : null;
-            var target = guide != null ? GuideWorld(guide) : null;
+            // görev satırındaki "Git" çocuğun kendi seçimi: rehber adımından önce gelir (26 Aralık 2026: 3. seviyede "Adada bir sürpriz bul"un okları
+            // rehberin yerine götürüyordu, orada sürpriz yoktu)
+            if (_questGoT > 0f && App.State.Counters.TodayCount(_questGoCounter) > _questGoFrom) _questGoT = 0f;
+            var questGo = _questGoT > 0f && !_overview && !_cine;
+            if (questGo) _questGoT -= dt;
+            var guide = !questGo && hints && basicsDone && calm && !_overview && !_cine ? Guide.Current(App.State, App.Level) : null;
+            var target = questGo ? _questGoAt : guide != null ? GuideWorld(guide) : null;
             if (target == null && basicsDone && !_overview && !_cine) target = PinChase();   // haritadaki ime dokunuldu (taş, pano)
-            var questGo = false;
-            if (target == null && !_overview && !_cine && _questGoT > 0f) { _questGoT -= dt; target = _questGoAt; questGo = true; }   // GB20-5 görev "Git"i
             var tourGo = false;
             if (target == null && basicsDone && calm && !_overview && !_cine && Guide.Current(App.State, App.Level) == null)
             {
                 target = TourDoor(MapTour);   // Moyo Oyun 8 / 12, 1 Aralık listesi 1 / 2: dükkâna, Evim'e, köprüye, bahçeye ya da yeni yere oklar hemen
                 tourGo = target != null;
             }
-            var stepId = guide?.Id ?? (tourGo ? MapTour + ":" + _tourRegion : null);   // tanıtımın hedefi değişince (dükkân → bahçe) oklar yeniden
+            var stepId = questGo ? "git:" + _questGoCounter : guide?.Id ?? (tourGo ? MapTour + ":" + _tourRegion : null);   // tanıtımın hedefi değişince (dükkân → bahçe) oklar yeniden
             if (stepId != _pathStep) { _pathStep = stepId; _path.Hide(); }
             var pos = _world.Walker.Position;
             var arrived = target != null && Vector2.Distance(pos, target.Value) < 4f;
             if (target == null) _path.Hide();
-            else if (arrived) { _path.Hide(); _pinGo = false; if (questGo) _questGoT = 0f; if (tourGo) TourArrived(MapTour); }   // vardı
+            else if (arrived && questGo) { _pinGo = false; _questGoT = Mathf.Min(_questGoT, QuestGoStay); _path.Show(target.Value); }   // vardı: hedefin üstündeki im bir süre daha kalır, çocuk neye bakacağını görsün
+            else if (arrived) { _path.Hide(); _pinGo = false; if (tourGo) TourArrived(MapTour); }   // vardı
             else if (_path.Active) _path.Show(target.Value);                   // hedef kayabilir (en yakın kütük)
             else if (guide != null || (hints && _idleFor > 8f) || _pinGo || questGo || tourGo) { _path.Show(target.Value); if (guide != null) _pinGo = false; }   // rehber adımında hemen (akış haritası yorumu, 25 Ekim 2026: "bekleme, oklar hemen görünsün")
             _path.Tick(pos, App.Stage.Camera, dt);
@@ -967,7 +973,10 @@ namespace Pofi.Screens
         }
 
         // ------------------------------------------------------------------ GB20-5 görev "Git"i + 5a "görevlerin burada"
+        private const float QuestGoStay = 15f;
         private Vector2 _questGoAt;
+        private string _questGoCounter;
+        private int _questGoFrom;      // görevin sayacı artınca oklar ve im kalkar
         private float _questGoT, _questWhereT;
 
         /// <summary>Görev penceresinde dokunulan oyun görevi: bakım görevinde el Okti'yi ve eşyayı gösterir; bölge görevinde
@@ -977,6 +986,7 @@ namespace Pofi.Screens
             var counter = App.QuestGo;
             App.QuestGo = null;
             if (string.IsNullOrEmpty(counter) || _world.Walker == null) return;
+            _questGoCounter = counter; _questGoFrom = App.State.Counters.TodayCount(counter); _questGoT = 0f; _pinGo = false;
             var (kind, arg) = Logic.Meta.QuestGo.For(counter, App.Map.Regions);
             if (kind == Logic.Meta.QuestGo.Kind.Pet)
             {
@@ -990,12 +1000,7 @@ namespace Pofi.Screens
                 var me = _world.Walker.Position; Vector2? at = null;
                 if (arg == "sand") at = _sandAt; else if (arg == "leaves") { if (_leaves != null) at = _leaves.Centre; }
                 else if (arg == "voyage") { if (_boat != null) at = new Vector2(_boat.parent.localPosition.x, _boat.parent.localPosition.z); }
-                else
-                    foreach (var s in _world.GetComponentsInChildren<SurpriseView>())
-                    {
-                        var p = _world.Local(s.transform.position);
-                        if (at == null || Vector2.Distance(me, p) < Vector2.Distance(me, at.Value)) at = p;
-                    }
+                else { var s = NearSurprise(me, float.MaxValue); if (s != null) at = _world.Local(s.transform.position); }
                 if (at == null) { _toast.Say(T(arg == "voyage" ? "voyage.not_yet" : "surprise.none")); return; }
                 _questGoAt = at.Value; _questGoT = 90f;
                 Audio.Sfx.Play(Audio.SfxKind.Chime);
@@ -1009,6 +1014,25 @@ namespace Pofi.Screens
                 _questGoT = 90f;
                 Audio.Sfx.Play(Audio.SfxKind.Chime);
             }
+        }
+
+        /// <summary>
+        /// Test: "questgo sayaç" görev satırına dokunmuş gibi; "questgo var" hedefe yürünen yoldan yaklaşıp durur; "questgo" durumu yazar
+        /// (hedef, uzaklık, eylem düğmesi, im). Hedefin yanında eylem düğmesi "Zıpla" kalıyorsa orada yapılacak bir şey yok demektir.
+        /// </summary>
+        public string DebugQuestGo(string arg)
+        {
+            var w = _world.Walker; if (w == null) return "yürüyen yok";
+            if (arg == "var" && _questGoT > 0f)
+            {
+                var path = _terrain.FindPath(w.Position.x, w.Position.y, _questGoAt.x, _questGoAt.y);
+                if (path == null || path.Count == 0) return "yol yok " + _questGoAt;
+                var stop = path[path.Count - 1];
+                foreach (var q in path) if (Vector2.Distance(new Vector2(q.x, q.z), _questGoAt) < 2.4f) { stop = q; break; }
+                w.Teleport(stop.x, stop.z, Mathf.Atan2(_questGoAt.x - stop.x, _questGoAt.y - stop.z) * Mathf.Rad2Deg);
+            }
+            else if (!string.IsNullOrEmpty(arg)) { App.QuestGo = arg; StartQuestGo(); }
+            return $"{_questGoCounter} hedef {(_questGoT > 0f ? _questGoAt.ToString("0") : "-")} uzak {Vector2.Distance(w.Position, _questGoAt):0.0} düğme {_actionKey} im {_path != null && _path.Active} ipucu {(_coach != null ? _coach.Id : "-")} sayaç {App.State.Counters.TodayCount(_questGoCounter ?? "")}";
         }
 
         /// <summary>İlk biten oyun görevinden sonra (adada, sakin anda) el bir kez Görev düğmesini gösterir: "Görevlerin burada".
@@ -1071,6 +1095,7 @@ namespace Pofi.Screens
                     break;
                 }
             }
+            if (key == "hud.jump" && SurpriseAction(p, out var look)) { key = "hud.look"; icon = "tool_hand"; act = look; }      // günün sürprizi (26 Aralık 2026)
             if (key == "hud.jump" && VoyageAction(p, out var sail)) { key = "hud.voyage"; icon = "ui_boat"; act = sail; }      // kıyıdaki keşif teknesi (26 Aralık 2026)
             if (key == "hud.jump" && _world.Walker.Swimming) { key = "hud.dive"; icon = "act_dive"; act = Dive; }      // suda tuş "Dalış" (23 Aralık 2026)
             if (key == "hud.jump" && SiteFogAction(p, out var hact)) { key = "hud.place"; icon = "ui_sunstone"; act = hact; }   // GB19 kulübe sisi

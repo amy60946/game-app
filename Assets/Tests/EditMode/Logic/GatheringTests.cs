@@ -51,6 +51,18 @@ namespace Pofi.Tests.Logic
             Assert.Less(a.Where(n => n.Kind == GatherKind.Log).Min(n => IslandTerrain.Dist(n.X, n.Z, T.PlazaX, T.PlazaZ)), 22f);
         }
 
+        /// <summary>Oyundaki adada bulunacak her şeye kara yoluyla varılır; adacık ve kıyı kayalığı yürünebilir ama <see cref="IslandTerrain.OnFoot"/> değildir.</summary>
+        [Test]
+        public void Malzeme_ve_pariltilar_adacikta_kalmaz()
+        {
+            var t = TestData.Terrain();
+            foreach (var n in Gathering.Place(t)) Assert.IsTrue(t.OnFoot(n.X, n.Z), $"{n.Kind} ({n.X:0}; {n.Z:0})");
+            foreach (var r in t.Regions) { var (x, z) = t.Door(r); var w = t.NearestWalkable(x, z); Assert.IsTrue(t.OnFoot(w.x, w.z), r.Id + " kapısı"); }
+            var islet = t.NearestWalkable(23.5f, -79f, 5f);
+            Assert.IsFalse(t.OnFoot(islet.x, islet.z), "açıktaki adacığa yüzülür");
+            Assert.AreEqual(0, t.FindPath(t.PlazaX, t.PlazaZ, islet.x, islet.z).Count, "yol arama ile aynı sonuç");
+        }
+
         [Test]
         public void Rota_malzeme_kulube_yerinde_cevizler_Kiskaca_yakin_odun_kamp_atesinde()
         {

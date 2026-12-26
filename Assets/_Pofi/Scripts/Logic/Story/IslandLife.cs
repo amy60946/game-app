@@ -214,7 +214,7 @@ namespace Pofi.Logic.Story
 
         /// <summary>
         /// Günün sürprizlerine belirlenimci yer: kıyı türleri kumsalda (yükseklik ≤ 0,9 m), diğerleri içeride; bölgelere ve
-        /// birbirine yakın değil. Yer bulunamayan sürpriz o gün çıkmaz.
+        /// birbirine yakın değil; hepsine kara yoluyla varılır. Yer bulunamayan sürpriz o gün çıkmaz.
         /// </summary>
         public static List<SurpriseSpot> Place(IList<SurpriseDef> todays, int day, string childId, Island.IslandTerrain terrain)
         {
@@ -227,7 +227,7 @@ namespace Pofi.Logic.Story
                 {
                     var x = (float)(terrain.MinX + rng.NextDouble() * (terrain.MaxX - terrain.MinX));
                     var z = (float)(terrain.MinZ + rng.NextDouble() * (terrain.MaxZ - terrain.MinZ));
-                    if (!terrain.Walkable(x, z)) continue;
+                    if (!terrain.OnFoot(x, z)) continue;
                     var h = terrain.Height(x, z);
                     if (shore ? h > ShoreTop || h < 0.05f : h < ShoreTop + 0.3f) continue;
                     if (terrain.Regions.Any(r => Dist(r.X, r.Z, x, z) < r.Size * 0.8f + 2f) || list.Any(s => Dist(s.X, s.Z, x, z) < 10f)) continue;

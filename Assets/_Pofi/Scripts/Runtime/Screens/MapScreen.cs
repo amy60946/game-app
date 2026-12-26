@@ -96,7 +96,7 @@ namespace Pofi.Screens
             {
                 var sp = _surprises[i];
                 if (taken != null && taken.Contains(sp.Def.Id)) continue;
-                SurpriseView.Create(_world.transform, i, sp.Def.Kind, new Vector3(sp.X, _terrain.Height(sp.X, sp.Z), sp.Z));
+                SurpriseView.Create(_world.transform, i, sp.Def.Kind, new Vector3(sp.X, _terrain.Height(sp.X, sp.Z), sp.Z)); _world.Plants?.KeepClear(sp.X, sp.Z, 1.6f);   // otların arasında kaybolmasın
             }
 
             // H2 posta kutusu: Evim'in kapısının yanında; okunmamış mesajda bayrak kalkık
@@ -1544,7 +1544,7 @@ namespace Pofi.Screens
         /// <summary>Açık denizdeki adacıkta her gün bir sürpriz daha (22 Aralık 2026): yüzerek gidilir.</summary>
         private void AddIsletSurprise(IEnumerable<Logic.Story.SurpriseDef> todays)
         {
-            var at = _terrain.NearestWalkable(23.5f, -79f, 5f);
+            var at = _terrain.NearestWalkable(Islet.x, Islet.y, 5f);
             if (float.IsNaN(at.x) || _surprises.Any(s => Vector2.Distance(new Vector2(s.X, s.Z), new Vector2(at.x, at.z)) < 9f)) return;
             var today = new HashSet<string>(todays.Select(d => d.Id));
             var rest = App.Data.Story.Surprises.Where(d => d.MinLevel <= App.Level && !today.Contains(d.Id)).ToList();
@@ -1610,6 +1610,38 @@ namespace Pofi.Screens
             if (App == null || StoryPlayer.Playing || !App.State.SeenTips.Add("glide_first")) return;
             App.Save();
             _toast.Say(T("glide.first"));
+        }
+
+        private static readonly Vector2 Islet = new Vector2(23.5f, -79f);
+
+        /// <summary>Henüz bulunmamış en yakın sürpriz; adacıktaki yüzmeyi gerektirir, kıyıda başkası varken seçilmez.</summary>
+        private SurpriseView NearSurprise(Vector2 me, float reach)
+        {
+            SurpriseView best = null; var bd = float.MaxValue;
+            foreach (var s in _world.GetComponentsInChildren<SurpriseView>())
+            {
+                if (s.Taken) continue;
+                var p = _world.Local(s.transform.position); var d = Vector2.Distance(me, p);
+                if (d > reach) continue;
+                if (Vector2.Distance(p, Islet) < 9f && Vector2.Distance(me, Islet) > 14f) d += 1000f;
+                if (d < bd) { bd = d; best = s; }
+            }
+            return best;
+        }
+
+        /// <summary>
+        /// Eylem düğmesi: yakındaki sürprize "Bak" (26 Aralık 2026: yalnız üstüne dokununca açılıyordu, yanına giden çocuğa bir şey olmuyordu).
+        /// Üstüne basınca kendiliğinden bulunur, parıltı gibi.
+        /// </summary>
+        private bool SurpriseAction(Vector2 p, out System.Action act)
+        {
+            act = null;
+            var s = NearSurprise(p, 3.4f);
+            if (s == null) return false;
+            var go = s.gameObject;
+            if (Vector2.Distance(p, _world.Local(go.transform.position)) < 1.2f) { CollectSurprise(go); return false; }
+            act = () => { if (go != null) CollectSurprise(go); };
+            return true;
         }
 
         private void CollectSurprise(GameObject go)

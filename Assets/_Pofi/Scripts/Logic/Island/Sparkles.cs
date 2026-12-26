@@ -42,7 +42,7 @@ namespace Pofi.Logic.Island
             {
                 var x = (float)(terrain.MinX + rng.NextDouble() * (terrain.MaxX - terrain.MinX));
                 var z = (float)(terrain.MinZ + rng.NextDouble() * (terrain.MaxZ - terrain.MinZ));
-                if (!terrain.Walkable(x, z)) continue;                                   // karada, yürünebilir yerde
+                if (!terrain.OnFoot(x, z)) continue;                                   // karada, yürünebilir yerde
                 if (terrain.Regions.Any(r => Dist(r.X, r.Z, x, z) < r.Size * 0.8f + 1f) || list.Any(s => Dist(s.X, s.Z, x, z) < 4f)) continue;
                 list.Add(new Sparkle { Index = list.Count, EntryId = pool[rng.Next(pool.Count)].Id, X = x, Z = z });
             }

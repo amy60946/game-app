@@ -622,6 +622,44 @@ namespace Pofi.Logic.Island
             return _walk[j * _nx + i];
         }
 
+        private bool[] _onFoot;
+
+        /// <summary>
+        /// Meydandan (ve ona bağlı bütün kapılardan) yürüyerek varılan yer mi (26 Aralık 2026). <see cref="Walkable"/> tek başına yetmez: kıyıdaki kayalıklar ve
+        /// adacıklar da yürünebilir ama oraya kara yolu yoktur; çocuğun bulacağı şey (sürpriz, parıltı, malzeme) böyle yere konmaz.
+        /// Kurallar <see cref="FindPath"/> ile aynı (8 yön, köşe kesilmez).
+        /// </summary>
+        public bool OnFoot(float x, float z)
+        {
+            var i = (int)Math.Round((x - MinX) / Cell); var j = (int)Math.Round((z - MinZ) / Cell);
+            if (i < 0 || j < 0 || i >= _nx || j >= _nz || !_walk[j * _nx + i]) return false;
+            if (_onFoot == null) FillOnFoot();
+            return _onFoot[j * _nx + i];
+        }
+
+        private void FillOnFoot()
+        {
+            _onFoot = new bool[_nx * _nz];
+            var s = NearestWalkable(PlazaX, PlazaZ);
+            if (float.IsNaN(s.x)) { Array.Copy(_walk, _onFoot, _walk.Length); return; }
+            var first = (int)Math.Round((s.z - MinZ) / Cell) * _nx + (int)Math.Round((s.x - MinX) / Cell);
+            var queue = new Queue<int>(); _onFoot[first] = true; queue.Enqueue(first);
+            while (queue.Count > 0)
+            {
+                var k = queue.Dequeue(); int ci = k % _nx, cj = k / _nx;
+                for (var dj = -1; dj <= 1; dj++)
+                for (var di = -1; di <= 1; di++)
+                {
+                    int ni = ci + di, nj = cj + dj;
+                    if (ni < 0 || nj < 0 || ni >= _nx || nj >= _nz) continue;
+                    var n = nj * _nx + ni;
+                    if (_onFoot[n] || !_walk[n]) continue;
+                    if (di != 0 && dj != 0 && (!_walk[cj * _nx + ni] || !_walk[nj * _nx + ci])) continue;
+                    _onFoot[n] = true; queue.Enqueue(n);
+                }
+            }
+        }
+
         // ------------------------------------------------------------------ yüzme (22 Aralık 2026)
 
         /// <summary>Deniz yüzeyi (m; MapWorld su ağıyla aynı) ve kıyıdan en çok açılma (m).</summary>

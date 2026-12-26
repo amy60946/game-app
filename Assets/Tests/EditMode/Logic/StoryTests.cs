@@ -335,6 +335,32 @@ namespace Pofi.Tests.Logic
             }
         }
 
+        /// <summary>
+        /// "Adada bir sürpriz bul" görevi her gün tamamlanabilir (26 Aralık 2026, 3. seviyede oklar boş yere götürüyordu): her seviyede en az bir
+        /// sürpriz vardır ve hepsine Evim'in kapısından yürünerek, düğmenin çıktığı uzaklığa kadar varılır.
+        /// </summary>
+        [Test]
+        public void Her_gun_her_surprize_yuruyerek_varilir()
+        {
+            var terrain = TestData.Terrain();
+            var home = terrain.Regions.First(r => r.Id == "region_home"); var (hx, hz) = terrain.Door(home);
+            var bad = new System.Collections.Generic.List<string>();
+            foreach (var child in new[] { "c1", "cocuk-2" })
+                foreach (var level in new[] { 1, 3, 6 })
+                    for (var day = 700; day < 712; day++)
+                    {
+                        var spots = SurprisePlaces.Place(DailySurprises.ForDay(Book.Surprises, day, child, level), day, child, terrain);
+                        if (spots.Count == 0) bad.Add($"{child} sv{level} gün {day}: sürpriz yok");
+                        foreach (var s in spots)
+                        {
+                            var path = terrain.FindPath(hx, hz, s.X, s.Z);
+                            var far = path == null || path.Count == 0 ? 999f : (float)Math.Sqrt(Math.Pow(path[path.Count - 1].x - s.X, 2) + Math.Pow(path[path.Count - 1].z - s.Z, 2));
+                            if (far > 2.4f) bad.Add($"{child} sv{level} gün {day} {s.Def.Id} ({s.X:0}; {s.Z:0}): {far:0.0} m kala yol bitiyor");
+                        }
+                    }
+            Assert.IsEmpty(bad, string.Join("\n", bad.Take(12)));
+        }
+
         [Test]
         public void Bekcinin_sayfalari_bolum_acilinca_yerinde_bulunur()
         {

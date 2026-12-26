@@ -52,6 +52,7 @@ namespace Pofi.Screens
         {
             icon = "ui_star";
             if (_world.Walker == null) return null;
+            if (_questGoT > 0f) return _questGoAt;   // çocuğun "Git" dediği görev
             var g = Guide.Current(App.State, App.Level);
             if (g != null)
             {
@@ -127,7 +128,7 @@ namespace Pofi.Screens
         {
             Audio.Sfx.Play(Audio.SfxKind.Tap);
             TipDone(Onboarding.MapPin);
-            _pinGo = true;
+            if (_questGoT <= 0f) _pinGo = true;   // görevin yolu zaten açık
             if (_overview) ToggleMode();
             _toast.Say(T("map.pin_go"));
         }
@@ -274,7 +275,7 @@ namespace Pofi.Screens
             var p = _world.Walker.Position;
             _turnTo = Mathf.Atan2(c.Value.x - p.x, c.Value.y - p.y) * Mathf.Rad2Deg;
             _turnLeft = 2.5f;
-            _pinGo = true;
+            _pinGo = true; _questGoT = 0f;
             _toast.Say(T("map.fog_here", SpotName(spot)));
         }
     }

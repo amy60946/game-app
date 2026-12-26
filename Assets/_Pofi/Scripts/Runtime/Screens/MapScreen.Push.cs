@@ -76,11 +76,17 @@ namespace Pofi.Screens
         /// <summary>Ayıklama (`PofiDebug pushcard`): soru önizlemede de görünsün; web'de cihaz izni istenmez.</summary>
         public void DebugPushCard() { if (_built && !_pushCardOpen) ShowPushInvite(); }
 
-        private void ShowPushInvite()
+        private void ShowPushInvite(bool chosen = false)
         {
             _pushCardOpen = true;
             if (_world.Walker != null) _world.Walker.Steer(Vector2.zero);
-            ChildPushAsk(() => { if (this != null) { _pushCardOpen = false; _tipGap = 0f; } });
+            ChildPushAsk(() => { if (this != null) { _pushCardOpen = false; _tipGap = 0f; } }, chosen);
         }
+
+        /// <summary>
+        /// Profil menüsü › Haberler (26 Aralık 2026, Oguz: izni çocuk verir, çarpma sorusu çıkmaz): "Şimdi değil" diyen çocuk izni istediği zaman
+        /// buradan verir. Kendiliğinden sorulan iki sorunun sayısına girmez.
+        /// </summary>
+        private void AskNews() { if (_built && !_pushCardOpen) ShowPushInvite(true); }
     }
 }

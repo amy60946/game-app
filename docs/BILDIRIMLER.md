@@ -68,7 +68,7 @@ Oyunun yaptığı (yalnız iOS uygulaması, yalnız "push" işaretli derleme):
    izin istenmediği için oyun iPhone Ayarlar › Bildirimler'de de görünmüyordu). iPhone'da verilmiş ya da reddedilmiş izin korunur.
 3. Oyun Kids Category dışında olduğundan Apple 1.3'teki ebeveyn kapısı şartı uygulanmaz; Kids'e geçilirse kapı geri gelmelidir.
 4. İzin tek başına bildirim başlatmaz: cihaz anahtarı yalnız ebeveyn Moyo'da "Çocuğa bildirim"i açtıysa `register_push_token(anahtar, 'child', 'ios')` ile kaydedilir; her oturumda yenilenir.
-5. "Şimdi değil" diyen sonradan açabilir: Ayarlar › "Çocuğa bildirim" satırı, Moyo'daki anahtar kapalı olsa da hep görünür (26 Aralık 2026). Çıkışta anahtar `unregister_push_token` ile silinir.
+5. "Şimdi değil" diyen sonradan açabilir: adada profil menüsü › **Haberler** (yalnız izin verilmemişken görünür) aynı çocuk sorusunu açar; çarpma sorusu çıkmaz ve sorulan iki sorunun sayısına girmez (26 Aralık 2026). Cihazın izni kapatılmışsa nereden açılacağını söyler. Veli için Ayarlar › "Çocuğa bildirim" satırı durur (Ayarlar'ın tamamı ebeveyn sorusunun arkasında). Çıkışta anahtar `unregister_push_token` ile silinir.
 
 Kod: `Logic/App/ChildPush.cs` (kurallar, testli), `Runtime/Core/PushBridge.cs` + `Plugins/iOS/PofiNative.mm` `PofiPush*` (iOS),
 `GameBootstrap` (ayar okuma, kayıt), `ScreenBase.ChildPushAsk` (çocuğa soru), `PetSelectScreen` ve `MapScreen.Push.cs` (ne zaman), `ScreenBase.ChildPushExplain` (Ayarlar'daki veli açıklaması).

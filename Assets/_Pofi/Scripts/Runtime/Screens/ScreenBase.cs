@@ -227,14 +227,15 @@ namespace Pofi.Screens
         /// Tek kısa pencere, aynı boyda iki düğme: "Evet, gönder" → cihazın kendi izin sorusu; "Şimdi değil" → sonra yeniden sorulabilir. Bildirimi
         /// yine yalnız ebeveyn Moyo'da "Çocuğa bildirim"i açarak başlatır, cihaz anahtarı da ancak o zaman sunucuya gider.
         /// <paramref name="onDone"/>: soru bitti (yanıt ne olursa olsun bir kez); cihazın sorusu ekrandayken çağrılmaz.
+        /// <paramref name="chosen"/>: çocuk kendisi açtı (profil menüsü › Haberler): cihazın izni önceden kapatılmışsa nereden açılacağı söylenir.
         /// </summary>
-        protected void ChildPushAsk(System.Action onDone)
+        protected void ChildPushAsk(System.Action onDone, bool chosen = false)
         {
             var app = App; var th = Th;
-            Logic.App.ChildPush.MarkShown(app.State.Push, app.UtcNow);
-            app.Save();
+            if (app.State.Push == null) app.State.Push = new Logic.App.ChildPushState();
+            if (!chosen) { Logic.App.ChildPush.MarkShown(app.State.Push, app.UtcNow); app.Save(); }
             var say = T("push.ask_text");
-            var ok = T("push.ask_ok"); var wait = T("push.ask_wait"); var no = T("push.ask_no");
+            var ok = T("push.ask_ok"); var wait = T("push.ask_wait"); var no = T(!chosen ? "push.ask_no" : Application.platform == RuntimePlatform.Android ? "push.denied_android" : "push.denied");
             var root = Modal(480f, out var box, false);
             void Close() { Audio.Voice.StopIf(say); if (root != null) Destroy(root.gameObject); }
             ModalTitle(box, T("push.ask_title"));
