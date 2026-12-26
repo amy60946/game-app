@@ -251,6 +251,9 @@ namespace Pofi.Core
                             if (b.isActiveAndEnabled && b.interactable && t != null && t.text == arg) { b.onClick.Invoke(); break; }
                         }
                         break;
+                    case "layout":      // yerleşim denetimi: örtülen, küçük kalan ya da ekrandan taşan düğme, kesilen yazı (Core/LayoutCheck)
+                        Debug.Log(LayoutCheck.Run(app.Page.ToString()));
+                        break;
                     case "gather":      // ada aksiyonları: gather [near|site|give|state] (boş: eylem düğmesine bas)
                         Debug.Log("[PofiDebug] gather " + Object.FindAnyObjectByType<Screens.MapScreen>()?.DebugGather(arg));
                         break;
