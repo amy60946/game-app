@@ -263,7 +263,7 @@ extern "C" void PofiQrScan(const char *receiver, const char *title, const char *
 // PofiPush*: çocuğa anlık bildirim (K7 B, kullanıcı kararı 2 Kasım 2026; oyun tarafı 2 Aralık 2026). Varsayılan kapalı: yalnız
 // ebeveyn Moyo'da açtıysa ve veli oyunda ebeveyn kapısının arkasında kabul ettiyse çağrılır (Core/PushBridge.cs).
 //   PofiPushRequest(alıcı, ask): ask = 1 → izin sorulmadıysa iOS sorusu açılır; ask = 0 → soru açılmaz, izin varsa anahtar yenilenir.
-//   Sonuç UnitySendMessage ile: <alıcı>.OnPushToken("<onaltılık cihaz anahtarı>") ya da <alıcı>.OnPushFail("denied" | "off" | "failed").
+//   Sonuç UnitySendMessage ile: <alıcı>.OnPushToken("<onaltılık cihaz anahtarı>") ya da <alıcı>.OnPushFail("denied" | "off" | "unasked" | "failed").
 // Cihaz anahtarı uygulama temsilcisine gelir: UnityAppController alt sınıfı (IMPL_APP_CONTROLLER_SUBCLASS; projede başka alt sınıf yok).
 // Bildirim içeriği sunucudadır (push-apns: günde en çok 1 haber + veli seçimiyle en çok 3 hatırlatma, sessiz saatler, genel metin);
 // uygulama açıkken gelen bildirim gösterilmez (haber zaten oyunda görünür); dokunulan bildirimin türü PofiPushTakeTap ile alınır. Derlemede bildirim yetkisi (aps-environment) yoksa iOS "failed" döndürür: akış sessizce bekler.
@@ -381,7 +381,7 @@ extern "C" void PofiPushRequest(const char *receiver, int ask)
         UNAuthorizationStatus st = settings.authorizationStatus;
         if (st == UNAuthorizationStatusNotDetermined)
         {
-            if (!mayAsk) { PofiPushSend(@"OnPushFail", @"off"); return; }
+            if (!mayAsk) { PofiPushSend(@"OnPushFail", @"unasked"); return; }
             [center requestAuthorizationWithOptions:(UNAuthorizationOptionAlert | UNAuthorizationOptionSound)
                                   completionHandler:^(BOOL granted, NSError *error) {
                 if (granted) registerNow();

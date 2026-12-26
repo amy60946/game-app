@@ -110,7 +110,8 @@ namespace Pofi.Screens
             if (done) Ui.IconImage(n, "ui_check", new Vector2(0.5f, 0.5f), 30f);
             else Ui.Label(n, (g.IndexOf(s) + 1).ToString(), F(24), Theme.Hex("#7A5A22"), new Vector2(0.5f, 0.5f), new Vector2(44f, 44f), FontStyle.Bold);
 
-            var actW = 230f;
+            // "Yapamam" denen adımın yazısı da görünür: yoksa çocuk "Yaptım" dediğini, onay beklediğini sanıyordu (25 Aralık 2026)
+            var actW = s.Status == ChildTaskStatus.DeclinedByChild ? 300f : 230f;
             var titleW = CardW - StepIndent - (16f + 44f + 16f) - actW - 20f;
             var title = Ui.Label(box, s.Title, F(27), done ? Theme.Hex("#5E7A55") : Theme.Hex("#4A2C0A"), new Vector2(0f, 0.5f), new Vector2(titleW, 52f),
                 FontStyle.Bold, TextAnchor.MiddleLeft);
@@ -136,6 +137,9 @@ namespace Pofi.Screens
                     SoftBtn(act, T("task.undo"), new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(116f, 48f), Vector2.zero, () => Mark(s, ChildTaskStatus.Assigned), 22);
                     break;
                 case ChildTaskStatus.DeclinedByChild:
+                    var no = Ui.Label(act, T("routine.declined"), F(22), Theme.Hex("#6B4A1E"), new Vector2(0f, 0.5f), new Vector2(actW - 126f, 50f), FontStyle.Bold, TextAnchor.MiddleRight);
+                    no.rectTransform.pivot = new Vector2(0f, 0.5f);
+                    Fit(no, F(22));
                     SoftBtn(act, T("task.undo"), new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(116f, 48f), Vector2.zero, () => Mark(s, ChildTaskStatus.Assigned), 22);
                     break;
                 case ChildTaskStatus.Approved:

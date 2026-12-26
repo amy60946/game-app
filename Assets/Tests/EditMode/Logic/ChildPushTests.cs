@@ -177,5 +177,87 @@ namespace Pofi.Tests.Logic
             Assert.AreEqual(FcmToken, (string)reg.args["p_token"]);
             Assert.AreEqual("android", (string)reg.args["p_platform"]);
         }
+
+        [Test]
+        public void Cihazda_izin_yoksa_acik_sayilmaz_ve_yeniden_sorulur()
+        {
+            // 25 Aralık 2026: ebeveyn Moyo'da açmıştı, cihaz anahtarı yoktu; oyun sessizce "açık" sanıp bir daha sormuyordu
+            var now = new DateTime(2026, 12, 25, 18, 0, 0, DateTimeKind.Utc);
+            var st = new ChildPushState { Allowed = true, Shown = ChildPush.MaxOffers, LastShownUtcTicks = now.Ticks };
+            Assert.IsFalse(ChildPush.ShouldOffer(st, now));
+            Assert.IsTrue(ChildPush.Lost(st));
+            Assert.IsTrue(ChildPush.ShouldOffer(st, now));
+            Assert.IsFalse(ChildPush.Lost(st), "ikinci kez değişiklik yok: kart sayacı sıfırlanmaz");
+        }
+
+        [Test]
+        public void Ebeveyn_anahtari_acinca_sonra_denmis_kart_yeniden_cikar()
+        {
+            var now = new DateTime(2026, 12, 25, 18, 0, 0, DateTimeKind.Utc);
+            var st = new ChildPushState { Shown = ChildPush.MaxOffers, LastShownUtcTicks = now.Ticks, Refused = true };
+            Assert.IsFalse(ChildPush.ParentSwitch(st, false));
+            Assert.IsFalse(ChildPush.ShouldOffer(st, now));
+            Assert.IsTrue(ChildPush.ParentSwitch(st, true));
+            Assert.IsTrue(ChildPush.ShouldOffer(st, now));
+            ChildPush.Refuse(st);
+            Assert.IsFalse(ChildPush.ParentSwitch(st, true), "anahtar açık kaldıkça ret geçerli");
+            Assert.IsFalse(ChildPush.ShouldOffer(st, now));
+        }
+
+        [Test]
+        public void Izin_cihaz_ayarindan_acilinca_anahtar_kaydedilir()
+        {
+            var st = new ChildPushState();
+            ChildPush.Deny(st);
+            Assert.IsFalse(ChildPush.ShouldOffer(st, new DateTime(2026, 12, 25, 18, 0, 0, DateTimeKind.Utc)), "kart yinelenmez");
+            Assert.IsTrue(ChildPush.ShouldRegister(st, true));
+            Assert.IsFalse(ChildPush.ShouldRegister(st, false));
+            ChildPush.Accept(st);
+            Assert.IsTrue(st.Allowed); Assert.IsFalse(st.Refused); Assert.IsFalse(st.Denied);
+        }
+
+        [Test]
+        public void Yeniden_kurulumda_izin_hic_sorulmadiysa_eski_durum_silinir_ve_kart_cikar()
+        {
+            var now = new DateTime(2026, 12, 26, 9, 0, 0, DateTimeKind.Utc);
+            foreach (var old in new[]
+            {
+                new ChildPushState { Allowed = true, Token = "eski" },
+                new ChildPushState { Refused = true, Shown = 1 },
+                new ChildPushState { Shown = ChildPush.MaxOffers, LastShownUtcTicks = now.Ticks },
+            })
+            {
+                Assert.IsFalse(ChildPush.ShouldOffer(old, now));
+                Assert.IsTrue(ChildPush.Check(old, "unasked"));
+                Assert.IsTrue(ChildPush.ShouldOffer(old, now));
+                Assert.IsNull(old.Token);
+                Assert.IsFalse(ChildPush.Check(old, "unasked"), "yalnız bir kez");
+            }
+        }
+
+        [Test]
+        public void Cihaz_denetimi_bu_cihazdaki_karari_bozmaz()
+        {
+            var now = new DateTime(2026, 12, 26, 9, 0, 0, DateTimeKind.Utc);
+            var refused = new ChildPushState();
+            ChildPush.Refuse(refused);
+            Assert.IsFalse(ChildPush.Check(refused, "unasked"));
+            Assert.IsTrue(refused.Refused, "veli bu cihazda istemedi: yeniden sorulmaz");
+
+            var shown = new ChildPushState();
+            ChildPush.MarkShown(shown, now);
+            Assert.IsTrue(ChildPush.Check(shown, "unasked"));
+            Assert.AreEqual(1, shown.Shown, "kart bugün çıktı: hemen yeniden çıkmaz");
+
+            var ok = new ChildPushState { Allowed = true };
+            Assert.IsFalse(ChildPush.Check(ok, "failed"));
+            Assert.IsFalse(ok.Known, "yanıt yoksa sonraki oturumda yeniden");
+            Assert.IsTrue(ChildPush.Check(ok, null));
+            Assert.IsTrue(ok.Allowed);
+
+            var closed = new ChildPushState { Allowed = true };
+            Assert.IsTrue(ChildPush.Check(closed, "off"));
+            Assert.IsTrue(closed.Denied); Assert.IsFalse(closed.Allowed);
+        }
     }
 }
