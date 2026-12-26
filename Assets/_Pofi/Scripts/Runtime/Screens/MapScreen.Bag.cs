@@ -184,7 +184,7 @@ namespace Pofi.Screens
             // 1 Aralık listesi, Moyo Oyun 5: menüde "Posta" da var (okunmamışta kırmızı sayı); altı düğme, kart sola yaslı aynı kenarda
             // bildirim izni verilmemişse yedinci düğme "Haberler" (26 Aralık 2026): çocuk izni ebeveyn sorusu olmadan buradan da verebilir
             var news = App.PushAvailable && (App.State.Push == null || !App.State.Push.Allowed);
-            var wide = news ? 1280f : 1100f; var x0 = -(wide - 200f) * 0.5f;
+            var wide = news ? 1310f : 1100f; var x0 = -(wide - 200f) * 0.5f;
             var pop = Ui.Rect(_avatarMenu, "Pop", new Vector2(0f, 1f), new Vector2(wide, 230f), new Vector2(20f + wide * 0.5f, -420f));
             CreamCard(pop, 230f);
             pop.gameObject.AddComponent<ClickSink>();
@@ -209,7 +209,7 @@ namespace Pofi.Screens
                 if (voiceOff != null) voiceOff.SetActive(!Audio.Voice.Enabled);
                 _toast.Say(T(Audio.Voice.Enabled ? "voice.on" : "voice.off"));
             });
-            if (news) Item("act_bell", T("menu.news"), x0 + 1080f, () => { CloseAvatarMenu(); AskNews(); });
+            if (news) Item("act_bell", T("menu.news"), x0 + 1106f, () => { CloseAvatarMenu(); AskNews(); });
             pop.gameObject.AddComponent<PopIn>();
 
             GameObject Slash(Button b) => Candy.OffSlash(b.transform, 110f);   // giriş ekranındaki müzik düğmesiyle aynı kırmızı çizgi

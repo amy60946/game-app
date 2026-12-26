@@ -261,9 +261,10 @@ namespace Pofi.Screens
                 : t.position + Vector3.up * Mathf.Min(lh * 0.55f, 1.8f) + cam.transform.right * 2.2f;
             var sp = cam.WorldToScreenPoint(at);
             var on = _boardCount > 0 && !_cine && sp.z > 0f && (_overview || Vector3.Distance(t.position, petPos) < 45f);
+            if (on && !_overview && (sp.x * scale < 50f || sp.x * scale > Root.rect.width - 50f)) on = false;      // kenarda yarısı kesik durmasın
             if (_boardBalloon.gameObject.activeSelf != on) { _boardBalloon.gameObject.SetActive(on); if (on) Bump.Play(_boardBalloon, 0.3f); }
             if (!on) return;
-            _boardBalloon.anchoredPosition = new Vector2(sp.x * scale, sp.y * scale);
+            _boardBalloon.anchoredPosition = new Vector2(sp.x * scale, _overview ? sp.y * scale : Mathf.Min(sp.y * scale, Root.rect.height - LabelRoom(sp.x * scale, 60f) - 20f));
             _boardNum.text = _boardCount.ToString();
         }
 
@@ -289,6 +290,14 @@ namespace Pofi.Screens
 
         private readonly List<(RectTransform rt, float z, bool on)> _tags = new List<(RectTransform, float, bool)>();
         private static readonly System.Comparison<(RectTransform rt, float z, bool on)> TagNear = (a, b) => a.z.CompareTo(b.z);
+
+        /// <summary>Adadaki yazının üst sınırı (ekranın üstünden pay): gösterge şeridinin, sağ kenarda Posta simgesinin altına iner; simgenin arkasında kalmaz.</summary>
+        private float LabelRoom(float x, float half)
+        {
+            if (_mailWrap == null || !_mailWrap.gameObject.activeSelf) return 282f;
+            var left = Root.rect.width - 190f - half;
+            return Mathf.Lerp(282f, 257f * G + 40f, Mathf.InverseLerp(left - 120f, left, x));
+        }
 
         private static bool TagsMeet(RectTransform a, RectTransform b)
         {
@@ -548,7 +557,7 @@ namespace Pofi.Screens
                 if (!_overview) lh = Mathf.Min(lh, 3.4f);   // yakın kamerada etiket kadrajda kalsın (kapı üstü)
                 var sp = cam.WorldToScreenPoint(t.position + Vector3.up * lh);
                 // üst şeritteki göstergelerin altında kalmaz: ad (ve üstündeki "Oyna!", "Yeni!") şeridin altına iner
-                var room = 218f + 64f + (kv.Value.Find("New") != null ? 154f : kv.Value.Find("Play") != null ? 100f : 0f);
+                var room = LabelRoom(sp.x * scale, kv.Value.sizeDelta.x * 0.5f) + (kv.Value.Find("New") != null ? 154f : kv.Value.Find("Play") != null ? 100f : 0f);
                 kv.Value.anchoredPosition = new Vector2(sp.x * scale, _overview ? sp.y * scale : Mathf.Min(sp.y * scale, Root.rect.height - room));
                 _tags.Add((kv.Value, sp.z, near && sp.z > 0f));
             }
