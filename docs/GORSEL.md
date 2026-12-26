@@ -58,5 +58,9 @@ Web önizlemesi iPhone'un grafik sistemini (Metal) denemez: 62 ve 63'te `Pofi/Cr
 - iPad: aynı `pofi-ios-sim` uygulaması iPad benzetimine kurulur.
 - Android: `gh workflow run ci.yml --repo amy60946/game-app --ref <dal> -f sim=true` → `pofi-android-sim` (yalnız APK, mağaza anahtarıyla imzalanmaz, Play'e gitmez, web önizlemesini yenilemez). Emülatör: ARM64, `-gpu host`; hem `-force-vulkan` hem `-force-gles30` ile açılır (Android telefonlar ikisinden birini kullanır).
 - Aynı betikler üç cihazda da çalışır (`tools/cihaz/`; `CIHAZ` = simctl UDID'si ya da adb adı, `KLASOR` = çıktı klasörü): `cihaz.py ac|yolla|resim`, `sayfalar.py` (bütün sayfalar + yerleşim ölçümü), `tur.py oyunlar.txt` (13 oyun), `filmler.py` (25 sahne), `firtina.py <sn> <tohum>` (zorlama).
+- `gorevler.py [sayaç…]`: oyun içi her görevin "Git"ine basar, hedefe yürütür, orada yapılacak iş var mı bakar (önce yüksek seviye + `showall 1`). Yeni görev eklenince 0 sorun olmalı.
+- `filmler.py [sahne…]`; `SIK=2` ile iki saniyede bir resim (bütün hikâye ~320 kare): açı bozuksa (kayanın içi, kesilen oyuncu) `film.txt` planı düzeltilir. Değişen plan derlemeden denenir: `story filmtext <metin>` + `story film <sahne>`.
+- Android: `cihaz.py ac -force-vulkan` ve `ac -force-gles30` ile iki çizim yöntemi ayrı ayrı denenir. Paket `ci.yml` `sim=true` → `pofi-android-sim`.
+- Avlusuna girilen geniş yapı tek ağ olsa da kameranın önünü kapatan parçaları `CameraClear.AddParts` ile solar (tapınak); göz hizasındaki asılı süsler `CameraClear.Add(t, 0.15f)`.
 - `PofiDebug layout` (`Core/LayoutCheck`): örtülen, parmağa küçük ya da ekrandan taşan düğme ve kesilen yazı. Yeni sayfa ya da pencere eklenince üç cihazda 0 sorun olmalı.
 - Küçük düğmenin dokunma alanı `UI/TouchRoom` ile görünmeden 44 noktaya büyür (kural `Logic/App/TouchArea`, testli: komşu düğmenin üstüne çıkmaz). Yeni düğme için ayrıca iş gerekmez; görünüşü büyütmeden önce buna bakılır.

@@ -288,6 +288,7 @@ namespace Pofi.Screens
         }
 
         private readonly List<(RectTransform rt, float z, bool on)> _tags = new List<(RectTransform, float, bool)>();
+        private static readonly System.Comparison<(RectTransform rt, float z, bool on)> TagNear = (a, b) => a.z.CompareTo(b.z);
 
         private static bool TagsMeet(RectTransform a, RectTransform b)
         {
@@ -552,12 +553,14 @@ namespace Pofi.Screens
                 _tags.Add((kv.Value, sp.z, near && sp.z > 0f));
             }
             // iki yerin adı üst üste binerse yakındaki kalır (dükkânın adı arkadaki festivalinkiyle karışıyordu; 26 Aralık 2026)
-            foreach (var (rt, z, on) in _tags)
+            // yakından uzağa: ad yalnız GÖRÜNEN bir adla çakışırsa kalkar (gizlenen ad başkasını gizlemez)
+            if (!_overview) _tags.Sort(TagNear);
+            for (var i = 0; i < _tags.Count; i++)
             {
-                var show = on;
+                var (rt, z, on) = _tags[i]; var show = on;
                 if (show && !_overview)
-                    foreach (var (other, oz, oon) in _tags)
-                        if (oon && other != rt && oz < z && TagsMeet(rt, other)) { show = false; break; }
+                    for (var j = 0; j < i; j++)
+                        if (_tags[j].on && TagsMeet(rt, _tags[j].rt)) { show = false; _tags[i] = (rt, z, false); break; }
                 if (rt.gameObject.activeSelf != show) rt.gameObject.SetActive(show);
             }
             foreach (var (rt, at) in _places)

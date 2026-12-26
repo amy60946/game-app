@@ -32,7 +32,12 @@ def ac(ek=""):
     """Oyunu baştan açar; günlük sıfırdan yazılır. ek: Unity komut satırı (Android: -force-vulkan | -force-gles30)."""
     if ANDROID:
         adb("shell", "am", "force-stop", AND_ID); adb("logcat", "-c"); f = gunluk()
-        subprocess.Popen([ADB, "-s", C, "logcat", "-v", "raw", "-s", "Unity:V", "CRASH:V", "DEBUG:V", "AndroidRuntime:E"], stdout=f, stderr=f, start_new_session=True)
+        # yeni Android'de yalnız oyunun satırları (benzeticinin kendi servisi çöküp duruyor: "signal 6" oyununki sanılıyordu)
+        uid = re.search(r"uid:(\d+)", adb("shell", "pm", "list", "packages", "-U", AND_ID).stdout.decode()); sdk = int(adb("shell", "getprop", "ro.build.version.sdk").stdout.strip() or 0)
+        yalniz = ["--uid=" + uid.group(1)] if uid and sdk >= 31 else []
+        pid = LOG + ".pid"      # önceki günlük okuyucumuz kapanır: iki okuyucu aynı dosyaya yazmasın
+        if os.path.exists(pid) and b"logcat" in subprocess.run(["ps", "-o", "command=", "-p", open(pid).read()], capture_output=True).stdout: os.kill(int(open(pid).read()), 15)
+        lc = subprocess.Popen([ADB, "-s", C, "logcat"] + yalniz + ["-v", "raw", "-s", "Unity:V", "CRASH:V", "DEBUG:V", "AndroidRuntime:E"], stdout=f, stderr=f, start_new_session=True); open(pid, "w").write(str(lc.pid))
         p = adb("shell", "cmd", "package", "resolve-activity", "--brief", "-c", "android.intent.category.LAUNCHER", AND_ID).stdout.decode().split()[-1]
         adb("shell", f"am start -n {p}" + (f" -e unity '{ek}'" if ek else ""))
     else:
