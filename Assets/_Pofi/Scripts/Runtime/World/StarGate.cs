@@ -18,6 +18,8 @@ namespace Pofi.World
 
         private MapWorld _world;
         private Material _portal, _runes;
+        /// <summary>Tünelin ucundaki gezegen: Ay koşusunun ufkundaki Dünya resmi (yoksa gölgelendiricinin kendi çizimi).</summary>
+        internal static void Earth(Material m) { var t = Resources.Load<Texture2D>("Nature/dunya"); if (t == null) return; m.SetTexture("_Dunya", t); m.SetFloat("_Resim", 1f); }
         private Transform _ringA, _ringB, _halo;
         private readonly List<(Transform T, Vector3 At, float Phase)> _rocks = new List<(Transform, Vector3, float)>();
         private float _lit, _ripple = -1f, _t, _spin;
@@ -120,7 +122,7 @@ namespace Pofi.World
             var sh = Shader.Find("Pofi/Portal");
             if (sh != null)
             {
-                NoiseMap.Ensure(); _portal = new Material(sh);
+                NoiseMap.Ensure(); _portal = new Material(sh); Earth(_portal);
                 var q = GameObject.CreatePrimitive(PrimitiveType.Quad); q.name = "gate_view"; Destroy(q.GetComponent<Collider>()); q.transform.SetParent(transform, false);
                 q.transform.localPosition = new Vector3(0f, Centre, 0f); q.transform.localRotation = Quaternion.Euler(0f, 180f, 0f); q.transform.localScale = Vector3.one * (Radius * 2f - 0.10f);
                 var qr = q.GetComponent<MeshRenderer>(); qr.sharedMaterial = _portal; qr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; qr.receiveShadows = false;

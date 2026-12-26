@@ -380,12 +380,24 @@ namespace Pofi.World
             foreach (var kv in LookInfos) SetLook(kv.Key, kv.Value, stylized);
         }
 
+        /// <summary>Ay toprağıyla örtülen modeller: (dokunun boyu m, 1 = modelin kendi yerinden, 1 = saydamlık boyalı parça). Dokunun boyu 40 m'lik zemin parçasını tam böler.</summary>
+        private static readonly Dictionary<string, Vector3> Moons = new Dictionary<string, Vector3>
+        {
+            ["rs_ground_a"] = new Vector3(8f, 0f, 1f), ["rs_ground_b"] = new Vector3(8f, 0f, 1f), ["rs_crater_bridge"] = new Vector3(8f, 0f, 1f),
+            ["rs_ridge"] = new Vector3(90f, 1f, 0f), ["rs_rocks"] = new Vector3(2.6f, 1f, 0f),
+        };
+
         private static void SetLook(Material m, LookInfo info, bool stylized)
         {
             var sh = stylized ? Look.ToonShader : _base != null ? _base.shader : null;
             if (m == null || sh == null) return;
             if (stylized && m.name == "Env/sf_jelly/sf_jelly") { var jel = Shader.Find("Pofi/Jelly"); if (jel != null) { m.shader = jel; m.renderQueue = -1; return; } }      // saydam çan, nabız ve dokunaçlar gölgelendiricide
-            if (stylized && (m.name.StartsWith("Env/kr_") || m.name.StartsWith("Env/fn_"))) { var kr = Shader.Find(m.name.StartsWith("Env/kr_cavern/") ? "Pofi/Cave" : "Pofi/Crystal"); if (kr != null) { m.shader = kr; m.renderQueue = -1; return; } }      // mağara ve fener takımı: kristalin içi, ayna, ıslak taş, metal, ışıyan cam
+            if (stylized && Moons.TryGetValue(m.name.Substring(m.name.LastIndexOf('/') + 1), out var ay))
+            {
+                // Ay toprağı ve taşı: dokusu dünyadan (zemin) ya da modelin kendi yerinden (dağ, taş); boyalı parça payı renk dokusunun saydamlığında
+                var mn = Shader.Find("Pofi/Moon"); if (mn != null) { m.shader = mn; m.renderQueue = -1; m.SetFloat("_Boy", ay.x); m.SetFloat("_Yerel", ay.y); m.SetFloat("_Boya", ay.z); return; }
+            }
+            if (stylized && (m.name.StartsWith("Env/kr_") || m.name.StartsWith("Env/fn_") || m.name.StartsWith("Env/rs_block/") || m.name.StartsWith("Env/rs_crystal") || m.name.StartsWith("Env/rs_comet/"))) { var kr = Shader.Find(m.name.StartsWith("Env/kr_cavern/") ? "Pofi/Cave" : "Pofi/Crystal"); if (kr != null) { m.shader = kr; m.renderQueue = -1; return; } }      // mağara ve fener takımı: kristalin içi, ayna, ıslak taş, metal, ışıyan cam
             if (m.shader != sh) m.shader = sh;
             m.SetFloat("_Smoothness", stylized ? info.ToonSmooth : info.LitSmooth);
             if (stylized) m.SetFloat("_OutlineWidth", info.Outline);

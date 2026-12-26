@@ -197,6 +197,20 @@ namespace Pofi.World
             Shader.SetGlobalVector(AmbRId, Mix(AmbR, new Vector4(0.006f, 0.028f, 0.004f, 0.060f))); Shader.SetGlobalVector(AmbGId, Mix(AmbG, new Vector4(0.009f, 0.044f, 0.006f, 0.092f))); Shader.SetGlobalVector(AmbBId, Mix(AmbB, new Vector4(0.014f, 0.080f, 0.010f, 0.165f)));
         }
 
+        /// <summary>
+        /// Ay yüzü (Gezegen Koşusu): siyah gök, yıldızlar, Samanyolu; hava yok. Gölgeyi yalnız aydınlık topraktan seken ışık ve Dünya'nın mavisi (<paramref name="earth"/> yönünden) açar.
+        /// Güneşin yönünü ve gücünü sahne ayarlar.
+        /// </summary>
+        public static void Space(Vector3 earth)
+        {
+            if (!On) return; earth.Normalize(); Set(RegolitId, "regolit");
+            Shader.SetGlobalVector(GeceId, new Vector4(2f, earth.x, earth.y, earth.z)); Shader.SetGlobalVector(SkyId, new Vector4(_turn, 1f, SunPower, 1f));
+            // seken ışık aşağıdan, dolgu Dünya'dan: yukarı bakan yüzler koyu, yanlar okunur
+            Vector4 Amb(float bounce, float blue, float fill) => new Vector4(earth.x * blue, earth.y * blue - bounce, earth.z * blue, fill);
+            Shader.SetGlobalVector(AmbRId, Amb(0.022f, 0.012f, 0.078f)); Shader.SetGlobalVector(AmbGId, Amb(0.021f, 0.020f, 0.081f)); Shader.SetGlobalVector(AmbBId, Amb(0.019f, 0.040f, 0.096f));
+        }
+        private static readonly int RegolitId = Shader.PropertyToID("_PofiRegolit");
+
         /// <summary>Deniz fenerinin ışığı: suda <paramref name="at"/> çevresinde <paramref name="radius"/> yarıçaplı aydınlık; hüzmenin içindeki her şey <paramref name="lens"/>'ten gelen ışıkla aydınlanır.</summary>
         public static void Beacon(Vector3 at, float radius, float power, Vector3 lens, Color c)
         {

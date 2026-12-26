@@ -57,8 +57,15 @@ float3 PofiDipRenk(float3 d)
     float3 c = _PofiDip.rgb * (0.30 + 0.70 * smoothstep(-0.80, 0.12, d.y) + 1.15 * pow(saturate(d.y), 1.5)); float s = saturate(dot(d, float3(0.296, 0.830, -0.473)));
     return c * (1.0 + 0.9 * s * s * s) + float3(0.10, 0.16, 0.13) * pow(s, 9.0);
 }
+// uzay (_PofiGece.x = 2): gök siyah, aşağıda güneşli Ay toprağı, bir yanda Dünya'nın mavi ışığı (_PofiGece.yzw yönünde)
+float3 PofiUzay(float3 d, float lod)
+{
+    float y = 0.03 + 0.06 * lod, s = saturate(dot(d, _PofiGece.yzw)); float3 c = lerp(float3(0.170, 0.162, 0.150), float3(0.0016, 0.0019, 0.0032), smoothstep(-y, y, d.y + 0.02));
+    return c + float3(0.16, 0.34, 0.70) * smoothstep(0.990 - 0.030 * lod, 0.998, s) / (1.0 + lod * 0.7);
+}
 float3 PofiSkyColor(float3 d, float lod)
 {
+    [branch] if (_PofiGece.x > 1.5) return PofiUzay(d, lod);
     [branch] if (_PofiDip.w > 0.5) return PofiDipRenk(d);
     [branch] if (_PofiOda.w > 0.5) return PofiOdaRengi(d, lod);
     return PofiGokResmi(d, lod);
@@ -160,6 +167,7 @@ float3 PofiDipHava(float3 c, float3 ws)
 float3 PofiAir(float3 c, float3 ws)
 {
     [branch] if (_PofiDip.w > 0.5) return PofiDipHava(c, ws);
+    [branch] if (_PofiGece.x > 1.5) return c;      // uzayda hava yok
     float3 e = ws - _WorldSpaceCameraPos.xyz; float m = length(e), k = 1.0 / 5200.0; float3 d = e / max(m, 0.001);
     return lerp(c, PofiSkyColor(normalize(float3(d.x, max(d.y, 0.012), d.z)), 5.0), saturate(1.0 - exp(-m * k * (1.0 + m * k * 0.6))));
 }
