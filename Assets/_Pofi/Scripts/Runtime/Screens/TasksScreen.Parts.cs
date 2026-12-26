@@ -244,11 +244,12 @@ namespace Pofi.Screens
             rt.anchorMin = new Vector2(0f, 1f); rt.anchorMax = new Vector2(1f, 1f); rt.pivot = new Vector2(0.5f, 1f);
             rt.anchoredPosition = new Vector2(0f, -y);
             var ink = done ? InkGreen : InkBlue;
-            var txt = Ui.Label(rt, q.Text, F(27), ink, new Vector2(0f, 1f), new Vector2(textW, 40f), FontStyle.Bold, TextAnchor.UpperLeft);
+            var ad = App.Loc.ForFriend(q.Text);
+            var txt = Ui.Label(rt, ad, F(27), ink, new Vector2(0f, 1f), new Vector2(textW, 40f), FontStyle.Bold, TextAnchor.UpperLeft);
             txt.lineSpacing = 0.9f;
             var line = PrefH(txt, textW, "Ag");
-            var th = Mathf.Min(PrefH(txt, textW, q.Text), line * 2.05f);
-            if (PrefH(txt, textW, q.Text) > th + 1f) Fit(txt, F(27));
+            var th = Mathf.Min(PrefH(txt, textW, ad), line * 2.05f);
+            if (PrefH(txt, textW, ad) > th + 1f) Fit(txt, F(27));
             var goes = !done && prog < q.Target && Logic.Meta.QuestGo.For(q.Counter, App.Map.Regions).Kind != Logic.Meta.QuestGo.Kind.None;
             var h = Mathf.Max(goes ? 112f : 96f, 14f + th + (goes ? 68f : 44f));      // "Git" ve n/hedef altta kendi yerinde (iki satırlık görevde yazıya biniyordu)
             rt.sizeDelta = new Vector2(0f, h);

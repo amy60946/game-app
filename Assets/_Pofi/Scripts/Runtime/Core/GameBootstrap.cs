@@ -845,7 +845,7 @@ namespace Pofi.Core
             foreach (var b in r.NewBadges) { Toast.Cheer(Overlay.transform, Theme, Loc.Get("badge.earned", b.Name)); BadgeMoment.Show(Overlay.transform, b.Name); }
             if (r.NewBadges.Count > 0) BadgeEarned?.Invoke(r.NewBadges.Count);
             // K1 A: biten görev ödülünü kendiliğinden vermez; haber + Görev düğmesi zıplar, çocuk Görevler'de "Al"a dokunur
-            foreach (var q in r.QuestsReady) Toast.Cheer(Overlay.transform, Theme, Loc.Get("quest.ready", q.Text));
+            foreach (var q in r.QuestsReady) Toast.Cheer(Overlay.transform, Theme, Loc.Get("quest.ready", Loc.ForFriend(q.Text)));
             // GB20-5a: ilk biten görevde el Görev'i gösterir (rehberin görev adımını geçmiş ya da rehbersiz oyuncu; rehber kendi gösterir)
             if (r.QuestsReady.Count > 0 && !State.SeenTips.Contains(QuestWhereFlag) && !Guide.Active(State, Level)) QuestWherePending = true;
             if (r.BadgeXp > 0) GrantXp(r.BadgeXp, XpSource.Achievement);
@@ -870,7 +870,7 @@ namespace Pofi.Core
             var r = Activity.ClaimQuest(State, Data, Levels, questId);
             if (r.QuestsDone.Count == 0) return false;
             Telemetry.Track("quest.claim", new System.Collections.Generic.Dictionary<string, object> { ["quest"] = questId });
-            Toast.Cheer(Overlay.transform, Theme, r.QuestsDone[0].Text + "  " + Loc.Get("xp.gain", r.QuestXp));
+            Toast.Cheer(Overlay.transform, Theme, Loc.ForFriend(r.QuestsDone[0].Text) + "  " + Loc.Get("xp.gain", r.QuestXp));
             Audio.Sfx.Play(Audio.SfxKind.Success);
             State.SeenTips.Add(QuestWhereFlag);   // görevlerin yerini artık biliyor
             QuestWherePending = false;

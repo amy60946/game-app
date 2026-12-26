@@ -29,15 +29,18 @@ namespace Pofi.Logic.Core
         /// </summary>
         public System.Func<string> Hero;
 
-        private static readonly System.Text.RegularExpressions.Regex OktiWord = new System.Text.RegularExpressions.Regex("Okti(?:'(nin|ye|yi))?(?![A-Za-zçğıöşüÇĞİÖŞÜ'])");
+        private static readonly System.Text.RegularExpressions.Regex OktiWord = new System.Text.RegularExpressions.Regex("Okti(?:'(nin|yle|ye|yi))?(?![A-Za-zçğıöşüÇĞİÖŞÜ'])");
 
         private string Named(string text) => Named(text, Hero?.Invoke());
+
+        /// <summary>tr.json dışındaki metin (günlük görev adı gibi) bugünkü arkadaşın adıyla.</summary>
+        public string ForFriend(string text) => Named(text);
 
         /// <summary>Metindeki "Okti"yi (ekiyle birlikte) verilen ada çevirir.</summary>
         public static string Named(string text, string hero)
         {
             if (string.IsNullOrEmpty(hero) || hero == "Okti" || text.IndexOf("Okti", System.StringComparison.Ordinal) < 0) return text;
-            return OktiWord.Replace(text, m => m.Groups[1].Value == "nin" ? TurkishSuffix.Genitive(hero) : m.Groups[1].Value == "ye" ? TurkishSuffix.Dative(hero)
+            return OktiWord.Replace(text, m => m.Groups[1].Value == "nin" ? TurkishSuffix.Genitive(hero) : m.Groups[1].Value == "ye" ? TurkishSuffix.Dative(hero) : m.Groups[1].Value == "yle" ? TurkishSuffix.With(hero)
                 : m.Groups[1].Value == "yi" ? TurkishSuffix.Accusative(hero) : hero);
         }
 
