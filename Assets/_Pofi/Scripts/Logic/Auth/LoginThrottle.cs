@@ -70,6 +70,20 @@ namespace Pofi.Logic.Auth
         public const string Scheme = "pofiadasi://";
 
         /// <summary>
+        /// Moyo'daki kurulum kartının 1. adımındaki oyunu İNDİRME karesi mi (<c>https://moyoapp.com.tr/oyun/indir</c>)? Giriş kodu
+        /// taşımaz; çocuk onu okutunca hangi kareyi okutacağı söylenir (26 Aralık 2026).
+        /// </summary>
+        public static bool IsDownloadLink(string text)
+        {
+            if (string.IsNullOrWhiteSpace(text) || !System.Uri.TryCreate(text.Trim(), System.UriKind.Absolute, out var u)) return false;
+            if (u.Scheme != "https" && u.Scheme != "http") return false;
+            var host = u.Host.ToLowerInvariant();
+            if (host != "moyoapp.com.tr" && host != "www.moyoapp.com.tr") return false;
+            var path = u.AbsolutePath.TrimEnd('/').ToLowerInvariant();
+            return path == "/oyun" || path == "/oyun/indir";
+        }
+
+        /// <summary>
         /// Okunan QR ya da açılan bağlantıdan giriş kodu (26 Ekim 2026). Kabul: bizim şemamız (<c>pofiadasi://baglan?kod=…</c>, büyük/küçük
         /// harf fark etmez) ya da yalnız kodun kendisi (boşluk/tire olabilir). Başka bağlantılar (https://…, başka şema) ve 6 karakter
         /// tutmayan her şey null — kod denemesi sayılmaz.

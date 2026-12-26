@@ -224,7 +224,7 @@ namespace Pofi.Screens
 
         /// <summary>
         /// Çocuğa bildirim sorusu (kullanıcı kararı 26 Aralık 2026: izni çocuk verir; "ebeveynine göster" ve ebeveyn sorusu kalktı).
-        /// Tek kısa pencere, iki eşit düğme: "Evet" → cihazın kendi izin sorusu; "Şimdi değil" → sonra yeniden sorulabilir. Bildirimi
+        /// Tek kısa pencere, iki eşit düğme: "Evet, gönder" → cihazın kendi izin sorusu; "Şimdi değil" → sonra yeniden sorulabilir. Bildirimi
         /// yine yalnız ebeveyn Moyo'da "Çocuğa bildirim"i açarak başlatır, cihaz anahtarı da ancak o zaman sunucuya gider.
         /// <paramref name="onDone"/>: soru bitti (yanıt ne olursa olsun bir kez); cihazın sorusu ekrandayken çağrılmaz.
         /// </summary>
@@ -238,7 +238,7 @@ namespace Pofi.Screens
             var root = Modal(560f, out var box, false);
             void Close() { Audio.Voice.StopIf(say); if (root != null) Destroy(root.gameObject); }
             ModalTitle(box, T("push.ask_title"));
-            Ui.Label(box, say, Th.Font(36), Th.Text, new Vector2(0.5f, 0.6f), new Vector2(840f, 230f), FontStyle.Bold);
+            Ui.Label(box, say, Th.Font(38), Th.Text, new Vector2(0.5f, 0.6f), new Vector2(840f, 230f), FontStyle.Bold);
             var size = new Vector2(400f, 116f);   // iki yanıt aynı boyda ve renkte: çocuğa baskı yok
             Ui.Button(box, Th, T("push.ask_yes"), new Vector2(0.27f, 0.17f), size, () =>
             {
