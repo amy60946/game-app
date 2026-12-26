@@ -71,6 +71,49 @@ namespace Pofi.Screens
 
         private void TapVoyage(GameObject go) { var p = _world.Local(go.transform.position); GoTo(p.x, p.y, VoyageCard); }
 
+        private const float BoatReach = 4.4f;
+        private Renderer[] _boatRends;
+
+        /// <summary>
+        /// Eylem düğmesi: teknenin yanında "Tekne" (26 Aralık 2026, Oguz: "tekneye bir şey yapılamıyor, tıklanmıyor"). Yalnız dokunmayla açılıyordu:
+        /// kıyıda duran arkadaşın gövdesi teknenin tam önüne geldiği için dokunuş hep arkadaşa gidiyordu.
+        /// </summary>
+        private bool VoyageAction(Vector2 p, out Action act)
+        {
+            act = null;
+            if (_boat == null || _boatMoving || !_boat.gameObject.activeSelf) return false;
+            var shore = _boat.parent.localPosition; var at = shore + _boatHome;
+            if (Vector2.Distance(p, new Vector2(shore.x, shore.z)) > BoatReach && Vector2.Distance(p, new Vector2(at.x, at.z)) > BoatReach) return false;
+            act = () => { _world.Walker.Face(at.x, at.z); VoyageCard(); };
+            return true;
+        }
+
+        /// <summary>Dokunulan nokta teknenin ekrandaki yerinde mi (küçük pay ile)? Arkadaşın kendisine dokunulduysa ya da önünde başka bir şey varsa hayır.</summary>
+        private bool OnBoat(Vector2 screen, Ray ray)
+        {
+            if (_boat == null || _boatMoving || !_boat.gameObject.activeSelf) return false;
+            if (_boatRends == null || _boatRends.Length == 0 || _boatRends[0] == null) _boatRends = _boat.GetComponentsInChildren<Renderer>();
+            var cam = App.Stage.Camera; float x0 = float.MaxValue, y0 = float.MaxValue, x1 = float.MinValue, y1 = float.MinValue;
+            foreach (var r in _boatRends)
+            {
+                if (r == null || !r.enabled) continue;
+                var b = r.bounds;
+                for (var i = 0; i < 8; i++)
+                {
+                    var q = cam.WorldToScreenPoint(b.center + Vector3.Scale(b.extents, new Vector3((i & 1) == 0 ? -1 : 1, (i & 2) == 0 ? -1 : 1, (i & 4) == 0 ? -1 : 1)));
+                    if (q.z <= 0f) return false;
+                    x0 = Mathf.Min(x0, q.x); y0 = Mathf.Min(y0, q.y); x1 = Mathf.Max(x1, q.x); y1 = Mathf.Max(y1, q.y);
+                }
+            }
+            if (x1 <= x0) return false;
+            var pad = Screen.height * 0.03f;
+            if (screen.x < x0 - pad || screen.x > x1 + pad || screen.y < y0 - pad || screen.y > y1 + pad) return false;
+            var far = Vector3.Distance(cam.transform.position, _boat.position) - 3f;
+            foreach (var h in Physics.RaycastAll(ray, 400f))
+                if (h.collider.gameObject.name != "voyage" && h.distance < far) return false;
+            return true;
+        }
+
         private static string PlaceIcon(string id) =>
             id == "reef" ? "sea_turtle" : id == "forest" ? "cu_pinecone" : id == "ice" ? "cu_iceberg" : id == "volcano" ? "cu_volcano" : "cu_starmap";
 

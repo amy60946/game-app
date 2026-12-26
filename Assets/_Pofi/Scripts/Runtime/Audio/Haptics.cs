@@ -26,7 +26,7 @@ namespace Pofi.Audio
         /// <summary>
         /// iOS: ses oturumunu "playback" yap (sessiz düğmesine rağmen ses duyulsun). Açılışta ve uygulamaya her dönüşte.
         /// Unity kendi oturumunu (ambient) açılışta ve öne gelince yeniden kurar; bu yüzden her dönüşte yeniden ayarlanır.
-        /// AudioSettings.Reset kullanılmaz: kodla kurulan klipleri (müzik, efektler) siler. TestFlight'taki sessizliğin asıl
+        /// Görüşme ve kesintiden sonra sesi geri getiren <see cref="AudioGuard"/>. TestFlight'taki sessizliğin asıl
         /// nedeni sahnede AudioListener olmamasıydı (World.Stage, 19 Ekim 2026).
         /// </summary>
         public static void InitAudioSession()

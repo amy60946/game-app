@@ -249,8 +249,9 @@ namespace Pofi.Core
                     case "gather":      // ada aksiyonları: gather [near|site|give|state] (boş: eylem düğmesine bas)
                         Debug.Log("[PofiDebug] gather " + Object.FindAnyObjectByType<Screens.MapScreen>()?.DebugGather(arg));
                         break;
-                    case "audio":       // müzik durumu, adım sesi ve titreşim sayısı
-                        Debug.Log($"[PofiDebug] audio {Audio.Music.Describe()} adım={Audio.Sfx.Steps} titreşim={Audio.Haptics.Count}");
+                    case "audio":       // müzik durumu, adım sesi ve titreşim sayısı | audio cut: görüşme gelmiş gibi kes | audio rebuild: ses motorunu baştan kur
+                        if (arg == "cut") Audio.AudioGuard.Cut(); else if (arg == "rebuild") Audio.AudioGuard.Rebuild();
+                        Debug.Log($"[PofiDebug] audio {Audio.Music.Describe()} {Audio.AudioGuard.Describe()} adım={Audio.Sfx.Steps} titreşim={Audio.Haptics.Count}");
                         break;
                     case "sealife":     // kıyıda deniz dostu: sealife [dolphin|whale|turtle|fish]
                         Debug.Log("[PofiDebug] sealife " + Object.FindAnyObjectByType<World.SeaLife>()?.Now(arg));

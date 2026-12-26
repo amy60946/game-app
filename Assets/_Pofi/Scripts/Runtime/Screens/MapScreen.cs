@@ -682,6 +682,7 @@ namespace Pofi.Screens
             // Harita (kuşbakışı) yalnız bakmak için (kullanıcı, 24 Ekim 2026: "dokunduğum yere karakter kendiliğinden gidiyor,
             // bunu kaldır; bir yere gitmek için yürüyecek"): dokunulan yerin adı söylenir, Okti yürümez.
             if (_overview) { TapOverview(ray); return; }
+            if (OnBoat(screen, ray)) { TapVoyage(_boat.parent.gameObject); return; }      // kıyıdaki keşif teknesi: arkadaşın yanından görünen yerine dokunuldu
             // GB21-6: Okti'nin görünen alanına dokunuş her zaman Okti'ye (çarpışma kutusu ıskalasa da menü açılır, Okti yürümez)
             if (OnPetBody(screen))
             {

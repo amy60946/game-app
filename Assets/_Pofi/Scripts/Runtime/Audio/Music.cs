@@ -104,6 +104,17 @@ namespace Pofi.Audio
             _src.Play();
         }
 
+        /// <summary>Ses motoru baştan kuruldu: parça yeniden doldurulur, kaldığı yerden sürer.</summary>
+        public static void Rebuild()
+        {
+            if (_src == null) return;
+            var at = _src.time; var old = _src.clip; var clip = LoadPcm("Audio/music_island_pcm", 22050);
+            if (clip == null) return;
+            _src.Stop(); _src.clip = clip; if (old != null) Object.Destroy(old);
+            if (_vol <= 0.001f) return;
+            _src.Play(); if (at > 0f && at < clip.length - 0.1f) _src.time = at;
+        }
+
         public static void SetVolume(float volume)
         {
             if (_src == null) { Init(volume); return; }

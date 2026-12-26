@@ -3,9 +3,10 @@ Sonradan eklenen patikaları (island_v6_layout.json "extra_paths") pişmiş zemi
 festival taşındı, kapılarına kısa patika). Arazi yeniden pişirilmez; doku RGB'si mevcut bir patikanın (meydan → Evim) desenini
 döşeyerek, yumuşak kenarla karışır. Alfa (kum ağırlığı) değişmez. Bir kez çalıştırılır; arazi yeniden pişirilirse bu patikalar
 terrain_v6.PATHS'te zaten var (gerek kalmaz).
-Kullanım: python3 -I art/scripts/paint_paths.py
+Kullanım: python3 -I art/scripts/paint_paths.py [kaçıncıdan]   (ör. 2: yalnız sonradan eklenen 3. patika ve sonrası boyanır)
+Ardından zemin ayrıntı maskesi de yeniden pişer (tools/flora-bake).
 """
-import json, os, math
+import json, os, math, sys
 import numpy as np
 from PIL import Image
 
@@ -31,7 +32,7 @@ def vnoise(x, z):
 
 def main():
     lay = json.load(open(LAY))
-    paths = lay.get("extra_paths") or []
+    paths = (lay.get("extra_paths") or [])[int(sys.argv[1]) if len(sys.argv) > 1 else 0:]
     im = Image.open(TEX).convert("RGBA")
     a = np.asarray(im).astype(np.float32)
     H, W = a.shape[:2]

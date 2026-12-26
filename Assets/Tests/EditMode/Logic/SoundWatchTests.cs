@@ -1,0 +1,42 @@
+using NUnit.Framework;
+using Pofi.Logic.Audio;
+
+namespace Pofi.Tests
+{
+    public class SoundWatchTests
+    {
+        private static (int revive, int rebuild) Run(SoundWatch w, double from, double to, System.Func<double, double> dsp, bool call = false)
+        {
+            int a = 0, b = 0; for (var t = from; t < to; t += 0.5) { var s = w.Step(t, dsp(t), call); if (s == SoundAction.Revive) a++; else if (s == SoundAction.Rebuild) b++; } return (a, b);
+        }
+
+        [Test] public void Akan_ses_hic_ellenmez() => Assert.AreEqual((0, 0), Run(new SoundWatch(), 0, 600, t => t));
+
+        [Test] public void Hic_baslamayan_saat_de_yakalanir()
+        {
+            var w = new SoundWatch(); Run(w, 0, 5, t => 1 + t); Assert.Greater(Run(w, 5, 8, _ => 6.0).revive, 0);
+        }
+
+        [Test] public void Gorusmeden_sonra_susan_ses_bir_iki_saniyede_uyandirilir()
+        {
+            var w = new SoundWatch(); Run(w, 0, 10, t => t); var first = -1.0;
+            for (var t = 10.0; t < 20 && first < 0; t += 0.5) if (w.Step(t, 9.5, false) == SoundAction.Revive) first = t;
+            Assert.That(first, Is.InRange(10.0, 11.5));
+        }
+
+        [Test] public void Uyanmayan_ses_motoru_bastan_kurulur_ama_ust_uste_degil()
+        {
+            var w = new SoundWatch(); Run(w, 0, 10, t => t); var (a, b) = Run(w, 10, 40, _ => 9.5); Assert.AreEqual(1, b); Assert.GreaterOrEqual(a, SoundWatch.TriesBeforeRebuild);
+        }
+
+        [Test] public void Gorusme_surerken_seyrek_denenir_motor_kurulmaz()
+        {
+            var w = new SoundWatch(); Run(w, 0, 10, t => t); var (a, b) = Run(w, 10, 70, _ => 9.5, true); Assert.AreEqual(0, b); Assert.That(a, Is.InRange(1, 7));
+        }
+
+        [Test] public void Arkada_gecen_sure_durma_sayilmaz()
+        {
+            var w = new SoundWatch(); Run(w, 0, 10, t => t); w.Rest(500); Assert.AreEqual(SoundAction.None, w.Step(500, 9.5, false)); Assert.AreEqual(SoundAction.None, w.Step(500.5, 9.9, false));
+        }
+    }
+}

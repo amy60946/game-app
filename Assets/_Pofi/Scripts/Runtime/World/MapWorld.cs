@@ -597,6 +597,7 @@ namespace Pofi.World
             col.size = new Vector3(Mathf.Max(1f, b.size.x), Mathf.Max(1f, b.size.y), Mathf.Max(1f, b.size.z));
             Regions[r.Id] = root;
             LabelHeights[r.Id] = Mathf.Max(1.5f, b.max.y - root.position.y + 0.3f);
+            if (r.Id == ShopYard.Region && Terrain.Baked != null) ShopFront.Build(root, r.Yaw);      // önündeki pazar yeri (26 Aralık 2026); dokunma kutusundan sonra: meydana dokunmak dükkâna sokmasın
         }
 
         private void Placeholder(Transform root, RegionDef r, bool unlocked)

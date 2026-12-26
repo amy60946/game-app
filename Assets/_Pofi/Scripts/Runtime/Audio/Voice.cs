@@ -164,6 +164,16 @@ namespace Pofi.Audio
             Resources.UnloadAsset(asset);
         }
 
+        /// <summary>Ses motoru baştan kuruldu: saklanan kayıtlar boşaldı; yarıda kalan cümle baştan okunur.</summary>
+        public static void Rebuild()
+        {
+            var key = CurrentKey; var line = _line;
+            if (_src != null) { _src.Stop(); _src.clip = null; }
+            foreach (var c in Cache.Values) if (c != null) Object.Destroy(c);
+            Cache.Clear(); Order.Clear();
+            if (key != null) Play(key, line);
+        }
+
         private static AudioClip Load(string key)
         {
             if (Cache.TryGetValue(key, out var hit) && hit != null) return hit;

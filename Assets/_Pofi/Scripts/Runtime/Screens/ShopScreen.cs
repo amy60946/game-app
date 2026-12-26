@@ -346,11 +346,45 @@ namespace Pofi.Screens
             // seçilen ürünün adı kartın üstünde; tek yeşil "Al" kartın sağında (alınamıyorsa soluk)
             var cur = views[start + _selected];
             Candy.Caption(card, cur.Item.Name, 44, new Vector2(0.5f, 1f), new Vector2(w, 64f), new Vector2(0f, 40f));
-            var label = cur.State == BuyCheck.AlreadyOwned ? T("shop.owned") : T("shop.buy", cur.Item.Price);
+            if (_buyFor != cur.Item.Id) { _buyFor = cur.Item.Id; _buyQty = 1; }
+            var most = cur.State == BuyCheck.Ok ? ShopRules.MaxQuantity(cur.Item, App.State.Wallet) : 1;
+            cur.Qty = _buyQty = Mathf.Clamp(_buyQty, 1, most);
+            var label = cur.State == BuyCheck.AlreadyOwned ? T("shop.owned") : T("shop.buy", cur.Total);
             var buy = Candy.Pill(card, Candy.Green, label, new Vector2(1f, 0f), new Vector2(300f, 116f), new Vector2(190f, 58f), () => OnTap(cur), "ui_coin", 46);
             _buyBtn = (RectTransform)buy.transform;
             if (cur.State != BuyCheck.Ok) buy.targetGraphic.color = new Color(0.72f, 0.72f, 0.72f, 0.9f);
+            if (cur.Item.IsConsumable && cur.State == BuyCheck.Ok) QtyPicker(card, cur, most, buy, pages > 1 ? 276f : 184f);
             Preview(cur);
+        }
+
+        private int _buyQty = 1; private string _buyFor;
+
+        /// <summary>
+        /// Kaç tane alınacak (26 Aralık 2026): "Al"ın üstünde − adet +. Al düğmesindeki toplam hemen değişir; basılı tutunca hızlı sayar. Raf yeniden
+        /// kurulmaz (basılı duran düğme yok olmasın), yalnız yazılar değişir. Üst sınır eldeki incidir: yetmeyen adet seçilemez.
+        /// </summary>
+        private void QtyPicker(RectTransform card, ShopView cur, int most, Button buy, float y)
+        {
+            var total = buy.transform.Find("Label")?.GetComponent<Text>();
+            var plate = Ui.Rect(card, "Qty", new Vector2(1f, 0f), new Vector2(300f, 96f), new Vector2(190f, y));
+            Ui.Panel(Ui.Rect(plate, "Well", new Vector2(0.5f, 0.5f), new Vector2(150f, 78f)), new Color(1f, 0.965f, 0.875f, 0.96f), 34f).raycastTarget = false;
+            var n = Ui.Label(plate, cur.Qty.ToString(), 52, InfoBar.Ink, new Vector2(0.5f, 0.5f), new Vector2(130f, 76f), FontStyle.Bold);
+            Button less = null, more = null;
+            void Paint()
+            {
+                n.text = cur.Qty.ToString(); if (total != null) total.text = T("shop.buy", cur.Total);
+                less.targetGraphic.color = cur.Qty > 1 ? Candy.White : new Color(0.80f, 0.78f, 0.74f, 0.85f);
+                more.targetGraphic.color = cur.Qty < most ? Candy.White : new Color(0.80f, 0.78f, 0.74f, 0.85f);
+            }
+            bool Step(int d)
+            {
+                var q = Mathf.Clamp(cur.Qty + d, 1, most); if (q == cur.Qty) return false;
+                cur.Qty = _buyQty = q; Paint(); Bump.Play(n.rectTransform, 0.35f); ShopTipDone(); return true;
+            }
+            less = Candy.Pill(plate, Candy.White, "−", new Vector2(0f, 0.5f), new Vector2(92f, 92f), new Vector2(46f, 0f), null, null, 58);
+            more = Candy.Pill(plate, Candy.White, "+", new Vector2(1f, 0.5f), new Vector2(92f, 92f), new Vector2(-46f, 0f), null, null, 58);
+            HoldStep.Add(less.gameObject, () => Step(-1)); HoldStep.Add(more.gameObject, () => Step(1));
+            Paint();
         }
 
         /// <summary>Giyilebilir eşya seçilince pette önizleme (henüz alınmadıysa da).</summary>
@@ -379,13 +413,13 @@ namespace Pofi.Screens
         private void Purchase(ShopView v)
         {
             var pet = App.Data.Pet(App.State.PetId);
-            var r = ShopRules.Buy(v.Item, 1, App.Level, App.State.Wallet, App.State.Inventory, pet, Guid.NewGuid().ToString("N"), App.UtcNow, out _);
+            var r = ShopRules.Buy(v.Item, v.Qty, App.Level, App.State.Wallet, App.State.Inventory, pet, Guid.NewGuid().ToString("N"), App.UtcNow, out _);
             if (r == BuyCheck.Ok)
             {
                 App.Save();
                 App.Stage.Hop(); _set?.Sold(new Vector3(0f, 0.95f, -0.1f));
                 Audio.Sfx.Play(Audio.SfxKind.Coin);
-                _bubble.Say(v.Item.IsWearable ? T("shop.bought_wear", v.Item.Name) : T("shop.bought", v.Item.Name));
+                _bubble.Say(v.Item.IsWearable ? T("shop.bought_wear", v.Item.Name) : v.Qty > 1 ? T("shop.bought_many", v.Qty, v.Item.Name) : T("shop.bought", v.Item.Name));
                 if (v.Item.IsWearable)
                 {
                     App.State.Inventory.TryEquip(pet, v.Item); App.Save();
@@ -394,6 +428,7 @@ namespace Pofi.Screens
                 }
                 if (_coach != null && _coach.Id == "guide_shop") { _coach.Done(); _coach = null; }
                 App.RecordActivity("item_bought");
+                _buyQty = 1;      // sonraki alışveriş yeniden birden başlar
                 Fill();
                 if (v.Item.Category == ItemCategory.Seed) SeedTourBought();
                 _ = App.SyncNow();
@@ -600,7 +635,7 @@ namespace Pofi.Screens
         private void OnDisable()
         {
             if (!_paid || _paying == null || App == null || App.State == null) return; var v = _paying; _tray = null; _paying = null; _paid = false; var pet = App.Data.Pet(App.State.PetId);
-            if (ShopRules.Buy(v.Item, 1, App.Level, App.State.Wallet, App.State.Inventory, pet, Guid.NewGuid().ToString("N"), App.UtcNow, out _) != BuyCheck.Ok) return;
+            if (ShopRules.Buy(v.Item, v.Qty, App.Level, App.State.Wallet, App.State.Inventory, pet, Guid.NewGuid().ToString("N"), App.UtcNow, out _) != BuyCheck.Ok) return;
             App.SaveTogether(() => { if (v.Item.IsWearable) { App.State.Inventory.TryEquip(pet, v.Item); App.RecordActivity("item_equipped"); App.RecordActivity("wear_bought"); } App.RecordActivity("item_bought"); }); _ = App.SyncNow();
         }
 

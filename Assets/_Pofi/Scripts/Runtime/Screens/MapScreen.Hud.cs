@@ -1056,6 +1056,7 @@ namespace Pofi.Screens
                     break;
                 }
             }
+            if (key == "hud.jump" && VoyageAction(p, out var sail)) { key = "hud.voyage"; icon = "ui_boat"; act = sail; }      // kıyıdaki keşif teknesi (26 Aralık 2026)
             if (key == "hud.jump" && _world.Walker.Swimming) { key = "hud.dive"; icon = "act_dive"; act = Dive; }      // suda tuş "Dalış" (23 Aralık 2026)
             if (key == "hud.jump" && SiteFogAction(p, out var hact)) { key = "hud.place"; icon = "ui_sunstone"; act = hact; }   // GB19 kulübe sisi
             if (key == "hud.jump" && SpotAction(p, out var sact)) { key = "hud.place"; icon = "ui_sunstone"; act = sact; }

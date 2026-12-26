@@ -14,14 +14,72 @@ extern "C" void PofiHapticIOS(int strength)
     });
 }
 
-extern "C" void PofiAudioPlayback()
+// ---- Sesin sürekliliği (26 Aralık 2026) ----
+// Görüşme, Siri ya da alarm oturumu kapatır. Oyun ekranda kaldıysa (kulaklıktan açılan görüşme) uygulama "arkaya gidip gelmez", Unity de
+// sesini yeniden açmaz. Kesinti bitince oturum yeniden açılır ve Unity'nin ses motoru uyandırılır; hat henüz bırakılmadıysa birkaç kez denenir.
+#include "UnityInterface.h"
+
+static int gPofiAudioTurn = 0;            // yeni deneme eskisini geçersiz kılar
+static bool gPofiAudioCall = false;       // kesinti sürüyor
+static bool gPofiAudioLost = false;       // ses hizmeti baştan başladı: motor yeniden kurulmalı
+
+static BOOL PofiAudioOpen()
 {
     NSError *err = nil;
-    [[AVAudioSession sharedInstance] setCategory:AVAudioSessionCategoryPlayback
-                                     withOptions:AVAudioSessionCategoryOptionMixWithOthers
-                                           error:&err];
-    [[AVAudioSession sharedInstance] setActive:YES error:&err];
+    AVAudioSession *s = [AVAudioSession sharedInstance];
+    [s setCategory:AVAudioSessionCategoryPlayback withOptions:AVAudioSessionCategoryOptionMixWithOthers error:&err];
+    err = nil;
+    return [s setActive:YES error:&err] && err == nil;
 }
+
+static void PofiAudioTry(int left, int turn)
+{
+    if (turn != gPofiAudioTurn) return;
+    if (PofiAudioOpen())
+    {
+        UnitySetAudioSessionActive(0);
+        UnitySetAudioSessionActive(1);    // ses motoru uyanır; oturumun türünü kendi ayarına çevirebilir
+        PofiAudioOpen();
+        return;
+    }
+    if (left <= 0) return;
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.7 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{ PofiAudioTry(left - 1, turn); });
+}
+
+static void PofiAudioWatch()
+{
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        NSNotificationCenter *c = [NSNotificationCenter defaultCenter];
+        NSOperationQueue *q = [NSOperationQueue mainQueue];
+        [c addObserverForName:AVAudioSessionInterruptionNotification object:nil queue:q usingBlock:^(NSNotification *n) {
+            NSUInteger type = [n.userInfo[AVAudioSessionInterruptionTypeKey] unsignedIntegerValue];
+            gPofiAudioCall = type == AVAudioSessionInterruptionTypeBegan;
+            if (!gPofiAudioCall) PofiAudioTry(8, ++gPofiAudioTurn);
+        }];
+        [c addObserverForName:AVAudioSessionMediaServicesWereResetNotification object:nil queue:q usingBlock:^(NSNotification *n) { gPofiAudioLost = true; }];
+        [c addObserverForName:UIApplicationDidBecomeActiveNotification object:nil queue:q usingBlock:^(NSNotification *n) { gPofiAudioCall = false; }];
+    });
+}
+
+extern "C" void PofiAudioPlayback()
+{
+    PofiAudioWatch();
+    PofiAudioOpen();
+}
+
+extern "C" void PofiAudioRevive() { PofiAudioTry(0, ++gPofiAudioTurn); }
+
+// 1: görüşme / kesinti sürüyor · 2: ses motoru yeniden kurulmalı (okununca sıfırlanır)
+extern "C" int PofiAudioState()
+{
+    int s = (gPofiAudioCall ? 1 : 0) | (gPofiAudioLost ? 2 : 0);
+    gPofiAudioLost = false;
+    return s;
+}
+
+// Yalnız deneme (benzetim): görüşme gelmiş gibi sesi keser.
+extern "C" void PofiAudioCut() { UnitySetAudioSessionActive(0); }
 
 // PofiKeychain*: oturum yenileme belirteci iOS Keychain'de (güvenlik denetimi M4; PlayerPrefs yedeklere düz yazı düşer).
 // Erişim: cihaz ilk açıldıktan sonra, YALNIZ BU CİHAZ (yedekle başka cihaza taşınmaz). Saf CoreFoundation (ARC'den bağımsız).

@@ -77,6 +77,21 @@ namespace Pofi.Tests.Logic
         }
 
         [Test]
+        public void Yiyecek_ve_temizlik_birden_cok_alinir_giysi_tek_alinir()
+        {
+            var pofi = D.Pet("pet_01"); var apple = D.Item("food_apple"); var soap = D.Item("clean_soap");
+            Assert.AreEqual(1, ShopRules.MaxQuantity(D.Item("hat_cap"), new Wallet { ServerCoins = 500 }));
+            Assert.AreEqual(20, ShopRules.MaxQuantity(apple, new Wallet { ServerCoins = 500 }));               // sunucu bir harcamada en çok 20 kabul eder
+            Assert.AreEqual(1, ShopRules.MaxQuantity(apple, new Wallet { ServerCoins = 0 }));
+            var w = new Wallet { ServerCoins = 17 }; var inv = new Inventory(); var most = ShopRules.MaxQuantity(soap, w);
+            Assert.AreEqual(17 / soap.Price, most);
+            Assert.AreEqual(BuyCheck.Ok, ShopRules.Buy(soap, most, 5, w, inv, pofi, "t1", Now, out var spend));
+            Assert.AreEqual(most, inv.CountOf("clean_soap")); Assert.AreEqual(most, spend.Quantity); Assert.AreEqual(most * soap.Price, spend.Amount);
+            Assert.AreEqual(17 - most * soap.Price, w.Available);
+            Assert.AreEqual(BuyCheck.NotEnoughCoins, ShopRules.Buy(soap, 1, 5, w, inv, pofi, "t2", Now, out _));
+        }
+
+        [Test]
         public void Changing_pet_keeps_inventory_and_unequips_only_what_does_not_fit()
         {
             var inv = new Inventory();

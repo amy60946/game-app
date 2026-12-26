@@ -20,7 +20,7 @@ namespace Pofi.Screens
         private void StartPay(ShopView v)
         {
             if (Th.Band == AgeBand.C || v.Item.Price <= 0) { Purchase(v); return; }
-            _tray = new PearlTray(v.Item.Price, App.State.Wallet.Available); _paying = v; _paid = false; if (_coach != null) { _coach.Done(); _coach = null; }
+            _tray = new PearlTray(v.Total, App.State.Wallet.Available); _paying = v; _paid = false; if (_coach != null) { _coach.Done(); _coach = null; }
             _set?.Nod(); DrawPay(-1); if (App.State.SeenTips.Add(PayTip)) { App.Save(); var say = T("shop.pay_tip"); _bubble.Say(say); Audio.Voice.Say(say); }
         }
 
@@ -33,7 +33,7 @@ namespace Pofi.Screens
         {
             Ui.Clear(_shelf); _shelfWidth = Ui.CanvasWidth(_shelf); const float w = 980f, h = 400f; var fit = Ui.FitScale(w * 0.5f, _shelfWidth * 0.42f - 40f); var card = Ui.Rect(_shelf, "Pay", new Vector2(0.58f, 0f), new Vector2(w, h), new Vector2(0f, 46f + h * 0.5f * fit)); card.localScale = new Vector3(fit, fit, 1f); InfoBar.Paper(card.gameObject.AddComponent<Image>());
             // fiyat: ürün simgesi ve istenen inci
-            Ui.IconImage(card, _paying.Item.Id, new Vector2(0f, 1f), 118f, new Vector2(112f, -96f)); Candy.Badge(card, "ui_coin", _tray.Price.ToString(), new Vector2(0f, 1f), new Vector2(0.5f, 0.5f), new Vector2(112f, -190f), 62f, 160f);
+            var goods = Ui.Rect(card, "Goods", new Vector2(0f, 1f), new Vector2(118f, 118f), new Vector2(112f, -96f)); Ui.IconImage(goods, _paying.Item.Id, new Vector2(0.5f, 0.5f), 118f); if (_paying.Qty > 1) Candy.Count(goods, 56f).text = "×" + _paying.Qty; Candy.Badge(card, "ui_coin", _tray.Price.ToString(), new Vector2(0f, 1f), new Vector2(0.5f, 0.5f), new Vector2(112f, -190f), 62f, 160f);
             var left = Ui.Label(card, _tray.Enough ? (_tray.Change > 0 ? T("shop.pay_change", _tray.Change) : T("shop.pay_done")) : T("shop.pay_left", _tray.Left), 34, InfoBar.Ink, new Vector2(0f, 0f), new Vector2(210f, 100f), FontStyle.Bold); left.rectTransform.anchoredPosition = new Vector2(112f, 88f); left.resizeTextForBestFit = true; left.resizeTextMinSize = 22; left.resizeTextMaxSize = 34;
             // tepsi: oyulmuş ahşap
             _trayRt = Ui.Rect(card, "Tray", new Vector2(0f, 1f), new Vector2(690f, 186f), new Vector2(574f, -118f)); Ui.Panel(Ui.Rect(_trayRt, "Rim", new Vector2(0.5f, 0.5f), new Vector2(690f, 186f), new Vector2(0f, -4f)), new Color(0.45f, 0.27f, 0.12f), 84f).raycastTarget = false; Ui.Panel(Ui.Rect(_trayRt, "Wood", new Vector2(0.5f, 0.5f), new Vector2(684f, 180f)), new Color(0.76f, 0.53f, 0.29f), 82f).raycastTarget = false; Ui.Panel(Ui.Rect(_trayRt, "Well", new Vector2(0.5f, 0.5f), new Vector2(646f, 144f), new Vector2(0f, -2f)), new Color(0.55f, 0.35f, 0.17f), 66f).raycastTarget = false; Ui.Panel(Ui.Rect(_trayRt, "Felt", new Vector2(0.5f, 0.5f), new Vector2(636f, 134f), new Vector2(0f, -5f)), new Color(0.35f, 0.62f, 0.64f), 62f).raycastTarget = false;

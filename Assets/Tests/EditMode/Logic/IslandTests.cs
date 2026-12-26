@@ -143,6 +143,30 @@ namespace Pofi.Tests.Logic
             Assert.IsTrue(Pofi.Logic.Meta.DailyChest.Ready(s.DailyQuests) == (ready.Count == s.DailyQuests.Ids.Count));
         }
 
+        /// <summary>Oguz, 26 Aralık 2026: "Kumsalda bir kale kur" oynanmadan bitmiş görünüyordu. Gün dönünce görev listesi yenileniyor
+        /// ama dünkü sayaçlar ilk eyleme kadar "bugün" sayılıyordu.</summary>
+        [Test]
+        public void Dunku_oyun_bugunun_gorevini_bitirmez()
+        {
+            var data = TestData.Load();
+            var levels = new LevelTable(data.Levels);
+            var s = GameState.NewFor("child_a", DateTime.UtcNow);
+            s.Xp.TotalXp = levels.TotalXpFor(12);
+            for (var day = 0; day < 40; day++)
+            {
+                var local = new DateTime(2026, 11, 1, 9, 0, 0).AddDays(day);
+                Activity.EnsureQuests(s, data, levels, local);   // sabah görev penceresi açılır: henüz hiçbir şey yapılmadı
+                Assert.AreEqual(0, Pofi.Logic.Meta.DailyQuests.Ready(s.DailyQuests, data, s.Counters).Count, "gün " + day + ": oynanmadan biten görev");
+                foreach (var id in s.DailyQuests.Ids)
+                {
+                    Assert.AreEqual(0, Pofi.Logic.Meta.DailyQuests.Progress(data.DailyQuests.First(q => q.Id == id), s.Counters), id);
+                    Assert.AreEqual(0, Activity.ClaimQuest(s, data, levels, id).QuestXp, id);
+                }
+                foreach (var q in data.DailyQuests) Activity.Record(s, data, levels, q.Counter, q.Target, local.AddHours(5));   // gün boyu hepsi oynanır
+                Assert.AreEqual(s.DailyQuests.Ids.Count, Pofi.Logic.Meta.DailyQuests.Ready(s.DailyQuests, data, s.Counters).Count);
+            }
+        }
+
         [Test]
         public void Bitmemis_gorevin_odulu_alinmaz()
         {

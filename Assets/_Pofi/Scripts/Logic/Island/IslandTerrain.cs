@@ -178,6 +178,8 @@ namespace Pofi.Logic.Island
                 }
             }
             CliffPines = Wilds.Cliffs(this, _props); foreach (var w in CliffPines) BlockDisc(w.X, w.Z, 0.45f);      // gövdenin içinden geçilmez
+            var shop = _field != null ? Regions.FirstOrDefault(r => r.Id == ShopYard.Region) : null;      // dükkânın önündeki pazar yerinin eşyası
+            if (shop != null) foreach (var w in ShopYard.Things) { var (wx, wz) = ShopYard.At(shop, w.X, w.Z); BlockDisc(wx, wz, w.Radius); }
             BuildSwim();      // engellerden sonra: sığdaki kayanın içinden yüzülmez
             BuildMain();
             if (_field != null) ResolveDoors();
