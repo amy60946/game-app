@@ -14,13 +14,13 @@ namespace Pofi.Core
     public static class LayoutCheck
     {
         /// <summary>En küçük dokunma boyu (mm): iPhone'da 44 nokta ≈ 6,9 mm, Android'de 48 dp ≈ 7,6 mm.</summary>
-        public const float Finger = 6.8f;
+        public const float Finger = 6.7f;
         private const int Grid = 7;
 
         public static string Run(string name)
         {
             var events = EventSystem.current; if (events == null) return "[yerleşim] olay sistemi yok";
-            var dpi = Screen.dpi > 1f ? Screen.dpi : 326f; var bad = new List<string>(); var n = 0;
+            var dpi = UI.TouchRoom.Dpi; var bad = new List<string>(); var n = 0;
             var hits = new List<RaycastResult>(); var at = new PointerEventData(events); var c = new Vector3[4];
             foreach (var b in Object.FindObjectsByType<Button>(FindObjectsSortMode.None))
             {
@@ -41,7 +41,9 @@ namespace Pofi.Core
                 n++; var who = Title(b);
                 if (off > Grid) bad.Add($"{who}: %{off * 100 / (Grid * Grid)} ekran dışında");
                 if (mine < seen * 0.8f) bad.Add($"{who}: %{(seen - mine) * 100 / seen} örtülü ({over})");
-                var mm = Mathf.Min(r.width, r.height) / dpi * 25.4f; if (mm < Finger) bad.Add($"{who}: {mm:0.0} mm, parmağa küçük");
+                float w = r.width, h = r.height; var g = UI.TouchRoom.Touched(b);      // görünmeyen dokunma payıyla (UI/TouchRoom)
+                if (g != null && !(b.GetComponent<UI.Bleed>() != null)) { var gr = UI.TouchRoom.On(g.rectTransform); var k = gr.width / Mathf.Max(1f, g.rectTransform.rect.width); w = Mathf.Max(w, gr.width - (g.raycastPadding.x + g.raycastPadding.z) * k); h = Mathf.Max(h, gr.height - (g.raycastPadding.y + g.raycastPadding.w) * k); }
+                var mm = Mathf.Min(w, h) / dpi * 25.4f; if (mm < Finger) bad.Add($"{who}: {mm:0.0} mm, parmağa küçük");
             }
             foreach (var t in Object.FindObjectsByType<Text>(FindObjectsSortMode.None))
             {

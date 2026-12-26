@@ -387,6 +387,7 @@ namespace Pofi.Core
             Instance = this;
             gameObject.AddComponent<AndroidBack>().Init(this);   // yalnız Android'de çalışır
             _memory = gameObject.AddComponent<MemoryCare>();
+            gameObject.AddComponent<TouchRoom>();                // küçük düğmelere görünmeyen dokunma payı
 #if POFI_SIM
             gameObject.AddComponent<SimCommands>();              // Mac'teki iPhone benzetimi: komutlar dosyadan
 #endif
