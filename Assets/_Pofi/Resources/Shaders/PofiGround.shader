@@ -194,7 +194,7 @@ Shader "Pofi/Ground"
                     float2 t = float2(f, q.y - sd * 0.075); float ang = abs(t.y) - (t.x + 0.060) * 0.55;
                     tr = (1.0 - smoothstep(0.007, 0.019, min(abs(t.y), abs(ang)))) * step(-0.060, t.x) * step(t.x, 0.080) * 0.8;
                 }
-                tr = saturate(tr * 1.6) * step(0.15, hs) * nearK * smoothstep(0.28, 0.50, b.g + a.g * 0.4);      // yer yer rüzgâr silmiş
+                tr = saturate(tr * 1.6) * step(0.15, hs) * nearK * (1.0 - smoothstep(0.00006, 0.00040, max(dot(px, px), dot(py, py)))) * smoothstep(0.28, 0.50, b.g + a.g * 0.4);      // yer yer rüzgâr silmiş
                 return float3(h * (1.0 - tr * 0.6) - tr * 0.045, hollow, tr);
             }
 
@@ -202,7 +202,10 @@ Shader "Pofi/Ground"
             float3 Real(float3 albedo, float3 n, float3 ws, float sand, float snowK, float camd, float3 nz, float rockK)
             {
                 Light light = GetMainLight(TransformWorldToShadowCoord(ws)); float3 sun = light.color * _PofiSky.z, L = light.direction, V = normalize(GetCameraPositionWS() - ws);
-                float2 p = ws.xz; float rough = 0.9, wet = 0.0, under = 0.0, depth = 0.0; float cav = 1.0, sheen = 0.0; float3 c = PofiGreen(albedo) * lerp(1.30, 1.0, sand);
+                float2 p = ws.xz; float rough = 0.9, wet = 0.0, under = 0.0, depth = 0.0; float cav = 1.0, sheen = 0.0;
+                // çimen kuma bulanık yeşil bir haleyle değil, tutam tutam biter
+                float yes = saturate((albedo.g - max(albedo.r, albedo.b)) / max(albedo.g, 0.02) * 9.0); sand = lerp(sand, smoothstep(0.34, 0.54, sand + (nz.g - 0.5) * 0.42 + (nz.b - 0.5) * 0.24), yes);
+                float3 c = PofiGreen(albedo) * lerp(1.30, 1.0, sand);
                 // çimen: adanın yeşili nerede ve ne tondaysa orada gerçek çimen yaprakları; toprağa geçişte önce uzun tutamlar kalır
                 float ot = saturate((albedo.g - max(albedo.r, albedo.b)) / max(albedo.g, 0.02) * 5.0) * (1.0 - sand) * (1.0 - snowK) * (1.0 - rockK);
                 [branch] if (ot > 0.01)
@@ -213,6 +216,14 @@ Shader "Pofi/Ground"
                     float k = smoothstep(0.0, 0.22, ot - 0.55 + (on.z - 0.35) * 1.1); float3 hue = c / max(c.g, 0.02) / float3(0.652, 1.0, 0.128);
                     float3 oc = t * (c.g * 0.80 / 0.115) * lerp(float3(1.0, 1.0, 1.0), hue, 0.42) * lerp(0.86, 1.14, nz.g);
                     c = lerp(c, oc, k); cav = lerp(1.0, lerp(0.50, 1.10, on.z), k * (1.0 - w2)); float2 e = (on.xy * 2.0 - 1.0) * k * (1.0 - w2) * 0.75; n = normalize(n - float3(e.x, 0.0, e.y));
+                }
+                // tepedeki donmuş toprak: pişmiş renk burada bulanık; tane, kesek ve kuru ot kırıntısı üstüne gelir
+                float top = smoothstep(6.0, 8.0, ws.y) * (1.0 - sand) * (1.0 - snowK) * (1.0 - rockK) * (1.0 - ot);
+                [branch] if (top > 0.02)
+                {
+                    float2 q = float2(p.x * 0.8 + p.y * 0.6, p.y * 0.8 - p.x * 0.6); float3 t = SAMPLE_TEXTURE2D(_PofiSand, sampler_PofiSand, q / 1.7).rgb, tn = SAMPLE_TEXTURE2D(_PofiSandN, sampler_PofiSandN, q / 1.7).xyz, g = SAMPLE_TEXTURE2D(_PofiNoise, sampler_PofiNoise, p / 2.3).rgb;
+                    float kes = smoothstep(0.35, 0.68, g.g * 0.6 + g.b * 0.4), l = dot(t, float3(0.3, 0.6, 0.1)) / 0.36; float3 yer = lerp(c, dot(c, float3(0.3, 0.6, 0.1)) * float3(1.12, 1.0, 0.80), 0.45) * lerp(1.0, l, 0.95) * lerp(0.58, 0.98, kes) * lerp(float3(0.90, 0.92, 0.98), float3(1.03, 1.0, 0.92), g.r);
+                    float2 e = tn.xy * 2.0 - 1.0; c = lerp(c, yer, top); n = normalize(n - float3(e.x, 0.0, e.y) * 1.1 * top); cav = lerp(cav, lerp(0.72, 1.06, kes), top);
                 }
                 [branch] if (rockK > 0.01)
                 {
@@ -333,7 +344,9 @@ Shader "Pofi/Ground"
                 }
                 float3 sx = ddx(i.positionWS), sy = ddy(i.positionWS), s1 = cross(sy, n), s2 = cross(n, sx); float sdet = dot(sx, s1);
                 float hx = ddx(snowH), hy = ddy(snowH);
-                if (snowK > 0.01) n = normalize(abs(sdet) * n - sign(sdet) * lerp(0.70, 1.10, snowN) * (hx * s1 + hy * s2) + n * 1e-9);
+                // uzakta ve yatık bakışta bir piksel birkaç kırışığı birden örter: eğim noktalanmasın diye söner
+                float ayak = max(dot(px, px), dot(py, py)), kar = snowK * snowK * (1.0 - smoothstep(0.0002, 0.0040, ayak));
+                if (snowK > 0.01) n = normalize(abs(sdet) * n - sign(sdet) * lerp(0.70, 1.10, snowN) * (_PofiSky.w > 0.5 ? kar : 1.0) * (hx * s1 + hy * s2) + n * 1e-9);
                 [branch] if (_PofiSky.w > 0.5) return half4(Real(albedo, n, i.positionWS, sand * (1.0 - steep), snowK, camd, nz, steep), 1.0);
                 // ıslak kum: suya yakın alçak kum koyulaşır
                 float wet = saturate((_WetLevel - i.positionWS.y) / _WetLevel) * sand;
