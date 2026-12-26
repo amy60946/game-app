@@ -367,6 +367,8 @@ namespace Pofi.Core
                     var s = a.Length > 1 ? book.Scene(a[1]) : null; if (s == null || UI.StoryPlayer.Playing) return true;
                     UI.StoryPlayer.Play(app.Overlay.transform, app.Theme, book, s, a.Length > 2 ? UI.StoryPlayer.Mode.Cinema : UI.StoryPlayer.Mode.Island, app.Theme.Band, app.State.PetName, app.State.PetId, app.Loc.Get("story.go"), app.Loc.Get("story.skip"), () => { }); return true;
                 case "filmtext": Debug.Log("[story] " + Screens.MapScreen.DebugFilmText(arg.Substring(9), book)); return true;   // sahnelenişi bellekte değiştir (deneme)
+                case "sets":   // sahne köşeleri: oyuncunun önü kapalı kalıyor mu (bütün ada, uzun sürer)
+                    Object.FindAnyObjectByType<Screens.MapScreen>()?.DebugFilmSets(a.Length > 1 ? new[] { a[1] } : book.Scenes.ConvertAll(x => x.Id)); return true;
                 case "film":   // ana sahneyi film gibi oynat: story film ch3_sheep
                     if (Object.FindAnyObjectByType<Screens.MapScreen>()?.DebugFilm(a.Length > 1 ? a[1] : "ch3_sheep") != true) Debug.Log("[story] film kurulamadı"); return true;
                 case "list":

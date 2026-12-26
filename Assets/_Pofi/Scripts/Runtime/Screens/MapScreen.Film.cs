@@ -27,7 +27,7 @@ namespace Pofi.Screens
             public FilmScript Script;
             public StoryScene Scene;
             public Vector2 O, Dir, Side;         // başlangıç noktası, sahne ekseni, kamera yönü
-            public Vector2 Start; public float StartYaw;
+            public Vector2 Start; public float StartYaw; public int Shut;      // Shut: önü kapalı kalan oyuncu sayısı (0 olmalı)
             public readonly Dictionary<string, FilmActor> Cast = new Dictionary<string, FilmActor>();
             public FilmActor Okti;
             public Transform Root;
@@ -74,7 +74,7 @@ namespace Pofi.Screens
             _cine = true;   // buradan sonra dokunma ve ada akışı durur
             _cinePos = _camPos; _cineLook = _camLook; _cineFov = App.Stage.Camera.fieldOfView;
             w.Steer(Vector2.zero); w.Stop();
-            FilmSet set = null; yield return FindSet(script, w, x => set = x);
+            FilmSet set = null; yield return FindSet(script, w, w.Position, x => set = x);
             if (set == null || _world == null || _world.Walker != w) { _cine = false; _cineFov = 48f; ok(false); yield break; }
             set.Scene = scene;
             var veil = FilmVeil.Create(App.Overlay.transform);
@@ -135,16 +135,16 @@ namespace Pofi.Screens
         }
 
         /// <summary>Oyuncuların ve kameranın sığdığı, arkasında istenen yerin göründüğü en açık köşe.</summary>
-        private IEnumerator FindSet(FilmScript f, PetWalker w, System.Action<FilmSet> found)
+        private IEnumerator FindSet(FilmScript f, PetWalker w, Vector2 here, System.Action<FilmSet> found)
         {
             var clock = System.Diagnostics.Stopwatch.StartNew();
-            var here = new Vector2(w.Position.x, w.Position.y); var anchor = PlaceOf(f.Place, here, out var reach);
+            var anchor = PlaceOf(f.Place, here, out var reach);
             var back = f.Back == "sea" || f.Back == "" ? anchor : PlaceOf(f.Back, here, out _);
             var toward = f.Back != "sea" && (f.Back != "" || f.Place != "here");
             var door = Vector2.zero; if (f.Place == "board" || f.Place == "cave" || f.Place == "shop" || f.Place == "lighthouse" || f.Place == "festival") { var d0 = DoorOf(RegionOf(f.Place)); if (d0.HasValue && (d0.Value - anchor).sqrMagnitude > 0.2f) door = (d0.Value - anchor).normalized; }   // yapının yüzü görünsün
             var spots = new List<Vector2>(); if (f.Place == "here") spots.Add(here);
             for (var r = f.Place == "here" ? 2f : reach + 2.5f; r <= reach + 14f; r += 2.3f) for (var a = 0; a < 16; a++) { var q = a * Mathf.PI / 8f; var p = anchor + new Vector2(Mathf.Cos(q), Mathf.Sin(q)) * r; if (w.CanStand(p.x, p.y)) spots.Add(p); }
-            (Vector2 O, Vector2 D, Vector2 S)? best = null; var bestScore = -40f; var posts = Posts(anchor, reach + 20f);
+            (Vector2 O, Vector2 D, Vector2 S)? best = null; var bestScore = -90f; var hidden = 0; var posts = Posts(anchor, reach + 20f); var rocks = Rocks(anchor, reach + 24f);
             foreach (var o in spots)
             {
                 if (clock.ElapsedMilliseconds >= 4) { yield return null; clock.Restart(); }   // arama karelere bölünür, ada takılmaz
@@ -173,19 +173,17 @@ namespace Pofi.Screens
                         if (score <= bestScore) continue;
                         var eye = mid + s * 6.5f; if (Physics.Linecast(_world.World(mid.x, mid.y) + Vector3.up * 1.2f, _world.World(eye.x, eye.y) + Vector3.up * 2f)) score -= 7f;
                         if (score <= bestScore) continue;
-                        // kameradan her oyuncuya bakış: arada ağaç, kaya ya da yapı varsa o köşe seçilmez
-                        foreach (var c in f.Cast)
-                        {
-                            if (c.Kind != null) continue; var p = o + d * c.Along + s * c.Side; var line = p - eye; var len = line.magnitude;
-                            for (var t = 1f; t < len - 1.1f; t += 0.45f) { var q = eye + line * (t / len); if (Dry(q) && !_terrain.Walkable(q.x, q.y)) { score -= 5f; break; } }
-                        }
-                        if (score <= bestScore) continue;
+                        // kameradan her oyuncuya (Okti dahil) bakış: arada ağaç, yapı ya da kaya varsa o köşe ancak başka yer yoksa seçilir
+                        // (26 Aralık 2026: deniz manzarasının puanı kayayı bastırıyordu, "koyun" sahnesinde oyuncular kayanın arkasında kaldı)
+                        var shut = SeenFrom(eye, p0, rocks) ? 0 : 1; foreach (var c in f.Cast) if (c.Kind == null && !SeenFrom(eye, o + d * c.Along + s * c.Side, rocks)) shut++;
+                        score -= shut * 14f; if (score <= bestScore) continue;
+                        hidden = shut;
                         bestScore = score; best = (o, d, s);
                     }
                 }
             }
             if (best == null) { found(null); yield break; }
-            found(new FilmSet { Script = f, O = best.Value.O, Dir = best.Value.D, Side = best.Value.S, Start = here, StartYaw = w.Heading });
+            found(new FilmSet { Script = f, O = best.Value.O, Dir = best.Value.D, Side = best.Value.S, Start = here, StartYaw = w.Heading, Shut = hidden });
         }
 
         /// <summary>Yakındaki ince uzun şeyler (direk, fener direği, tabela): yürünür yerde durabilirler ama yüzün önüne gelmemeli.</summary>
@@ -198,6 +196,47 @@ namespace Pofi.Screens
                 var p = _world.transform.InverseTransformPoint(b.center); var q = new Vector2(p.x, p.z); if ((q - at).sqrMagnitude < r * r && m.GetComponentInParent<PetWalker>() == null && m.GetComponentInParent<Resident3D>() == null) list.Add(q);
             }
             return list;
+        }
+
+        /// <summary>Yakındaki kayalar ve dev kütükler: gövdeleri engel haritasındakinden geniştir, kameranın önünü asıl onlar kapatır.</summary>
+        private List<Rect> Rocks(Vector2 at, float r)
+        {
+            var list = new List<Rect>(); var mat = NatureMeshes.Mat;
+            foreach (var m in _world.GetComponentsInChildren<MeshRenderer>())
+            {
+                if (m.sharedMaterial != mat) continue; var b = m.bounds; if (b.size.y < 0.9f || b.size.x > 11f || b.size.z > 11f || b.size.x < 0.7f || b.size.z < 0.7f) continue;
+                var p = _world.transform.InverseTransformPoint(b.center); if ((new Vector2(p.x, p.z) - at).sqrMagnitude > r * r || p.y + b.extents.y - _terrain.Height(p.x, p.z) < 0.9f) continue;
+                var e = new Vector2(b.extents.x, b.extents.z) * 0.86f; list.Add(new Rect(p.x - e.x, p.z - e.y, e.x * 2f, e.y * 2f));
+            }
+            return list;
+        }
+
+        /// <summary>Kameranın yerinden oyuncu görünüyor mu (arada ağaç, yapı, kaya yok).</summary>
+        private bool SeenFrom(Vector2 eye, Vector2 p, List<Rect> rocks)
+        {
+            var line = p - eye; var len = line.magnitude;
+            for (var t = 0f; t < len - 0.6f; t += 0.45f)
+            {
+                var q = eye + line * (t / len); if (t >= 1f && t < len - 1.1f && Dry(q) && !_terrain.Walkable(q.x, q.y)) return false;
+                foreach (var k in rocks) if (k.Contains(q)) return false;
+            }
+            return true;
+        }
+
+        /// <summary>Deneme: sahnelerin köşesini adanın her yanından arar, oyuncunun önü kapalı kalan yerleri yazar ("story sets").</summary>
+        public void DebugFilmSets(IEnumerable<string> ids) => StartCoroutine(FilmSets(ids.ToList()));
+
+        private IEnumerator FilmSets(List<string> ids)
+        {
+            var w = _world.Walker; var from = new List<Vector2>(); for (var x = -96f; x <= 96f; x += 12f) for (var z = -72f; z <= 72f; z += 12f) if (w.CanStand(x, z) && Dry(new Vector2(x, z))) from.Add(new Vector2(x, z));
+            var bad = 0; var all = 0;
+            foreach (var id in ids)
+            {
+                var f = Film.For(id); if (f == null) continue; var no = new List<string>(); var n = 0;
+                foreach (var h in f.Place == "here" ? from : new List<Vector2> { w.Position }) { FilmSet set = null; yield return FindSet(f, w, h, x => set = x); n++; if (set == null || set.Shut > 0) no.Add($"{h.x:0},{h.y:0}:{(set == null ? "yer yok" : set.Shut.ToString())}"); }
+                all += n; bad += no.Count; Debug.Log($"[story] köşe {id} {n - no.Count}/{n} " + string.Join(" ", no.Take(12)));
+            }
+            Debug.Log($"[story] köşeler bitti {all - bad}/{all}");
         }
 
         /// <summary>Ayak kuruda mı: Okti yüzebildiği için sığ su da "durulur" sayılır, sahnede kimse suya batmasın.</summary>
