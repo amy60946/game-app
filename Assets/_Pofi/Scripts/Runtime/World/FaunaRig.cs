@@ -119,7 +119,7 @@ namespace Pofi.World
             var go = new GameObject("tortoises"); go.transform.SetParent(world.transform, false); var c = go.AddComponent<Tortoises>(); c._world = world;
             for (var i = 0; i < FaunaSpots.Tortoises.Length; i++)
             {
-                var (x, z, r) = FaunaSpots.Tortoises[i]; var mind = new Tortoise(world.Terrain, x, z, r, Size, 40 + i); if (!mind.Ok) continue;
+                var (x, z, r) = FaunaSpots.Tortoises[i]; var mind = new Tortoise(world.Terrain, x, z, r, Size, 40 + i); if (!mind.Ok) continue; world.Plants?.KeepClear(x, z, r);      // iri otlar kaplumbağayı örtmesin; çim kalır
                 var t = new GameObject("tortoise").transform; t.SetParent(go.transform, false); t.localScale = Vector3.one * Size; var rig = FaunaKit.Attach(FaunaKit.Tortoise, t, TortoisePose.Bones); if (rig == null || !rig.Ok) { Destroy(t.gameObject); continue; }
                 var o = new One { T = t, Rig = rig, Mind = mind, Age = i * 7.3f }; c._all.Add(o); c.Put(o, 1f);
             }
