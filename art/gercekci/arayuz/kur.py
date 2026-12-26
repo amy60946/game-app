@@ -21,7 +21,7 @@ if __name__ == '__main__':
         for y in sorted(os.listdir(OYUN)):
             if y.endswith('.png'): parca(y[:-4], wh=Image.open(os.path.join(R, 'UI', y)).size, kirp=True)
         sys.exit()
-    for a, b in dict(yildiz='ui_star', harita='ui_map', zarf='ui_mail', canta='ui_bag', gunestasi='ui_sunstone', inci='ui_coin', kalp='ui_heart', elma='food_apple', sabun='clean_soap', supurge='ui_broom').items(): simge(os.path.join(SIMGE, a + '.png'), b)
+    for a, b in dict(yildiz='ui_star', harita='ui_map', zarf='ui_mail', canta='ui_bag', gunestasi='ui_sunstone', inci='ui_coin', kalp='ui_heart', elma='food_apple', sabun='clean_soap', supurge_iri='ui_broom').items(): simge(os.path.join(SIMGE, a + '.png'), b)
     for a in 'act_jump act_dive act_surface act_swim act_play act_enter act_glide act_talk act_walk act_bell'.split(): simge(os.path.join(OYUN, a + '.png'), a)
     for a in 'act_base gk_disc gk_gem gk_face gk_capsule gk_glass gk_parchment'.split(): parca(a)
     parca('gk_stick', wh=(512, 512)); parca('gk_pebble', os.path.join(SIMGE, 'cakil.png'), (256, 256), True)

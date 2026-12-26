@@ -37,15 +37,16 @@ def sabun():
         q = R.random(3); r = .05 + .17 * R.random() ** 2.4; k = kure(4); k.data.shade_smooth(); k.location = (.52 + .42 * (q[0] - .5) * 2, -.18 - .3 * q[1], .12 + .62 * q[2] ** 1.4 * (1 - abs(q[0] - .5))); k.scale = (r,) * 3; ver(b, k)
     for x, z, r in ((-.55, .62, .17), (-.18, .90, .11), (.02, .55, .08)): k = kure(5); k.data.shade_smooth(); k.location = (x, -.2, z); k.scale = (r,) * 3; ver(b, k)
     return dict(gen=2.4, merkez=(.02, 0, .02))
-def supurge():
-    t = M('saz', lambda a: dict(Base_Color=a.ramp(a('ObjectInfo', 4), (0., '9a7434'), (.5, 'c9a255'), (1., 'e3c884')), Normal=a.kab(a.gur(40, 4), .2, .01)), Roughness=.62, Sheen_Weight=.15); V = []; 
+def supurge_iri(): return supurge(True)                                              # küçük göstergede okunsun: kısa kalın sap, açık saz, geniş kırmızı sargı
+def supurge(iri=False):
+    t = M('saz', lambda a: dict(Base_Color=a.ramp(a('ObjectInfo', 4), *(((0., 'c79a45'), (.5, 'e6c06a'), (1., 'f6dfa0')) if iri else ((0., '9a7434'), (.5, 'c9a255'), (1., 'e3c884')))), Normal=a.kab(a.gur(40, 4), .2, .01)), Roughness=.62, Sheen_Weight=.15); V = []; 
     for i in range(420):
         a = R.random() * 2 * np.pi; r = R.random() ** .5; x, y = r * np.cos(a), r * np.sin(a) * .5; L = 1.02 + .10 * R.random(); s = np.linspace(0, 1, 9)[:, None]; e = np.array([[x * .15, y * .15, .06]]) + s * np.array([[x * .60, y * .55, -L]]) + (s ** 2) * np.array([[x * .20 + .05 * R.normal(), .05 * R.normal(), .06 * abs(x)]]); V.append(boru(e, np.linspace(.015, .008, 9), t, n=6))
-    for z in (-.10, -.20): halatb(np.c_[cember(.30 - .05 * (z > -.15), 120)[:, 0], cember(.17, 120)[:, 2], np.full(120, z)], .03, M('ip', Base_Color='9c2f22', Roughness=.8), kapali=True)
-    boru([[0, 0, .0], [0, 0, .5], [.01, 0, 1.1]], [.085, .075, .08], ahsap('b0804c', '5a3a1e', 'Z', .4)); g = kure(4); g.data.shade_smooth(); g.location = (.01, 0, 1.12); g.scale = (.095,) * 3; ver(pirinc(), g); h = bpy.data.objects.new('g', None); bpy.context.scene.collection.objects.link(h)
+    for z in ((-.06, -.14, -.22, -.30) if iri else (-.10, -.20)): halatb(np.c_[cember(.30 - .05 * (z > -.15), 120)[:, 0], cember(.17, 120)[:, 2], np.full(120, z)], .03, M('ip', Base_Color='c8321f' if iri else '9c2f22', Roughness=.8), kapali=True)
+    u = .74 if iri else 1.1; boru([[0, 0, .0], [0, 0, u * .45], [.01, 0, u]], [.17, .15, .16] if iri else [.085, .075, .08], ahsap('c08a4e' if iri else 'b0804c', '5a3a1e', 'Z', .4)); g = kure(4); g.data.shade_smooth(); g.location = (.01, 0, u + .02); g.scale = (.185 if iri else .095,) * 3; ver(pirinc(), g); h = bpy.data.objects.new('g', None); bpy.context.scene.collection.objects.link(h)
     for o in list(bpy.context.scene.objects):
         if o.type == 'MESH': o.parent = h
-    h.rotation_euler = (0, .52, 0); return dict(gen=3.0, merkez=(-.12, 0, -.05))
+    h.rotation_euler = (0, .60 if iri else .52, 0); return dict(gen=2.75, merkez=(-.14, 0, -.20)) if iri else dict(gen=3.0, merkez=(-.12, 0, -.05))
 def zarf():
     k = keten('efe5cf', 'd8c49c', 120.); o = nesne('z', [], np.zeros((0, 4), int)) if 0 else None
     def levha(pts, y, kal=.016, bol=30):
