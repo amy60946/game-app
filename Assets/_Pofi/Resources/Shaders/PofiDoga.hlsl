@@ -5,11 +5,14 @@
 #define POFI_DOGA_INCLUDED
 TEXTURE2D(_PofiSkyTex); SAMPLER(sampler_PofiSkyTex);
 TEXTURE2D(_PofiLand); SAMPLER(sampler_PofiLand);
+TEXTURE2D(_PofiCaustic); SAMPLER(sampler_PofiCaustic);
 float4 _PofiDusk;        // akşam: rgb gökyüzünün boyası, w 0 gündüz … 1 alacakaranlık (World/Nature.Dusk)
 float _PofiPlain;      // 1: hafif görüntü (eski telefon), ince ayrıntılar kapalı (World/ViewCare)
 float4 _PofiSky;         // x: gökyüzünün dönüşü (tur), y: parlaklığı, z: güneşin gücü, w: 1 = resim var
 float4 _PofiOda;         // ev içi: xy pencereden giren güneşin yeri (güneşe dik düzlemde, metre), z arka duvar (dünya z), w: 1 = oda (World/Nature.Room)
 float _PofiSu;           // deniz yüzeyinin dünya yüksekliği: adada 0, giriş koyunda kumsalın altında (World/Nature.Shore)
+float4 _PofiDip;         // su altı (World/Nature.Dive): rgb uzakta suyun rengi (doğrusal), w: 1 = su altındayız
+float4 _PofiDipK;        // x: su yüzünün dünya yüksekliği, y: görüş (1 / m), z: kırılan ışık ağının gücü, w: derinlikle sönme çarpanı
 float4 _PofiLandRect;    // x, z: başlangıç (dünya), z, w: 1 / boy
 
 // film eğrisi: parlak uç yumuşak kapanır, renk ölmez; sonuç yine doğrusal
@@ -29,14 +32,25 @@ float3 PofiOdaRengi(float3 d, float lod)
     float3 c = lerp(float3(0.17, 0.10, 0.055), float3(0.56, 0.46, 0.34), smoothstep(-0.35, 0.10, d.y)); c = lerp(c, float3(0.20, 0.13, 0.08), smoothstep(0.35, 0.85, d.y));
     float w = 0.030 + 0.045 * lod; return c + float3(2.3, 2.15, 1.85) / (1.0 + lod * 0.55) * smoothstep(0.955 - w, 0.955 + w * 0.5, dot(d, float3(0.436, 0.462, -0.772)));
 }
-float3 PofiSkyColor(float3 d, float lod)
+float3 PofiGokResmi(float3 d, float lod)
 {
-    [branch] if (_PofiOda.w > 0.5) return PofiOdaRengi(d, lod);
     float k = asin(clamp(d.y, 0.0, 1.0)) / 1.5707963;
     float2 u = float2(atan2(d.x, d.z) / 6.2831853 + _PofiSky.x, clamp((-0.45 + sqrt(0.2025 + 2.2 * k)) / 1.1, 0.010, 0.998));
     float3 c = SAMPLE_TEXTURE2D_LOD(_PofiSkyTex, sampler_PofiSkyTex, u, lod).rgb * 2.0; float l = dot(c, float3(0.2126, 0.7152, 0.0722));
     c = max(lerp(float3(l, l, l), c, 1.22), 0.0) * _PofiSky.y;
     return lerp(c, c * _PofiDusk.rgb + float3(0.55, 0.20, 0.10) * exp(-max(d.y, 0.0) * 9.0), _PofiDusk.w);
+}
+// su altında bakılan yönün rengi: aşağısı koyu, yukarısı aydınlık, güneşin geldiği yan parlak
+float3 PofiDipRenk(float3 d)
+{
+    float3 c = _PofiDip.rgb * (0.30 + 0.70 * smoothstep(-0.80, 0.12, d.y) + 1.15 * pow(saturate(d.y), 1.5)); float s = saturate(dot(d, float3(0.296, 0.830, -0.473)));
+    return c * (1.0 + 0.9 * s * s * s) + float3(0.10, 0.16, 0.13) * pow(s, 9.0);
+}
+float3 PofiSkyColor(float3 d, float lod)
+{
+    [branch] if (_PofiDip.w > 0.5) return PofiDipRenk(d);
+    [branch] if (_PofiOda.w > 0.5) return PofiOdaRengi(d, lod);
+    return PofiGokResmi(d, lod);
 }
 
 float PofiH(float2 p) { p = frac(p * float2(123.34, 456.21)); p += dot(p, p + 45.32); return frac(p.x * p.y); }
@@ -96,9 +110,21 @@ float PofiKuytu(float3 ws)
     float duvar = max(_PofiOda.z - ws.z, 0.0), y = max(ws.y, 0.0);
     return lerp(1.0, 0.62, smoothstep(1.9, 4.1, y)) * (1.0 - 0.34 * exp(-duvar * 1.7) * exp(-y * 1.1)) * lerp(1.0, 0.72, smoothstep(3.4, 7.0, abs(ws.x)));
 }
+// su altına inen güneş: önce kırmızısı söner, dalgaların topladığı ışık ağı kıpırdar (derinde yayılır ve silikleşir)
+float3 PofiDipIsik(float3 ws, float3 L)
+{
+    float d = max(_PofiDipK.x - ws.y, 0.0), lod = max(log2(distance(_WorldSpaceCameraPos.xyz, ws) * 0.16 + 0.02), 0.0) + d * 0.05; float2 q = ws.xz + L.xz / max(L.y, 0.4) * ws.y * 0.72;
+    float a = SAMPLE_TEXTURE2D_LOD(_PofiCaustic, sampler_PofiCaustic, q * 0.21 + _Time.y * float2(0.022, 0.015), lod).r, b = SAMPLE_TEXTURE2D_LOD(_PofiCaustic, sampler_PofiCaustic, q * 0.26 - _Time.y * float2(0.018, 0.025) + 0.4, lod).g;
+    return exp(-float3(0.082, 0.026, 0.018) * d * _PofiDipK.w) * lerp(1.0, 0.62 + (min(a, b) * 2.6 + a * b * 1.2) * 1.45, _PofiDipK.z * exp(-d * 0.045));
+}
+float3 PofiDipHava(float3 c, float3 ws)
+{
+    float3 e = ws - _WorldSpaceCameraPos.xyz; float m = length(e); float3 t = exp(-m * _PofiDipK.y * float3(1.45, 1.0, 0.86)); return c * t + PofiDipRenk(e / max(m, 0.001)) * (1.0 - t);
+}
 // uzak hava: kilometreler ötede ufkun rengine karışır
 float3 PofiAir(float3 c, float3 ws)
 {
+    [branch] if (_PofiDip.w > 0.5) return PofiDipHava(c, ws);
     float3 e = ws - _WorldSpaceCameraPos.xyz; float m = length(e), k = 1.0 / 5200.0; float3 d = e / max(m, 0.001);
     return lerp(c, PofiSkyColor(normalize(float3(d.x, max(d.y, 0.012), d.z)), 5.0), saturate(1.0 - exp(-m * k * (1.0 + m * k * 0.6))));
 }
@@ -129,6 +155,7 @@ float PofiGGX(float nh, float rough) { float a = rough * rough, a2 = max(a * a, 
 float3 PofiReal(float3 c, float3 n, float3 ws, float rough, float f0, float trans, float ao, float3 lightColor, float3 L, float sh)
 {
     [branch] if (_PofiOda.w > 0.5) { sh *= PofiPencere(ws, L); ao *= PofiKuytu(ws); }
+    [branch] if (_PofiDip.w > 0.5) lightColor *= PofiDipIsik(ws, L);
     float3 sun = lightColor * _PofiSky.z, V = normalize(_WorldSpaceCameraPos.xyz - ws); float nl = dot(n, L), ndv = max(dot(n, V), 0.03), nd = saturate(nl) * sh;
     float3 col = c * (sun * nd / 3.14159 + PofiAmbient(n) * ao * (1.35 - 0.35 * sh));
     col += c * float3(1.10, 1.05, 0.55) * sun * trans * sh * (0.10 + 0.22 * saturate(-nl) + 0.40 * pow(saturate(dot(-V, L)), 4.0)) * lerp(0.5, 1.0, ao);
@@ -142,6 +169,7 @@ float3 PofiReal(float3 c, float3 n, float3 ws, float rough, float f0, float tran
 // isl: 0 deri, 0,6 ağız içi, 1 göz
 float3 PofiDeri(float3 c, float3 n, float3 ws, float isl, float ao, float3 lightColor, float3 L, float sh)
 {
+    [branch] if (_PofiDip.w > 0.5) lightColor *= PofiDipIsik(ws, L);
     float3 sun = lightColor * _PofiSky.z, V = normalize(_WorldSpaceCameraPos.xyz - ws); float nl = dot(n, L), ndv = max(dot(n, V), 0.03), nd = saturate(nl) * sh, deri = 1.0 - smoothstep(0.72, 0.95, isl), rough = lerp(0.48, 0.060, isl);
     float3 col = c * (sun * nd / 3.14159 + PofiAmbient(n) * ao * (1.35 - 0.35 * sh)); float w = 0.42;
     col += c * sun / 3.14159 * (saturate((nl + w) / (1.0 + w)) - saturate(nl)) * float3(0.68, 0.21, 0.09) * deri * lerp(0.30, 1.0, sh);
@@ -158,7 +186,6 @@ float3 PofiDeri(float3 c, float3 n, float3 ws, float isl, float ao, float3 light
 // kum: iki ayrı açı ve boyda döşenen gerçek kum, kıyıda ıslanan cilalı bant, suyun altında ışık ağı
 TEXTURE2D(_PofiSand); SAMPLER(sampler_PofiSand);         // renk
 TEXTURE2D(_PofiSandN); SAMPLER(sampler_PofiSandN);       // xy eğim, z pürüz
-TEXTURE2D(_PofiCaustic); SAMPLER(sampler_PofiCaustic);
 float3 PofiSandColor(float2 p, float near, float speck, out float2 slope, out float rough)
 {
     float2 u1 = p / 2.4, u2 = PofiDon(p, 1.07) / 3.7 + 0.37; float k = smoothstep(0.38, 0.62, PofiG(p * 0.55 + 11.0));

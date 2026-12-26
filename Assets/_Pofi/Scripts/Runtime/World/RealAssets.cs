@@ -362,6 +362,15 @@ namespace Pofi.World
         /// <summary>İkinci UV'sinde malzeme bilgisi olan yapılar: bld_kit.yuzey_uv ile yeniden dışa aktarılanlar (yoksa Pofi/Toon _Yapi kapalı kalmalı).</summary>
         private static readonly HashSet<string> Surfaced = new HashSet<string> { "b_home", "b_shop", "b_hut", "b_task_board", "b_garden", "b_pier", "b_lighthouse", "b_surf", "b_temple", "p_fence", "p_lantern", "p_sign", "p_crates", "p_site", "p_coconut", "p_campfire", "p_driftwood" };
 
+        /// <summary>
+        /// Yüzen canlının dalgası (Pofi/Toon _Swim; ağırlıklar ikinci UV'de, art/gercekci/model/denizoyun.py): kuyruk dalgasının boyu (model metresi), 0 yana (balık) 1 aşağı-yukarı (balina), yüzgecin çırpması, hız.
+        /// </summary>
+        private static readonly Dictionary<string, Vector4> Swims = new Dictionary<string, Vector4>
+        {
+            { "sf_whale", new Vector4(0.34f, 1f, 0.10f, 1.5f) }, { "sf_dolphin", new Vector4(0.17f, 1f, 0.03f, 4.2f) }, { "sf_turtle", new Vector4(0.02f, 1f, 0.26f, 1.9f) }, { "sf_ray", new Vector4(0.05f, 0f, 0.24f, 2.1f) },
+            { "sf_fish", new Vector4(0.085f, 0f, 0.02f, 7.5f) }, { "sf_fish_b", new Vector4(0.080f, 0f, 0.02f, 7f) }, { "sf_seahorse", new Vector4(0.03f, 0f, 0.03f, 3f) }, { "rf_kelp", new Vector4(0.13f, 0f, 0f, 1.3f) },
+        };
+
         private struct LookInfo { public float LitSmooth, ToonSmooth, Outline; }
         private static readonly Dictionary<Material, LookInfo> LookInfos = new Dictionary<Material, LookInfo>();
 
@@ -375,6 +384,7 @@ namespace Pofi.World
         {
             var sh = stylized ? Look.ToonShader : _base != null ? _base.shader : null;
             if (m == null || sh == null) return;
+            if (stylized && m.name == "Env/sf_jelly/sf_jelly") { var jel = Shader.Find("Pofi/Jelly"); if (jel != null) { m.shader = jel; m.renderQueue = -1; return; } }      // saydam çan, nabız ve dokunaçlar gölgelendiricide
             if (m.shader != sh) m.shader = sh;
             m.SetFloat("_Smoothness", stylized ? info.ToonSmooth : info.LitSmooth);
             if (stylized) m.SetFloat("_OutlineWidth", info.Outline);
@@ -385,6 +395,7 @@ namespace Pofi.World
                 m.SetFloat("_BumpScale", 1f);
                 if (Surfaced.Contains(m.name.Substring(m.name.LastIndexOf('/') + 1))) m.SetFloat("_Yapi", 1f);      // yapının ikinci UV'si hangi yüzün ahşap, kumaş, taş olduğunu söyler (art/code3d/bld/bld_kit.py)
                 if (m.name.StartsWith("Env/res_")) m.SetFloat("_Tuy", 1f);      // adalı: renk dokusunun saydamlığı parlaklıktır (göz ıslak, kabuk cilalı, kumaş mat; art/code3d/adali/yuzey.py)
+                if (Swims.TryGetValue(m.name.Substring(m.name.LastIndexOf('/') + 1), out var swim)) { m.SetVector("_Swim", swim); m.SetFloat("_Rim", 0f); if (swim.z > 0f || swim.x > 0f) m.SetFloat("_Cull", 0f); }      // yüzgeçler ince: iki yüzü de çizilir
                 if (m.name == "Env/palm/palm") { m.SetFloat("_Frond", 1f); m.SetFloat("_Cull", 0f); }      // yaprakçıklar tek kat: iki yüzü de çizilir
             }
             if (stylized && m.name.StartsWith("Items/")) { ItemWeave.Kind(m, m.name); m.SetFloat("_BumpScale", 1f); }      // kumaş, hasır, cila: boyanın üstünde yakından görünen doku

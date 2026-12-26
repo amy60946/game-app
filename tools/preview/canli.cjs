@@ -100,7 +100,7 @@ float GetMainLightShadowFade(vec3 w){vec3 d=w-_WorldSpaceCameraPos;return 0.0;}
   }
   P.linkProgram = function (p) {
     const s = p.__s || [], vs = s.find(x => /gl_Position/.test(kay.get(x) || '')), fs = s.find(x => x !== vs); let y = null;
-    if (vs && fs) { const a = kay.get(vs) + kay.get(fs), f = kay.get(fs); y = Y.find(y => y.im.split('&').every(q => new RegExp('\\b(Xhlslcc_UnusedX)?' + q + '\\b').test(a)) && /SV_Target0/.test(f) && /_MainLight(Position|Color)/.test(f)); if (y) { const n = kur(this, y, vs, fs); if (n) { this.detachShader(p, vs); this.detachShader(p, fs); o.attachShader.call(this, p, n[0]); o.attachShader.call(this, p, n[1]); } else y = null; } }
+    if (vs && fs) { const a = kay.get(vs) + kay.get(fs), f = kay.get(fs); y = Y.find(y => y.im.split('&').every(q => new RegExp('\\b(Xhlslcc_UnusedX)?' + q + '\\b').test(a)) && /SV_Target0/.test(f) && /_MainLight(Position|Color|Shadow)/.test(f)); if (y) { const n = kur(this, y, vs, fs); if (n) { this.detachShader(p, vs); this.detachShader(p, fs); o.attachShader.call(this, p, n[0]); o.attachShader.call(this, p, n[1]); } else y = null; } }
     const r = o.linkProgram.call(this, p); if (y) { if (!this.getProgramParameter(p, this.LINK_STATUS)) console.log('YAMA BAĞ HATASI ' + y.ad + ' ' + this.getProgramInfoLog(p)); else { prog.set(p, { y, ilk: true, vs, fs }); window.__yama.push(y.ad); } } return r;
   };
   const tex = {}; let suan = null;

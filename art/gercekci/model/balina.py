@@ -39,5 +39,5 @@ for i in range(52):                                                  # diş ve k
 col = mix(col, hx('C9C3AE'), (kb * .92)[:, None]); col = mix(col, hx('3A352C'), kr[:, None]); col = mix(col, hx('4A5A62'), (ym * .45)[:, None]); col = mix(col, hx('050607'), gz_[:, None]); boya(o, np.clip(col, 0, 1)); say('boya')
 if KIP == 'bak':
     m = bpy.data.materials.new('b'); m.use_nodes = True; o.data.materials.clear(); o.data.materials.append(m); a_ = m.node_tree.nodes.new('ShaderNodeVertexColor'); a_.layer_name = 'Col'; b = m.node_tree.nodes['Principled BSDF']; m.node_tree.links.new(a_.outputs[0], b.inputs['Base Color']); b.inputs['Roughness'].default_value = .28; cek(f'{C}/balina_1.png', 1100, 620, (-13, -12, 1.5), (0, .3, -.4), 45, 32); cek(f'{C}/balina_2.png', 1100, 620, (-9, -11, -7), (0, -1.5, -.6), 42, 32)
-else:
+elif KIP == 'yap':
     lo = sadelestir(o, 11000, 'Balina'); uvac(lo, 70, .003); N = 2048; nm = pisir(o, lo, N, 'NORMAL', 4, .10, 8); rk = pisir(o, lo, N, 'renk', 4, .10, 8); ao = pisir(o, lo, N, 'AO', 16, .10, 8)[..., :1]; resim_yaz(srgb(np.clip(rk[..., :3] * (.4 + .6 * ao), 0, 1)), f'{C}/balina_c.webp', 88); resim_yaz(nm, f'{C}/balina_n.webp', 90); glb(f'{C}/balina.glb', lo)

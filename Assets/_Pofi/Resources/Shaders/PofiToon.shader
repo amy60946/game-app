@@ -24,6 +24,7 @@ Shader "Pofi/Toon"
         _Skin ("Canlı deri (UV2.x parlaklık: 1 göz)", Float) = 0
         _Tuy ("Tüylü arkadaş (renk dokusunun saydamlığı parlaklık: 1 göz)", Float) = 0
         _Frond ("Palmiye (UV2.x kuytuluk, 1 üstü yaprak; UV2.y salınma)", Float) = 0
+        _Swim ("Yüzme (UV2.x gövdede yer, 1 kuyruk; UV2.y yüzgeç): dalganın boyu, 0 yana 1 aşağı-yukarı, çırpma, hız", Vector) = (0, 0, 0, 0)
         _Esya ("Giyilen (0 yok; PofiMalzeme türü + 1, ItemSurface)", Float) = 0
         _EsyaOlcek ("Giyilen: dokunun bir birimi kaç metre", Float) = 1
         _Yapi ("Yapı (UV2: tahtanın eni + 16·ton, boyu + 64·malzeme; PofiMalzeme)", Float) = 0
@@ -49,6 +50,7 @@ Shader "Pofi/Toon"
         half _Skin;
         half _Tuy;
         half _Frond;
+        float4 _Swim;
         half _Esya;
         float _EsyaOlcek;
         half _Yapi;
@@ -63,6 +65,12 @@ Shader "Pofi/Toon"
                           sin(_Time.y * 1.7 + ws.z * 0.33 + ws.x * 0.21) * 0.32 + sin(_Time.y * 4.3 + ws.x * 1.7 + ws.z * 1.3) * 0.07,
                           cos(_Time.y * 1.05 + ws.x * 0.13 + ws.z * 0.27) * 0.42);
         return ws + k * (sway * g);
+    }
+    // yüzen canlı: dalga baştan kuyruğa ilerler, yüzgeç ya da kanat çırpar (nesne uzayı: y yukarı, baş −z)
+    float3 PofiSwim(float3 p, float2 k)
+    {
+        float t = _Time.y * _Swim.w + UNITY_MATRIX_M._m03 * 0.4 + UNITY_MATRIX_M._m23 * 0.3, s = _Swim.x * k.x * sin(t - k.x * 2.4);
+        return p + float3(s * (1.0 - _Swim.y), s * _Swim.y + _Swim.z * k.y * sin(t + 0.5), 0.0);
     }
     // mevsim (H6, World/SeasonLook): 0..1, Shader.SetGlobalFloat; gerçek takvimden
     half _PofiAutumn;
@@ -143,7 +151,7 @@ Shader "Pofi/Toon"
             Varyings vert(Attributes v)
             {
                 Varyings o;
-                o.positionWS = TransformObjectToWorld(v.positionOS.xyz);
+                o.positionWS = TransformObjectToWorld(_Swim.w > 0.0 ? PofiSwim(v.positionOS.xyz, v.uv2) : v.positionOS.xyz);
                 if (_Frond > 0.5) o.positionWS = PofiPalm(o.positionWS, v.uv2.y);
                 // ağaç ve çalı tacı rüzgârda ağır ağır salınır (22 Aralık 2026): kök sabit, yükseldikçe artar; ağaç başına ayrı evre
                 if (_Foliage * _Env > 0.001)
@@ -374,7 +382,7 @@ Shader "Pofi/Toon"
             Varyings vert(Attributes v)
             {
                 Varyings o;
-                float3 pws = TransformObjectToWorld(v.positionOS.xyz);
+                float3 pws = TransformObjectToWorld(_Swim.w > 0.0 ? PofiSwim(v.positionOS.xyz, v.uv2) : v.positionOS.xyz);
                 if (_Frond > 0.5) pws = PofiPalm(pws, v.uv2.y);
                 float3 nws = TransformObjectToWorldNormal(v.normalOS);
             #if defined(_CASTING_PUNCTUAL_LIGHT_SHADOW)

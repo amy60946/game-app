@@ -76,7 +76,7 @@ namespace Pofi.Screens
             _restored = true; Playing = false;
             if (App != null && App.Stage != null)
             {
-                App.Stage.SetSky(App.Theme.Sky);
+                Nature.End(App.Stage); App.Stage.SetSky(App.Theme.Sky);
                 RenderSettings.ambientSkyColor = _ambSky; RenderSettings.ambientEquatorColor = _ambEq; RenderSettings.ambientGroundColor = _ambGround;
                 foreach (var l in _lights) if (l.L != null) { l.L.transform.rotation = l.Rot; l.L.color = l.Col; l.L.intensity = l.Int; }
                 App.Stage.AllowDrag = true;

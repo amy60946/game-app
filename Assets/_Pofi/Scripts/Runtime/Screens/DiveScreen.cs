@@ -32,7 +32,7 @@ namespace Pofi.Screens
         {
             _lake = App.MiniGameId == "dive_lake"; NoiseMap.Ensure(); if (_lake) Ambient("#C6EDCF", "#86BFA0", "#4F8070"); else Ambient("#C2EEF0", "#7FC6CE", "#4A8894"); Lamp("Sun", 56f, 24f, new Color(1f, 0.99f, 0.90f), 1.25f); Lamp("Rim", 14f, 200f, _lake ? new Color(0.55f, 0.95f, 0.70f) : new Color(0.40f, 0.82f, 1f), 0.55f);
             if (_lake) App.Stage.SetSkyTones(Theme.Hex("#8FCFA6"), Theme.Hex("#3E8F72"), Theme.Hex("#23705A"), Theme.Hex("#174C40"), 0f, 0f); else App.Stage.SetSkyTones(Theme.Hex("#79D2DA"), Theme.Hex("#2F96AC"), Theme.Hex("#1C7890"), Theme.Hex("#124F63"), 0f, 0f); Haze(Deep, 0.96f, _lake ? 4f : 6f, _lake ? 8f : 12f);
-            _bed = ShaderMat("Pofi/Deep", Sand); if (_lake) { _bed.SetColor("_Sand", new Color(0.72f, 0.66f, 0.44f)); _bed.SetColor("_Shade", new Color(0.33f, 0.44f, 0.30f)); _bed.SetColor("_Moss", new Color(0.24f, 0.44f, 0.17f)); }
+            Nature.Dive(App.Stage, Origin.y + (_lake ? 7.5f : 11f), _lake); _bed = ShaderMat("Pofi/Deep", Sand); if (_lake) { _bed.SetColor("_Sand", new Color(0.72f, 0.66f, 0.44f)); _bed.SetColor("_Shade", new Color(0.33f, 0.44f, 0.30f)); _bed.SetColor("_Moss", new Color(0.24f, 0.44f, 0.17f)); }
             _top = ShaderMat("Pofi/Surface", Theme.Hex("#8FE0E8")); _top.SetColor("_Water", Theme.Hex(_lake ? "#2F8A6C" : "#2490A8")); _top.SetColor("_Sky", _lake ? new Color(0.78f, 0.93f, 0.80f) : new Color(0.72f, 0.93f, 0.96f)); _top.SetFloat("_Rough", _lake ? 0.35f : 0.65f); _weed = ShaderMat("Pofi/Flora", Color.white); _weed.SetFloat("_Wind", 0.8f); _weed.SetVector("_Far", new Vector4(90f, 100f, 0f, 0f));
             _okti = new GameObject("Diver").transform; _okti.SetParent(Root3, false); _lean = Okti(_okti, out _pet, "glasses_snorkel"); for (var i = 0; i < _airT.Length; i++) { _air.Add(Bubble(0.9f)); _airT[i] = 9f; } for (var i = 0; i < 9; i++) _help.Add(Bubble(1f)); for (var i = 0; i < 24; i++) _snow.Add(Bubble(0.35f));
         }
@@ -45,7 +45,7 @@ namespace Pofi.Screens
         protected override void Restart()
         {
             NewSet("Water"); _finds.Clear(); _jelly.Clear(); _open = 0f; _t = 0f; _photoT = 0f; _helped = false; _clip = null; for (var i = 0; i < 3; i++) _gone[i] = 0f; var seed = DaySeed + (_lake ? 977 : 0); Rnd = new System.Random(seed); _trip = new DiveTrip(_lake, Band, seed); float r = _trip.R, d = _trip.Depth;
-            Ground(r); _bed.SetVector("_Top", new Vector4(Root3.position.y + d, d, 0f, 0f)); Lid(r * 1.5f, d); Weeds(r, d); Stones(r); if (_lake) Pads(r, d); else Reef(r);
+            Ground(r); _bed.SetVector("_Top", new Vector4(Root3.position.y + d, d, _lake ? 0f : 1f, 0f)); Lid(r * 1.5f, d); Weeds(r, d); Stones(r); if (_lake) Pads(r, d); else Reef(r);
             for (var i = 0; i < 3; i++)
             {
                 var f = _trip.Finds[i]; var n = new GameObject("find").transform; n.SetParent(Set, false); n.localPosition = new Vector3(f.X, f.Y - 0.42f, f.Z); n.localRotation = Quaternion.Euler(R(-9f, 6f), Mathf.Atan2(f.X, f.Z) * Mathf.Rad2Deg + R(-40f, 40f), R(-10f, 10f)); SeaFinds.Build(f.Kind, n).localScale = Vector3.one * 1.35f; _finds.Add(n);

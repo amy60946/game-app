@@ -7,7 +7,7 @@ Shader "Pofi/Deep"
         _Sand ("Kum", Color) = (0.93, 0.84, 0.62, 1)
         _Shade ("Kum gölgesi", Color) = (0.42, 0.66, 0.62, 1)
         _Moss ("Yosun", Color) = (0.20, 0.42, 0.24, 1)
-        _Top ("Yüzey yüksekliği (dünya) ve derinlik", Vector) = (10, 10, 0, 0)
+        _Top ("Yüzey yüksekliği (dünya), derinlik, z: 1 deniz (taşta kabuklu canlı)", Vector) = (10, 10, 0, 0)
     }
     SubShader
     {
@@ -28,6 +28,9 @@ Shader "Pofi/Deep"
             TEXTURE2D(_PofiNoise); SAMPLER(sampler_PofiNoise);
             #include "PofiRock.hlsl"
             #include "PofiHaze.hlsl"
+            #define POFI_KUM
+            #define POFI_TAS
+            #include "PofiDoga.hlsl"
 
             struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; };
             struct Varyings { float4 positionCS : SV_POSITION; float3 w : TEXCOORD0; float3 n : TEXCOORD1; };
@@ -35,8 +38,27 @@ Shader "Pofi/Deep"
 
             float3 N3(float2 uv) { return SAMPLE_TEXTURE2D(_PofiNoise, sampler_PofiNoise, uv).rgb; }
 
+            // akıntının kurduğu kum dalgacıkları: sırtı keskin, çukuru geniş; yer yer söner. dönen: yükseklik (0..1), g eğim
+            float Dalgacik(float2 p, float3 big, float3 mid, float uz, out float2 g)
+            {
+                float2 yon = normalize(float2(0.25 + (big.g - 0.5) * 1.1, 1.0)); float f = dot(p, yon) * 11.0 + (big.r - 0.5) * 20.0 + (mid.g - 0.5) * 4.0, s = sin(f), h = 1.0 - abs(s); float guc = saturate(1.35 - uz * 0.055) * smoothstep(0.34, 0.60, big.b * 0.6 + mid.r * 0.4);
+                g = yon * -sign(s) * cos(f) * 0.30 * guc; return lerp(0.5, h, guc);
+            }
+            half4 Gercek(Varyings i)
+            {
+                float2 p = i.w.xz; float3 n = normalize(i.n); float3 big = N3(p / 23.0), mid = N3(p / 6.1 + 0.3), fine = N3(p / 1.7); float uz = distance(_WorldSpaceCameraPos.xyz, i.w), yakin = saturate(1.6 - uz * 0.07);
+                float2 slope, g; float rough, ao, rr; float3 kum = PofiSandColor(p, yakin, 0.0, slope, rough); float h = Dalgacik(p, big, mid, uz, g);
+                kum *= lerp(float3(0.62, 0.74, 0.70), float3(1.12, 1.10, 1.02), h) * lerp(_Shade.rgb * 1.25, float3(1.0, 1.0, 1.0), smoothstep(0.30, 0.62, big.r)) * (_Sand.rgb / float3(0.93, 0.84, 0.62));
+                float yosun = smoothstep(0.55, 0.74, big.g * 0.6 + mid.r * 0.45); kum = lerp(kum, _Moss.rgb * (0.45 + 0.65 * fine.b) * 0.62, yosun * 0.72);      // kumun üstünde ince yosun örtüsü
+                float3 nt = n, tas = PofiStone(i.w * 0.8, nt, 0.0, ao, rr); tas *= float3(0.74, 0.86, 0.80); float kabuk = smoothstep(0.44, 0.60, fine.r * 0.55 + mid.b * 0.5);
+                tas = lerp(tas, _Moss.rgb * (0.40 + 0.75 * fine.g), smoothstep(0.40, 0.66, mid.g + n.y * 0.35) * 0.78); tas = lerp(tas, lerp(float3(0.42, 0.17, 0.24), float3(0.50, 0.30, 0.12), step(0.5, big.b)) * (0.6 + 0.6 * fine.g), kabuk * 0.42 * _Top.z);      // taşa yapışan pembe ve turuncu kabuk (denizde)
+                float duz = smoothstep(0.60, 0.84, n.y + (mid.b - 0.5) * 0.20 + (ao - 0.6) * 0.12); float3 ns = normalize(n + float3(slope.x, 0.0, slope.y) * -0.9 + float3(g.x, 0.0, g.y)); n = normalize(lerp(nt, ns, duz));
+                Light l = GetMainLight(TransformWorldToShadowCoord(i.w)); return half4(PofiReal(lerp(tas, kum, duz), n, i.w, lerp(rr, 0.86, duz), 0.03, 0.0, lerp(ao, 0.72 + 0.28 * h, duz), l.color, l.direction, l.shadowAttenuation), 1.0);
+            }
+
             half4 frag(Varyings i) : SV_Target
             {
+                [branch] if (_PofiSky.w > 0.5) return Gercek(i);
                 float t = _Time.y; float2 p = i.w.xz; float3 n = normalize(i.n); float3 big = N3(p / 23.0), mid = N3(p / 6.1 + 0.3), fine = N3(p / 1.7);
                 // kum: rüzgâr değil akıntı dalgacığı; çizgiler kıvrılır, çukurlarda ince kırıntı toplanır
                 float ridge = sin((p.y + (big.r - 0.5) * 9.0 + (mid.g - 0.5) * 1.3) * 7.5 + p.x * 1.1) * 0.5 + 0.5; ridge = ridge * ridge;

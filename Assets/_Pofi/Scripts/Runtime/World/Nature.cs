@@ -25,6 +25,7 @@ namespace Pofi.World
         private static readonly int SkyTexId = Shader.PropertyToID("_PofiSkyTex"), SkyId = Shader.PropertyToID("_PofiSky"), DuskId = Shader.PropertyToID("_PofiDusk");
         private static readonly int RoomId = Shader.PropertyToID("_PofiOda");      // oda ışığı: xy pencerenin güneşe dik düzlemdeki yeri, z arka duvar, w açık
         private static readonly int SeaYId = Shader.PropertyToID("_PofiSu");      // deniz yüzeyinin dünya yüksekliği (adada 0)
+        private static readonly int DipId = Shader.PropertyToID("_PofiDip"), DipKId = Shader.PropertyToID("_PofiDipK");      // su altı: suyun rengi; yüzeyin yüksekliği, görüş, ışık ağı, sönme
         private static readonly int LandId = Shader.PropertyToID("_PofiLand"), LandRectId = Shader.PropertyToID("_PofiLandRect");
         private static readonly int AmbRId = Shader.PropertyToID("_PofiAmbR"), AmbGId = Shader.PropertyToID("_PofiAmbG"), AmbBId = Shader.PropertyToID("_PofiAmbB");
         private static readonly int SandId = Shader.PropertyToID("_PofiSand"), SandNId = Shader.PropertyToID("_PofiSandN"), CausticId = Shader.PropertyToID("_PofiCaustic"), RockId = Shader.PropertyToID("_PofiRock"), RockNId = Shader.PropertyToID("_PofiRockN");
@@ -51,7 +52,7 @@ namespace Pofi.World
             Keep.Clear(); Keep.Add(sky);
             Shader.SetGlobalTexture(SkyTexId, sky);
             Set(SandId, "sand"); Set(SandNId, "sand_n"); Set(CausticId, "caustic"); Set(RockId, "rock"); Set(RockNId, "rock_n");
-            Shader.SetGlobalVector(LandRectId, Vector4.zero); Shader.SetGlobalVector(RoomId, Vector4.zero); Shader.SetGlobalFloat(SeaYId, 0f);
+            Shader.SetGlobalVector(LandRectId, Vector4.zero); Shader.SetGlobalVector(RoomId, Vector4.zero); Shader.SetGlobalVector(DipId, Vector4.zero); Shader.SetGlobalFloat(SeaYId, 0f);
             for (var i = 0; i < Rings.Length; i++) Rings[i] = new Vector4(0f, 0f, -100f, 0f);
             Shader.SetGlobalVectorArray(RingsId, Rings);
             Dusk(0f);
@@ -67,6 +68,18 @@ namespace Pofi.World
             Begin(stage); if (!On) return;
             Shader.SetGlobalVector(RoomId, new Vector4(0f, 1.15f, wall, 1f)); Shader.SetGlobalVector(SkyId, new Vector4(SkyTurn, 1f, 3.6f, 1f));
             Shader.SetGlobalVector(AmbRId, new Vector4(0.03f, 0.07f, 0.03f, 0.50f)); Shader.SetGlobalVector(AmbGId, new Vector4(0.03f, 0.065f, 0.03f, 0.44f)); Shader.SetGlobalVector(AmbBId, new Vector4(0.03f, 0.06f, 0.03f, 0.37f));
+        }
+
+        /// <summary>
+        /// Su altı (Mercan Koyu, serbest dalış): güneş derine indikçe söner ve dalgaların topladığı ışık ağı olarak kıpırdar, uzak yer suyun rengine karışır (PofiDoga: PofiDip*).
+        /// <paramref name="top"/>: su yüzünün dünya yüksekliği. Göl daha yeşil ve bulanıktır.
+        /// </summary>
+        public static void Dive(Stage stage, float top, bool lake)
+        {
+            Begin(stage); if (!On) return;
+            Shader.SetGlobalVector(DipId, lake ? new Vector4(0.045f, 0.170f, 0.105f, 1f) : new Vector4(0.016f, 0.190f, 0.330f, 1f)); Shader.SetGlobalVector(DipKId, new Vector4(top, lake ? 0.075f : 0.045f, 1f, lake ? 1.2f : 1f));
+            Shader.SetGlobalVector(SkyId, new Vector4(CoveTurn, 1f, lake ? 4.4f : 4.6f, 1f));
+            Shader.SetGlobalVector(AmbRId, lake ? new Vector4(0f, 0.12f, 0.02f, 0.22f) : new Vector4(0f, 0.10f, 0.02f, 0.20f)); Shader.SetGlobalVector(AmbGId, lake ? new Vector4(0f, 0.19f, 0.03f, 0.33f) : new Vector4(0f, 0.20f, 0.03f, 0.36f)); Shader.SetGlobalVector(AmbBId, lake ? new Vector4(0f, 0.13f, 0.03f, 0.24f) : new Vector4(0f, 0.22f, 0.03f, 0.44f));
         }
 
         /// <summary>
@@ -98,7 +111,7 @@ namespace Pofi.World
         {
             if (!On) return;
             On = false; _landAt = Vector4.zero; Keep.Clear(); foreach (var m in Panes.Values) if (m != null) m.SetTexture("_BaseMap", null);
-            Shader.SetGlobalVector(SkyId, Vector4.zero); Shader.SetGlobalVector(LandRectId, Vector4.zero); Shader.SetGlobalVector(DuskId, Vector4.zero); Shader.SetGlobalVector(RoomId, Vector4.zero); Shader.SetGlobalFloat(SeaYId, 0f); Shader.SetGlobalVector("_PofiZeminRect", Vector4.zero);
+            Shader.SetGlobalVector(SkyId, Vector4.zero); Shader.SetGlobalVector(LandRectId, Vector4.zero); Shader.SetGlobalVector(DuskId, Vector4.zero); Shader.SetGlobalVector(RoomId, Vector4.zero); Shader.SetGlobalVector(DipId, Vector4.zero); Shader.SetGlobalFloat(SeaYId, 0f); Shader.SetGlobalVector("_PofiZeminRect", Vector4.zero);
             if (stage != null) stage.Daylight(false, Color.white);
         }
 
