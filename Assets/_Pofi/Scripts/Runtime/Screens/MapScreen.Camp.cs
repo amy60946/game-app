@@ -87,7 +87,7 @@ namespace Pofi.Screens
         private Vector2 FireGuideScreen()
         {
             var w = FireGuideWorld();
-            return w.HasValue ? (Vector2)App.Stage.Camera.WorldToScreenPoint(_world.World(w.Value.x, w.Value.y) + Vector3.up * 1.2f) : PetScreen();
+            return w.HasValue ? TipScreen(_world.World(w.Value.x, w.Value.y) + Vector3.up * 1.2f) : PetScreen();
         }
     }
 }

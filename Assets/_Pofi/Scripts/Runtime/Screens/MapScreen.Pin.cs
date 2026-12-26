@@ -261,7 +261,7 @@ namespace Pofi.Screens
         {
             if (_beacon != null && _beacon.gameObject.activeInHierarchy) return UiScreen(_beacon);
             var c = SpotPos(App.Data.SunBook.Next(App.State.SunStones));
-            return c.HasValue ? (Vector2)App.Stage.Camera.WorldToScreenPoint(_world.World(c.Value.x, c.Value.y) + Vector3.up * 3f) : RegionScreen("region_task_board");
+            return c.HasValue ? TipScreen(_world.World(c.Value.x, c.Value.y) + Vector3.up * 3f) : RegionScreen("region_task_board");
         }
 
         private void BeaconTapped()

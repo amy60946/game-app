@@ -521,7 +521,17 @@ namespace Pofi.Screens
         {
             var r = App.Map.Find(id);
             if (r == null) return PetScreen();
-            return App.Stage.Camera.WorldToScreenPoint(_world.World(r.X, r.Z) + Vector3.up * 3f);
+            return TipScreen(_world.World(r.X, r.Z) + Vector3.up * 3f);
+        }
+
+        /// <summary>
+        /// İpucu elinin gösterdiği adadaki nokta. Hedef kameranın arkasındaysa ekran dışı döner: el görünmez, yerdeki oklar yol gösterir
+        /// (26 Aralık 2026: arkadaki kapının ayna görüntüsü ekrana düşüyor, el denizin ortasını gösteriyordu).
+        /// </summary>
+        private Vector2 TipScreen(Vector3 world)
+        {
+            var sp = App.Stage.Camera.WorldToScreenPoint(world);
+            return sp.z <= 0.05f ? new Vector2(-9999f, -9999f) : (Vector2)sp;
         }
 
         private static Vector2 UiScreen(RectTransform rt) => RectTransformUtility.WorldToScreenPoint(null, rt.position);
@@ -534,9 +544,9 @@ namespace Pofi.Screens
             var at = w.transform.position + f * 6f;
             var loc = _world.Local(at);
             at.y = _world.World(loc.x, loc.y).y;
-            return App.Stage.Camera.WorldToScreenPoint(at);
+            return TipScreen(at);
         }
-        private Vector2 PetScreen() => App.Stage.Camera.WorldToScreenPoint(_world.Walker.transform.position + Vector3.up * 1.0f);
+        private Vector2 PetScreen() => TipScreen(_world.Walker.transform.position + Vector3.up * 1.0f);
 
         private static readonly HashSet<string> _toursTold = new HashSet<string>();   // oturumda bir kez
 
@@ -658,7 +668,7 @@ namespace Pofi.Screens
                     if (Vector3.Distance(kv.Value.position, _world.Walker.transform.position) < 14f)
                     {
                         var tr = kv.Value;
-                        Tip(Onboarding.Sparkle, TipGesture.Tap, () => tr != null ? (Vector2)App.Stage.Camera.WorldToScreenPoint(tr.position) : PetScreen());
+                        Tip(Onboarding.Sparkle, TipGesture.Tap, () => tr != null ? TipScreen(tr.position) : PetScreen());
                         return;
                     }
                 }
@@ -825,7 +835,7 @@ namespace Pofi.Screens
             sp.x > Screen.width * 0.06f && sp.x < Screen.width * 0.94f && sp.y > Screen.height * 0.12f && sp.y < Screen.height * 0.88f;
 
         /// <summary>Mavi'nin geleceği gökyüzü (ekranın sağ üstü): el oraya bir kez dokunur.</summary>
-        private Vector2 MaviSky() => _mavi != null ? (Vector2)App.Stage.Camera.WorldToScreenPoint(_mavi.transform.position + Vector3.up)
+        private Vector2 MaviSky() => _mavi != null ? TipScreen(_mavi.transform.position + Vector3.up)
             : new Vector2(Screen.width * 0.72f, Screen.height * 0.72f);
 
         private System.Func<Vector2> GuideTarget(GuideStep g)
@@ -840,9 +850,9 @@ namespace Pofi.Screens
                 case "stone": case "clear": return StoneTipScreen;   // sis kadrajda değilse kenardaki taş rozeti (GB18-5)
                 case "gift": return () => DoorScreen("region_task_board");   // hoş geldin görevi panoda
                 case "kiskac": case "deliver": return KiskacScreen;
-                case "coconut": return () => GuideWorld(g) is Vector2 c ? (Vector2)App.Stage.Camera.WorldToScreenPoint(_world.World(c.x, c.y) + Vector3.up * 0.8f) : RegionScreen("region_coconut_grove");
+                case "coconut": return () => GuideWorld(g) is Vector2 c ? TipScreen(_world.World(c.x, c.y) + Vector3.up * 0.8f) : RegionScreen("region_coconut_grove");
                 case "gather": return NearestGatherScreen;
-                case "hut": return () => App.Stage.Camera.WorldToScreenPoint(_world.World(_sitePos.x, _sitePos.z) + Vector3.up * 1.5f);
+                case "hut": return () => TipScreen(_world.World(_sitePos.x, _sitePos.z) + Vector3.up * 1.5f);
                 case "fire": return FireGuideScreen;
                 case "shop": return () => DoorScreen("region_shop");
                 case "quests": return () => UiScreen(_tasksBtn);   // K1 A: biten görevin ödülü Görev penceresinde
@@ -860,7 +870,7 @@ namespace Pofi.Screens
         }
 
         private Vector2 KiskacScreen() =>
-            _kiskac != null ? (Vector2)App.Stage.Camera.WorldToScreenPoint(_kiskac.transform.position + Vector3.up * 1.6f) : RegionScreen("region_shop");
+            _kiskac != null ? TipScreen(_kiskac.transform.position + Vector3.up * 1.6f) : RegionScreen("region_shop");
 
         /// <summary>
         /// Rehberin toplama hedefi (GB17): kulübe için hâlâ eksik malzemenin en yakın noktası; ceviz adımında en yakın yerdeki ceviz
@@ -1021,7 +1031,7 @@ namespace Pofi.Screens
         {
             var best = NearestNode(NeededForHut) ?? NearestNode(n => n.Kind != GatherKind.Coconut);
             if (best == null) return PetScreen();
-            return App.Stage.Camera.WorldToScreenPoint(_world.World(best.X, best.Z) + Vector3.up * 1.2f);
+            return TipScreen(_world.World(best.X, best.Z) + Vector3.up * 1.2f);
         }
 
         // ------------------------------------------------------------------ bağlamsal eylem
