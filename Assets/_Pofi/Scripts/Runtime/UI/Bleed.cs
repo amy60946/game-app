@@ -11,9 +11,12 @@ namespace Pofi.UI
     [RequireComponent(typeof(Graphic))]
     public sealed class Bleed : BaseMeshEffect
     {
-        private Vector4 _pad; private static readonly Vector3[] W = new Vector3[4]; private readonly List<UIVertex> _v = new List<UIVertex>();
+        private Vector4 _pad, _sides = Vector4.one; private static readonly Vector3[] W = new Vector3[4]; private readonly List<UIVertex> _v = new List<UIVertex>();
 
         public static void On(Graphic g) { if (g != null && g.GetComponent<Bleed>() == null) g.gameObject.AddComponent<Bleed>(); }
+
+        /// <summary>Ekranın üst ya da alt kenarına yapışan sinema bandı: iki yana ve yalnız kendi kenarına uzar.</summary>
+        public static void Edge(Graphic g, bool top) { On(g); g.GetComponent<Bleed>()._sides = new Vector4(1f, top ? 0f : 1f, 1f, top ? 1f : 0f); }
 
         /// <summary>Kendi alanı da ekranı kaplasın: çocukları ona göre yerleşen fonlar (Okti'nin masası).</summary>
         public static void Fit(RectTransform rt) { if (rt != null && rt.GetComponent<BleedFit>() == null) rt.gameObject.AddComponent<BleedFit>(); }
@@ -28,7 +31,7 @@ namespace Pofi.UI
 
         private void LateUpdate()
         {
-            if (graphic == null || !Pad(graphic.rectTransform, graphic.canvas, out var p) || (p - _pad).sqrMagnitude < 0.25f) return;
+            if (graphic == null || !Pad(graphic.rectTransform, graphic.canvas, out var p) || ((p = Vector4.Scale(p, _sides)) - _pad).sqrMagnitude < 0.25f) return;
             _pad = p; graphic.raycastPadding = -p; graphic.SetVerticesDirty();
         }
 

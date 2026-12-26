@@ -11,16 +11,17 @@ namespace Pofi.UI
     /// </summary>
     public static class BottomStack
     {
-        private sealed class Entry { public UnityEngine.Object Owner; public int Order; public Func<float> Height; }
+        private sealed class Entry { public UnityEngine.Object Owner; public int Order; public Func<float> Height; public RectTransform Root; }
         private static readonly List<Entry> All = new List<Entry>();
         /// <summary>Bu ekranda alt ortada başka bir şey varsa (eşya tepsisi, büyük düğme) yazılar onun üstünden başlar.</summary>
         public static float Floor;
         private const float Edge = 16f, Gap = 10f;
 
-        public static void Add(UnityEngine.Object owner, int order, Func<float> height)
+        /// <param name="root">Yazının durduğu alan: güvenli alanın içindeki şerit, tam ekrandaki haberden yukarıda başlar.</param>
+        public static void Add(UnityEngine.Object owner, int order, Func<float> height, RectTransform root = null)
         {
             Remove(owner);
-            All.Add(new Entry { Owner = owner, Order = order, Height = height });
+            All.Add(new Entry { Owner = owner, Order = order, Height = height, Root = root });
         }
 
         public static void Remove(UnityEngine.Object owner) => All.RemoveAll(e => e.Owner == null || e.Owner == owner);
@@ -32,13 +33,21 @@ namespace Pofi.UI
             Entry me = null;
             foreach (var e in All) if (e.Owner == owner) { me = e; break; }
             if (me == null) return y;
+            float mine = Base(me.Root), up = 0f;
             foreach (var e in All)
             {
                 if (e == me || e.Owner == null || e.Order > me.Order || (e.Order == me.Order && All.IndexOf(e) > All.IndexOf(me))) continue;
                 var h = e.Height();
-                if (h > 1f) y += h + Gap;
+                if (h > 1f) { y += h + Gap; up = Mathf.Max(up, Base(e.Root) - mine); }
             }
-            return y;
+            return y + up;
+        }
+
+        /// <summary>Alanın alt kenarı ekranın altından ne kadar yukarıda (tuval birimi; iPhone'da ev çubuğu payı).</summary>
+        private static float Base(RectTransform root)
+        {
+            var canvas = root != null ? root.GetComponentInParent<Canvas>() : null; if (canvas == null) return 0f; var all = (RectTransform)canvas.rootCanvas.transform;
+            return all.InverseTransformPoint(root.TransformPoint(new Vector3(0f, root.rect.yMin))).y - all.rect.yMin;
         }
     }
 
@@ -88,7 +97,7 @@ namespace Pofi.UI
             b._face.pivot = new Vector2(0.5f, 0f);
             b._face.gameObject.SetActive(false);
             b._voice = VoiceButton.Attach(b._box, new Vector2(-6f, 2f));
-            BottomStack.Add(b, order, () => b != null && b._group != null && b.isActiveAndEnabled && b._left > 0f ? b._h : 0f);
+            BottomStack.Add(b, order, () => b != null && b._group != null && b.isActiveAndEnabled && b._left > 0f ? b._h : 0f, root);
             return b;
         }
 

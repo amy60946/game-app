@@ -1165,7 +1165,7 @@ namespace Pofi.Screens
             var b = Ui.Rect(Root, top ? "BarTop" : "BarBottom", new Vector2(0.5f, top ? 1f : 0f), Vector2.zero);
             b.anchorMin = new Vector2(0f, top ? 1f : 0f); b.anchorMax = new Vector2(1f, top ? 1f : 0f);
             b.pivot = new Vector2(0.5f, top ? 1f : 0f); b.anchoredPosition = Vector2.zero; b.sizeDelta = Vector2.zero;
-            var img = b.gameObject.AddComponent<Image>(); img.color = Color.black; img.raycastTarget = true;
+            var img = b.gameObject.AddComponent<Image>(); img.color = Color.black; img.raycastTarget = true; Bleed.Edge(img, top);
             b.gameObject.AddComponent<CanvasGroup>().ignoreParentGroups = true;   // ada arayüzü çekilirken bantlar görünür kalır
             return b;
         }
