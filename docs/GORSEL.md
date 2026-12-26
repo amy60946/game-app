@@ -1,0 +1,40 @@
+# Gerçekçi görünüm (25–26 Aralık 2026)
+
+Oguz'un kararı: her şey gerçekçi, karakterler dahil ("1B"); yeni telefonda tam kalite, eskide kendiliğinden hafif. Referans görseller yalnız hedef kaliteydi: kopyalanmadı, hiçbir araca yüklenmedi.
+Değişmeyenler: dış çizgi yok, ekran parlamaz, ada hep gündüz (gece yalnız Fener Nöbeti ve Ay), bloom ve parçacık modülü yok.
+
+**Geri dönüş:** etiket `gorsel-geri-donus-2026-12-25` (0445c88c). "Eski hâline dön" denirse yalnız görsel commit'ler geri alınır. Oyunun içinde de kapanır: yeni görünümün bütün dalları `_PofiSky.w > 0.5` iken çalışır (`World/Nature.On`).
+
+## Kalite kademesi
+`Logic/App/ViewQuality` (Tam 2, Orta 1, Hafif 0) + `World/ViewCare`. iPhone 13 Orta açılır. Hafifte `_PofiPlain` = 1. Az bellekli telefonda dokular küçülür (`Core/MemoryCare`).
+
+## Işık ve ortam: `World/Nature`
+Her ekran kendi ortamını açar, `OnDisable`'da `End` ile kapatır: `Begin` ada · `Room` oda (`_PofiOda`) · `Cave` mağara (`_PofiOda.w > 1.5`) · `Dive` su altı (`_PofiDip`) · `Night` ve `Beacon` fener nöbeti (`_PofiGece`) · `Space` Ay.
+Lambalar `LampsBegin/Lamp/LampsEnd`. Hikâye akşamı `Dusk` + `DuskSun` (altın saat, sonra mor; yüz hep okunur). Portre ışığı `Face`: stüdyo y −420'de kurulur, adanın su yüzü oraya uygulanmaz (yoksa yüz simsiyah çıkar).
+Ton eşlemesi gölgelendiricinin içinde (`PofiTon`).
+
+## Kural
+- Deniz (`Pofi/Sea`): dibi kendisi yalnız 1,1–2,6 m'den derinde çizer; sığda gerçek taban ağı şart (`Nature.Land`, `OutdoorGame.RealSea`).
+- Zemin: iki patikanın arasında "yolun dışındaki çimen" öteki yola düşer, orada orta çimen rengi kullanılır (`PofiGround` `disari`).
+- Dere ağzına süs konmaz (`MapWorld.BuildLakeShore`, `Stream.Edge`).
+- Env modeli: `Data/env_v6_sizes.json` modelin GERÇEK boyunu tutar. Boy, yön, orijin eski dosyayla ±%2.
+- Gölgelendirici seçimi `RealAssets.SetLook`: `kr_*`, `fn_*`, kristaller → `Pofi/Crystal`; Ay kiti (`Moons`) → `Pofi/Moon`; yaprak `_Frond`.
+- Arayüz parçalarının dosya adı, boyu ve 9 dilim payı değişmez. Simge değişince `art/scripts/icon_holes.py <ad>`.
+
+## Üretim (Blender 4.2, `bash art/gercekci/model/bl.sh <betik> …`)
+| Ne | Nerede |
+|---|---|
+| Kaya, ağaç kabuğu, çimen, balina, deniz canlıları, fener, mağara, Ay | `art/gercekci/model/` |
+| Palmiye, koru, ceviz bahçesi | `art/gercekci/oyun/` (PIL gerekir, doğrudan python) |
+| Pişmiş gök, uzak adalar, manzara | `art/gercekci/pisir/` |
+| Pencere, düğme, simge, kutlama resimleri | `art/gercekci/arayuz/` (kurulum `kur.py --pencere / --simge`, `kutlama.py --kur`) |
+| Film ve yükleme resimleri | `art/gercekci/film/` (oyunun içinden çekilir, tarif `sahneler.md`) |
+| Arkadaşların tüyü ve derisi | `art/arkadas/kurk.py`, `art/gercekci/model/tel.py`, oyunda `World/FurLayers` |
+| Adalıların yüzeyi | `art/code3d/adali/yuzey.py` |
+| Takılar ve kumaş | `art/code3d/orme.py`, `takilar3.py`, `takilar4.py`; oyunda `Logic/Cosmetics/ItemSurface`, `World/ItemWeave` |
+
+## Mac'te deneme (derleme beklemeden)
+- `tools/preview/canli.cjs`: son CI paketini açar, `YAMA="Ground=_RippleStrength"` gibi seçilen gölgelendiriciyi depodaki hâliyle değiştirir. `ZORLA` genel değerleri zorlar, `KAMERA` serbest kamera, `DERIN` derinlik okur (`derinlik.js`). Komut içindeki `;` yerine `§`.
+  Serbest kamerada gök çizilmez ve oyun kendi kamerasına göre eler: önce geniş bir film kamerası açılır (`art/gercekci/film/sahne/ada.txt`).
+- `tools/preview/masa.cjs` + `masa_ag.py`: tek modele bakma masası. `tools/esya-bak`: kodla kurulan eşyayı dosyaya döker.
+- Paket: `tools/preview/pack.sh`, sonra `sik.py` (önizlemeyi küçültür). iPhone belleği simülatörde `footprint -p <WebContent>` ile ölçülür.
