@@ -179,7 +179,7 @@ namespace Pofi.UI
                 var fo = c._finger.gameObject.AddComponent<Outline>(); fo.effectColor = new Color(1f, 0.55f, 0.1f); fo.effectDistance = new Vector2(4f, -4f);
                 c._finger.gameObject.AddComponent<Shadow>().effectDistance = new Vector2(4f, -8f);
             }
-            BottomStack.Add(c, 0, () => c == null || c._silent || c._handOnly || c._cg.alpha < 0.1f ? 0f : c._collapsed ? 92f : 86f);
+            BottomStack.Add(c, 0, () => c == null || c._silent || c._handOnly || c._cg.alpha < 0.1f ? 0f : c._collapsed ? 92f : 118f);      // "Geç" ve adım sayısı şeridin üstüne taşar: haber onların da üstünden başlar
             if (quiet) c.Silence();
             else
             {
