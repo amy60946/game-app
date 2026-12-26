@@ -33,6 +33,7 @@ namespace Pofi.Screens
         private readonly List<(Transform T, float Delay)> _tiles = new List<(Transform, float)>();
         private readonly List<(Transform Halo, Transform Core, Transform Dot)> _beams = new List<(Transform, Transform, Transform)>();
         private int _solved, _hints, _roomNo;
+        private readonly List<(Vector3, float, Color, float)> _edge = new List<(Vector3, float, Color, float)>();      // kenardaki kristallerin ışığı: yer, erim, renk, güç
         private float _idle, _build, _traceAt, _bright, _brightGoal;
         private bool _busy, _hintOn;
         private Text _roomText;
@@ -54,20 +55,27 @@ namespace Pofi.Screens
             Ambient("#8C82C4", "#7A70AE", "#4A4274");
             Lamp("Sun", 52f, -28f, new Color(0.86f, 0.84f, 1f), 0.85f);
             Lamp("Rim", 20f, 160f, new Color(0.45f, 0.9f, 1f), 0.6f);
+            Nature.Cave(App.Stage, Root3.position + new Vector3(0.3f, 0f, 0.3f));
             var cave = Model("kr_cavern", Root3, new Vector3(0f, -0.35f, 3.2f), 1f, 0f, false, Theme.Hex("#574D80"), 1f);
             _cavern = new Look(cave);
             _ray = ShaderMat("Pofi/Beam", Theme.Hex("#FFE08A")); _ray.SetColor("_Color", new Color(1f, 0.78f, 0.36f)); _ray.SetFloat("_Intensity", 0.75f); _ray.SetFloat("_Soft", 2.2f); _ray.SetFloat("_Fade", 0f); _ray.SetFloat("_Dust", 0.2f);
             _core = ShaderMat("Pofi/Beam", Theme.Hex("#FFF6D8")); _core.SetColor("_Color", new Color(1f, 0.95f, 0.78f)); _core.SetFloat("_Intensity", 1.3f); _core.SetFloat("_Soft", 1f); _core.SetFloat("_Fade", 0f); _core.SetFloat("_Dust", 0f);
             _tube = Cone(1f, 1f, 12);
             _okti = Okti(Root3, out _pet);
-            // salonun kenarları: parlayan kristal öbekleri ve mantarlar (tahtanın dışında; ışıkları yerde havuz yapar)
-            string[] edge = { "kr_cluster_a", "kr_shroom", "kr_cluster_b", "kr_shroom" }; string[] edgeHex = { "#5FD8F2", "#5FF2C0", "#E68AE0", "#5FF2C0" };
-            float[] ex = { -6.6f, -5.6f, 6.5f, 5.7f, -7.6f, 7.7f, -3.4f, 3.6f, 0.2f }, ez = { 2.6f, 4.3f, 1.4f, 3.9f, -0.6f, -1.6f, 5.4f, 5.6f, 6.2f };
+            // salonun kenarları: parlayan kristal öbekleri ve mantarlar (tahtanın dışında), arkada üç büyük öbek; ışıkları taşa vurur. y: kr_cavern zemininin o noktadaki yüksekliği (magara.py yazar)
+            string[] edge = { "kr_cluster_a", "kr_shroom", "kr_cluster_b", "kr_shroom" }; string[] edgeHex = { "#5FD8F2", "#5FF2C0", "#B48AF0", "#5FF2C0" };
+            float[] ex = { -6.6f, -5.6f, 6.5f, 5.7f, -7.6f, 7.7f, -3.4f, 3.6f, 0.2f, -9.2f, 8.9f, -1.6f }, ez = { 2.6f, 4.3f, 1.4f, 3.9f, -0.6f, -1.6f, 5.4f, 5.6f, 6.2f, 5.6f, 5.9f, 8.6f };
+            float[] ey = { -0.21f, -0.18f, -0.26f, -0.28f, -0.29f, -0.23f, -0.16f, -0.18f, -0.25f, 0.51f, 0.59f, -0.20f }, big = { 2.3f, 1.9f, 2.1f };
+            _edge.Clear();
             for (var i = 0; i < ex.Length; i++)
             {
-                var k = i % 4; Model(edge[k], Root3, new Vector3(ex[i], -0.5f, ez[i]), (k % 2 == 0 ? 1.15f : 1.35f) * (1f + 0.12f * (i % 3)), i * 67f, true, Theme.Hex(edgeHex[k]), 1f);
+                var k = i < 9 ? i % 4 : i == 9 ? 0 : 2; var s = i < 9 ? (k % 2 == 0 ? 1.15f : 1.35f) * (1f + 0.12f * (i % 3)) : big[i - 9];
+                Model(edge[k], Root3, new Vector3(ex[i], ey[i] + (k % 2 == 0 ? 0.12f * s : 0f), ez[i]), s, i * 67f, true, Theme.Hex(edgeHex[k]), 1f);
+                _edge.Add((new Vector3(ex[i], ey[i] + 0.75f * s, ez[i] - 0.25f), i < 9 ? 4.2f : 7f, Theme.Hex(edgeHex[k]), (k % 2 == 0 ? 1.3f : 0.9f) * (i < 9 ? 1f : 2.2f)));
+                if (Nature.On) continue;
                 var pool = GainFx.Glow(Root3, Theme.Hex(edgeHex[k]), 0.42f, false); pool.localPosition = new Vector3(ex[i], 0.35f, ez[i] - 0.1f); pool.localScale = Vector3.one * 3.4f;
             }
+            _edge.Sort((a, b) => b.Item4.CompareTo(a.Item4));      // güçlüler önce: eski telefonda ilk birkaçı kalır
             // havada süzülen kristal tozu
             var rng = new System.Random(3);
             string[] tint = { "#7FE8F2", "#E6A8FF", "#FFE2A0" };
@@ -94,7 +102,7 @@ namespace Pofi.Screens
                 {
                     var c = _room.Cells[x, z]; var root = new GameObject("Cell").transform; root.SetParent(_board, false); root.localPosition = At(x, z);
                     var tile = Model("kr_tile", root, Vector3.zero, 1f, ((x * 7 + z * 13) % 4) * 90f, false, Theme.Hex("#625A86"), 0.9f);
-                    new Look(tile).Set((x + z) % 2 == 0 ? new Color(1.08f, 1.06f, 1.14f) : new Color(0.88f, 0.87f, 0.97f));
+                    new Look(tile).Set((x + z) % 2 == 0 ? new Color(1.10f, 1.08f, 1.04f) : new Color(0.88f, 0.87f, 0.86f));
                     _tiles.Add((root, 0.05f * (x + z)));
                     if (c.Kind == CellKind.Empty) continue;
                     var p = new Piece { Cell = c, X = x, Z = z };
@@ -105,9 +113,9 @@ namespace Pofi.Screens
                     if (c.Kind == CellKind.Lantern || c.Kind == CellKind.Flower)
                     {
                         p.Glow = GainFx.Glow(root, c.Kind == CellKind.Lantern ? Theme.Hex("#FFD56A") : Theme.Hex("#FFB070"), 1.1f, false); p.Glow.localPosition = new Vector3(0f, 0.6f, 0f);
-                        p.Glow.localScale = c.Kind == CellKind.Lantern ? Vector3.one * 1.9f : Vector3.zero;
+                        p.Glow.localScale = c.Kind == CellKind.Lantern ? Vector3.one * (Nature.On ? 1.5f : 1.9f) : Vector3.zero;
                     }
-                    if (c.Kind == CellKind.Mirror && c.Fixed) p.Look.Set(new Color(0.72f, 0.66f, 0.92f));
+                    if (c.Kind == CellKind.Mirror && c.Fixed) p.Look.Set(new Color(0.66f, 0.70f, 0.78f));
                     p.T.localRotation = Quaternion.Euler(0f, p.Angle, 0f);
                     _pieces[(x, z)] = p;
                 }
@@ -123,10 +131,10 @@ namespace Pofi.Screens
             var dir = Quaternion.Euler(pitch, 0f, 0f) * Vector3.forward;
             Cam.transform.SetPositionAndRotation(Root3.position + new Vector3(0f, 0.3f, 0.35f) - dir * dist, Quaternion.Euler(pitch, 0f, 0f));
             Cam.fieldOfView = fov;
-            _okti.localPosition = new Vector3(-(_room.W * 0.5f + 0.85f), -0.35f, -_room.H * 0.5f + 0.7f);
+            _okti.localPosition = new Vector3(-(_room.W * 0.5f + 0.85f), -0.27f, -_room.H * 0.5f + 0.7f);
             // 4:3 ekranda yana sığmaz: görünen sol kenarın içinde, tahtanın ön köşesinde durur
             var edge = -tan * Aspect * (dist - 1.6f) + 0.75f;
-            if (_okti.localPosition.x < edge) _okti.localPosition = new Vector3(edge, -0.35f, -_room.H * 0.5f - 0.55f);
+            if (_okti.localPosition.x < edge) _okti.localPosition = new Vector3(edge, -0.27f, -_room.H * 0.5f - 0.55f);
             _okti.localScale = Vector3.one * 0.8f; _okti.localRotation = Quaternion.Euler(0f, 142f, 0f);
         }
 
@@ -218,13 +226,25 @@ namespace Pofi.Screens
             }
             var ready = _build > 0.05f * (_room.W + _room.H) + 0.5f;
             _bright = Mathf.MoveTowards(_bright, _brightGoal, dt * 1.4f);
-            _cavern.Set(Color.Lerp(new Color(0.62f, 0.60f, 0.80f), new Color(1.18f, 1.10f, 1.2f), _bright));
+            _cavern.Set(Color.Lerp(Nature.On ? Color.white : new Color(0.62f, 0.60f, 0.80f), Nature.On ? new Color(1.14f, 1.12f, 1.08f) : new Color(1.18f, 1.10f, 1.2f), _bright));
             if (ready) DrawBeams(dt);
+            Lights();
             if (!Playing || _busy || !ready) return;
             _idle += dt;
             if (DebugAuto) { if (_idle > 0.8f) { var h = _room.Hint(); if (h.HasValue) Turn(h.Value.X, h.Value.Z); } return; }
             if (Pointer(out var pos, out var began) && began && OnPlane(pos, 0.45f, out var at)) Tap(at);
             if (_idle > CrystalRun.HintAfter && !_hintOn) ShowHint(false);
+        }
+
+        /// <summary>Fenerin, açan çiçeklerin ve kenardaki kristallerin ışığı yakındaki taşa ve arkadaşın yüzüne vurur.</summary>
+        private void Lights()
+        {
+            if (!Nature.On) return;
+            Nature.LampsBegin(); var o = Root3.position; var f = 1f + 0.05f * Mathf.Sin(Time.time * 7.3f) + 0.04f * Mathf.Sin(Time.time * 11.9f);
+            foreach (var p in _pieces.Values) if (p.Cell.Kind == CellKind.Lantern) Nature.Lamp(p.T.position + Vector3.up * 0.6f, 3.6f, new Color(1f, 0.72f, 0.36f), 1.6f * f);
+            foreach (var p in _pieces.Values) if (p.Cell.Kind == CellKind.Flower) Nature.Lamp(p.T.position + Vector3.up * 0.7f, 3f, new Color(1f, 0.70f, 0.46f), 1.3f * p.Lit);
+            for (var i = 0; i < _edge.Count; i++) Nature.Lamp(o + _edge[i].Item1, _edge[i].Item2, _edge[i].Item3, _edge[i].Item4 * (0.92f + 0.08f * Mathf.Sin(Time.time * 0.9f + i * 1.7f)) * (1f + 0.25f * _bright));
+            Nature.LampsEnd();
         }
 
         private void Tap(Vector3 at)
