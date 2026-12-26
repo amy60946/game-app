@@ -25,6 +25,7 @@ Shader "Pofi/Seabed"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
 
             #define POFI_KUM
+            #define _POFI_OZEL 1      // yalnız özel sahnelerde kullanılır
             #include "PofiDoga.hlsl"
             CBUFFER_START(UnityPerMaterial)
                 float4 _Sand, _Shade, _Water, _Origin;

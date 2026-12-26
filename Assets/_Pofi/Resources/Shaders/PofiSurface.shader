@@ -27,6 +27,7 @@ Shader "Pofi/Surface"
             CBUFFER_END
             TEXTURE2D(_PofiNoise); SAMPLER(sampler_PofiNoise);
             #include "PofiHaze.hlsl"
+            #define _POFI_OZEL 1      // yalnız özel sahnelerde kullanılır
             #include "PofiDoga.hlsl"
             struct Attributes { float4 positionOS : POSITION; };
             struct Varyings { float4 positionCS : SV_POSITION; float3 w : TEXCOORD0; };

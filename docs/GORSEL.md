@@ -12,6 +12,7 @@ Değişmeyenler: dış çizgi yok, ekran parlamaz, ada hep gündüz (gece yalnı
 Her ekran kendi ortamını açar, `OnDisable`'da `End` ile kapatır: `Begin` ada · `Room` oda (`_PofiOda`) · `Cave` mağara (`_PofiOda.w > 1.5`) · `Dive` su altı (`_PofiDip`) · `Night` ve `Beacon` fener nöbeti (`_PofiGece`) · `Space` Ay.
 Lambalar `LampsBegin/Lamp/LampsEnd`. Hikâye akşamı `Dusk` + `DuskSun` (altın saat, sonra mor; yüz hep okunur). Portre ışığı `Face`: stüdyo y −420'de kurulur, adanın su yüzü oraya uygulanmaz (yoksa yüz simsiyah çıkar).
 Ton eşlemesi gölgelendiricinin içinde (`PofiTon`).
+**Özel sahne ışığı ayrı sürüm:** oda, mağara, su altı, gece, uzay ve lambalar yalnız `_POFI_OZEL` açıkken derlenir (`Nature.Special`; `Begin` ve `End` kapatır). Adada kapalı kalmalı: kapalı dallar bile ekran kartını yoruyor, ada 1,5–2 kat yavaşlıyordu. `PofiDoga.hlsl` kullanan yeni gölgelendirici `#pragma multi_compile_fragment _ _POFI_OZEL` yazar; yalnız özel sahnede kullanılıyorsa `#include`'dan önce `#define _POFI_OZEL 1`.
 
 ## Kural
 - Deniz (`Pofi/Sea`): dibi kendisi yalnız 1,1–2,6 m'den derinde çizer; sığda gerçek taban ağı şart (`Nature.Land`, `OutdoorGame.RealSea`).
@@ -34,7 +35,7 @@ Ton eşlemesi gölgelendiricinin içinde (`PofiTon`).
 | Takılar ve kumaş | `art/code3d/orme.py`, `takilar3.py`, `takilar4.py`; oyunda `Logic/Cosmetics/ItemSurface`, `World/ItemWeave` |
 
 ## Mac'te deneme (derleme beklemeden)
-- `tools/preview/canli.cjs`: son CI paketini açar, `YAMA="Ground=_RippleStrength"` gibi seçilen gölgelendiriciyi depodaki hâliyle değiştirir. `ZORLA` genel değerleri zorlar, `KAMERA` serbest kamera, `DERIN` derinlik okur (`derinlik.js`). Komut içindeki `;` yerine `§`.
+- `tools/preview/canli.cjs`: son CI paketini açar, `YAMA="Ground=_RippleStrength"` gibi seçilen gölgelendiriciyi depodaki hâliyle değiştirir. `ZORLA` genel değerleri zorlar, `KAMERA` serbest kamera, `DERIN` derinlik okur (`derinlik.js`). Komut içindeki `;` yerine `§`. `GOLGE` başka gölgelendirici klasörü, `OZEL=0` adanın hafif sürümü, `SINIRSIZ=1` + `DPR=4` tam yükte hız karşılaştırması (`fps`; Mac başka iş yaparken oynar, sırayla ikişer kez ölç).
   Serbest kamerada gök çizilmez ve oyun kendi kamerasına göre eler: önce geniş bir film kamerası açılır (`art/gercekci/film/sahne/ada.txt`).
 - `tools/preview/masa.cjs` + `masa_ag.py`: tek modele bakma masası. `tools/esya-bak`: kodla kurulan eşyayı dosyaya döker.
 - Paket: `tools/preview/pack.sh`, sonra `sik.py` (önizlemeyi küçültür). iPhone belleği simülatörde `footprint -p <WebContent>` ile ölçülür.

@@ -32,6 +32,7 @@ Shader "Pofi/Moon"
                 float4 _BaseColor;
                 float _Yerel, _Boy, _Boya;
             CBUFFER_END
+            #define _POFI_OZEL 1      // yalnız özel sahnelerde kullanılır
             #include "PofiDoga.hlsl"
 
             struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; float4 tangentOS : TANGENT; float2 uv : TEXCOORD0; };

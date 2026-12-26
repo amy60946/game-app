@@ -30,6 +30,7 @@ Shader "Pofi/Deep"
             #include "PofiHaze.hlsl"
             #define POFI_KUM
             #define POFI_TAS
+            #define _POFI_OZEL 1      // yalnız özel sahnelerde kullanılır
             #include "PofiDoga.hlsl"
 
             struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; };

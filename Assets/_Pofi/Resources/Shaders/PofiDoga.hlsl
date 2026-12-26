@@ -6,21 +6,35 @@
 TEXTURE2D(_PofiSkyTex); SAMPLER(sampler_PofiSkyTex);
 TEXTURE2D(_PofiLand); SAMPLER(sampler_PofiLand);
 TEXTURE2D(_PofiCaustic); SAMPLER(sampler_PofiCaustic);
-float4 _PofiDusk;        // akşam: rgb gökyüzünün boyası, w 0 gündüz … 1 alacakaranlık (World/Nature.Dusk)
+// Özel sahnelerin ışığı (ev, mağara, su altı, gece, uzay, yakın ışıklar) yalnız o sahnelerde derlenir: kapalıyken bile dalları ekran kartında yer tutup
+// adayı yavaşlatıyordu (26 Aralık 2026, Mac'te ölçüldü: çıkınca orman 1,5–2 kat hızlandı). Anahtarı World/Nature açar; gölgelendirici `#pragma multi_compile_fragment _ _POFI_OZEL`
+// ile iki sürüm derler, yalnız özel sahnede kullanılan ise başa `#define _POFI_OZEL 1` yazar.
+#if defined(_POFI_OZEL)
 float4 _PofiGece;        // gece: x 0 gündüz … 1 gece, yzw göğün gece boyası (World/Nature.Night)
 float4 _PofiFener;       // deniz fenerinin suya düşen ışığı: xy yeri (dünya x, z), z yarıçapı, w gücü (0 yok)
 float4 _PofiFenerP;      // fenerin merceği (dünya)
 float4 _PofiFenerC;      // ışığının rengi × gücü
-float _PofiPlain;      // 1: hafif görüntü (eski telefon), ince ayrıntılar kapalı (World/ViewCare)
-float4 _PofiSky;         // x: gökyüzünün dönüşü (tur), y: parlaklığı, z: güneşin gücü, w: 1 = resim var
 float4 _PofiOda;         // ev içi: xy pencereden giren güneşin yeri (güneşe dik düzlemde, metre), z arka duvar (dünya z), w: 1 = oda (World/Nature.Room), 2 = mağara: xyz tavandaki delikten giren ışığın yerdeki ortası (Nature.Cave)
 // yakındaki ışıklar (fener, parlayan kristal; Nature.Lamps): xyz dünya yeri, w erimi; rgb renk × güç
 float _PofiLamN;
 float4 _PofiLamP[12];
 float4 _PofiLamC[12];
-float _PofiSu;           // deniz yüzeyinin dünya yüksekliği: adada 0, giriş koyunda kumsalın altında (World/Nature.Shore)
 float4 _PofiDip;         // su altı (World/Nature.Dive): rgb uzakta suyun rengi (doğrusal), w: 1 = su altındayız
 float4 _PofiDipK;        // x: su yüzünün dünya yüksekliği, y: görüş (1 / m), z: kırılan ışık ağının gücü, w: derinlikle sönme çarpanı
+#else
+#define _PofiGece float4(0.0, 0.0, 0.0, 0.0)
+#define _PofiFener float4(0.0, 0.0, 0.0, 0.0)
+#define _PofiFenerP float4(0.0, 0.0, 0.0, 0.0)
+#define _PofiFenerC float4(0.0, 0.0, 0.0, 0.0)
+#define _PofiOda float4(0.0, 0.0, 0.0, 0.0)
+#define _PofiLamN 0.0
+#define _PofiDip float4(0.0, 0.0, 0.0, 0.0)
+#define _PofiDipK float4(0.0, 0.0, 0.0, 0.0)
+#endif
+float4 _PofiDusk;        // akşam: rgb gökyüzünün boyası, w 0 gündüz … 1 alacakaranlık (World/Nature.Dusk)
+float _PofiPlain;      // 1: hafif görüntü (eski telefon), ince ayrıntılar kapalı (World/ViewCare)
+float4 _PofiSky;         // x: gökyüzünün dönüşü (tur), y: parlaklığı, z: güneşin gücü, w: 1 = resim var
+float _PofiSu;           // deniz yüzeyinin dünya yüksekliği: adada 0, giriş koyunda kumsalın altında (World/Nature.Shore)
 float4 _PofiLandRect;    // x, z: başlangıç (dünya), z, w: 1 / boy
 
 // film eğrisi: parlak uç yumuşak kapanır, renk ölmez; sonuç yine doğrusal
@@ -136,6 +150,7 @@ float PofiFenerPay(float3 ws, out float3 l)
     float3 e = _PofiFenerP.xyz - ws; l = e / max(length(e), 0.01); float2 q = _PofiFenerP.xz - e.xz * ((_PofiFenerP.y - _PofiSu) / max(e.y, 0.5));
     return _PofiFener.w * smoothstep(1.10, 0.62, distance(q, _PofiFener.xy) / max(_PofiFener.z, 0.01));
 }
+#if defined(_POFI_OZEL)
 float3 PofiLambalar(float3 ws, float3 n, float3 V, float rough, float sar, inout float3 parla)
 {
     float3 t = float3(0.0, 0.0, 0.0);
@@ -147,6 +162,9 @@ float3 PofiLambalar(float3 ws, float3 n, float3 V, float rough, float sar, inout
     }
     return t;
 }
+#else
+float3 PofiLambalar(float3 ws, float3 n, float3 V, float rough, float sar, inout float3 parla) { return float3(0.0, 0.0, 0.0); }
+#endif
 float PofiKuytu(float3 ws)
 {
     float duvar = max(_PofiOda.z - ws.z, 0.0), y = max(ws.y, 0.0);

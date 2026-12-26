@@ -49,7 +49,7 @@ namespace Pofi.World
         {
             if (!Enabled) return;
             var sky = Load("sky_day"); if (sky == null || Shader.Find("Pofi/Daylight") == null) return;
-            On = true; _turn = CoveTurn;
+            On = true; _turn = CoveTurn; Special(false);
             Keep.Clear(); Keep.Add(sky);
             Shader.SetGlobalTexture(SkyTexId, sky);
             Set(SandId, "sand"); Set(SandNId, "sand_n"); Set(CausticId, "caustic"); Set(RockId, "rock"); Set(RockNId, "rock_n");
@@ -61,12 +61,23 @@ namespace Pofi.World
         }
 
         /// <summary>
+        /// Özel sahnelerin ışığını (ev, mağara, su altı, gece, uzay, yakın ışıklar) yapan gölgelendirici sürümünü açar. Adada kapalıdır: açık kalırsa hesaplanmadığı hâlde
+        /// kare hızını yarıya indirir (PofiDoga.hlsl, _POFI_OZEL). Yeni bir özel sahne ışığını yazmadan önce bunu açar; <see cref="Begin"/> ve <see cref="End"/> kapatır.
+        /// </summary>
+        private static void Special(bool on)
+        {
+            if (_special == on) return; _special = on;
+            if (on) Shader.EnableKeyword("_POFI_OZEL"); else Shader.DisableKeyword("_POFI_OZEL");
+        }
+        private static bool _special;
+
+        /// <summary>
         /// Oda ışığı (Evim, dolap, dükkân): güneş çıtalı pencerelerden zemine düşer, gölge ahşabın ve badananın sekmesiyle ılıktır, tavan ve köşeler kuytudur
         /// (PofiDoga: PofiPencere, PofiKuytu). <paramref name="wall"/>: arka duvarın dünya z'si.
         /// </summary>
         public static void Room(Stage stage, float wall)
         {
-            Begin(stage); if (!On) return;
+            Begin(stage); if (!On) return; Special(true);
             Shader.SetGlobalVector(RoomId, new Vector4(0f, 1.15f, wall, 1f)); Shader.SetGlobalVector(SkyId, new Vector4(SkyTurn, 1f, 3.6f, 1f));
             Shader.SetGlobalVector(AmbRId, new Vector4(0.03f, 0.07f, 0.03f, 0.50f)); Shader.SetGlobalVector(AmbGId, new Vector4(0.03f, 0.065f, 0.03f, 0.44f)); Shader.SetGlobalVector(AmbBId, new Vector4(0.03f, 0.06f, 0.03f, 0.37f));
         }
@@ -77,7 +88,7 @@ namespace Pofi.World
         /// </summary>
         public static void Cave(Stage stage, Vector3 pool)
         {
-            Begin(stage); if (!On) return;
+            Begin(stage); if (!On) return; Special(true);
             Shader.SetGlobalVector(RoomId, new Vector4(pool.x, pool.y, pool.z, 2f)); Shader.SetGlobalVector(SkyId, new Vector4(SkyTurn, 1f, 3.4f, 1f));
             Shader.SetGlobalVector(AmbRId, new Vector4(0.004f, 0.060f, 0.006f, 0.125f)); Shader.SetGlobalVector(AmbGId, new Vector4(0.004f, 0.075f, 0.007f, 0.150f)); Shader.SetGlobalVector(AmbBId, new Vector4(0.004f, 0.100f, 0.010f, 0.200f));
         }
@@ -94,7 +105,7 @@ namespace Pofi.World
             if (!On || power <= 0.001f || _lamN >= (ViewCare.Level <= Logic.App.ViewQuality.Light ? 4 : ViewCare.Level == Logic.App.ViewQuality.Middle ? 8 : LampMax)) return;
             var l = c.linear; LamP[_lamN] = new Vector4(at.x, at.y, at.z, reach); LamC[_lamN] = new Vector4(l.r * power, l.g * power, l.b * power, 0f); _lamN++;
         }
-        public static void LampsEnd() { if (!On) return; Shader.SetGlobalVectorArray(LamPId, LamP); Shader.SetGlobalVectorArray(LamCId, LamC); Shader.SetGlobalFloat(LamNId, _lamN); }
+        public static void LampsEnd() { if (!On) return; if (_lamN > 0) Special(true); Shader.SetGlobalVectorArray(LamPId, LamP); Shader.SetGlobalVectorArray(LamCId, LamC); Shader.SetGlobalFloat(LamNId, _lamN); }
 
         /// <summary>
         /// Su altı (Mercan Koyu, serbest dalış): güneş derine indikçe söner ve dalgaların topladığı ışık ağı olarak kıpırdar, uzak yer suyun rengine karışır (PofiDoga: PofiDip*).
@@ -102,7 +113,7 @@ namespace Pofi.World
         /// </summary>
         public static void Dive(Stage stage, float top, bool lake)
         {
-            Begin(stage); if (!On) return;
+            Begin(stage); if (!On) return; Special(true);
             Shader.SetGlobalVector(DipId, lake ? new Vector4(0.045f, 0.170f, 0.105f, 1f) : new Vector4(0.016f, 0.190f, 0.330f, 1f)); Shader.SetGlobalVector(DipKId, new Vector4(top, lake ? 0.075f : 0.045f, 1f, lake ? 1.2f : 1f));
             Shader.SetGlobalVector(SkyId, new Vector4(CoveTurn, 1f, lake ? 4.4f : 4.6f, 1f));
             Shader.SetGlobalVector(AmbRId, lake ? new Vector4(0f, 0.12f, 0.02f, 0.22f) : new Vector4(0f, 0.10f, 0.02f, 0.20f)); Shader.SetGlobalVector(AmbGId, lake ? new Vector4(0f, 0.19f, 0.03f, 0.33f) : new Vector4(0f, 0.20f, 0.03f, 0.36f)); Shader.SetGlobalVector(AmbBId, lake ? new Vector4(0f, 0.13f, 0.03f, 0.24f) : new Vector4(0f, 0.22f, 0.03f, 0.44f));
@@ -136,7 +147,7 @@ namespace Pofi.World
         public static void End(Stage stage)
         {
             if (!On) return;
-            On = false; _landAt = Vector4.zero; Keep.Clear(); foreach (var m in Panes.Values) if (m != null) m.SetTexture("_BaseMap", null);
+            On = false; Special(false); _landAt = Vector4.zero; Keep.Clear(); foreach (var m in Panes.Values) if (m != null) m.SetTexture("_BaseMap", null);
             Shader.SetGlobalVector(SkyId, Vector4.zero); Shader.SetGlobalVector(LandRectId, Vector4.zero); Shader.SetGlobalVector(DuskId, Vector4.zero); Shader.SetGlobalVector(RoomId, Vector4.zero); Shader.SetGlobalVector(DipId, Vector4.zero); Shader.SetGlobalVector(GeceId, Vector4.zero); Shader.SetGlobalVector(FenerId, Vector4.zero); Shader.SetGlobalFloat(SeaYId, 0f); Shader.SetGlobalFloat(LamNId, 0f); Shader.SetGlobalVector("_PofiZeminRect", Vector4.zero);
             if (stage != null) stage.Daylight(false, Color.white);
         }
@@ -195,7 +206,7 @@ namespace Pofi.World
         public static void Night(float yaw, float k, float gold)
         {
             if (!On) return;
-            Face(yaw, gold); Shader.SetGlobalVector(GeceId, new Vector4(k, 0.085f, 0.130f, 0.250f)); if (k <= 0.001f) return;
+            Face(yaw, gold); Shader.SetGlobalVector(GeceId, new Vector4(k, 0.085f, 0.130f, 0.250f)); if (k <= 0.001f) return; Special(true);
             Shader.SetGlobalVector(SkyId, new Vector4(_turn, Mathf.Lerp(Mathf.Lerp(1f, 0.90f, gold), 1f, k), Mathf.Lerp(SunPower, 1f, k), 1f));
             Vector4 Mix(Vector4 a, Vector4 b) => Vector4.Lerp(a * Mathf.Lerp(1f, 0.74f, gold), b, k);
             Shader.SetGlobalVector(AmbRId, Mix(AmbR, new Vector4(0.006f, 0.028f, 0.004f, 0.060f))); Shader.SetGlobalVector(AmbGId, Mix(AmbG, new Vector4(0.009f, 0.044f, 0.006f, 0.092f))); Shader.SetGlobalVector(AmbBId, Mix(AmbB, new Vector4(0.014f, 0.080f, 0.010f, 0.165f)));
@@ -207,7 +218,7 @@ namespace Pofi.World
         /// </summary>
         public static void Space(Vector3 earth)
         {
-            if (!On) return; earth.Normalize(); Set(RegolitId, "regolit");
+            if (!On) return; Special(true); earth.Normalize(); Set(RegolitId, "regolit");
             Shader.SetGlobalVector(GeceId, new Vector4(2f, earth.x, earth.y, earth.z)); Shader.SetGlobalVector(SkyId, new Vector4(_turn, 1f, SunPower, 1f));
             // seken ışık aşağıdan, dolgu Dünya'dan: yukarı bakan yüzler koyu, yanlar okunur
             Vector4 Amb(float bounce, float blue, float fill) => new Vector4(earth.x * blue, earth.y * blue - bounce, earth.z * blue, fill);
@@ -218,7 +229,7 @@ namespace Pofi.World
         /// <summary>Deniz fenerinin ışığı: suda <paramref name="at"/> çevresinde <paramref name="radius"/> yarıçaplı aydınlık; hüzmenin içindeki her şey <paramref name="lens"/>'ten gelen ışıkla aydınlanır.</summary>
         public static void Beacon(Vector3 at, float radius, float power, Vector3 lens, Color c)
         {
-            if (!On) return; var l = c.linear;
+            if (!On) return; Special(true); var l = c.linear;
             Shader.SetGlobalVector(FenerId, new Vector4(at.x, at.z, Mathf.Max(0.2f, radius), power)); Shader.SetGlobalVector(FenerPId, lens); Shader.SetGlobalVector(FenerCId, new Vector4(l.r, l.g, l.b, 0f) * (6f * power));
         }
 
