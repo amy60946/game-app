@@ -71,8 +71,8 @@ namespace Pofi.Logic.State
                 else if (old is Inventory bag && now is Inventory held)
                 {
                     foreach (var id in held.Owned) if (!bag.Owned.Contains(id)) bag.Owned.Add(id);
-                    foreach (var c in held.Counts) bag.Counts[c.Key] = Math.Max(bag.CountOf(c.Key), c.Value);
-                    foreach (var e in held.Equipped) bag.Equipped[e.Key] = e.Value;
+                    foreach (var c in held.Counts.ToList()) bag.Counts[c.Key] = Math.Max(bag.CountOf(c.Key), c.Value);
+                    foreach (var e in held.Equipped.ToList()) bag.Equipped[e.Key] = e.Value;
                 }
                 f.SetValue(s, old);
             }
@@ -86,10 +86,11 @@ namespace Pofi.Logic.State
         /// </summary>
         public static void Carry(GameState from, GameState to, bool intents)
         {
+            if (ReferenceEquals(from, to)) return;      // Unity'de (Mono/IL2CPP) sözlük gezilirken yazılınca durur; .NET 8 testinde görünmez
             to.Collection.UnionWith(from.Collection); to.Badges.UnionWith(from.Badges); to.SeenTips.UnionWith(from.SeenTips); to.SeenUnlocks.UnionWith(from.SeenUnlocks); to.VisitedRegions.UnionWith(from.VisitedRegions);
             Add(from.GiftedLevels, to.GiftedLevels); Add(from.Inventory.Owned, to.Inventory.Owned);
-            foreach (var c in from.Inventory.Counts) to.Inventory.Counts[c.Key] = Math.Max(to.Inventory.CountOf(c.Key), c.Value);
-            foreach (var c in from.Counters.Totals) to.Counters.SetMax(c.Key, c.Value);
+            foreach (var c in from.Inventory.Counts.ToList()) to.Inventory.Counts[c.Key] = Math.Max(to.Inventory.CountOf(c.Key), c.Value);
+            foreach (var c in from.Counters.Totals.ToList()) to.Counters.SetMax(c.Key, c.Value);
             if (from.Gifts != null && to.Gifts != null) { Add(from.Gifts.Opened, to.Gifts.Opened); Add(from.Gifts.Told, to.Gifts.Told); Add(from.Gifts.Items, to.Gifts.Items); Add(from.Gifts.MailTold, to.Gifts.MailTold); if (intents) Add(from.Gifts.Unsaved, to.Gifts.Unsaved); }
             if (!intents) return;
             foreach (var p in from.Wallet.Pending) if (to.Wallet.Pending.All(q => q.TxId != p.TxId)) to.Wallet.Pending.Add(p);
