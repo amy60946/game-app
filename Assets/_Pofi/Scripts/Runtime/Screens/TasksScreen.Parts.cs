@@ -251,7 +251,8 @@ namespace Pofi.Screens
             var th = Mathf.Min(PrefH(txt, textW, ad), line * 2.05f);
             if (PrefH(txt, textW, ad) > th + 1f) Fit(txt, F(27));
             var goes = !done && prog < q.Target && Logic.Meta.QuestGo.For(q.Counter, App.Map.Regions).Kind != Logic.Meta.QuestGo.Kind.None;
-            var h = Mathf.Max(goes ? 112f : 96f, 14f + th + (goes ? 68f : 44f));      // "Git" ve n/hedef altta kendi yerinde (iki satırlık görevde yazıya biniyordu)
+            var ready = !done && prog >= q.Target; var tall = goes || ready;
+            var h = Mathf.Max(tall ? 112f : 96f, 14f + th + (tall ? 68f : 44f));      // "Git" ve n/hedef altta kendi yerinde (iki satırlık görevde yazıya biniyordu)
             rt.sizeDelta = new Vector2(0f, h);
 
             var bg = Ui.Fill(rt, "Bg"); Page.Note(bg, done ? Page.Done : Page.Plain); bg.SetAsFirstSibling();
@@ -261,8 +262,7 @@ namespace Pofi.Screens
 
             var xp = Ui.Label(rt, T("xp.star", Logic.App.Activity.QuestXp(App.State, App.Levels, q)), F(27), Theme.Hex("#B8751A"), new Vector2(1f, 1f), new Vector2(rightW, 38f), FontStyle.Bold, TextAnchor.MiddleRight, new Vector2(-16f, -12f));
             xp.rectTransform.pivot = new Vector2(1f, 1f);
-            var ready = !done && prog >= q.Target;
-            var bar = Ui.Bar(rt, new Vector2(0f, 0f), new Vector2(ready ? textW - 32f : goes ? textW - 20f : textW, 16f), Theme.Hex("#D9E5F5"), Color.white, 8f);
+            var bar = Ui.Bar(rt, new Vector2(0f, 0f), new Vector2(ready ? textW - 36f : goes ? textW - 20f : textW, 16f), Theme.Hex("#D9E5F5"), Color.white, 8f);
             var brt = (RectTransform)bar.transform.parent;
             brt.pivot = new Vector2(0f, 0f); brt.anchoredPosition = new Vector2(textX, 18f);
             var grad = bar.gameObject.AddComponent<VGradient>();
@@ -279,12 +279,13 @@ namespace Pofi.Screens
                 grad.Top = Theme.Hex("#A6EB8E"); grad.Bottom = Theme.Hex("#3BB55B");
                 var bgImg = bg.GetComponent<Image>(); if (bgImg != null) bgImg.color = new Color(0.72f, 0.95f, 0.66f);
                 var id = q.Id;
-                Button al = null; al = Candy.Pill(rt, Candy.Green, T("quest.claim"), new Vector2(1f, 0f), new Vector2(110f, 46f), new Vector2(-16f - 55f, 12f + 23f - 10f), () =>
+                Button al = null; al = Candy.Pill(rt, Candy.Green, T("quest.claim"), new Vector2(1f, 0f), new Vector2(122f, 58f), new Vector2(-14f - 61f, 11f + 29f), () =>      // "Git" ile aynı yerde: eskisi kartın altından taşıyordu
+
                 {
                     var at = RectTransformUtility.WorldToScreenPoint(null, al.transform.position);
                     if (App.ClaimQuest(id)) { PartyBits.Burst(Root, at, PartyBits.Green, 8, new Vector2(-60f, 240f), 300f, 1.6f); Audio.Sfx.Harp(3); Audio.Sfx.Harp(5, 0.8f); Fill(); }
-                }, null, 28);
-                Hover.On(al, 5f);
+                }, null, 30);
+                Hover.On(al, 4f);
                 if (_firstClaim == null) _firstClaim = (RectTransform)al.transform;
             }
             // GB20-5 "Git": bitmemiş görevin satırına dokununca pencere kapanır, adada oklar/el görevin yapıldığı yere götürür
