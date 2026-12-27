@@ -85,11 +85,12 @@ Shader "Pofi/Fog"
                 if (i.info.x > 0.5)
                 {
                     // perde: yatayda kenar, dikeyde alt/üst sönümü; tutamlar yukarı doğru süzülür
-                    float2 q = float2(i.info.y * 0.32 + i.info.z, i.positionWS.y * 0.42 - t * 0.12);
+                    float u = abs(i.uv.x * 2.0 - 1.0), en = i.info.y / max(i.uv.x, 0.001);      // en: perdenin genişliği (m)
+                    float sik = lerp(2.6, 1.0, smoothstep(1.5, 5.0, en));                        // dar perdede (film) desen sıklaşır: düz gri levha değil, bulut tutamı
+                    float2 q = float2(i.info.y * 0.32 * sik + i.info.z, i.positionWS.y * 0.42 * sik - t * 0.12);
                     n = fbm(q + _Wind.xy * t * 0.25);
                     float h = i.uv.y;
                     float vert = smoothstep(0.0, 0.22, h) * (1.0 - smoothstep(0.35, 1.0, h));
-                    float u = abs(i.uv.x * 2.0 - 1.0), en = i.info.y / max(i.uv.x, 0.001);      // en: perdenin genişliği (m); dar perdenin kenarı daha yumuşak söner
                     float side = lerp((1.0 - u * u) * (1.0 - u * u), 1.0 - pow(u, 2.2), smoothstep(1.5, 3.5, en));
                     // ince ayrıntı: hızlı küçük kıvrımlar perdenin kenarını yırtık, içini dolu yapar
                     float fine = vnoise(q * 3.7 + float2(t * 0.21, -t * 0.17));

@@ -32,7 +32,7 @@ namespace Pofi.World
             var tris = new List<int>();
 
             // örtü: kutup ızgarası, her köşe yerel araziye (deniz 0) yapışık
-            const int Rings = 11, Segs = 36;
+            const int Rings = 11, Segs = 36; var small = radius < 4f;
             var blanket = radius * 1.35f;
             // yedi ince, dalgalı kat (25 Aralık 2026; önceden dört düz kat): ağaç gövdesinde basamak basamak yatay çizgi bırakmasın
             var layers = new[] { (0.20f, 0.50f, new Color(0.92f, 0.94f, 1f)), (0.45f, 0.46f, new Color(0.93f, 0.95f, 1f)), (0.76f, 0.42f, new Color(0.95f, 0.97f, 1f)),
@@ -40,6 +40,7 @@ namespace Pofi.World
             float Wave(float x, float z, float lift) => Mathf.Min(0.75f, lift) * (0.34f * Mathf.Sin(x * 1.15f + z * 0.62f + seed + lift * 4.1f) + 0.30f * Mathf.Sin(z * 1.37f - x * 0.48f + lift * 7.3f));
             foreach (var (lift, alpha, tint) in layers)
             {
+                if (small && lift > 0.5f) continue;      // film kamerası göz hizasında: üst katlar yandan düz bir çizgi gibi görünüyordu
                 var b = verts.Count;
                 verts.Add(new Vector3(center.x, Ground(height, center.x, center.z) + lift + Wave(center.x, center.z, lift), center.z));
                 cols.Add(new Color(tint.r, tint.g, tint.b, alpha)); uv.Add(Vector2.zero); size.Add(Vector2.zero);
@@ -87,7 +88,7 @@ namespace Pofi.World
                 tris.Add(b); tris.Add(b + 3); tris.Add(b + 2);
             }
             // filmdeki küçük sis (yarıçap 1,2–3 m): boyu enine göre kısalır, göğe uzanan sütunları yoktur; yoksa düz kenarlı bir perde gibi duruyordu
-            var small = radius < 4f; var tall = small ? Mathf.Clamp(radius / 4f, 0.4f, 1f) : 1f;
+            var tall = small ? Mathf.Clamp(radius / 4f, 0.4f, 1f) : 1f;
             const int VeilN = 20;
             for (var i = 0; i < VeilN; i++)
             {
