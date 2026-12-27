@@ -22,7 +22,7 @@ def satirlar():
     e("bakim", "Saklambaç", ADA + ["toy hide", 4] + ["toy act", 3] * 5 + [4], "/toy /")
     e("bakim", "Evi topla", ["dismiss", "open Home", 2, "tidy", 2] + ["tidy step", 1.4] * 10 + [3], "+" + S("home_tidied"))
     # --- ada işleri
-    for ad, m in (("Kütük, çalı ya da taş topla", "gathered"),): e("ada", ad, ADA + ["gather near", 16] + ["gather", 1.6] * 7, "+" + S(m))
+    for ad, m in (("Kütük, çalı ya da taş topla", "gathered"),): e("ada", ad, ["guide hut", 2] + ADA + (["gather near", 13] + ["gather", 1.6] * 7) * 3, "+" + S(m))
     e("ada", "Hindistan cevizi al", ADA + ["gather nut", 1.2, "gather near", 4, "gather", 2], "+" + S("coconut_picked"))
     e("ada", "Kulübe yap", ["guide hut", 5, "dismiss", "story", "gather give", 0.5, "gather site", 20, "gather", 8], "~Gather.HutBuilt")
     e("ada", "Posta kutusu", ADA + ["mailbox tap", 5], "@Mail")

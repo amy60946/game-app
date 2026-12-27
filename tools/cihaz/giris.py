@@ -19,11 +19,13 @@ def bas(yazi):
 def satir(ad, ok, ek=""):
     n[0 if ok else 1] += 1; c.resim(f"{n[0] + n[1]:02d}", O); print(("OLDU   " if ok else "OLMADI ") + ad + (" · " + str(ek) if ek else ""), flush=True)
 def cik():
-    c.yolla(["dismiss", "story", "open Settings"]); time.sleep(3)
-    for _ in range(9):
+    c.yolla(["dismiss", "story", "open Settings"]); time.sleep(3); son = False
+    for _ in range(12):
         y = [x["yazi"] for x in d.dugmeler()]
         if ekran()[0] in ("?", "Login", "LoginScreen"): return True
-        if not (bas("Evet") or bas("Çık") or bas("çık")) and d.kaydir() is None: break
+        if bas("Evet") or bas("Çık") or bas("çık"): continue
+        if son: break
+        son = d.kaydir() is None      # listenin sonuna inildi: orada görünen düğmelere bir kez daha bakılır
     return ekran()[0] in ("?", "Login", "LoginScreen")
 
 bas0 = c.boy(); s0, k0 = ekran(); print("başlangıç", s0, "XP", k0.get("Xp.TotalXp"))
