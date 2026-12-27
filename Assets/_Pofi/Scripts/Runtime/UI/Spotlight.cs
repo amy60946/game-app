@@ -157,8 +157,8 @@ namespace Pofi.UI
         private void Place()
         {
             if (_target == null) return;
-            var k = _root.rect.width / Mathf.Max(1f, UnityEngine.Screen.width);
-            var sp = _target() * k;
+            // kök güvenli alanın içinde olabilir (çentikli iPhone): ekran noktası kökün kendi ölçüsüne çevrilir; yalnız oranla çarpılınca ışık hedefin soluna/altına kayıyordu (27 Aralık 2026)
+            var sp = SafeArea.FromBottomLeft(_root, _target());
             _hole.anchoredPosition = sp;
             _ring.anchoredPosition = sp;
         }

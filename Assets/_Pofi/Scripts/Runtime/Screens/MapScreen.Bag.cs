@@ -325,16 +325,16 @@ namespace Pofi.Screens
             var show = _edgeOff > 0.6f && !_cine && App.State.PetName != null;
             if (_edge.gameObject.activeSelf != show) _edge.gameObject.SetActive(show);
             if (!show) return;
-            var k = Root.rect.width / Mathf.Max(1f, Screen.width);
-            var c = new Vector2(Screen.width, Screen.height) * 0.5f;
-            var d = new Vector2(sp.x, sp.y) - c;
+            var ui = new UiFrame(Root);
+            var c = Root.rect.size * 0.5f;
+            var d = ui.At(sp) - c;
             if (sp.z < 0f) d = -d;
             if (d.sqrMagnitude < 1f) d = Vector2.down;
             // ekran kenarına (içeriden 70 px) taşı
-            var m = 70f / k;
+            const float m = 70f;
             var sx = (c.x - m) / Mathf.Max(0.001f, Mathf.Abs(d.x)); var sy = (c.y - m) / Mathf.Max(0.001f, Mathf.Abs(d.y));
             var p = c + d * Mathf.Min(sx, sy);
-            _edge.anchoredPosition = p * k;
+            _edge.anchoredPosition = p;
             var tip = _edge.Find("Tip");
             if (tip != null) { var a = Mathf.Atan2(d.y, d.x); tip.localPosition = new Vector3(Mathf.Cos(a) * 52f, Mathf.Sin(a) * 52f, 0f); }
             if (_edgeNeed != null)

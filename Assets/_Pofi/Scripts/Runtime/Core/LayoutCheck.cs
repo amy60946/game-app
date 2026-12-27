@@ -51,10 +51,42 @@ namespace Pofi.Core
                 var r = Box(t.rectTransform, c); if (r.xMax < 0f || r.yMax < 0f || r.xMin > Screen.width || r.yMin > Screen.height) continue;
                 var shown = t.cachedTextGenerator.characterCountVisible; var plain = t.supportRichText && t.text.IndexOf('<') >= 0 ? 0 : t.text.TrimEnd().Length;
                 if (plain > 0 && shown > 0 && shown < plain) bad.Add($"yazı kesik: \"{Short(t.text)}\" ({shown}/{plain})");
+                var ink = Ink(t, c); if (ink.width < 2f || ink.yMax < 0f || ink.yMin > Screen.height) continue; var unit = Unit(t.rectTransform);
+                // satırının kenarından taşan yazı (dar iPad kâğıdı, 27 Aralık 2026)
+                var row = RowOf(t.transform); if (row != null) { var card = Box(row, c); if (ink.xMin < card.xMin + 6f * unit || ink.xMax > card.xMax - 6f * unit) bad.Add($"yazı kartından taşıyor: \"{Short(t.text)}\""); }
+                // yanındaki simge ya da düğme yazının üstünde
+                var home = t.transform.parent; if (home == null || t.GetComponentInParent<Button>() != null) continue;
+                for (var i = 0; i < home.childCount; i++)
+                {
+                    var o = home.GetChild(i); if (o == t.transform || !o.gameObject.activeInHierarchy) continue; var im = o.GetComponent<Image>(); if (im == null || !im.enabled || im.sprite == null || im.color.a < 0.3f || Alpha(o) < 0.1f) continue;
+                    var b = Box((RectTransform)o, c); if (im.preserveAspect && im.sprite.rect.height > 0f) { var k = im.sprite.rect.width / im.sprite.rect.height; var bw = Mathf.Min(b.width, b.height * k); var bh = Mathf.Min(b.height, b.width / k); b = new Rect(b.center.x - bw / 2f, b.center.y - bh / 2f, bw, bh); }
+                    if (b.xMin <= ink.xMin + 4f * unit && b.xMax >= ink.xMax - 4f * unit) continue;      // yazının zemini
+                    var x = Mathf.Min(b.xMax, ink.xMax) - Mathf.Max(b.xMin, ink.xMin); var y = Mathf.Min(b.yMax, ink.yMax) - Mathf.Max(b.yMin, ink.yMin);
+                    if (x > 14f * unit && y > 14f * unit) bad.Add($"üst üste: \"{Short(t.text)}\" ile {o.name}");
+                }
             }
             var s = new StringBuilder($"[yerleşim] {name} {Screen.width}x{Screen.height} {dpi:0} dpi · {n} düğme, {bad.Count} sorun");
             foreach (var x in bad) s.Append("\n[yerleşim]   ").Append(x);
             return s.ToString();
+        }
+
+        /// <summary>Yazının ekranda gerçekten kapladığı yer (kutusu değil).</summary>
+        private static Rect Ink(Text t, Vector3[] c)
+        {
+            var v = t.cachedTextGenerator.verts; if (v.Count < 4) return default; Vector2 a = new Vector2(float.MaxValue, float.MaxValue), b = -a; var k = 1f / Mathf.Max(0.01f, t.pixelsPerUnit);
+            for (var i = 0; i < v.Count; i++) { var p = (Vector2)v[i].position * k; if (i % 4 == 0 && i + 2 < v.Count && (v[i].position - v[i + 2].position).sqrMagnitude < 0.01f) { i += 3; continue; } a = Vector2.Min(a, p); b = Vector2.Max(b, p); }
+            if (a.x > b.x) return default; var box = Box(t.rectTransform, c); var r = t.rectTransform.rect; if (r.width < 1f || r.height < 1f) return default; float sx = box.width / r.width, sy = box.height / r.height;
+            return Rect.MinMaxRect(box.xMin + (a.x - r.xMin) * sx, box.yMin + (a.y - r.yMin) * sy, box.xMin + (b.x - r.xMin) * sx, box.yMin + (b.y - r.yMin) * sy);
+        }
+
+        private static float Unit(RectTransform rt) { var canvas = rt.GetComponentInParent<Canvas>(); return canvas != null ? canvas.rootCanvas.scaleFactor : 1f; }
+
+        /// <summary>Yazının durduğu liste satırı (kayan listenin doğrudan çocuğu); listede değilse null.</summary>
+        private static RectTransform RowOf(Transform t)
+        {
+            var list = t.GetComponentInParent<ScrollRect>(); if (list == null || list.content == null) return null;
+            while (t != null && t.parent != list.content) t = t.parent;
+            return t as RectTransform;
         }
 
         internal static Rect Box(RectTransform rt, Vector3[] c)

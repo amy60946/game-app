@@ -388,7 +388,7 @@ namespace Pofi.Screens
             if (_lastCoins >= 0 && coins != _lastCoins) Bump.Play(_coinText.transform.parent);
             if (_lastStones >= 0 && stones != _lastStones) Bump.Play(_stoneText.transform.parent, 0.3f);
             _lastCoins = coins; _lastStones = stones;
-            _prof.SetName(st.PetName, st.Badges.Count);
+            _prof.SetName(st.PetName, Logic.Meta.Badges.Count(App.Data.Badges, st.Badges));
             _coinText.text = coins.ToString();
             if (!Mathf.Approximately(Width, _curW)) PlaceCurrencies();   // Moyo Oyun 2: tuval genişliği sonradan ölçüldüyse / değiştiyse
             _stoneText.text = stones.ToString();
@@ -1346,8 +1346,8 @@ namespace Pofi.Screens
                 _moved = true;
                 _stickHeld = true;
                 CloseTray();
-                var k = Root.rect.width / Mathf.Max(1f, Screen.width);
-                _stickBase.anchoredPosition = new Vector2(_press.x * k, _press.y * k);
+                var ui = new UiFrame(Root);
+                _stickBase.anchoredPosition = new Vector2(ui.X(_press.x), ui.Y(_press.y));
             }
             if (!_moved) return;
             TipDone(Onboarding.Walk);
@@ -1386,8 +1386,8 @@ namespace Pofi.Screens
                     _press = new Vector2(bx, by);
                     HandleStick(_stickLast);
                 }
-                var k = Root.rect.width / Mathf.Max(1f, Screen.width);
-                _stickBase.anchoredPosition = Vector2.Lerp(_stickBase.anchoredPosition, _press * k, 1f - Mathf.Exp(-16f * dt));
+                var ui = new UiFrame(Root);
+                _stickBase.anchoredPosition = Vector2.Lerp(_stickBase.anchoredPosition, ui.At(_press), 1f - Mathf.Exp(-16f * dt));
             }
             if (!_stickHeld) _stickBase.anchoredPosition = Vector2.Lerp(_stickBase.anchoredPosition, StickRest, 1f - Mathf.Exp(-10f * dt));
             _stickGroup.alpha = Mathf.MoveTowards(_stickGroup.alpha, _stickHeld ? StickHeldAlpha : StickRestAlpha, dt * 4f);

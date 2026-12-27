@@ -251,7 +251,7 @@ namespace Pofi.Screens
             var st = App.State;
             for (var i = 0; i < 4; i++) _prof.SetNeed(i, st.Stats[Kinds[i]]);
             _coins.text = st.Wallet.Available.ToString();
-            _prof.SetName(st.PetName, st.Badges.Count);
+            _prof.SetName(st.PetName, Logic.Meta.Badges.Count(App.Data.Badges, st.Badges));
             _prof.SetXp(App.Levels, st.Xp.TotalXp, App.Level, T("hud.xp_max"));
             _feedCount.text = Count(ItemCategory.Food).ToString();
             _washCount.text = Count(ItemCategory.Cleaning).ToString();

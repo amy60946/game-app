@@ -254,7 +254,7 @@ namespace Pofi.Screens
             _boardBalloon.gameObject.SetActive(false);
         }
 
-        private void UpdateBoardBalloon(Camera cam, float scale, Vector3 petPos)
+        private void UpdateBoardBalloon(Camera cam, UiFrame ui, Vector3 petPos)
         {
             if (_boardBalloon == null || !_world.Regions.TryGetValue("region_task_board", out var t)) return;
             var lh = _world.LabelHeights.TryGetValue("region_task_board", out var hh) ? hh : 2.5f;
@@ -263,14 +263,14 @@ namespace Pofi.Screens
                 : t.position + Vector3.up * Mathf.Min(lh * 0.55f, 1.8f) + cam.transform.right * 2.2f;
             var sp = cam.WorldToScreenPoint(at);
             var on = _boardCount > 0 && !_cine && sp.z > 0f && (_overview || Vector3.Distance(t.position, petPos) < 45f);
-            if (on && !_overview && (sp.x * scale < 50f || sp.x * scale > Root.rect.width - 50f)) on = false;      // kenarda yarısı kesik durmasın
+            if (on && !_overview && (ui.X(sp.x) < 50f || ui.X(sp.x) > Root.rect.width - 50f)) on = false;      // kenarda yarısı kesik durmasın
             if (_boardBalloon.gameObject.activeSelf != on) { _boardBalloon.gameObject.SetActive(on); if (on) Bump.Play(_boardBalloon, 0.3f); }
             if (!on) return;
-            _boardBalloon.anchoredPosition = new Vector2(sp.x * scale, _overview ? sp.y * scale : Mathf.Min(sp.y * scale, Root.rect.height - LabelRoom(sp.x * scale, 60f) - 20f));
+            _boardBalloon.anchoredPosition = new Vector2(ui.X(sp.x), _overview ? ui.Y(sp.y) : Mathf.Min(ui.Y(sp.y), Root.rect.height - LabelRoom(ui.X(sp.x), 60f) - 20f));
             _boardNum.text = _boardCount.ToString();
         }
 
-        private void UpdateHereMarker(Camera cam, float scale)
+        private void UpdateHereMarker(Camera cam, UiFrame ui)
         {
             if (_here == null) return;
             var w = _world.Walker;
@@ -280,8 +280,8 @@ namespace Pofi.Screens
                 var foot = cam.WorldToScreenPoint(w.transform.position);
                 var head = cam.WorldToScreenPoint(w.transform.position + Vector3.up * 2.2f * w.transform.lossyScale.y);
                 on = foot.z > 0f;
-                _here.anchoredPosition = new Vector2(head.x * scale, head.y * scale + 10f);
-                _hereRing.anchoredPosition = new Vector2(foot.x * scale, foot.y * scale);
+                _here.anchoredPosition = new Vector2(ui.X(head.x), ui.Y(head.y) + 10f);
+                _hereRing.anchoredPosition = new Vector2(ui.X(foot.x), ui.Y(foot.y));
                 var t = Mathf.Repeat(Time.unscaledTime, 1.4f) / 1.4f;   // halka dışa doğru açılıp söner
                 _hereRing.localScale = Vector3.one * Mathf.Lerp(0.4f, 1.5f, t);
                 _hereRing.GetComponent<Image>().color = new Color(1f, 0.82f, 0.3f, 0.9f * (1f - t));
@@ -558,7 +558,7 @@ namespace Pofi.Screens
             ApplyCamera(fov);
 
             var cam = App.Stage.Camera;
-            var scale = Root.rect.width / Mathf.Max(1f, Screen.width);
+            var ui = new UiFrame(Root);
             var petPos = _world.Walker != null ? _world.Walker.transform.position : _camLook;
             _tags.Clear();
             foreach (var kv in _labels)
@@ -569,8 +569,8 @@ namespace Pofi.Screens
                 if (!_overview) lh = Mathf.Min(lh, 3.4f);   // yakın kamerada etiket kadrajda kalsın (kapı üstü)
                 var sp = cam.WorldToScreenPoint(t.position + Vector3.up * lh);
                 // üst şeritteki göstergelerin altında kalmaz: ad (ve üstündeki "Oyna!", "Yeni!") şeridin altına iner
-                var room = LabelRoom(sp.x * scale, kv.Value.sizeDelta.x * 0.5f) + (kv.Value.Find("New") != null ? 154f : kv.Value.Find("Play") != null ? 100f : 0f);
-                kv.Value.anchoredPosition = new Vector2(sp.x * scale, _overview ? sp.y * scale : Mathf.Min(sp.y * scale, Root.rect.height - room));
+                var room = LabelRoom(ui.X(sp.x), kv.Value.sizeDelta.x * 0.5f) + (kv.Value.Find("New") != null ? 154f : kv.Value.Find("Play") != null ? 100f : 0f);
+                kv.Value.anchoredPosition = new Vector2(ui.X(sp.x), _overview ? ui.Y(sp.y) : Mathf.Min(ui.Y(sp.y), Root.rect.height - room));
                 _tags.Add((kv.Value, sp.z, near && sp.z > 0f));
             }
             // iki yerin adı üst üste binerse yakındaki kalır (dükkânın adı arkadaki festivalinkiyle karışıyordu; 26 Aralık 2026)
@@ -589,12 +589,12 @@ namespace Pofi.Screens
             {
                 var sp = cam.WorldToScreenPoint(at);
                 rt.gameObject.SetActive(_overview && sp.z > 0f);
-                rt.anchoredPosition = new Vector2(sp.x * scale, sp.y * scale);
+                rt.anchoredPosition = new Vector2(ui.X(sp.x), ui.Y(sp.y));
             }
-            UpdateHereMarker(cam, scale);
-            UpdateMapPin(cam, scale);
-            UpdateStoneBeacon(cam, scale, Time.deltaTime);
-            UpdateBoardBalloon(cam, scale, petPos);
+            UpdateHereMarker(cam, ui);
+            UpdateMapPin(cam, ui);
+            UpdateStoneBeacon(cam, ui, Time.deltaTime);
+            UpdateBoardBalloon(cam, ui, petPos);
             UpdateMaviNews();
             UpdatePushOffer(Time.deltaTime);   // çocuğa bildirim daveti (K7 B)
             UpdateFriendArrival(Time.deltaTime);   // onaylı maceralarla gelen arkadaş (24 Aralık 2026)
@@ -866,7 +866,7 @@ namespace Pofi.Screens
         {
             if (_reqBubbles.Count == 0) return;
             var cam = App.Stage.Camera;
-            var k = Root.rect.width / Mathf.Max(1f, Screen.width);
+            var ui = new UiFrame(Root);
             var pet = _world.Walker != null ? _world.Walker.transform.position : Vector3.zero;
             foreach (var (rid, b, at0) in _reqBubbles)
             {
@@ -874,7 +874,7 @@ namespace Pofi.Screens
                 var at = _reqAnchor.TryGetValue(rid, out var an) && an.T != null ? an.T.position + Vector3.up * an.H : at0;
                 var sp = cam.WorldToScreenPoint(at);
                 var show = !_overview && !_cine && sp.z > 0f && Vector3.Distance(at, pet) < 40f;
-                var p = new Vector2(sp.x * k, sp.y * k);
+                var p = new Vector2(ui.X(sp.x), ui.Y(sp.y));
                 if (show && p.x > -70f && p.x < Root.rect.width + 70f && p.y > -70f && p.y < Root.rect.height + 70f) show = ClearOfHud(ref p, 66f);
                 if (b.gameObject.activeSelf != show) b.gameObject.SetActive(show);
                 if (show) ((RectTransform)b.transform).anchoredPosition = p;
@@ -1420,9 +1420,9 @@ namespace Pofi.Screens
             if ((_careFor -= Time.deltaTime) <= 0f || _overview || _cine || _world.Walker == null || _world.Walker.Moving) { HideCare(); return; }
             var sp = App.Stage.Camera.WorldToScreenPoint(PetHeadWorld);
             if (sp.z <= 0f) return;
-            var k = Root.rect.width / Mathf.Max(1f, Screen.width);
-            var low = Mathf.Min(sp.y * k, Root.rect.height - 125f - 330f);      // yamaçta Okti yukarıdayken baloncuklar üst göstergelerin altına girmesin
-            foreach (var (b, off) in _careBubbles) ((RectTransform)b.transform).anchoredPosition = new Vector2(Mathf.Clamp(sp.x * k, 330f, Root.rect.width - 330f), low) + off;
+            var ui = new UiFrame(Root);
+            var low = Mathf.Min(ui.Y(sp.y), Root.rect.height - 125f - 330f);      // yamaçta Okti yukarıdayken baloncuklar üst göstergelerin altına girmesin
+            foreach (var (b, off) in _careBubbles) ((RectTransform)b.transform).anchoredPosition = new Vector2(Mathf.Clamp(ui.X(sp.x), 330f, Root.rect.width - 330f), low) + off;
         }
 
         /// <summary>G1: en düşük bakım göstergesi (tokluk, temizlik) eşiğin altındaysa başının üstünde düşünce baloncuğu.</summary>
@@ -1468,8 +1468,8 @@ namespace Pofi.Screens
             if (!show) return;
             var sp = App.Stage.Camera.WorldToScreenPoint(PetHeadWorld + Vector3.up * 0.35f);
             if (sp.z <= 0f) return;
-            var k = Root.rect.width / Mathf.Max(1f, Screen.width);
-            ((RectTransform)_needBubble.transform).anchoredPosition = new Vector2(sp.x * k + 110f, sp.y * k + 40f);
+            var ui = new UiFrame(Root);
+            ((RectTransform)_needBubble.transform).anchoredPosition = new Vector2(ui.X(sp.x) + 110f, ui.Y(sp.y) + 40f);
         }
 
         /// <summary>Dokunma ışınına en yakın süs (ağaç, palmiye, çalı, deniz yıldızı) dürtülür; yakındaki yengeçler kaçar.</summary>

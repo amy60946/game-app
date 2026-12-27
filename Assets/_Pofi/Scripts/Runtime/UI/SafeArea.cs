@@ -43,4 +43,24 @@ namespace Pofi.UI
             rt.offsetMin = Vector2.zero; rt.offsetMax = Vector2.zero;
         }
     }
+
+    /// <summary>
+    /// Ekran noktasını ekran kökünün (<see cref="SafeArea"/>) kendi ölçüsüne çevirir. Kök çentikli iPhone'da ekrandan dardır: nokta yalnız genişlik oranıyla
+    /// çarpılınca kenarlardaki adlar, baloncuklar, ipucu ışığı ve joystick hedefinden kayıyordu (27 Aralık 2026). Dünyaya bağlı her arayüz öğesi bunu kullanır.
+    /// </summary>
+    internal readonly struct UiFrame
+    {
+        public readonly float Scale;
+        private readonly Vector2 _origin;
+
+        public UiFrame(RectTransform root)
+        {
+            var canvas = root.GetComponentInParent<Canvas>(); Scale = 1f / Mathf.Max(0.01f, canvas != null ? canvas.rootCanvas.scaleFactor : 1f);
+            _origin = SafeArea.FromBottomLeft(root, Vector2.zero);
+        }
+
+        public float X(float screen) => screen * Scale + _origin.x;
+        public float Y(float screen) => screen * Scale + _origin.y;
+        public Vector2 At(Vector2 screen) => screen * Scale + _origin;
+    }
 }

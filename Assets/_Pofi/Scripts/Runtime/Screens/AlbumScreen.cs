@@ -161,13 +161,13 @@ namespace Pofi.Screens
                 var h = 96f + e.Lines.Count * 66f;
                 var row = Ui.Row(_list, "Day" + e.Day, h);
                 Page.Note(row, Page.Plain);
-                Ui.Label(row, date.ToString("d MMMM", new System.Globalization.CultureInfo("tr-TR")), Th.Font(40), Theme.Hex("#8A5A22"),
-                    new Vector2(0.5f, 1f), new Vector2(1180f, 80f), FontStyle.Bold, TextAnchor.MiddleLeft).rectTransform.anchoredPosition = new Vector2(0f, -44f);
+                var head = Ui.Label(row, date.ToString("d MMMM", new System.Globalization.CultureInfo("tr-TR")), Th.Font(40), Theme.Hex("#8A5A22"), new Vector2(0.5f, 1f), new Vector2(1180f, 80f), FontStyle.Bold, TextAnchor.MiddleLeft, new Vector2(0f, -44f));
+                Span(head, 44f, 44f);
                 for (var j = 0; j < e.Lines.Count; j++)
                 {
                     var l = e.Lines[j];
-                    var t = Ui.Label(row, "• " + T(l.Key, l.Args), Th.Font(38), Theme.Hex("#4A2C0A"), new Vector2(0.5f, 1f), new Vector2(1180f, 64f), FontStyle.Normal, TextAnchor.MiddleLeft);
-                    t.rectTransform.anchoredPosition = new Vector2(0f, -110f - j * 66f);
+                    var t = Ui.Label(row, "• " + T(l.Key, l.Args), Th.Font(38), Theme.Hex("#4A2C0A"), new Vector2(0.5f, 1f), new Vector2(1180f, 64f), FontStyle.Normal, TextAnchor.MiddleLeft, new Vector2(0f, -110f - j * 66f));
+                    Span(t, 44f, 44f); Ui.FitDown(t);      // kâğıt dar da olsa kartın içinde
                 }
             }
         }
@@ -280,12 +280,12 @@ namespace Pofi.Screens
             var top = Ui.Row(_list, "Hints", 150f);
             Page.Note(top, Page.Plain);
             var info = Ui.Label(top, T(on ? "howto.hints_on" : "howto.hints_off"), Th.Font(36), Th.Text, new Vector2(0.38f, 0.5f), new Vector2(860f, 130f), FontStyle.Bold, TextAnchor.MiddleLeft);
-            info.horizontalOverflow = HorizontalWrapMode.Wrap;
-            Ui.Button(top, Th, T(on ? "howto.turn_off" : "howto.turn_on"), new Vector2(0.85f, 0.5f), new Vector2(330f, 90f), () =>
+            info.horizontalOverflow = HorizontalWrapMode.Wrap; Span(info, 44f, 400f);
+            Ui.Button(top, Th, T(on ? "howto.turn_off" : "howto.turn_on"), new Vector2(1f, 0.5f), new Vector2(330f, 90f), () =>
             {
                 if (Hints.On(App.State)) App.TurnHintsOff(); else App.TurnHintsOn();
                 Fill();
-            }, !on, default, 32, false);
+            }, !on, new Vector2(-205f, 0f), 32, false);
             foreach (var c in Hints.Cards)
             {
                 var r = Ui.Row(_list, "HowTo " + c.Id, 170f);
@@ -293,12 +293,12 @@ namespace Pofi.Screens
                 var icon = Ui.Icon(c.Icon);
                 if (icon != null)
                 {
-                    var pic = Ui.Rect(r, "Pic", new Vector2(0.07f, 0.5f), new Vector2(120f, 120f)).gameObject.AddComponent<Image>();
+                    var pic = Ui.Rect(r, "Pic", new Vector2(0f, 0.5f), new Vector2(120f, 120f), new Vector2(100f, 0f)).gameObject.AddComponent<Image>();
                     pic.sprite = icon; pic.preserveAspect = true; pic.raycastTarget = false;
                 }
-                Ui.Label(r, T("howto." + c.Id + ".title"), Th.Font(40), Theme.Hex("#8A5A22"), new Vector2(0.55f, 0.74f), new Vector2(1080f, 60f), FontStyle.Bold, TextAnchor.MiddleLeft);
+                Span(Ui.Label(r, T("howto." + c.Id + ".title"), Th.Font(40), Theme.Hex("#8A5A22"), new Vector2(0.55f, 0.74f), new Vector2(1080f, 60f), FontStyle.Bold, TextAnchor.MiddleLeft), 184f, 120f);
                 var t = Ui.Label(r, T("howto." + c.Id + ".text"), Th.Font(34), Theme.Hex("#4A2C0A"), new Vector2(0.55f, 0.32f), new Vector2(1080f, 96f), FontStyle.Normal, TextAnchor.MiddleLeft);
-                t.horizontalOverflow = HorizontalWrapMode.Wrap;
+                t.horizontalOverflow = HorizontalWrapMode.Wrap; Span(t, 184f, 44f); Ui.FitDown(t);      // iPad'in dar kâğıdında simgenin üstüne binmesin (27 Aralık 2026)
                 // kartın sesli okunuşu (yalnız kaydı varsa hoparlör görünür; başlık + metin tek kayıt)
                 VoiceButton.Attach(r).SetText(T("howto." + c.Id + ".title") + ". " + T("howto." + c.Id + ".text"));
             }

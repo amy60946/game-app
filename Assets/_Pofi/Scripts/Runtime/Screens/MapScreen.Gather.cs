@@ -257,22 +257,22 @@ namespace Pofi.Screens
             if (_gTarget != _gCalmFor) { _gCalmFor = _gTarget; CalmBubbles(); }
 
             var cam = App.Stage.Camera;
-            var k = Root.rect.width / Mathf.Max(1f, Screen.width);
+            var ui = new UiFrame(Root);
             foreach (var n in _gNodes)
             {
                 var b = _gBubbles[n.Index]; var s = _gSpots[n.Index];
                 var show = !_overview && s.gameObject.activeSelf && Vector2.Distance(p, new Vector2(n.X, n.Z)) < BubbleRange;
-                if (show) show = Place(b, s, cam, k, n.Index == _gTarget);
+                if (show) show = Place(b, s, cam, ui, n.Index == _gTarget);
                 if (b.gameObject.activeSelf != show) b.gameObject.SetActive(show);
             }
             // E3: şantiyedeyken alet baloncuğu yerine gereksinim kartı
             var atSite = !_overview && siteOpen && _gTarget == -1;
             var siteShow = !_overview && siteOpen && !atSite && Vector2.Distance(p, new Vector2(_sitePos.x, _sitePos.z)) < BubbleRange + 4f;
-            if (siteShow) siteShow = Place(_siteBubble, _site, cam, k, false);
+            if (siteShow) siteShow = Place(_siteBubble, _site, cam, ui, false);
             if (_siteBubble.gameObject.activeSelf != siteShow) _siteBubble.gameObject.SetActive(siteShow);
             if (_req != null)
             {
-                var reqShow = atSite && PlaceReq(cam, k);
+                var reqShow = atSite && PlaceReq(cam, ui);
                 if (_req.gameObject.activeSelf != reqShow)
                 {
                     _req.gameObject.SetActive(reqShow);
@@ -293,25 +293,25 @@ namespace Pofi.Screens
             else if (_gTarget == -1 && _req == null && _gTipShown.Add("site")) _toast.Say(T(Gathering.CanBuild(st) ? "gather.tip_build" : "gather.tip_site"));   // E3 kartı varken gerek yok
         }
 
-        private bool Place(Button b, GatherSpot s, Camera cam, float k, bool target)
+        private bool Place(Button b, GatherSpot s, Camera cam, UiFrame ui, bool target)
         {
             var sp = cam.WorldToScreenPoint(s.transform.position + Vector3.up * (s.Top + 0.55f));
             if (sp.z <= 0f) return false;
             var rt = (RectTransform)b.transform;
-            rt.anchoredPosition = new Vector2(sp.x * k, sp.y * k);   // süzülme + nefes: Hover
+            rt.anchoredPosition = new Vector2(ui.X(sp.x), ui.Y(sp.y));   // süzülme + nefes: Hover
             rt.localScale = Vector3.one * (target ? 1.25f : 0.9f);
             b.targetGraphic.color = target ? new Color(0.62f, 0.93f, 0.72f) : Candy.White;
             return true;
         }
 
         /// <summary>Kart şantiyenin üstünde, ekran içinde kalır (üstte HUD'a, yanlarda kenara taşmaz).</summary>
-        private bool PlaceReq(Camera cam, float k)
+        private bool PlaceReq(Camera cam, UiFrame ui)
         {
             var sp = cam.WorldToScreenPoint(_site.transform.position + Vector3.up * (_site.Top + 0.4f));
             if (sp.z <= 0f) return false;
             var half = _req.sizeDelta.x * 0.5f;
-            var x = Mathf.Clamp(sp.x * k, half + 40f, Root.rect.width - half - 40f);
-            var y = Mathf.Clamp(sp.y * k, 160f, Root.rect.height - _req.sizeDelta.y - 190f);
+            var x = Mathf.Clamp(ui.X(sp.x), half + 40f, Root.rect.width - half - 40f);
+            var y = Mathf.Clamp(ui.Y(sp.y), 160f, Root.rect.height - _req.sizeDelta.y - 190f);
             _req.anchoredPosition = new Vector2(x, y);
             return true;
         }
@@ -466,8 +466,8 @@ namespace Pofi.Screens
         private Vector2 UiFromWorld(Vector3 w)
         {
             var sp = App.Stage.Camera.WorldToScreenPoint(w);
-            var k = Root.rect.width / Mathf.Max(1f, Screen.width);
-            return new Vector2(sp.x * k, sp.y * k);
+            var ui = new UiFrame(Root);
+            return new Vector2(ui.X(sp.x), ui.Y(sp.y));
         }
 
         /// <summary>"+2 Odun" yazısı nesnenin üstünden yükselir.</summary>

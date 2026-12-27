@@ -53,18 +53,18 @@ namespace Pofi.UI
             var layer = _layer != null ? _layer : GetComponentInParent<Canvas>()?.transform;
             if (layer == null) return;
             var root = (RectTransform)layer;
-            var k = root.rect.width / Mathf.Max(1f, Screen.width);
+            var ui = new UiFrame(root);
             var sp = RectTransformUtility.WorldToScreenPoint(null, transform.position);
             var h = ((RectTransform)transform).rect.height * transform.lossyScale.y / Mathf.Max(0.0001f, root.lossyScale.y);
             // üstte yer varsa düğmenin üstünde (kuyruk aşağı), yoksa altında (üst kenardaki coin, Harita): baloncuk düğmeyi örtmesin
             const float bh = 34f * 3.5f;   // iki satırlık baloncuk yüksekliği (Banner)
-            var above = sp.y * k + h * 0.5f + bh + 30f < root.rect.height;
+            var above = ui.Y(sp.y) + h * 0.5f + bh + 30f < root.rect.height;
             _bubble = Candy.Banner(layer, Candy.Blue, null, Vector2.zero, Vector2.zero, 760f, 34, above);
             _bubble.SetText(Text);
             var rt = _bubble.Rect;
             rt.anchorMin = rt.anchorMax = Vector2.zero;
-            var x = Mathf.Clamp(sp.x * k, rt.sizeDelta.x * 0.5f + 20f, root.rect.width - rt.sizeDelta.x * 0.5f - 20f);
-            var y = above ? sp.y * k + h * 0.5f + rt.sizeDelta.y * 0.5f + 24f : Mathf.Max(sp.y * k - h * 0.5f - rt.sizeDelta.y * 0.5f - 18f, rt.sizeDelta.y * 0.5f + 20f);
+            var x = Mathf.Clamp(ui.X(sp.x), rt.sizeDelta.x * 0.5f + 20f, root.rect.width - rt.sizeDelta.x * 0.5f - 20f);
+            var y = above ? ui.Y(sp.y) + h * 0.5f + rt.sizeDelta.y * 0.5f + 24f : Mathf.Max(ui.Y(sp.y) - h * 0.5f - rt.sizeDelta.y * 0.5f - 18f, rt.sizeDelta.y * 0.5f + 20f);
             rt.anchoredPosition = new Vector2(x, y);
             rt.gameObject.AddComponent<PopIn>();
             var cg = rt.gameObject.AddComponent<CanvasGroup>(); cg.blocksRaycasts = false;

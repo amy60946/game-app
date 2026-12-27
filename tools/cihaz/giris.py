@@ -8,8 +8,9 @@ O = os.path.join(c.K, "giris_" + c.C); os.makedirs(O, exist_ok=True); KOD = "B2B
 def ekran(): s, k = d.kayit(); return s, k
 def link(u):
     if c.ANDROID: c.adb("shell", f"am start -a android.intent.action.VIEW -d '{u}'")
-    else: subprocess.run(["xcrun", "simctl", "openurl", c.C, u], capture_output=True)
-    time.sleep(2.5)
+    elif os.environ.get("BAGLANTI"): subprocess.run(["xcrun", "simctl", "openurl", c.C, u], capture_output=True)      # iPhone "Open in …?" diye sorar: elle dokunmak gerekir, pencere kalırsa sonraki kareleri örter
+    else: return False
+    time.sleep(2.5); return True
 def bas(yazi):
     for x in d.dugmeler():
         if yazi in x["yazi"] or yazi in x["yol"]: c.yolla([f"press {x['no']}"]); time.sleep(2.5); return True
@@ -27,11 +28,13 @@ def cik():
 bas0 = c.boy(); s0, k0 = ekran(); print("başlangıç", s0, "XP", k0.get("Xp.TotalXp"))
 if s0 in ("?", "Login", "LoginScreen"): c.yolla(["login " + KOD]); time.sleep(6); s0, k0 = ekran()
 xp = k0.get("Xp.TotalXp"); satir("çıkış yapılınca giriş ekranı gelir", cik(), ekran()[0])
-link("pofiadasi://baglan?kod=ZZZZZZ"); bas("Adaya gir"); satir("yanlış kod kabul edilmez", ekran()[0] in ("?", "Login", "LoginScreen"), ekran()[0])
+if link("pofiadasi://baglan?kod=ZZZZZZ"): bas("Adaya gir"); satir("yanlış kod kabul edilmez", ekran()[0] in ("?", "Login", "LoginScreen"), ekran()[0])
 for u in ("pofiadasi://baglan?kod=", "pofiadasi://baglan?kod=%00%ff" + "A" * 400, "pofiadasi://baska?x=1", "pofiadasi://baglan?kod=<b>1</b>"):
-    link(u); satir("bozuk bağlantı oyunu bozmaz " + u[12:40], ekran()[0] in ("?", "Login", "LoginScreen") and len(d.dugmeler()) > 0)
-link("pofiadasi://baglan?kod=" + KOD); satir("doğru bağlantı kodu yalnız kutuya yazar", ekran()[0] in ("?", "Login", "LoginScreen")); bas("Adaya gir"); time.sleep(5); s, k = ekran()
+    if link(u): satir("bozuk bağlantı oyunu bozmaz " + u[12:40], ekran()[0] in ("?", "Login", "LoginScreen") and len(d.dugmeler()) > 0)
+if link("pofiadasi://baglan?kod=" + KOD): satir("doğru bağlantı kodu yalnız kutuya yazar", ekran()[0] in ("?", "Login", "LoginScreen")); bas("Adaya gir")
+else: bas(KOD[:3] + " ") or c.yolla(["login " + KOD])
+time.sleep(5); s, k = ekran()
 satir("doğru kodla girilir", s not in ("?", "Login", "LoginScreen"), s); satir("çıkıp girince ilerleme durur", k.get("Xp.TotalXp") == xp, f"{xp} → {k.get('Xp.TotalXp')}")
-link("pofiadasi://baglan?kod=ZZZZZZ"); satir("oyundayken gelen bağlantı oturumu bozmaz", ekran()[0] not in ("?", "Login", "LoginScreen"), ekran()[0])
+if link("pofiadasi://baglan?kod=ZZZZZZ"): satir("oyundayken gelen bağlantı oturumu bozmaz", ekran()[0] not in ("?", "Login", "LoginScreen"), ekran()[0])
 h1 = c.hatalar(c.oku(bas0)[0]); ok = c.ac(); time.sleep(6); s, k = ekran(); satir("kapatıp açınca oturum ve ilerleme durur", ok and s not in ("?", "Login", "LoginScreen") and k.get("Xp.TotalXp") == xp, f"{s} {k.get('Xp.TotalXp')}")
 h = h1 + c.hatalar(c.oku(0)[0]); print(f"TOPLAM oldu {n[0]} olmadı {n[1]} hata {len(h)}"); [print("   HATA", x[:200]) for x in h[:8]]

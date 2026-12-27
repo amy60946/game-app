@@ -153,9 +153,9 @@ namespace Pofi.Screens
 
         private Vector2 BoneAt(int i)
         {
-            var pet = App.Stage.Pet; if (pet == null || i < 0) return Vector2.zero; var k = Root.rect.width / Mathf.Max(1f, Screen.width); var bone = Find(pet, SlotBones[i]); Vector3 w;
+            var pet = App.Stage.Pet; if (pet == null || i < 0) return Vector2.zero; var ui = new UiFrame(Root); var bone = Find(pet, SlotBones[i]); Vector3 w;
             if (bone != null) w = bone.position; else { var b = World.RealAssets.WorldBounds(pet); w = b.center + Vector3.up * b.extents.y * (i == 0 ? 0.9f : i == 1 ? 0.5f : i == 2 ? -0.1f : i == 3 ? 0f : -0.2f); }
-            var sp = App.Stage.Camera.WorldToScreenPoint(w); return new Vector2(sp.x * k, sp.y * k);
+            var sp = App.Stage.Camera.WorldToScreenPoint(w); return new Vector2(ui.X(sp.x), ui.Y(sp.y));
         }
 
         private static Transform Find(Transform t, string name)

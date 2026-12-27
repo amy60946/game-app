@@ -28,6 +28,12 @@ namespace Pofi.Tests.Logic
         }
 
         [Test]
+        public void Kupa_sayisi_defterdeki_rozetlerle_ayni()
+        {
+            var d = TestData.Load(); Assert.AreEqual(1, Badges.Count(d.Badges, new HashSet<string> { "badge_cards_10", "badge_first_task" }), "kalkan rozet sayılmaz"); Assert.AreEqual(d.Badges.Count, Badges.Count(d.Badges, d.Badges.Select(b => b.Id).ToList()));
+        }
+
+        [Test]
         public void Guncellemeyle_kalkan_gorev_gunun_yerini_bos_birakmaz()
         {
             // eski sürümün o güne yazdığı görev yeni sürümde yok (27 Aralık 2026: masa oyunları kalktı): yerine yenisi gelir, sandık yine açılabilir

@@ -40,6 +40,9 @@ namespace Pofi.Logic.Meta
 
     public static class Badges
     {
+        /// <summary>Gösterilecek rozet sayısı: yalnız bugünkü kitapta olanlar (güncellemeyle kalkan rozet eski kayıtta durur ama Defter'de görünmez).</summary>
+        public static int Count(IEnumerable<BadgeDef> defs, ICollection<string> owned) => defs.Count(d => owned.Contains(d.Id));
+
         /// <summary>Yeni kazanılan rozetler (owned kümesine eklenir).</summary>
         public static List<BadgeDef> Evaluate(IEnumerable<BadgeDef> defs, Counters c, ISet<string> owned)
         {
