@@ -810,7 +810,7 @@ namespace Pofi.Screens
 
         private string LockedText(RegionView v) =>
             v.Spot != null && v.StonesLeft > 0 ? T("map.locked_stones", v.Region.Name, v.StonesLeft)
-            : v.OnHold ? T("map.soon", v.Region.Name) : T("map.locked", v.Region.Name, v.UnlockLevel);
+            : v.OnHold ? T("map.soon", v.Region.Name) : T("map.locked", v.Region.Name, TurkishSuffix.Locative(v.UnlockLevel));
 
         // ------------------------------------------------------------------ H4 adalı istekleri (23 Ekim 2026)
         // Günde en çok bir yeni istek, aynı anda en çok iki; süre dolmaz. İstek, adalının yerinin (dükkân, ev, bahçe, iskele) kapısında

@@ -99,7 +99,7 @@ namespace Pofi.Screens
         private void OpenTab(string cat)
         {
             if (_paid) return;
-            if (cat == RealTab && !RewardsOpen) { _bubble.Say(T("rewards.locked", App.Levels.UnlockLevel(RewardsUnlock))); return; }
+            if (cat == RealTab && !RewardsOpen) { _bubble.Say(T("rewards.locked", TurkishSuffix.Locative(App.Levels.UnlockLevel(RewardsUnlock)))); return; }
             _tray = null; _paying = null; _tab = cat; _page = 0; _selected = 0; Fill();
             if (cat != RealTab && _coach != null && (_coach.Id == "rewards_tour_pick" || _coach.Id == "rewards_tour_ask")) { _coach.Done(); _coach = null; }   // başka rafta ödül ipucu kalmaz; sekmeye dönünce yeniden çıkar
             if (cat == ItemCategory.Seed && SeedTourOn) { SeedTour(); return; }

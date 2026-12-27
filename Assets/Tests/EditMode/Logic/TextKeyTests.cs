@@ -41,6 +41,20 @@ namespace Pofi.Tests.Logic
             Assert.That(bad, Is.Empty, "tr.json'da olmayan anahtar: " + string.Join(", ", bad));
         }
 
+        /// <summary>"Seviye {0} açılır!" yazıları eki sayıya göre alır (3'te, 6'da, 8'de): düz sayı verilirse cümle bozulur ("Seviye 8 açılır!", 27 Aralık 2026).</summary>
+        [Test]
+        public void Level_sentences_get_the_right_suffix()
+        {
+            var tr = JObject.Parse(File.ReadAllText(Path.Combine(TestData.PathOfData(), "tr.json")));
+            var keys = tr.Descendants().OfType<JProperty>().Where(p => p.Value.Type == JTokenType.String && Regex.IsMatch((string)p.Value, @"Seviye \{\d\} açılır")).Select(p => p.Name).ToList();
+            Assert.That(keys, Is.Not.Empty);
+            var bad = new List<string>();
+            foreach (var f in Sources())
+                foreach (var line in File.ReadLines(f))
+                    foreach (var k in keys) if (line.Contains("T(\"" + k + "\"") && !line.Contains("TurkishSuffix.Locative")) bad.Add(Path.GetFileName(f) + ":" + k);
+            Assert.That(bad, Is.Empty, "ek verilmeden yazılan seviye cümlesi: " + string.Join(", ", bad));
+        }
+
         [Test]
         public void No_screen_shows_an_exception_message()
         {

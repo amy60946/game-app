@@ -92,7 +92,7 @@ namespace Pofi.Screens
             {
                 var row = Ui.Row(_list, "Locked", 200f);
                 Page.Note(row, Page.Plain);
-                Ui.Stretch(Ui.Label(row, T("album.locked", need), Th.Font(42), Th.SubtleText, new Vector2(0.5f, 0.5f), Vector2.zero).rectTransform);
+                Ui.Stretch(Ui.Label(row, T("album.locked", TurkishSuffix.Locative(need)), Th.Font(42), Th.SubtleText, new Vector2(0.5f, 0.5f), Vector2.zero).rectTransform);
                 return;
             }
             foreach (var cat in Cats)

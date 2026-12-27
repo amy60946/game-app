@@ -439,7 +439,7 @@ namespace Pofi.Screens
             Audio.Sfx.Play(Audio.SfxKind.Tap);
             if (!App.Levels.IsUnlocked(FeatureTours.RewardsUnlock, App.Level))
             {
-                _toast.Say(T("rewards.locked", App.Levels.UnlockLevel(FeatureTours.RewardsUnlock)));
+                _toast.Say(T("rewards.locked", TurkishSuffix.Locative(App.Levels.UnlockLevel(FeatureTours.RewardsUnlock))));
                 return;
             }
             ShopScreen.ShowRewards();
