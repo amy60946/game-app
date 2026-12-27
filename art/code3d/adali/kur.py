@@ -120,6 +120,16 @@ class Model:
         if shapes:
             o.shape_key_add(name='Basis')
             for k, sv in shapes.items(): sk = o.shape_key_add(name=k); sk.data.foreach_set('co', sv.astype(np.float32).ravel()); sk.value = 0
+        # Ağız kapalı kurulur: iç yüzün üçgenleri ezik, normalleri rastgele kalıyor, açılınca kırık ayna gibi parlıyordu (27 Aralık 2026). Işık yönü açık hâlinden alınır.
+        nv = np.zeros(len(v) * 3, np.float32); o.data.vertex_normals.foreach_get('vector', nv); nv = nv.reshape(-1, 3)
+        for a, b, p, mir in own:
+            if 'ac' in (p.get('shapes') or {}):
+                q = p['shapes']['ac']; n = normals(q, p['f']); ic = p['f'][p['f'].min(1) >= len(q) * 8 // 13]; n[np.unique(ic)] = (n[ic] * np.linalg.norm(np.cross(q[ic[:, 1]] - q[ic[:, 0]], q[ic[:, 2]] - q[ic[:, 0]]), axis=1)[:, None, None]).sum((0, 1))      # iç disk tek yöne bakar (ortası sivri)
+                nv[a:b] = n / (np.linalg.norm(n, axis=1)[:, None] + 1e-12) * ([-1, 1, 1] if mir else 1)
+        o.data.normals_split_custom_set_from_vertices(nv)
+        cn = np.zeros(len(o.data.loops) * 3, np.float32); o.data.corner_normals.foreach_get('vector', cn); lv_ = np.zeros(len(o.data.loops), np.int32); o.data.loops.foreach_get('vertex_index', lv_); cn = cn.reshape(-1, 3)
+        for a, b, p, mir in own:
+            if 'ac' in (p.get('shapes') or {}): ic = a + np.unique(p['f'][p['f'].min(1) >= (b - a) * 8 // 13]); m_ = np.isin(lv_, ic); assert (cn[m_] @ nv[ic[0]] > .9 * np.linalg.norm(nv[ic[0]])).all(), s.name + ': ağız içi tek yöne bakmıyor'
         ar = bpy.data.objects.new('iskelet', bpy.data.armatures.new('iskelet')); bpy.context.scene.collection.objects.link(ar); only(ar); bpy.ops.object.mode_set(mode='EDIT'); eb = ar.data.edit_bones
         for n, (at, par) in s.B.items():
             e = eb.new(n); e.head = Vector(at); e.tail = Vector(at + [0, 0, s.top * .06]); e.roll = 0
