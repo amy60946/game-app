@@ -111,7 +111,9 @@ namespace Pofi.Core
                     {
                         var p = new Vector2(r.xMin + r.width * (i + 0.5f) / Grid, r.yMin + r.height * (j + 0.5f) / Grid); if (p.x < 0f || p.y < 0f || p.x > Screen.width || p.y > Screen.height) continue;
                         var d = (p - r.center).sqrMagnitude; if (d >= best) continue; at.position = p; hits.Clear(); events.RaycastAll(at, hits); if (hits.Count == 0) continue; var top = hits[0].gameObject;
-                        if (top.transform.IsChildOf(b.transform) || ExecuteEvents.GetEventHandler<IPointerClickHandler>(top) == b.gameObject) { spot = p; best = d; }
+                        var h = ExecuteEvents.GetEventHandler<IPointerClickHandler>(top);
+                        var inner = h != null && h != b.gameObject && h.transform.IsChildOf(b.transform);      // dokunuşu içindeki başka bir parça yutuyor (menü kartı): arka alan başka noktadan basılır
+                        if (h == b.gameObject || (!inner && top.transform.IsChildOf(b.transform))) { spot = p; best = d; }
                     }
                 if (spot != null) list.Add(new Spot { Target = b, Path = Full(b.transform), Title = LayoutCheck.Title(b), At = spot.Value, Kind = b.GetType().Name });
             }
