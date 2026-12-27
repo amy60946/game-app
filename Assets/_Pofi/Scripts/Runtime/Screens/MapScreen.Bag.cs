@@ -177,6 +177,7 @@ namespace Pofi.Screens
         {
             if (_avatarMenu != null) { CloseAvatarMenu(); return; }
             CloseBag();
+            if (_coach != null) { _coach.Done(); _coach = null; _tipGap = 0f; }   // duran ipucunun eli menünün üstüne dönmesin; menü kapanınca yeniden gelir (27 Aralık 2026)
             Audio.Sfx.Play(Audio.SfxKind.Tap);
             _avatarMenu = Ui.Fill(Root, "AvatarMenu");
             var catcher = _avatarMenu.gameObject.AddComponent<Image>(); catcher.color = new Color(0f, 0f, 0f, 0f);
@@ -184,7 +185,7 @@ namespace Pofi.Screens
             // 1 Aralık listesi, Moyo Oyun 5: menüde "Posta" da var (okunmamışta kırmızı sayı); altı düğme, kart sola yaslı aynı kenarda
             // bildirim izni verilmemişse yedinci düğme "Haberler" (26 Aralık 2026): çocuk izni ebeveyn sorusu olmadan buradan da verebilir
             var news = App.PushAvailable && (App.State.Push == null || !App.State.Push.Allowed);
-            var wide = news ? 1310f : 1100f; var x0 = -(wide - 200f) * 0.5f;
+            var wide = news ? 1340f : 1130f; var x0 = -(wide - 230f) * 0.5f;   // uçtaki yazılar kartın kenarına değmesin
             var pop = Ui.Rect(_avatarMenu, "Pop", new Vector2(0f, 1f), new Vector2(wide, 230f), new Vector2(20f + wide * 0.5f, -420f));
             CreamCard(pop, 230f);
             pop.gameObject.AddComponent<ClickSink>();
