@@ -24,6 +24,9 @@ c.yolla(["story", "dismiss", "open Map"]); time.sleep(3); tus(4); satir("adada g
 for i in range(5): tus(3); ondeki()
 satir("beş kez ana ekrana çıkıp dönünce oyun sürer", onde() and sayfa() == "Map", sayfa())
 x0 = d.kayit()[1].get("Xp.TotalXp"); c.adb("shell", "am", "force-stop", "com.gameapp.oyun"); ok = c.ac(); time.sleep(6); satir("zorla kapatılıp açılınca ilerleme durur", ok and d.kayit()[1].get("Xp.TotalXp") == x0, x0)
+for tur, bek in (("task_reminder", "Tasks"), ("eski_haber", "Map"), ("", "Map")):      # bildirime dokunulmuş gibi açılır: tanınan tür Maceralar'a gider, eski ya da boş tür oyunu bozmaz
+    c.adb("shell", "am", "force-stop", "com.gameapp.oyun"); time.sleep(1); k = c.adb("shell", "cmd package resolve-activity --brief com.gameapp.oyun | tail -1").stdout.decode().strip()
+    c.adb("shell", f"am start -n {k} --es google.message_id deneme --es kind '{tur}'"); ok = c.bekle(r"\[PofiSim\]|\[PofiDebug\]", c.boy(), 40); time.sleep(14); b = sayfa(); satir(f"bildirimden açılış: {tur or 'boş tür'}", onde() and b == bek, b)
 c.adb("shell", "cmd", "connectivity", "airplane-mode", "enable"); time.sleep(2); ok = c.ac(); time.sleep(6); satir("uçak kipinde açılır", ok and sayfa() != "?", sayfa()); c.adb("shell", "cmd", "connectivity", "airplane-mode", "disable")
 try:
     for ad, boy, yog in (("tablet 16:10", "1600x2560", "320"), ("katlanır açık", "1840x2208", "420"), ("dar uzun telefon", "1080x2520", "420"), ("küçük telefon 16:9", "720x1280", "320")):
