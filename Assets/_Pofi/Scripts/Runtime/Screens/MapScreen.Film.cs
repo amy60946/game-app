@@ -509,12 +509,30 @@ namespace Pofi.Screens
                 if (m.Kind == "follow") { if (m.Who == null) continue; var d = _world.transform.TransformVector(m.Who.At - m.At); m.At = m.Who.At; _cinePos += d; _cineLook += d; continue; }
                 if (m.T >= 1f) continue; m.T = Mathf.Min(1f, m.T + dt / m.Seconds); var e = Mathf.SmoothStep(0f, 1f, m.T); var step = (e - m.Done) * m.Amount; m.Done = e;
                 var view = _cineLook - _cinePos; var flat = Vector3.Cross(Vector3.up, view).normalized;
-                if (m.Kind == "push") _cinePos += view.normalized * step;
+                if (m.Kind == "push")
+                {
+                    var to = _cinePos + view.normalized * step;
+                    if (step > 0f && !s.Tight && !FilmCrops(s, _cinePos) && FilmCrops(s, to)) { m.T = 1f; continue; }      // yaklaşma, uzun arkadaşın başı üst banda değince durur
+                    _cinePos = to;
+                }
                 else if (m.Kind == "rise") _cinePos += Vector3.up * step;
                 else if (m.Kind == "slide") { _cinePos += flat * step; _cineLook += flat * step; }
                 else if (m.Kind == "orbit") _cinePos = _cineLook + Quaternion.AngleAxis(step, Vector3.up) * -view;
             }
             var at = _world.transform.InverseTransformPoint(_cinePos); var low = Floor(at.x, at.z) + 0.25f; if (at.y < low) _cinePos += Vector3.up * (low - at.y);
+        }
+
+        /// <summary>Kamera buradayken görünen bir oyuncunun tepesi üst film bandına giriyor mu?</summary>
+        private bool FilmCrops(FilmSet s, Vector3 pos)
+        {
+            var cam = App.Stage.Camera; var fwd = (_cineLook - pos).normalized; var right = Vector3.Cross(Vector3.up, fwd).normalized; var tan = Mathf.Tan(cam.fieldOfView * 0.5f * Mathf.Deg2Rad);
+            foreach (var a in s.Cast.Values)
+            {
+                if (a == null || a.Prop) continue;
+                var r = _world.transform.TransformPoint(a.At + Vector3.up * (a.Lift + a.Height * Mathf.Max(1f, a.Puff) + a.Hat)) - pos; var z = Vector3.Dot(r, fwd); if (z < 0.3f) continue;
+                if (Mathf.Abs(Vector3.Dot(r, right)) < z * tan * cam.aspect && Vector3.Dot(r, Vector3.Cross(fwd, right)) > z * tan * 0.84f) return true;
+            }
+            return false;
         }
 
         /// <summary>Akşam ışığı: 0 gündüz … 1 alacakaranlık (fener ve kristal ışığı görünsün; ekran karanlık olmaz).</summary>
