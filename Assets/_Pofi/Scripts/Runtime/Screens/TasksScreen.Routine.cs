@@ -60,7 +60,7 @@ namespace Pofi.Screens
                 sub.rectTransform.anchoredPosition = new Vector2(CardPadL + 76f + 18f, -22f);
                 Fit(sub, F(22));
                 var prog = Ui.Label(row, T("routine.progress", g.Closed, g.Steps.Count), F(30), Theme.Hex("#1F4E45"),
-                    new Vector2(1f, 0.5f), new Vector2(right, 40f), FontStyle.Bold, TextAnchor.MiddleRight, new Vector2(-(22f + right * 0.5f) + 22f * 0.5f, 18f));
+                    new Vector2(1f, 0.5f), new Vector2(right, 40f), FontStyle.Bold, TextAnchor.MiddleRight, new Vector2(-(34f + right * 0.5f), 18f));
                 prog.rectTransform.pivot = new Vector2(0.5f, 0.5f);
             }
             // adım noktaları
@@ -68,7 +68,7 @@ namespace Pofi.Screens
             for (var i = 0; i < g.Steps.Count; i++)
             {
                 var s = g.Steps[i];
-                var x = -(22f + dotsW) + i * 30f + 15f;
+                var x = -(34f + dotsW) + i * 30f + 15f;
                 var next = g.Next != null && s.Key == g.Next.Key;
                 var d = Ui.Rect(row, "Dot" + i, new Vector2(1f, 0.5f), new Vector2(next ? 24f : 18f, next ? 24f : 18f), new Vector2(x, y));
                 if (next)
@@ -127,7 +127,7 @@ namespace Pofi.Screens
                 PanelKit.Flat(strike, new Color(0.37f, 0.48f, 0.33f, 0.7f), 1.5f);
             }
 
-            var act = Ui.Rect(box, "Act", new Vector2(1f, 0.5f), new Vector2(actW, StepRowH - 16f), new Vector2(-(14f + actW * 0.5f), 0f));
+            var act = Ui.Rect(box, "Act", new Vector2(1f, 0.5f), new Vector2(actW, StepRowH - 16f), new Vector2(-(34f + actW * 0.5f), 0f));
             switch (s.Status)
             {
                 case ChildTaskStatus.ChildDone when !s.IsMissed(local):

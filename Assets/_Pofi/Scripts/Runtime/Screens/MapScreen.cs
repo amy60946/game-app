@@ -204,6 +204,7 @@ namespace Pofi.Screens
         // Kuşbakışında Okti'nin yeri: altın çerçeveli yüz rozeti + aşağı bakan uç + kırmızı kurdele, ayağının altında genişleyen altın halka.
         private RectTransform _here, _hereBob, _hereRing;
 
+        private RectTransform _hereTag;
         private void BuildHereMarker()
         {
             _hereRing = Ui.Rect(_labelLayer, "HereRing", Vector2.zero, new Vector2(170f, 64f));
@@ -223,7 +224,7 @@ namespace Pofi.Screens
                 var pi = Ui.Rect(inner, "Pic", new Vector2(0.5f, 0.5f), new Vector2(116f, 116f), new Vector2(0f, -3f)).gameObject.AddComponent<Image>();
                 pi.sprite = pic; pi.preserveAspect = true; pi.raycastTarget = false;
             }
-            GoldKit.Ribbon(_hereBob, T("map.here"), GoldKit.Tone.Red, 54f, 32, new Vector2(0.5f, 0f), new Vector2(0f, 156f));
+            _hereTag = (RectTransform)GoldKit.Ribbon(_hereBob, T("map.here"), GoldKit.Tone.Red, 54f, 32, new Vector2(0.5f, 0f), new Vector2(0f, 156f)).transform.parent;
             _here.gameObject.SetActive(false); _hereRing.gameObject.SetActive(false);
         }
 
@@ -282,6 +283,7 @@ namespace Pofi.Screens
                 on = foot.z > 0f;
                 _here.anchoredPosition = new Vector2(ui.X(head.x), ui.Y(head.y) + 10f);
                 _hereRing.anchoredPosition = new Vector2(ui.X(foot.x), ui.Y(foot.y));
+                var ha = _here.anchoredPosition; _hereTag.anchoredPosition = new Vector2(0f, HudClear.Free(ha.x, ha.y + 183f, 110f, 34f, _hudRects) ? 156f : -96f);      // üstte sayaç varsa yazı Okti'nin altına geçer
                 var t = Mathf.Repeat(Time.unscaledTime, 1.4f) / 1.4f;   // halka dışa doğru açılıp söner
                 _hereRing.localScale = Vector3.one * Mathf.Lerp(0.4f, 1.5f, t);
                 _hereRing.GetComponent<Image>().color = new Color(1f, 0.82f, 0.3f, 0.9f * (1f - t));
@@ -560,7 +562,7 @@ namespace Pofi.Screens
             var cam = App.Stage.Camera;
             var ui = new UiFrame(Root);
             var petPos = _world.Walker != null ? _world.Walker.transform.position : _camLook;
-            _tags.Clear();
+            _tags.Clear(); MapRects();
             foreach (var kv in _labels)
             {
                 var t = _world.Regions[kv.Key];
@@ -570,8 +572,9 @@ namespace Pofi.Screens
                 var sp = cam.WorldToScreenPoint(t.position + Vector3.up * lh);
                 // üst şeritteki göstergelerin altında kalmaz: ad (ve üstündeki "Oyna!", "Yeni!") şeridin altına iner
                 var room = LabelRoom(ui.X(sp.x), kv.Value.sizeDelta.x * 0.5f) + (kv.Value.Find("New") != null ? 154f : kv.Value.Find("Play") != null ? 100f : 0f);
-                kv.Value.anchoredPosition = new Vector2(ui.X(sp.x), _overview ? ui.Y(sp.y) : Mathf.Min(ui.Y(sp.y), Root.rect.height - room));
-                _tags.Add((kv.Value, sp.z, near && sp.z > 0f));
+                var tag = new Vector2(ui.X(sp.x), _overview ? ui.Y(sp.y) : Mathf.Min(ui.Y(sp.y), Root.rect.height - room)); var fits = !_overview || OnMap(ref tag, kv.Value.sizeDelta.x, 64f + (kv.Value.Find("New") != null ? 154f : kv.Value.Find("Play") != null ? 100f : 0f));
+                kv.Value.anchoredPosition = tag;
+                _tags.Add((kv.Value, sp.z, near && sp.z > 0f && fits));
             }
             // iki yerin adı üst üste binerse yakındaki kalır (dükkânın adı arkadaki festivalinkiyle karışıyordu; 26 Aralık 2026)
             // yakından uzağa: ad yalnız GÖRÜNEN bir adla çakışırsa kalkar (gizlenen ad başkasını gizlemez)
@@ -588,8 +591,9 @@ namespace Pofi.Screens
             foreach (var (rt, at) in _places)
             {
                 var sp = cam.WorldToScreenPoint(at);
-                rt.gameObject.SetActive(_overview && sp.z > 0f);
-                rt.anchoredPosition = new Vector2(ui.X(sp.x), ui.Y(sp.y));
+                var tag = new Vector2(ui.X(sp.x), ui.Y(sp.y)); var on = _overview && sp.z > 0f && OnMap(ref tag, rt.sizeDelta.x, rt.sizeDelta.y);
+                if (rt.gameObject.activeSelf != on) rt.gameObject.SetActive(on);
+                rt.anchoredPosition = tag;
             }
             UpdateHereMarker(cam, ui);
             UpdateMapPin(cam, ui);
@@ -888,6 +892,32 @@ namespace Pofi.Screens
         /// <summary>Adaya bağlı baloncuk göstergelerin altına girmez, yanına kayar (<see cref="HudClear"/>); yer yoksa false.</summary>
         private bool ClearOfHud(ref Vector2 p, float half)
         {
+            HudRects(); float x = p.x, y = p.y; var ok = HudClear.Push(ref x, ref y, half, _hudRects, Root.rect.width, Root.rect.height); p = new Vector2(x, y); return ok;
+        }
+
+        private readonly List<HudRect> _mapRects = new List<HudRect>();
+
+        /// <summary>Haritada göstergeler ve imler: yer adları bunların altında kalmaz (27 Aralık 2026: "Mağara", "Tapınak", "Çam Ormanı" göstergenin, "Maceralar" pano iminin arkasındaydı).</summary>
+        private void MapRects()
+        {
+            _mapRects.Clear(); if (!_overview) return;
+            HudRects(); _mapRects.AddRange(_hudRects);
+            void Mark(RectTransform r, float half, float y0, float y1) { if (r != null && r.gameObject.activeSelf) { var a = r.anchoredPosition; _mapRects.Add(new HudRect(a.x - half, a.y + y0, a.x + half, a.y + y1)); } }
+            Mark(_here, 62f, 0f, 210f); Mark(_pin, 66f, 0f, 230f); Mark(_boardBalloon, 66f, -10f, 150f);
+        }
+
+        /// <summary>Haritadaki ad göstergenin ya da imin yanına kayar; yeri belli olmayacak kadar uzağa kayacaksa o an görünmez (harita sürüklenince gelir).</summary>
+        private bool OnMap(ref Vector2 p, float width, float height)
+        {
+            float hw = width * 0.5f, hh = height * 0.5f, x = p.x, y = p.y + hh, w = Root.rect.width, h = Root.rect.height;
+            if (x + hw < 0f || x - hw > w || y + hh < 0f || y - hh > h || HudClear.Free(x, y, hw, hh, _mapRects)) return true;
+            if (!HudClear.Push(ref x, ref y, hw, hh, _mapRects, w, h)) return false;
+            var to = new Vector2(x, y - hh); if ((to - p).sqrMagnitude > 150f * 150f) return false;
+            p = to; return true;
+        }
+
+        private void HudRects()
+        {
             if (Time.unscaledTime - _hudRectsAt > 0.25f || _hudRectsAt < 0f)
             {
                 _hudRectsAt = Time.unscaledTime; _hudRects.Clear();
@@ -898,9 +928,8 @@ namespace Pofi.Screens
                     _hudRects.Add(new HudRect(Mathf.Min(a.x, b.x) - o.x, Mathf.Min(a.y, b.y) - o.y, Mathf.Max(a.x, b.x) - o.x, Mathf.Max(a.y, b.y) - o.y));
                 }
                 if (_prof != null) { Add(_prof.Ring); Add(_prof.XpBar); if (_hideT < 0.5f) Add(_prof.Detail); }
-                Add(_curRow); Add(_hutChip); foreach (var w in _hudShrink) Add(w);
+                Add(_curRow); Add(_hutChip); Add(_needChip); foreach (var w in _hudShrink) Add(w);
             }
-            float x = p.x, y = p.y; var ok = HudClear.Push(ref x, ref y, half, _hudRects, Root.rect.width, Root.rect.height); p = new Vector2(x, y); return ok;
         }
 
         private void RequestCard(string id)

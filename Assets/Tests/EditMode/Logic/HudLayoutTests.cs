@@ -59,5 +59,19 @@ namespace Pofi.Tests.Logic
             }
             float p = 100f, q = 100f; Assert.IsFalse(HudClear.Push(ref p, ref q, 60f, new[] { new HudRect(0, 0, 200, 200) }, 200f, 200f));
         }
+    
+        /// <summary>Haritadaki yer adı (enine uzun) göstergenin altında kalmaz; boştaki ad kıpırdamaz (27 Aralık 2026).</summary>
+        [Test]
+        public void Haritadaki_ad_gostergenin_yanina_kayar()
+        {
+            var hud = new[] { new HudRect(0, 960, 740, 1080), new HudRect(780, 990, 1240, 1080), new HudRect(1500, 900, 1900, 1080), new HudRect(1210, 760, 1340, 980) };
+            for (var x = 0f; x <= 1920f; x += 40f)
+                for (var y = 0f; y <= 1080f; y += 30f)
+                {
+                    float a = x, b = y; var ok = HudClear.Push(ref a, ref b, 190f, 32f, hud, 1920f, 1080f); Assert.IsTrue(ok, x + "," + y);
+                    Assert.IsTrue(HudClear.Free(a, b, 190f, 32f, hud));
+                    if (HudClear.Free(x, y, 190f, 32f, hud)) { Assert.AreEqual(x, a); Assert.AreEqual(y, b); }
+                }
+        }
     }
 }

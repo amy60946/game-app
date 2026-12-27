@@ -487,7 +487,7 @@ namespace Pofi.Screens
                 new Vector2(-pw * 0.5f + 70f, pcy + ph * 0.5f - 62f), 64f, 330f);
             if (App.Rewards == null || book.Rewards.Count == 0)
             {
-                Candy.Caption(sheet, T("rewards.empty"), 44, new Vector2(0.5f, 0.5f), new Vector2(pw - 160f, 200f), new Vector2(0f, 120f));
+                Candy.Written(sheet, T("rewards.empty"), 44, new Vector2(0.5f, 0.5f), new Vector2(pw - 160f, 200f), new Vector2(0f, 120f));
                 return;
             }
             var list = book.Rewards;
@@ -504,7 +504,7 @@ namespace Pofi.Screens
                 var rw = list[start + k];
                 var sel = k == _selected;
                 var off = k - (count - 1) / 2f;
-                var pos = new Vector2(off * spacing, 250f - off * off * 34f);
+                var pos = new Vector2(off * spacing, 225f);      // tek sıra: yay biçimi dağınık duruyordu (27 Aralık 2026)
                 var idx = k;
                 var b = Candy.Round(sheet, sel ? new Color(1f, 0.93f, 0.6f) : Candy.White, RewardIcon(rw.Icon), sel ? 210f : 160f, new Vector2(0.5f, 0.5f), pos,
                     () =>
@@ -530,12 +530,12 @@ namespace Pofi.Screens
             _qty = Mathf.Clamp(_qty, 1, cur.MaxQuantity);
             var total = cur.Cost * _qty;
             var title = cur.IsExchange ? Logic.Rewards.RewardText.Label(cur.Title, cur.Unit, cur.UnitAmount * _qty) : cur.Title;
-            Candy.Caption(sheet, title, 48, new Vector2(0.5f, 0.5f), new Vector2(pw - 160f, 70f), new Vector2(0f, 40f));
+            Candy.Written(sheet, title, 48, new Vector2(0.5f, 0.5f), new Vector2(pw - 160f, 70f), new Vector2(0f, 40f));
 
             if (pending != null && pending.RewardId == cur.Id)
             {
                 Candy.Pill(sheet, Candy.White, T("rewards.cancel"), new Vector2(0.5f, 0.5f), new Vector2(420f, 110f), new Vector2(0f, -60f), () => _ = Cancel(pending), null, 44);
-                Candy.Caption(sheet, T("rewards.waiting"), 30, new Vector2(0.5f, 0.5f), new Vector2(pw - 160f, 60f), new Vector2(0f, -150f));
+                Candy.Written(sheet, T("rewards.waiting"), 32, new Vector2(0.5f, 0.5f), new Vector2(pw - 160f, 60f), new Vector2(0f, -150f), true);
                 RewardsTour();
                 return;
             }
@@ -556,10 +556,10 @@ namespace Pofi.Screens
             _askBtn = act != null ? (RectTransform)act.transform : null;
             var line = pending != null ? T("rewards.one_at_a_time", Logic.Rewards.RewardText.Label(pending))
                 : enough ? T("rewards.how") : T("rewards.left", book.StonesLeft(cur, _qty));
-            Candy.Caption(sheet, line, 30, new Vector2(0.5f, 0.5f), new Vector2(pw - 160f, 60f), new Vector2(0f, -150f));
+            Candy.Written(sheet, line, 32, new Vector2(0.5f, 0.5f), new Vector2(pw - 160f, 60f), new Vector2(0f, -150f), true);
             var goal = book.Goal;
             if (goal != null && goal.Id != cur.Id)
-                Candy.Caption(sheet, T("rewards.goal_line", goal.Title, book.StonesLeft(goal)), 28, new Vector2(0.5f, 0.5f), new Vector2(pw - 160f, 50f), new Vector2(0f, -200f));
+                Candy.Written(sheet, T("rewards.goal_line", goal.Title, book.StonesLeft(goal)), 28, new Vector2(0.5f, 0.5f), new Vector2(pw - 160f, 50f), new Vector2(0f, -200f));
             RewardsTour();
         }
 

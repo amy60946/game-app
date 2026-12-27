@@ -8,7 +8,8 @@ namespace Pofi.Logic.App
     {
         public readonly float X0, Y0, X1, Y1;
         public HudRect(float x0, float y0, float x1, float y1) { X0 = x0; Y0 = y0; X1 = x1; Y1 = y1; }
-        public bool Hits(float x, float y, float half) => x + half > X0 && x - half < X1 && y + half > Y0 && y - half < Y1;
+        public bool Hits(float x, float y, float half) => Hits(x, y, half, half);
+        public bool Hits(float x, float y, float hw, float hh) => x + hw > X0 && x - hw < X1 && y + hh > Y0 && y - hh < Y1;
     }
 
     /// <summary>
@@ -19,29 +20,32 @@ namespace Pofi.Logic.App
     {
         /// <param name="half">Baloncuğun yarı boyu.</param>
         /// <returns>false: boş yer yok (baloncuk o an gizlenir).</returns>
-        public static bool Push(ref float x, ref float y, float half, IReadOnlyList<HudRect> rects, float w, float h)
+        public static bool Push(ref float x, ref float y, float half, IReadOnlyList<HudRect> rects, float w, float h) => Push(ref x, ref y, half, half, rects, w, h);
+
+        /// <summary>Enine boyuna farklı kutu (haritadaki yer adı) için; <paramref name="hw"/> ve <paramref name="hh"/> yarı en ve yarı boy.</summary>
+        public static bool Push(ref float x, ref float y, float hw, float hh, IReadOnlyList<HudRect> rects, float w, float h)
         {
-            if (Free(x, y, half, rects)) return true;
+            if (Free(x, y, hw, hh, rects)) return true;
             var best = float.MaxValue; float bx = x, by = y;
             void Try(float cx, float cy, float ox, float oy)
             {
-                if (cx < half || cx > w - half || cy < half || cy > h - half || !Free(cx, cy, half, rects)) return;
+                if (cx < hw || cx > w - hw || cy < hh || cy > h - hh || !Free(cx, cy, hw, hh, rects)) return;
                 var d = Math.Abs(cx - ox) + Math.Abs(cy - oy); if (d < best) { best = d; bx = cx; by = cy; }
             }
             const float gap = 0.5f;
             foreach (var r in rects)
             {
-                float l = r.X0 - half - gap, rr = r.X1 + half + gap, b = r.Y0 - half - gap, t = r.Y1 + half + gap;
+                float l = r.X0 - hw - gap, rr = r.X1 + hw + gap, b = r.Y0 - hh - gap, t = r.Y1 + hh + gap;
                 Try(l, y, x, y); Try(rr, y, x, y); Try(x, b, x, y); Try(x, t, x, y);
-                foreach (var q in rects) { Try(l, q.Y0 - half - gap, x, y); Try(rr, q.Y0 - half - gap, x, y); Try(l, q.Y1 + half + gap, x, y); Try(rr, q.Y1 + half + gap, x, y); }
+                foreach (var q in rects) { Try(l, q.Y0 - hh - gap, x, y); Try(rr, q.Y0 - hh - gap, x, y); Try(l, q.Y1 + hh + gap, x, y); Try(rr, q.Y1 + hh + gap, x, y); }
             }
             if (best == float.MaxValue) return false;
             x = bx; y = by; return true;
         }
 
-        private static bool Free(float x, float y, float half, IReadOnlyList<HudRect> rects)
+        public static bool Free(float x, float y, float hw, float hh, IReadOnlyList<HudRect> rects)
         {
-            foreach (var r in rects) if (r.Hits(x, y, half)) return false;
+            foreach (var r in rects) if (r.Hits(x, y, hw, hh)) return false;
             return true;
         }
     }

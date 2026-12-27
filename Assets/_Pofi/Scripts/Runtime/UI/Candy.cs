@@ -149,6 +149,12 @@ namespace Pofi.UI
             return t;
         }
 
+        /// <summary>Kâğıda ve krem düğmeye yazılan mürekkep yazı: beyaz yazı orada okunmuyordu (Gerçek ödüller, 27 Aralık 2026).</summary>
+        public static Text Written(Transform parent, string text, int size, Vector2 anchor, Vector2 box, Vector2 offset = default, bool soft = false)
+        {
+            var t = Ui.Label(parent, text, size, soft ? Page.InkSoft : Page.Ink, anchor, box, FontStyle.Bold, TextAnchor.MiddleCenter, offset); t.raycastTarget = false; return t;
+        }
+
         /// <summary>Yuvarlak simgeli şeker düğme; altında isteğe bağlı etiket.</summary>
         public static Button Round(Transform parent, Color c, string icon, float size, Vector2 anchor, Vector2 offset, Action onClick, string label = null)
         {
@@ -168,7 +174,7 @@ namespace Pofi.UI
             var fs = fontSize > 0 ? fontSize : Mathf.RoundToInt(size.y * 0.5f);
             var tx = icon != null ? size.y * 0.35f : 0f;
             if (icon != null) Ui.IconImage(rt, icon, new Vector2(0f, 0.5f), size.y * 0.8f, new Vector2(size.y * 0.55f, 0f));
-            var t = Caption(rt, text, fs, new Vector2(0.5f, 0.5f), size, new Vector2(tx, 2f));
+            var t = c == White ? Written(rt, text, fs, new Vector2(0.5f, 0.5f), size, new Vector2(tx, 2f)) : Caption(rt, text, fs, new Vector2(0.5f, 0.5f), size, new Vector2(tx, 2f));
             t.name = "Label";
             return Clickable(rt, body, onClick);
         }

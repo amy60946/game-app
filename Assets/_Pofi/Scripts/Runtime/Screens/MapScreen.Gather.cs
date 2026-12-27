@@ -298,7 +298,8 @@ namespace Pofi.Screens
             var sp = cam.WorldToScreenPoint(s.transform.position + Vector3.up * (s.Top + 0.55f));
             if (sp.z <= 0f) return false;
             var rt = (RectTransform)b.transform;
-            rt.anchoredPosition = new Vector2(ui.X(sp.x), ui.Y(sp.y));   // süzülme + nefes: Hover
+            var at = ui.At(sp); var free = at; if (at.x > 0f && at.y > 0f && at.x < Root.rect.width && at.y < Root.rect.height && ClearOfHud(ref free, 50f) && (free - at).sqrMagnitude < 170f * 170f) at = free;      // Çanta'nın altında yarısı kalmasın (27 Aralık 2026)
+            rt.anchoredPosition = at;   // süzülme + nefes: Hover
             rt.localScale = Vector3.one * (target ? 1.25f : 0.9f);
             b.targetGraphic.color = target ? new Color(0.62f, 0.93f, 0.72f) : Candy.White;
             return true;

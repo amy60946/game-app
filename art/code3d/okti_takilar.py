@@ -278,9 +278,21 @@ def glasses_swim(s):
     def face(x, zz, g): h = bv.ray_cast(s.V((x, -3 * H, zz)), s.V((0, 1, 0))); return (h[0] if h[0] is not None else s.V((x, -.2 * H, zz))) + s.V((0, -g * H, 0))
     for q in (-1, 1):
         ring = [(math.cos(k * TAU / 36), math.sin(k * TAU / 36)) for k in range(36)]
-        s.tube([face(q * ex + c * r * 1.06, ez + e * r * .96, .010) for c, e in ring], .0125 * H, "cer", wf, 10, True); s.tube([face(q * ex + c * r * .90, ez + e * r * .81, .021) for c, e in ring], .0055 * H, "tok", wf, 8, True)
+        kr = [face(q * ex + c * r * 1.06, ez + e * r * .96, .010) for c, e in ring]; ic = [face(q * ex + c * r * .90, ez + e * r * .81, .021) for c, e in ring]
+        duz_ = max((kr[k] - kr[k - 1]).length for k in range(36)) > .05 * H      # göz başın yanından taşıyorsa (Seki) ışın yüzü bulamaz, halka kırılırdı: o zaman düz bir çerçeve, yüze yaslanır
+        if duz_:
+            iyi = [p for p in kr + ic if p.y < -.10 * H]; mx = sum(p.x for p in iyi) / len(iyi); mz = sum(p.z for p in iyi) / len(iyi); my = sum(p.y for p in iyi) / len(iyi)
+            egx = max(0.0, min(.75, abs(sum((p.x - mx) * (p.y - my) for p in iyi) / sum((p.x - mx) ** 2 for p in iyi)))) * q; egz = max(-.35, min(.35, sum((p.z - mz) * (p.y - my) for p in iyi) / sum((p.z - mz) ** 2 for p in iyi)))
+            on = min(p.y - egx * (p.x - mx) - egz * (p.z - mz) for p in ic if p.y < -.10 * H) + .012 * H
+            def yasla(p, g): return s.V((p.x, on + egx * (p.x - mx) + egz * (p.z - mz) - g * H, p.z))
+            kr = [yasla(p, 0) for p in kr]; ic = [yasla(p, .010) for p in ic]
+        s.tube(kr, .0125 * H, "cer", wf, 10, True); s.tube(ic, .0055 * H, "tok", wf, 8, True)
         s.tube([face(q * ex + math.cos(a) * r * .66, ez + math.sin(a) * r * .58, .022) for a in (1.95, 2.2, 2.5, 2.75)], .0042 * H, "isik", wf, 6)
-        th0 = math.atan2(ex + r * 1.0, -face(q * (ex + r), ez, 0).y); s.band("head", q * th0, q * math.pi, lambda th: ez + .015 * H * (abs(th) - th0) / math.pi, .034, "las", wf, .004, 36, .011, 5); p, n = s.surf("head", q * (th0 + .30), ez + .002 * H, .014 * H); s.ball(p, .021 * H, "tok", wf, 10, 6, (1, 1, .45), n)
+        th0 = math.atan2(ex + r * 1.0, -face(q * (ex + r), ez, 0).y)
+        while th0 < 1.5 and abs(s.surf("head", q * th0, ez, .011 * H)[0].x) < ex + r * 1.08: th0 += .02      # iri gözde (Seki) lastik camın içinden, gözün önünden başlamasın
+        if duz_:      # düz çerçevenin dış kenarından lastiğe kadar kulak
+            u = kr[0] if q > 0 else kr[18]; b0 = s.surf("head", q * (th0 + .06), ez, .012 * H)[0]; s.tube([u, u.lerp(b0, .5) + s.V((q * .006 * H, 0, 0)), b0], .012 * H, "las", wf, 8)
+        s.band("head", q * th0, q * math.pi, lambda th: ez + .015 * H * (abs(th) - th0) / math.pi, .034, "las", wf, .004, 36, .011, 5); p, n = s.surf("head", q * (th0 + .30), ez + .002 * H, .014 * H); s.ball(p, .021 * H, "tok", wf, 10, 6, (1, 1, .45), n)
     s.tube([face(x * ex * .30, ez + .010 * H * (1 - x * x), .016) for x in (-1, -.5, 0, .5, 1)], .0085 * H, "cer", wf, 8)
 
 
