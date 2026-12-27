@@ -87,6 +87,8 @@ namespace Pofi.Logic.App
     {
         private readonly List<Notice> _queue = new List<Notice>();
         public int Count => _queue.Count;
+        /// <summary>Oturum değişti: önceki çocuğun haberleri atılır.</summary>
+        public void Clear() => _queue.Clear();
 
         public void Add(IEnumerable<Notice> notices)
         {

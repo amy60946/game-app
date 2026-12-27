@@ -158,7 +158,7 @@ namespace Pofi.Logic.Services.Supabase
                 AgeBand = (string)o["age_band"] ?? "A",   // sütun eklenene kadar en güvenli bant
             };
             _store.Set(ChildKey, JsonConvert.SerializeObject(stored));
-            Current = stored.ToSession();
+            Current = stored.ToSession(); _logins++;
             return AuthResult.Success(Current);
         }
 
@@ -174,6 +174,8 @@ namespace Pofi.Logic.Services.Supabase
             return JArray.Parse(r.Body).Count == 0 ? AuthErrorKind.Revoked : AuthErrorKind.None;
         }
 
+        private int _logins;   // kaç kez kodla girildi (süren çıkış yeni oturumu silmesin)
+
         /// <summary>
         /// Çıkış sunucuda da yapılır (güvenlik denetimi, 22 Kasım 2026): GoTrue <c>/auth/v1/logout</c> bu kullanıcının yenileme
         /// anahtarlarını geçersiz kılar. Erişim anahtarı eskidiyse önce yenilenir. Ağ yoksa, sunucu yanıt vermezse ya da süre
@@ -181,6 +183,7 @@ namespace Pofi.Logic.Services.Supabase
         /// </summary>
         public async Task SignOutAsync(CancellationToken ct = default)
         {
+            var logins = _logins;
             try
             {
                 using (var cts = CancellationTokenSource.CreateLinkedTokenSource(ct))
@@ -191,6 +194,7 @@ namespace Pofi.Logic.Services.Supabase
                 }
             }
             catch (Exception) { /* ağ hatası ya da süre doldu: yerel çıkış yine yapılır */ }
+            if (logins != _logins) return;   // sunucu yanıtı beklenirken yeni kodla girildi: yeni oturum silinmez
             AccessToken = null; UserId = null; Current = null; AccessExpiresUtc = DateTime.MinValue; RefreshRejected = false;
             _store.Delete(RefreshKey);
             _store.Delete(ChildKey);

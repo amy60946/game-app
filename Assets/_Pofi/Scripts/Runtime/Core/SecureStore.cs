@@ -34,7 +34,7 @@ namespace Pofi.Core
         {
             if (!Secret(key)) { _prefs.Set(key, value); return; }
             if (PofiKeychainSet(key, value ?? "") == 1) _prefs.Delete(key);
-            else _prefs.Set(key, value);
+            else { PofiKeychainDelete(key); _prefs.Set(key, value); }   // eski değer Anahtar Zinciri'nde kalırsa önce o okunurdu
         }
 
         public void Delete(string key)

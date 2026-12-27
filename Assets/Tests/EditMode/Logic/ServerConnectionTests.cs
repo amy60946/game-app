@@ -172,6 +172,29 @@ namespace Pofi.Tests.Logic
             Assert.IsNull(auth.Current);
         }
 
+        private sealed class HoldLogout : IHttp
+        {
+            public IHttp Inner; public readonly TaskCompletionSource<bool> Held = new TaskCompletionSource<bool>(), Release = new TaskCompletionSource<bool>();
+            public async Task<HttpReply> SendAsync(string method, string url, IDictionary<string, string> headers, string body, CancellationToken ct)
+            {
+                if (url.EndsWith("/logout")) { Held.TrySetResult(true); await Release.Task; }
+                return await Inner.SendAsync(method, url, headers, body, ct);
+            }
+        }
+
+        [Test]
+        public async Task Cikis_beklerken_yeni_kodla_girilirse_yeni_oturum_silinmez()
+        {
+            var store = new MemorySecureStore(); var http = new HoldLogout { Inner = ServerOk() };
+            var auth = new SupabaseAuthService("https://p.supabase.co", "K", http, store, () => _now);
+            await auth.SignInWithCodeAsync("XK7P2Q");
+            var leave = auth.SignOutAsync(); await http.Held.Task;
+            Assert.IsTrue((await auth.SignInWithCodeAsync("XK7P2Q")).Ok);
+            http.Release.SetResult(true); await leave;
+            Assert.IsNotNull(auth.Current, "geciken çıkış yeni oturumu kapatmaz");
+            Assert.IsNotNull(store.Get(SupabaseAuthService.RefreshKey));
+        }
+
         [Test]
         public async Task Sign_out_without_network_still_forgets_the_device_session()
         {

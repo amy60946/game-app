@@ -126,7 +126,7 @@ namespace Pofi.Core
         private async Task RefreshChildPush()
         {
             if (!PushAvailable || _remote == null || State == null || UtcNow - _pushReadAt < TimeSpan.FromMinutes(10)) return;
-            _pushReadAt = UtcNow;
+            _pushReadAt = UtcNow; var epoch = _sessionEpoch;
             var mine = State.Push ?? (State.Push = new Logic.App.ChildPushState());
             if (Logic.App.ChildPush.Renew(mine)) Save();   // eski, ebeveyn kapılı kartın sayıları yeni soruyu engellemez
             if (!mine.Known)   // izin durumu eski kurulumdan kalmış olabilir: ebeveynin anahtarını beklemeden cihaza sorulur (soru açılmaz)
@@ -141,7 +141,7 @@ namespace Pofi.Core
             bool? on;
             try { on = await _remote.ChildPushEnabledAsync(); }
             catch (Exception e) { Debug.LogException(e); return; }
-            if (on == null || State == null) return;
+            if (on == null || State == null || epoch != _sessionEpoch) return;   // yanıt önceki çocuğun oturumuna ait olabilir
             PushEnabledByParent = on.Value;
             if (Logic.App.ChildPush.ParentSwitch(State.Push ?? (State.Push = new Logic.App.ChildPushState()), on.Value)) Save();
             if (!on.Value) { _pushRegistered = false; return; }   // ebeveyn kapattı: sunucu anahtarları sildi, yeniden açarsa yeniden kaydedilir
@@ -190,14 +190,19 @@ namespace Pofi.Core
             // Cihaz anahtarı yalnız ebeveyn Moyo'da "Çocuğa bildirim"i açtıysa sunucuya gider (veli izni olmadan veri işlenmez;
             // hukuk_notlari 32 Ek 19 Aralık). Açınca RefreshChildPush (en çok 10 dakikada bir) kaydeder.
             if (!PushEnabledByParent) { Save(); done?.Invoke("wait"); return; }
-            var remote = _remote;
+            var remote = _remote; var epoch = _sessionEpoch;
             var err = Logic.Services.ServiceError.Network;
             if (remote != null && Logic.App.ChildPush.PlatformOf(token) != null)
             {
                 try { err = await remote.RegisterPushTokenAsync(token); }
                 catch (Exception e) { Debug.LogException(e); }
             }
-            if (State == null) { done?.Invoke("later"); return; }
+            if (State == null || epoch != _sessionEpoch) { done?.Invoke("later"); return; }
+            if (st.Refused)   // beklerken "İstemiyorum" dendi: az önce kaydedilen anahtar geri alınır
+            {
+                if (err == Logic.Services.ServiceError.None) _ = remote.UnregisterPushTokenAsync(token);
+                done?.Invoke("denied"); return;
+            }
             if (err == Logic.Services.ServiceError.None) { st.Token = token; _pushRegistered = true; }
             Save();
             done?.Invoke(err == Logic.Services.ServiceError.None ? "ok" : "later");
@@ -671,7 +676,11 @@ namespace Pofi.Core
                 if (again && State != null) _ = SyncNow();
                 return null;
             }
-            if (report == null || State == null) return report;
+            if (report == null || State == null)
+            {
+                if (again && State != null) _ = SyncNow();   // eşitleme hatayla bitti: o sırada gelen istek ("Yaptım") beklemesin
+                return report;
+            }
             if (report.Offline && await CheckRevoked(epoch)) return report;
             if (epoch != _sessionEpoch || State == null) return null;   // denetim sürerken oturum değişti
             if (!report.Offline) { _ = FlushTelemetry(); _ = MarkNotificationsRead(); }
@@ -699,7 +708,7 @@ namespace Pofi.Core
             // görünmez günlük pay doldu (M7): sınır değil, ulaşılmış hedef gibi sıcak bir haber
             if (report.RealTaskGoalReached) Toast.Cheer(Overlay.transform, Theme, Loc.Get("tasks.xp_goal"));
             if (report.SelfStarted > 0) { Toast.Cheer(Overlay.transform, Theme, Loc.Get("tasks.self_started")); RecordActivity("self_started", report.SelfStarted); }
-            if (report.LevelUp != null) { Telemetry.Track("level.up", new System.Collections.Generic.Dictionary<string, object> { ["level"] = report.LevelUp.To }); Data.SunBook.FilterLevelUp(report.LevelUp); if (OysterMoment.Showing || StageView.Hidden) _deferredUp = report.LevelUp; else LevelUpCelebration.Show(this, report.LevelUp); }
+            CelebrateLevel(report.LevelUp);
             if (!string.IsNullOrEmpty(report.AgeBand)) ApplyAgeBand(Logic.Profile.AgeBandProfile.Parse(report.AgeBand), report.AgeBand);
             var approved = 0;
             foreach (var ev in report.TaskEvents) if (ev.Kind == Logic.Tasks.TaskEventKind.Approved) approved++;
@@ -777,17 +786,25 @@ namespace Pofi.Core
             if (r.LevelUp != null) r.LevelUp.Gifts = LevelGifts.Claim(State, Data, r.LevelUp);   // hediye XP ile aynı kayıtta: kutlama ertelenip oyun kapansa da kaybolmaz
             Save();
             if (r.Grant.Granted > 0) XpGained?.Invoke(r.Grant.Granted);
-            Data.SunBook.FilterLevelUp(r.LevelUp);   // Güneş Taşı ile açılan içerik seviye kutlamasında yer almaz
-            GameHold.FilterLevelUp(r.LevelUp, Map);  // beklemedeki oyunlar da (GB17-18)
-            if (r.LevelUp != null)
-            {
-                Telemetry.Track("level.up", new System.Collections.Generic.Dictionary<string, object> { ["level"] = r.LevelUp.To });
-                // mini oyun / kart oyunu sonucu ekrandayken kutlama üst üste binmesin (kullanıcı GB17-7): adaya dönünce açılır
-                if (DefersLevelUp(Page) || OysterMoment.Showing || StoryPlayer.Playing || LevelUpCelebration.Showing) _deferredUp = LevelUp.Merge(_deferredUp, r.LevelUp);
-                else LevelUpCelebration.Show(this, r.LevelUp);
-            }
+            CelebrateLevel(r.LevelUp);
             return r;
         }
+
+        /// <summary>
+        /// Seviye atlandı: şimdi ya da ekran boşalınca kutlanır. Eşitlemeden gelen seviye de aynı kapıdan geçer: ebeveyn onayı mini oyunun
+        /// ortasında gelince kutlama oyunun üstüne açılıyor, bekleyen kutlamayı da siliyordu (27 Aralık 2026).
+        /// </summary>
+        private void CelebrateLevel(LevelUp up)
+        {
+            if (up == null) return;
+            Data.SunBook.FilterLevelUp(up);   // Güneş Taşı ile açılan içerik seviye kutlamasında yer almaz
+            GameHold.FilterLevelUp(up, Map);  // beklemedeki oyunlar da (GB17-18)
+            Telemetry.Track("level.up", new System.Collections.Generic.Dictionary<string, object> { ["level"] = up.To });
+            if (LevelUpWaits) _deferredUp = LevelUp.Merge(_deferredUp, up); else LevelUpCelebration.Show(this, up);
+        }
+
+        /// <summary>Mini oyun ya da kart oyunu sonucu, istiridye, hikâye, film ya da başka kutlama ekrandayken seviye kutlaması bekler (kullanıcı GB17-7).</summary>
+        private bool LevelUpWaits => DefersLevelUp(Page) || OysterMoment.Showing || StageView.Hidden || LevelUpCelebration.Showing || GrowUpCard.Showing;
 
         private LevelUp _deferredUp;
         private static bool DefersLevelUp(AppPage p) => p == AppPage.MiniGame || p == AppPage.Cards || p == AppPage.Lighthouse;
@@ -804,7 +821,7 @@ namespace Pofi.Core
         /// <summary>Ertelenmiş seviye kutlaması (oyundan dönüşte).</summary>
         private void ShowDeferredLevelUp()
         {
-            if (_deferredUp == null || LevelUpCelebration.Showing || GrowUpCard.Showing || DefersLevelUp(Page) || OysterMoment.Showing || StageView.Hidden || State == null) return;
+            if (_deferredUp == null || State == null || LevelUpWaits) return;
             var up = _deferredUp; _deferredUp = null;
             LevelUpCelebration.Show(this, up);
         }
@@ -952,13 +969,24 @@ namespace Pofi.Core
             _entering = false;
         }
 
+        private bool _signingOut;
+
         public async void SignOut()
         {
-            Save();
-            await FlushTelemetry();
-            await DropPushToken();   // bu cihaza artık bildirim gelmesin (oturum kapanmadan önce: çağrı oturum ister)
-            Telemetry.Restart();
-            await Auth.SignOutAsync();
+            if (_signingOut) return;   // ağ yavaşken ikinci dokunuş, sonradan açılan yeni oturumu kapatmasın
+            _signingOut = true;
+            try
+            {
+                Save();
+                await FlushTelemetry();
+                await DropPushToken();   // bu cihaza artık bildirim gelmesin (oturum kapanmadan önce: çağrı oturum ister)
+                Telemetry.Restart();
+                await Auth.SignOutAsync();
+            }
+            catch (Exception e) { Debug.LogException(e); }   // çıkış yine tamamlanır
+            finally { _signingOut = false; }
+            if (Session == null) return;                     // bu arada oturum zaten kapandı (bağlantı kaldırıldı)
+            Save();                                          // beklerken oynanan da kayda geçer
             ClearSession();
             Route();
         }
@@ -990,6 +1018,8 @@ namespace Pofi.Core
             _welcomeRetried = false;
             PendingGifts = new System.Collections.Generic.List<Logic.Mail.ParentGift>();   // önceki çocuğun hediyeleri görünmez
             MailUnread = 0;
+            Notices.Clear(); QuestGo = null; QuestWherePending = false;                      // önceki çocuğun haberi ve hedefi sonrakine gösterilmez
+            _pushRegistered = false; PushEnabledByParent = false; _pushReadAt = DateTime.MinValue;   // bildirim anahtarı her çocukta yeniden sorulur
         }
 
         private int _saveHold;
@@ -1102,7 +1132,7 @@ namespace Pofi.Core
             if (State != null && State.HasPet)
             {
                 _autosync += Time.unscaledDeltaTime;
-                if (_autosync > 20f) _ = SyncNow();
+                if (_autosync > 20f && !_syncing) { _autosync = 0f; _ = SyncNow(); }   // eşitleme sürerken her karede "bir tur daha" istenmez
                 if (Notices.Count > 0)
                     foreach (var n in Notices.Drain(CalmMoment))
                     {
