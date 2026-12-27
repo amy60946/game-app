@@ -17,7 +17,7 @@ def satirlar():
     def e(grup, ad, komut, *bekle): r.append((grup, ad, komut, bekle))
     # --- bakım ve oyun
     e("bakim", "Okti'ye dokun: tepki", ADA + ["pettap", 1.5], "/pettap \\S+/")
-    e("bakim", "Top oyunu", ADA + ["toy ball", 5] + ["toy act", 2.2] * 9 + [4], "+" + S("pet_played"))
+    e("bakim", "Top oyunu", ADA + ["toy ball", 5] + ["toy act", 2.2] * 16 + [4], "+" + S("pet_played"))
     e("bakim", "Baloncuk oyunu", ADA + ["toy bubble", 3] + ["toy act", 1.6] * 10 + [4], "/toy /")
     e("bakim", "Saklambaç", ADA + ["toy hide", 4] + ["toy act", 3] * 5 + [4], "/toy /")
     e("bakim", "Evi topla", ["dismiss", "open Home", 2, "tidy", 2] + ["tidy step", 1.4] * 10 + [3], "+" + S("home_tidied"))
