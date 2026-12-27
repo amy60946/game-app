@@ -73,5 +73,20 @@ namespace Pofi.Tests.Logic
                     if (HudClear.Free(x, y, 190f, 32f, hud)) { Assert.AreEqual(x, a); Assert.AreEqual(y, b); }
                 }
         }
+    
+        /// <summary>İpucu eli gösterdiği düğmenin altındaki düğmeyi örtmez; boş yerde yönünü değiştirmez (27 Aralık 2026).</summary>
+        [Test]
+        public void Ipucu_eli_baska_dugmeyi_ortmez()
+        {
+            var goster = new HudRect(1000, 780, 1270, 860);
+            float tx = 1135f, ty = 820f, dx = 0f, dy = -1f;
+            Assert.AreEqual(0f, HandPose.Turn(tx, ty, dx, dy, 62f, 170f, 50f, new[] { goster }, 1920f, 1440f), "boş yerde istenen yön");
+            var near = new HudRect(1010, 600, 1250, 720); var t = HandPose.Turn(tx, ty, dx, dy, 62f, 170f, 50f, new[] { goster, near }, 1920f, 1440f); Assert.AreNotEqual(0f, t);
+            var a = t * System.Math.PI / 180.0; double cx = dx * System.Math.Cos(a) - dy * System.Math.Sin(a), cy = dx * System.Math.Sin(a) + dy * System.Math.Cos(a);
+            for (var d = 62f; d <= 232f; d += 17f) Assert.IsFalse(near.Hits((float)(tx + cx * d), (float)(ty + cy * d), 20f), "el düğmeyi örtüyor: " + d);
+            // köşedeki hedefte el ekranın içinde kalır
+            t = HandPose.Turn(1880f, 1040f, 0.7f, 0.7f, 62f, 170f, 50f, new HudRect[0], 1920f, 1080f); a = t * System.Math.PI / 180.0;
+            Assert.Less(1880 + (0.7 * System.Math.Cos(a) - 0.7 * System.Math.Sin(a)) * 232, 1920); Assert.Less(1040 + (0.7 * System.Math.Sin(a) + 0.7 * System.Math.Cos(a)) * 232, 1080);
+        }
     }
 }

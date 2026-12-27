@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -284,6 +285,29 @@ namespace Pofi.UI
             return Vector2.Lerp(d, HandBody.normalized, 0.25f).normalized;
         }
 
+        private static readonly List<Logic.App.HudRect> Buttons = new List<Logic.App.HudRect>();
+        private static readonly Vector3[] Corners = new Vector3[4];
+        private float _turn, _turnAt = -9f;
+
+        /// <summary>El başka bir düğmeyi örtmeyecek yandan gelir (<see cref="Logic.App.HandPose"/>); yarım saniyede bir yeniden bakılır.</summary>
+        private Vector2 ClearDir(Vector2 target)
+        {
+            var dir = HandDir(target);
+            if (Time.unscaledTime - _turnAt > 0.5f)
+            {
+                _turnAt = Time.unscaledTime; Buttons.Clear(); var o = _root.rect.min;
+                foreach (var b in FindObjectsByType<Button>(FindObjectsSortMode.None))
+                {
+                    if (!b.IsInteractable() || b.transform.IsChildOf(transform)) continue;
+                    ((RectTransform)b.transform).GetWorldCorners(Corners); Vector2 p0 = (Vector2)_root.InverseTransformPoint(Corners[0]) - o, p1 = (Vector2)_root.InverseTransformPoint(Corners[2]) - o;
+                    if (p1.x - p0.x > _root.rect.width * 0.7f && p1.y - p0.y > _root.rect.height * 0.7f) continue;      // pencerenin arkasındaki karartma da düğmedir
+                    Buttons.Add(new Logic.App.HudRect(Mathf.Min(p0.x, p1.x), Mathf.Min(p0.y, p1.y), Mathf.Max(p0.x, p1.x), Mathf.Max(p0.y, p1.y)));
+                }
+                _turn = Logic.App.HandPose.Turn(target.x, target.y, dir.x, dir.y, TipOffset, 170f, 50f, Buttons, _root.rect.width, _root.rect.height);
+            }
+            return Quaternion.Euler(0f, 0f, _turn) * dir;
+        }
+
         private Vector2 ToCanvas(Vector2 screen) => SafeArea.FromBottomLeft(_root, screen);
 
         // ---- K5 B (kullanıcı, 3 Kasım 2026): hafif ipucu basamakları (benchmark Andersen vd. CHI 2012, Apple "etkileşimle öğret") ----
@@ -384,7 +408,7 @@ namespace Pofi.UI
             var aim = p;
             if (_gesture == Logic.App.TipGesture.Tap)
             {
-                var dir = HandDir(a);
+                var dir = ClearDir(a);
                 p = a + dir * TipOffset;
                 _finger.localRotation = Quaternion.Euler(0f, 0f, Vector2.SignedAngle(HandBody, dir));
                 _finger.anchoredPosition = p + dir * 18f * (1f - press);
