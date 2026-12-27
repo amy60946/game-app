@@ -237,6 +237,8 @@ jobs:
           [ "$yedek" = false ] || { echo "::error::Android telefon yedeği kapalı değil (allowBackup=${yedek:-yok}); PofiNative.androidlib manifesti birleşmemiş"; exit 1; }
           kural=$(java -jar "$RUNNER_TEMP/bundletool.jar" dump manifest --bundle="$aab" --xpath=/manifest/application/@android:dataExtractionRules || true)
           [ -n "$kural" ] || { echo "::error::Android 12+ aktarım kuralı (dataExtractionRules) pakette yok"; exit 1; }
+          izin=$(java -jar "$RUNNER_TEMP/bundletool.jar" dump manifest --bundle="$aab" --xpath=/manifest/uses-permission/@android:name)
+          ! grep -qiE 'AD_ID|ACCESS_ADSERVICES' <<< "$izin" || { echo "::error::Pakette reklam kimliği izni var (çocuk uygulamasında olamaz): $izin"; exit 1; }
           java -jar "$RUNNER_TEMP/bundletool.jar" build-apks --bundle="$aab" --output="$RUNNER_TEMP/out.apks" --mode=universal \
             --ks="$ks" --ks-key-alias="$KEY_ALIAS" --ks-pass="file:$RUNNER_TEMP/ks.pass" --key-pass="file:$RUNNER_TEMP/key.pass"
           unzip -o -q "$RUNNER_TEMP/out.apks" universal.apk -d "$RUNNER_TEMP"
