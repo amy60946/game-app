@@ -5,7 +5,8 @@ sys.argv = [sys.argv[0]]
 import cihaz as c, dugmeler as d
 O = os.path.join(c.K, "giris_" + c.C); os.makedirs(O, exist_ok=True); KOD = "B2B2B2"; n = [0, 0]
 
-def ekran(): s, k = d.kayit(); return s, k
+def ekran():      # kayıt yalnız girişten sonra okunur: çıkışta ekranın adı da sayfanın adı da eski kalıyordu
+    e = c.ekran(); return (e, {}) if e in ("?", "Login") else (e, d.kayit()[1])
 def link(u):
     if c.ANDROID: c.adb("shell", f"am start -a android.intent.action.VIEW -d '{u}'")
     elif os.environ.get("BAGLANTI"): subprocess.run(["xcrun", "simctl", "openurl", c.C, u], capture_output=True)      # iPhone "Open in …?" diye sorar: elle dokunmak gerekir, pencere kalırsa sonraki kareleri örter

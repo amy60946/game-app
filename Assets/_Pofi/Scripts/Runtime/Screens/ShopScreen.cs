@@ -301,7 +301,7 @@ namespace Pofi.Screens
             // E2a tezgâh baloncuğu: krem kart içinde 5 × 2 ızgara; her üründe küçük fiyat etiketi. Seç → tek yeşil "Al"
             const float tile = 136f, gap = 14f;
             var cols = Mathf.Min(5, count); var rows = Mathf.CeilToInt(count / (float)cols);
-            var w = cols * tile + (cols - 1) * gap + 48f; var h = rows * tile + (rows - 1) * gap + 48f + 20f;
+            var w = cols * tile + (cols - 1) * gap + 48f; var down = gap + 16f; var h = rows * tile + (rows - 1) * down + 48f + 20f;      // satır arası geniş: fiyat etiketi alttaki fişe değmesin
             // dar ekranda (iPad 4:3) kart ve "Al" birlikte küçülür: "Al" sağ kenardan taşıyordu, sola kaysa Okti'ye binerdi (tasarım turu 24 Ekim 2026)
             var sw = _shelfWidth;
             var fit = Ui.FitScale(w * 0.5f + 190f + 150f, sw - 64f - 0.58f * sw);   // 64: hap gölgesi + kenar payı (iPad'de kenara 4 px kalıyordu)
@@ -313,7 +313,7 @@ namespace Pofi.Screens
                 var v = views[start + k];
                 var sel = k == _selected;
                 var c = k % cols; var r = k / cols;
-                var pos = new Vector2(-w * 0.5f + 24f + c * (tile + gap) + tile * 0.5f, h * 0.5f - 24f - r * (tile + gap) - tile * 0.5f);
+                var pos = new Vector2(-w * 0.5f + 24f + c * (tile + gap) + tile * 0.5f, h * 0.5f - 24f - r * (tile + down) - tile * 0.5f);
                 var idx = k;
                 var cell = Ui.Rect(card, "Item " + v.Item.Id, new Vector2(0.5f, 0.5f), new Vector2(tile, tile), pos);
                 if (k == 0) _firstCell = cell;
@@ -371,14 +371,14 @@ namespace Pofi.Screens
         {
             var total = buy.transform.Find("Label")?.GetComponent<Text>();
             var plate = Ui.Rect(card, "Qty", new Vector2(1f, 0f), new Vector2(300f, 96f), new Vector2(190f, y));
-            Ui.Panel(Ui.Rect(plate, "Well", new Vector2(0.5f, 0.5f), new Vector2(150f, 78f)), new Color(1f, 0.965f, 0.875f, 0.96f), 34f).raycastTarget = false;
+            Ui.Panel(Ui.Rect(plate, "Well", new Vector2(0.5f, 0.5f), new Vector2(124f, 78f)), new Color(1f, 0.965f, 0.875f, 0.96f), 34f).raycastTarget = false;
             var n = Ui.Label(plate, cur.Qty.ToString(), 52, InfoBar.Ink, new Vector2(0.5f, 0.5f), new Vector2(130f, 76f), FontStyle.Bold);
             Button less = null, more = null;
             void Paint()
             {
                 n.text = cur.Qty.ToString(); if (total != null) total.text = T("shop.buy", cur.Total);
-                less.targetGraphic.color = cur.Qty > 1 ? Candy.White : new Color(0.80f, 0.78f, 0.74f, 0.85f);
-                more.targetGraphic.color = cur.Qty < most ? Candy.White : new Color(0.80f, 0.78f, 0.74f, 0.85f);
+                less.targetGraphic.color = cur.Qty > 1 ? Candy.White : new Color(0.80f, 0.78f, 0.74f, 1f);
+                more.targetGraphic.color = cur.Qty < most ? Candy.White : new Color(0.80f, 0.78f, 0.74f, 1f);
             }
             bool Step(int d)
             {

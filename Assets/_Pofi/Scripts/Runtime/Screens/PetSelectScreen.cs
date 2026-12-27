@@ -46,7 +46,7 @@ namespace Pofi.Screens
 
             // 1920 birim genişliğe göre kurulur: 4:3 iPad'de hep birlikte küçülür, geniş telefonda aynı boyda kalır
             var page = Ui.FitLayer(Root, "Selection", 1920f);
-            Candy.Ribbon(page, T("pet.pick_title"), new Vector2(CardX, 1f), new Vector2(-24f, -84f), 130f, 54);   // kâğıdın üstünde: ortadayken arkadaşın yüzünü kapatıyordu (26 Aralık 2026)
+            Candy.Ribbon(page, T("pet.pick_title"), new Vector2(CardX, 1f), new Vector2(Ui.CanvasWidth(Root) >= 1800f ? 0f : -24f, -84f), 130f, 54);   // kâğıdın üstünde: ortadayken arkadaşın yüzünü kapatıyordu (26 Aralık 2026)
             StarSparkles.Around(Root, new Vector2(PetX, 0.56f), new Vector2(0.15f, 0.24f), 7, 3, 0f);
 
             BuildCard(page);

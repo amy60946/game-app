@@ -96,3 +96,14 @@ if __name__ == "__main__":
             elif g: resim(g[1])
             elif c and not yolla(c): print("OYUN YANIT VERMİYOR"); break
         time.sleep(0.5); print("\n".join(l[:300] for l in oku(pos)[0].splitlines() if re.match(r"\[(PofiDebug|yerleşim|push|run)", l) or HATA.search(l))[:6000])
+
+def ekran():
+    """Oyunun gerçekten gösterdiği ekran (Login, PetSelect, Map…). Sayfa adı çıkıştan sonra da eskisi kalır, ona bakılmaz."""
+    p = boy(); yolla(["dismiss"]); y, _ = bekle(r"screen=\w+ page=\w+ level", p, 10); m = re.findall(r"screen=(\w+) page", y or ""); return m[-1] if m else "?"
+
+def hazirla(kod="B2B2B2", arkadas="pet_15"):
+    """Yeni kurulmuş oyunda giriş yapıp arkadaşı seçer, adaya iner; eski kayıtta yalnız adayı açar. Döner: ekranın adı."""
+    e = ekran()
+    if e == "Login": yolla(["login " + kod]); time.sleep(6); e = ekran()
+    if e == "PetSelect": yolla(["pick " + arkadas]); time.sleep(8); e = ekran()
+    yolla(["story", "showall 1", "open Map"]); time.sleep(4); return e

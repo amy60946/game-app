@@ -211,7 +211,7 @@ namespace Pofi.Screens
             for (var i = 0; i < MailBox.Stickers.Length; i++)
             {
                 var key = MailBox.Stickers[i].Key;
-                var x = (i + 0.5f) / MailBox.Stickers.Length;
+                var x = 0.03f + 0.94f * (i + 0.5f) / MailBox.Stickers.Length;      // ilk ve son yüz kâğıdın kenarına değmesin
                 var holder = Ui.Rect(bar, "S" + i, new Vector2(x, write ? 0.7f : 0.5f), new Vector2(118f, 118f));
                 Sticker(holder, key, new Vector2(0.5f, 0.5f), 104f);
                 var hit = holder.gameObject.AddComponent<Image>(); hit.color = new Color(1f, 1f, 1f, 0.001f);
