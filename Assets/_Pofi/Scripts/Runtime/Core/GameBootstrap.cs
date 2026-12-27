@@ -1054,7 +1054,7 @@ namespace Pofi.Core
             if (_entering && !_building) return;      // ada yükleme kapağı arkasında kurulmak üzere: arada gelen eşitleme ikinci kez kurmasın
             var next = AppFlow.Decide(Session, State);
             CurrentScreen = next;
-            BottomStack.Floor = 0f;   // alt kenardaki yazılar: her ekran kendi alt düğmesi varsa yükseltir
+            BottomStack.Floor = BottomStack.RightRoom = 0f;   // alt kenardaki yazılar: her ekran kendi alt düğmesi varsa yükseltir
             Telemetry.Screen(Logic.Analytics.UsageNames.Screen(next, Page));
             if (_screen != null)
             {

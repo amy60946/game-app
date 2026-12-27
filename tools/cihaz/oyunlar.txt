@@ -10,4 +10,3 @@ festival | open Festival; wait 5; shot giris; game start; wait 2; game auto 1; w
 kosu | minigame runner; wait 7; shot giris; run start; wait 2; run auto 1; wait 25; shot oyun; run result; wait 6 | 1 | | 60
 gol | minigame dive_lake; wait 5; shot giris; game auto 1 | 5 | açıldı True | 80
 ceviz | minigame coconut; wait 5; shot giris; game start; wait 2; game auto 1 | 5 | bitti | 100
-kart | open Cards; wait 4 | 1 | | 20

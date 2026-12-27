@@ -83,6 +83,7 @@ namespace Pofi.UI
             var banner = Candy.Banner(rt, Candy.Blue, "ui_hand", new Vector2(0.5f, 0f), new Vector2(0f, BannerY + BottomStack.Floor), bw, 32, false);
             banner.SingleLine = true; banner.VoiceRoom = !quiet && string.IsNullOrEmpty(step);
             banner.SetText(caption);
+            banner.Rect.anchoredPosition += new Vector2(BottomStack.Shift(root.rect.width, banner.Rect.sizeDelta.x), 0f);
             c._banner = banner.Rect;
             c._bannerBox = banner;
             c._caption = caption;

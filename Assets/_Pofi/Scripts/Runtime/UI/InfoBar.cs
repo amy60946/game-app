@@ -15,6 +15,9 @@ namespace Pofi.UI
         private static readonly List<Entry> All = new List<Entry>();
         /// <summary>Bu ekranda alt ortada başka bir şey varsa (eşya tepsisi, büyük düğme) yazılar onun üstünden başlar.</summary>
         public static float Floor;
+        /// <summary>Sağ alt köşede düğmesi olan ekran (Evim'in bakım düğmeleri): yazılar bu kadar genişliğe girmez, gerekirse sola kayar.</summary>
+        public static float RightRoom;
+        public static float Shift(float width, float box) => RightRoom <= 0f ? 0f : Mathf.Min(0f, width * 0.5f - RightRoom - box * 0.5f);
         private const float Edge = 16f, Gap = 10f;
 
         /// <param name="root">Yazının durduğu alan: güvenli alanın içindeki şerit, tam ekrandaki haberden yukarıda başlar.</param>
@@ -221,7 +224,7 @@ namespace Pofi.UI
             var want = BottomStack.Bottom(this);
             _y = _y < 0f ? want : Mathf.Lerp(_y, want, 1f - Mathf.Exp(-12f * dt));
             var k = 1f - Mathf.Pow(1f - _in, 3f);
-            _box.anchoredPosition = new Vector2(0f, _y - (1f - k) * (_h + 40f));
+            _box.anchoredPosition = new Vector2(BottomStack.Shift(_root.rect.width, _box.sizeDelta.x), _y - (1f - k) * (_h + 40f));
             if (_live != null) _live.Talking = Audio.Voice.IsSpeaking(_said);
         }
 

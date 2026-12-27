@@ -36,6 +36,7 @@ namespace Pofi.Screens
         protected override void Build()
         {
             var def = App.Data.Pet(App.State.PetId);
+            BottomStack.RightRoom = 570f;   // sağ alttaki bakım düğmeleri: yazı "Oyna"nın üstüne binmesin (27 Aralık 2026)
             App.Stage.AllowDrag = true;
             App.Stage.SetRoom(true, App.State.HomePaint);
             App.Stage.SetCamera(HomeEye, HomePitch, 34f);   // oda bütünüyle görünür, Okti ortada

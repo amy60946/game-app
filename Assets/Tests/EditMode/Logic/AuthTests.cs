@@ -107,5 +107,22 @@ namespace Pofi.Tests.Logic
             Assert.AreEqual(AgeBand.A, AgeBandProfile.Parse("x"));
             Assert.AreEqual(AgeBand.C, AgeBandProfile.Parse(" c "));
         }
+
+        /// <summary>Kameraya hangi kare gelirse gelsin oyun takılmaz; kod çıkarsa da hep 6 harf/rakamdır (27 Aralık 2026).</summary>
+        [Test]
+        public void Bozuk_kare_ve_baglanti_oyunu_takmaz()
+        {
+            var r = new System.Random(27); const string parts = "pofiadasi://baglan?kod=AB12CD&%zz%C3%28%00ığüşÖ😀 -/?=&:#\n\t\u0000https://moyoapp.com.tr/oyun";
+            var seeds = new[] { "pofiadasi://baglan?kod=AB12CD", "pofiadasi://", "pofiadasi://baglan?", "pofiadasi://baglan?kod", "pofiadasi://baglan?kod=%", "pofiadasi://baglan?kod=%41%42%31%32%43%44", "pofiadasi://baglan?=&&=&kod=AB12CD", "https://moyoapp.com.tr/oyun/indir", "://", "\ud800" };
+            Assert.AreEqual("AB12CD", ChildCode.FromScan(seeds[5])); Assert.AreEqual("AB12CD", ChildCode.FromScan(seeds[6]));
+            for (var i = 0; i < 20000; i++)
+            {
+                var t = new System.Text.StringBuilder(seeds[i % seeds.Length]);
+                for (var n = r.Next(6); n > 0; n--) { var at = r.Next(t.Length + 1); if (r.Next(3) == 0 && at < t.Length) t.Remove(at, 1); else t.Insert(at, parts[r.Next(parts.Length)]); }
+                if (i % 500 == 0) t.Append('A', 50000);
+                var text = t.ToString(); string code = null; Assert.DoesNotThrow(() => { code = ChildCode.FromScan(text); ChildCode.IsDownloadLink(text); ChildCode.Normalize(text); }, text.Length > 200 ? "uzun" : text);
+                if (code != null) { Assert.AreEqual(ChildCode.Length, code.Length, text); foreach (var ch in code) Assert.IsTrue(ch >= 'A' && ch <= 'Z' || ch >= '0' && ch <= '9', text); }
+            }
+        }
     }
 }
