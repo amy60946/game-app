@@ -156,7 +156,16 @@ namespace Pofi.Screens
                 _ev.Clear(); _trip.Step(dt, turn, climb, going, _ev); foreach (var e in _ev) On(e); var top = _trip.Y > _trip.Depth - 1.7f && _t > 2.2f; if (top != _atTop) { _atTop = top; _actText.text = T(top ? "dive.up" : "dive.stroke"); GoldKit.FitRibbon(_actText); GoldKit.SetIcon(_actIcon, top ? "act_surface" : "act_swim"); Bump.Play(_act.transform, 0.12f); }
                 if (_trip.Quiet > 22f && !_helped && !_trip.Opened) { _helped = true; Say.Say(T("dive.help"), 2.6f); }
             }
-            _bank = Mathf.Lerp(_bank, -turn * 30f, 1f - Mathf.Exp(-dt * 4f)); if (_photoT > 0f && (_photoT -= dt) <= 0f) { Photo(); } Draw(dt); Camera(1f - Mathf.Exp(-dt * 2.8f), 1f - Mathf.Exp(-dt * 9f));
+            _bank = Mathf.Lerp(_bank, -turn * 30f, 1f - Mathf.Exp(-dt * 4f)); if (_photoT > 0f && (_photoT -= dt) <= 0f) { Photo(); } if (_fishT > 0f && (_fishT -= dt) <= 0f) { Audio.Sfx.Play(Audio.SfxKind.Sparkle); Say.Say(T("collection.new", _fish.Name), 4f); } Draw(dt); Camera(1f - Mathf.Exp(-dt * 2.8f), 1f - Mathf.Exp(-dt * 9f));
+        }
+
+        private Logic.Data.CollectionEntryDef _fish; private float _fishT;
+
+        /// <summary>İstiridye uyanınca yeni bir balıkla tanışılır: Defter'deki balıklar ve "Bütün balıklar" rozeti yalnız buradan dolar.</summary>
+        private void MeetFish()
+        {
+            _fish = Logic.Meta.CollectionBook.NextFish(App.Data.Collection, App.State.Collection, App.Level); if (_fish == null) return;
+            Logic.Meta.CollectionBook.Discover(App.State.Collection, _fish, App.State.Counters); _fishT = 4.6f;
         }
 
         private void On(DiveEvent e)
@@ -166,7 +175,7 @@ namespace Pofi.Screens
                 case DiveEvent.Found:
                     var i = _trip.Last; _gone[i] = 0.001f; _helped = false; Audio.Sfx.Play(Audio.SfxKind.Success); Audio.Haptics.Medium(); _slot[i].color = Color.white; Bump.Play(_slot[i].transform.parent.parent, 0.28f); RealAssets.Play(_pet, "happy", false); _clip = "happy"; _joy = 1.1f; if (_trip.Got < 3) Say.Say(T("dive.find." + SeaFinds.Ids[_trip.Finds[i].Kind]), 3.4f); break;
                 case DiveEvent.All: Say.Say(T("dive.all"), 4f); Audio.Sfx.Play(Audio.SfxKind.Chime); break;
-                case DiveEvent.Opened: _open = 0.001f; _photoT = 3.1f; Earn(-1, 12); SeaFriends.Meet(App, 3); Audio.Sfx.Play(Audio.SfxKind.Sparkle); Audio.Haptics.Medium(); Say.Say(T("dive.clam"), 4f); break;
+                case DiveEvent.Opened: _open = 0.001f; _photoT = 3.1f; MeetFish(); Earn(-1, 12); SeaFriends.Meet(App, 3); Audio.Sfx.Play(Audio.SfxKind.Sparkle); Audio.Haptics.Medium(); Say.Say(T("dive.clam"), 4f); break;
                 case DiveEvent.TopReached: Audio.Sfx.Play(Audio.SfxKind.Pop); break;
             }
         }

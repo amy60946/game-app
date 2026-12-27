@@ -49,7 +49,6 @@ namespace Pofi.Logic.Meta
                     "climb_played" => "minigame:hike",
                     "soar_played" => "minigame:ski",
                     "sail_played" => "minigame:surf",
-                    "pets_helped" => "minigame:help_pet",
                     _ => null,
                 };
                 id = target == null ? null : list.FirstOrDefault(r => r.Target == target)?.Id;

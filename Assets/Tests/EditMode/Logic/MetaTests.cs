@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
-using Pofi.Logic.Fishing;
 using Pofi.Logic.Garden;
 using Pofi.Logic.Meta;
 using Pofi.Logic.Profile;
@@ -133,21 +132,24 @@ namespace Pofi.Tests.Logic
         }
 
         [Test]
-        public void Fishing_timing_window_by_band_and_species_by_level_and_time()
+        public void Dalista_butun_baliklarla_tanisilir_ve_rozet_kazanilir()
         {
-            var d = TestData.Load();
-            var rng = new Random(5);
-            var a = new FishingRound(rng, AgeBand.A, 7, false, d.Collection);
-            var c = new FishingRound(rng, AgeBand.C, 7, false, d.Collection);
-            Assert.Greater(a.WindowMs, c.WindowMs, "küçükler için daha geniş pencere");
-            Assert.AreEqual(CatchResult.TooEarly, a.Resolve(a.BiteAtMs - 1));
-            Assert.AreEqual(CatchResult.Caught, a.Resolve(a.BiteAtMs + a.WindowMs));
-            Assert.AreEqual(CatchResult.TooLate, a.Resolve(a.BiteAtMs + a.WindowMs + 1));
-            for (var i = 0; i < 300; i++)
+            var d = TestData.Load(); var owned = new HashSet<string>(); var c = new Counters(); Assert.IsNull(CollectionBook.NextFish(d.Collection, owned, 1), "seviyesi gelmeyen balık çıkmaz");
+            var last = 0; for (var i = 0; i < 8; i++) { var f = CollectionBook.NextFish(d.Collection, owned, 15); Assert.IsNotNull(f); Assert.GreaterOrEqual(f.Level, last); last = f.Level; Assert.IsTrue(CollectionBook.Discover(owned, f, c)); }
+            Assert.IsNull(CollectionBook.NextFish(d.Collection, owned, 15)); Assert.GreaterOrEqual(c.Total("fish_species"), d.Badges.First(b => b.Counter == "fish_species").Target);
+        }
+
+        /// <summary>Çocuğa gösterilen hiçbir rozet ve günlük görev kazanılamaz kalmaz: sayacını oyunun bir ekranı artırır (27 Aralık 2026: kapanan oyunların rozeti ve balıklar görünüp kazanılamıyordu).</summary>
+        [Test]
+        public void Her_rozetin_ve_gorevin_sayacini_bir_ekran_artirir()
+        {
+            var root = System.IO.Path.Combine(System.IO.Path.GetDirectoryName(System.IO.Path.GetDirectoryName(TestData.PathOfData())), "Scripts"); var code = string.Join("\n", System.IO.Directory.GetFiles(root, "*.cs", System.IO.SearchOption.AllDirectories).Where(f => !f.EndsWith("DebugCommands.cs") && !f.EndsWith("QuestGo.cs") && !f.EndsWith("GameData.cs") && !f.EndsWith("IslandLife.cs") && !f.EndsWith("Guide.cs") && !f.EndsWith("DayPath.cs")).Select(System.IO.File.ReadAllText));
+            var d = TestData.Load(); var special = new Dictionary<string, string> { ["level"] = "LevelTable", ["fish_species"] = "MeetFish()", ["best_streak"] = "\"best_streak\"" };
+            foreach (var counter in d.Badges.Select(b => b.Counter).Concat(d.DailyQuests.Select(q => q.Counter)).Distinct())
             {
-                var f = FishingRound.Pick(rng, 7, false, d.Collection);
-                Assert.LessOrEqual(f.Level, 7);
-                Assert.AreNotEqual("night", f.Time);
+                if (special.TryGetValue(counter, out var need)) { StringAssert.Contains(need, code, counter); continue; }
+                var id = counter.EndsWith("_played") ? counter.Substring(0, counter.Length - 7) : null;
+                Assert.IsTrue(System.Text.RegularExpressions.Regex.IsMatch(code, "(RecordActivity|Record|Add|SetMax|Count)\\([^;]{0,60}\"" + counter + "\"") || id != null && code.Contains("Id => \"" + id + "\""), counter + ": sayacı hiçbir ekran artırmıyor");
             }
         }
 
@@ -175,7 +177,7 @@ namespace Pofi.Tests.Logic
             Assert.AreEqual(QuestGo.Kind.Region, QuestGo.For("runner_finished", map.Regions).Kind);
             Assert.AreEqual(QuestGo.Kind.None, QuestGo.For("unknown_counter", map.Regions).Kind);
             // açık oyunların görevleri (bekleyen oyunlar hariç) bir yere götürür
-            foreach (var q in d.DailyQuests.Where(q => q.Counter != "pets_helped"))
+            foreach (var q in d.DailyQuests)
                 Assert.AreNotEqual(QuestGo.Kind.None, QuestGo.For(q.Counter, map.Regions).Kind, q.Id);
         }
     }

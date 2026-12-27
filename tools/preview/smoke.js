@@ -35,7 +35,7 @@ const fs = require('fs');
     await cmd('xp 6000', 3000); await shot('levelup'); await cmd('dismiss', 800);
     for (const page of ['Home', 'Map', 'Garden', 'Album', 'Settings', 'Decorate', 'Festival', 'Lighthouse'])
     { await cmd('open ' + page, 3000); await shot(page.toLowerCase()); }
-    for (const g of ['coconut', 'help_pet', 'swim', 'fishing', 'cave', 'hike'])
+    for (const g of ['coconut', 'swim', 'fishing', 'cave', 'hike', 'ski', 'surf', 'runner', 'dive', 'sand'])
     { await cmd('minigame ' + g, 2000); await cmd('tap Başla', 3500); await shot('mg_' + g); }
     await cmd('open Settings', 2000); await cmd('tap Çıkış', 3000);
   }

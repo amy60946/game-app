@@ -105,7 +105,6 @@ namespace Pofi.Tests.Logic
             var drum = new DrumParade(Pofi.Logic.Profile.AgeBand.B, 5); Assert.IsTrue(drum.LastLane >= -1 && float.IsFinite((float)drum.LastTone));
             var sand = new SandPlay(); Assert.IsTrue(sand.Dirty, "ilk kare çizilir"); sand.Dirty = false; Assert.IsFalse(sand.Dirty); Assert.IsFalse(sand.Canal(0f, 0.5f), "kazılmamış kumda su yok");
             var beam = new LightWatch(Pofi.Logic.Profile.AgeBand.B, 1, 4); Assert.AreEqual(0f, beam.Progress, 0.01f);
-            var fish = TestData.Load().Collection.First(x => x.Rarity > 0); Assert.AreEqual(5 * fish.Rarity + 10, Pofi.Logic.Fishing.FishingRound.Xp(fish, true)); Assert.AreEqual(5 * fish.Rarity, Pofi.Logic.Fishing.FishingRound.Xp(fish, false));
         }
 
         // ------------------------------------------------------------ arkadaş, ev, eşya
@@ -162,10 +161,7 @@ namespace Pofi.Tests.Logic
         [Test]
         public void Kucuk_oyunlarin_sonuc_bilgileri()
         {
-            var h = new Pofi.Logic.MiniGames.HelpPetSearch(AgeBand.B, 4); h.Guess(h.Hidden); var res = h.Finish(); Assert.Greater(res.Score, 0); Assert.That(res.SuggestedXp, Is.InRange(10, 25));
-            Assert.Greater(new Pofi.Logic.MiniGames.LaneRunner("minigame_surf", AgeBand.C, 1f, 1).RowsPerSecond, new Pofi.Logic.MiniGames.LaneRunner("minigame_surf", AgeBand.K, 0f, 1).RowsPerSecond, "büyüğe daha hızlı");
             Assert.AreEqual(-1, new DiveTrip(false, AgeBand.B, 1).Last); Assert.AreEqual(-1, new SailRun(AgeBand.B, 1).LastStop); Assert.AreEqual(-1, new SoarRun(AgeBand.B, 1).LastRing);
-            var fish = new Pofi.Logic.Fishing.FishingRound(new Random(1), AgeBand.B, 9, null, TestData.Load().Collection); Assert.IsNotNull(fish.Fish);
             foreach (var level in new[] { 0, 1, 2, 3 }) { var tidy = new TidyRound(5, level); Assert.AreEqual(TidyRound.Counts(level).books, tidy.Books); Assert.AreEqual(tidy.Things.Count, tidy.Left); }
             var tray = new Pofi.Logic.Shop.PearlTray(12, 40); Assert.AreEqual(0, tray.On.Count); Assert.IsTrue(tray.Add(5)); CollectionAssert.AreEqual(new[] { 5 }, tray.On);
         }

@@ -12,6 +12,12 @@ namespace Pofi.Logic.Island
         /// <summary>Açık mini oyunlar (23 Aralık 2026: dağ, tepe, sahil ve iskele de açıldı): Ceviz Yakala + Oyun Kulübesi'nde Gezegen Koşusu (25 Ekim 2026, kart oyunlarının yerine).</summary>
         public static readonly HashSet<string> ActiveMiniGames = new HashSet<string> { "coconut", "runner", "cave", "swim", "hike", "ski", "surf", "fishing" };
 
+        /// <summary>Bölgesi olmayan, adanın kendisinden açılan küçük oyunlar: kıyıdan ve gölden dalış, kumsaldaki kova.</summary>
+        private static readonly HashSet<string> Roaming = new HashSet<string> { "dive", "dive_lake", "sand" };
+
+        /// <summary>Ekranı olan, açılabilen küçük oyun mu?</summary>
+        public static bool Playable(string id) => id != null && (ActiveMiniGames.Contains(id) || Roaming.Contains(id));
+
         public static bool MiniGameOnHold(string id) => !string.IsNullOrEmpty(id) && !ActiveMiniGames.Contains(id);
 
         public static bool RegionOnHold(RegionDef r)

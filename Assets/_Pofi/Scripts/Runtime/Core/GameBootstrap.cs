@@ -38,7 +38,7 @@ namespace Pofi.Core
         /// <summary>Pişmiş v6 adası (Resources/Data/island_v6.bytes + island_v6_layout.json); yoksa null (eski prosedürel ada).</summary>
         public BakedIsland Island { get; private set; }
 
-        /// <summary>Açık mini oyunun kimliği (coconut, help_pet, swim, surf, ski).</summary>
+        /// <summary>Açık mini oyunun kimliği (bkz. GameHold.Playable).</summary>
         public string MiniGameId { get; private set; }
         /// <summary>Oyun ekranları her turun başında çağırır (kullanım sayımı, ortak akislar.md §9.2).</summary>
         public void GameStarted() => Telemetry.GameStarted(Logic.Analytics.UsageNames.Game(Page, MiniGameId));
@@ -753,7 +753,7 @@ namespace Pofi.Core
                         : arg == "festival" ? AppPage.Festival : arg == "lighthouse" ? AppPage.Lighthouse : AppPage.Home);
                     break;
                 case RegionTargetKind.MiniGame:
-                    if (MiniGameScreen.Supports(arg) || arg == Logic.Runner.RunnerTheme.Id) { MiniGameId = arg; Open(AppPage.MiniGame); }
+                    if (!OpenMiniGame(arg)) say(Loc.Get("map.soon", region.Name));
                     else say(Loc.Get("map.soon", region.Name));
                     break;
                 default:
@@ -762,10 +762,13 @@ namespace Pofi.Core
             }
         }
 
-        public void OpenMiniGame(string id)
+        /// <summary>Küçük oyunu açar; tanınmayan kimlik hiçbir şey açmaz.</summary>
+        public bool OpenMiniGame(string id)
         {
+            if (!GameHold.Playable(id)) return false;
             MiniGameId = id;
             Open(AppPage.MiniGame);
+            return true;
         }
 
         /// <summary>XP kazancı (mini oyun, masa oyunu…): günlük sınır, seviye atlama ve kutlama burada.</summary>
@@ -1084,7 +1087,6 @@ namespace Pofi.Core
                         case AppPage.Map: _screen = root.gameObject.AddComponent<MapScreen>(); break;
                         case AppPage.MiniGame:   // Oyun Kulübesi koşusu kendi 3B ekranında (25 Ekim 2026)
                             if (MiniGameId == Logic.Runner.RunnerTheme.Id) _screen = root.gameObject.AddComponent<RunnerScreen>();
-                            else if (MiniGameId == "coconut") _screen = root.gameObject.AddComponent<CoconutScreen>();   // 23 Aralık 2026: sipariş oyunu
                             else if (MiniGameId == "cave") _screen = root.gameObject.AddComponent<CrystalScreen>();   // 22 Aralık 2026: yerlerin kendi 3B oyunları
                             else if (MiniGameId == "swim") _screen = root.gameObject.AddComponent<ReefScreen>();
                             else if (MiniGameId == "dive" || MiniGameId == "dive_lake") _screen = root.gameObject.AddComponent<DiveScreen>();      // kıyıdan ya da gölden serbest dalış
@@ -1093,7 +1095,7 @@ namespace Pofi.Core
                             else if (MiniGameId == "surf") _screen = root.gameObject.AddComponent<SailScreen>();
                             else if (MiniGameId == "fishing") _screen = root.gameObject.AddComponent<WhaleScreen>();
                             else if (MiniGameId == "sand") _screen = root.gameObject.AddComponent<SandScreen>();      // kumsaldaki kova (bölge değil, MapScreen.Wonders)
-                            else _screen = root.gameObject.AddComponent<MiniGameScreen>();
+                            else _screen = root.gameObject.AddComponent<CoconutScreen>();      // 23 Aralık 2026: sipariş oyunu
                             break;
                         case AppPage.Garden: _screen = root.gameObject.AddComponent<GardenScreen>(); break;
                         case AppPage.Album: _screen = root.gameObject.AddComponent<AlbumScreen>(); break;

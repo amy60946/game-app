@@ -215,6 +215,13 @@ namespace Pofi.Logic.Meta
             return true;
         }
 
+        /// <summary>
+        /// Dalışta karşılaşılan balık: seviyeye uyan, daha tanışılmamış olanların en erken açılanı (eşitse listedeki sıra); hepsi tanışıldıysa null.
+        /// Balıklar 23 Aralık 2026'da oltayla birlikte Defter'de kazanılamaz kalmıştı (27 Aralık 2026).
+        /// </summary>
+        public static CollectionEntryDef NextFish(IEnumerable<CollectionEntryDef> all, ISet<string> owned, int level) =>
+            all.Where(e => e.Category == "fish" && e.Level <= level && !owned.Contains(e.Id)).OrderBy(e => e.Level).FirstOrDefault();
+
         public static (int found, int total) Completion(IEnumerable<CollectionEntryDef> all, ISet<string> owned, string category)
         {
             var list = all.Where(e => e.Category == category).ToList();

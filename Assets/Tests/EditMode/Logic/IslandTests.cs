@@ -69,6 +69,15 @@ namespace Pofi.Tests.Logic
             CollectionAssert.AreEquivalent(new[] { "region_surf_beach", "minigame_surf", "shop_hats", "minigame_coconut", "region_game_hut", "minigame_runner" }, up.Unlocked);
         }
 
+        /// <summary>Haritadaki her küçük oyun açılır; tanınmayan ya da çıkarılmış kimlik hiçbir ekran açmaz.</summary>
+        [Test]
+        public void Acilabilen_kucuk_oyunlar()
+        {
+            foreach (var r in Map.Regions) if (IslandMap.KindOf(r.Target, out var id) == RegionTargetKind.MiniGame) Assert.IsTrue(GameHold.Playable(id), r.Id);
+            foreach (var id in new[] { "dive", "dive_lake", "sand" }) Assert.IsTrue(GameHold.Playable(id));
+            foreach (var id in new[] { null, "", "help_pet", "cards", "bilinmeyen" }) Assert.IsFalse(GameHold.Playable(id));
+        }
+
         [Test]
         public void Hedef_turleri()
         {

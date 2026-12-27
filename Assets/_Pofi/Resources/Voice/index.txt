@@ -1025,14 +1025,6 @@ fd1c780716cc8bcb	anlatici	Bazı maceralar bu sefer olmadı, sorun değil
 e5bf42e2783fb6ad	anlatici	Bu bölümde eşyan yok. Dükkâna bakalım mı?
 18730b10e807c146	anlatici	Kuyrukluyıldızın peşinden, Dünya'ya doğru!
 64c5455b8d7e1ffe	anlatici	Gezegen kartı buldun!
-c2c927fd1dadd622	anlatici	Ups! Çarptın.
-da25e07092f78761	anlatici	Zirvedesin!
-f1e759af244eec72	anlatici	Ilık...
-adcc449cfb29a07f	anlatici	Çok sıcak!
-9e6aef1d4b2da8d7	anlatici	Buldun! Teşekkürler!
-ce1ce2727f991a7c	anlatici	Soğuk.
-b475541b1a4dee24	anlatici	Bekle...
-b98727d10bdf425e	anlatici	Geç kaldın, balık kaçtı.
 052dc531e1986336	anlatici	Önce kulübe yerindeki sisi dağıt!
 ef97bfe0c4b6b825	anlatici	Oklar yolu gösteriyor. Takip et!
 2d6b85d4b46c99cc	anlatici	Bir yere dokun, oraya yürüyelim!
