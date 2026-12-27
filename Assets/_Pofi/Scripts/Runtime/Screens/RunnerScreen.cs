@@ -98,7 +98,7 @@ namespace Pofi.Screens
         private void Intro()
         {
             Ui.Clear(Root);
-            var root = Modal(840f, out var box, closeOutside: false);   // 4:3 tablette kart müzik düğmesine değmesin
+            var root = Modal(840f, out var box, closeOutside: false); root.GetComponent<ModalMark>().Back = () => App.Open(AppPage.Map);   // 4:3 tablette kart müzik düğmesine değmesin
             ModalTitle(box, Title); MusicButton.Place(MusicButton.Corner);
             // GB20-12a (kullanıcı, 2 Kasım 2026: "çok uzun yazı → çok kısa, sesli hikâye"; benchmark WarioWare tek fiil, Subway Surfers
             // yazısız kovalamaca): tek kısa cümle, sesli; kaydırma hareketleri ilk iki koşudaki yavaş öğreticide gösterilir
@@ -309,7 +309,7 @@ namespace Pofi.Screens
             App.State.Counters.SetMax("runner_best_m", Mathf.RoundToInt(_run.Z));
             App.Save();
 
-            var root = Modal(900f, out var box, closeOutside: false);
+            var root = Modal(900f, out var box, closeOutside: false); root.GetComponent<ModalMark>().Back = () => App.Open(AppPage.Map);
             ModalTitle(box, T(_run.Finished ? "runner.finish_title" : "runner.out_title"));
             // toplanan + puan + XP
             var row = Ui.Rect(box, "Row", new Vector2(0.5f, 0.8f), new Vector2(860f, 110f));

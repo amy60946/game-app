@@ -206,7 +206,7 @@ namespace Pofi.Screens
         /// </summary>
         protected RectTransform Modal(float height, out RectTransform box, bool closeOutside = true, System.Action onOutside = null)
         {
-            var root = Ui.Fill(Root, "Modal"); root.gameObject.AddComponent<ModalMark>();
+            var root = Ui.Fill(Root, "Modal"); var mark = root.gameObject.AddComponent<ModalMark>();
             var shade = root.gameObject.AddComponent<Image>(); shade.color = new Color(0f, 0.08f, 0.2f, 0.5f); Bleed.On(shade);
             box = Ui.Rect(root, "Box", new Vector2(0.5f, 0.5f), new Vector2(960f, Mathf.Min(height, 980f)));
             Candy.Shell(box, new Color(1f, 0.99f, 0.96f)).raycastTarget = true;   // kabarık beyaz kutu
@@ -216,7 +216,7 @@ namespace Pofi.Screens
                 var outside = root.gameObject.AddComponent<Button>();
                 outside.transition = Selectable.Transition.None;
                 // dışarı dokunuş: pencerenin kendi kapanışı varsa o (ör. ebeveyn sorusu sürüklemeyi geri açar), yoksa yalnız kapanır
-                outside.onClick.AddListener(() => { if (root == null) return; if (onOutside != null) onOutside(); else Destroy(root.gameObject); });
+                System.Action shut = () => { if (root == null) return; if (onOutside != null) onOutside(); else Destroy(root.gameObject); }; mark.Back = shut; outside.onClick.AddListener(() => shut());
                 box.gameObject.AddComponent<ClickSink>();   // kutunun içine dokunuş dışarıya taşmasın
             }
             return root;
@@ -305,6 +305,7 @@ namespace Pofi.Screens
         {
             var b = CloseButton(box, onClose, 96f);
             ((RectTransform)b.transform).anchoredPosition = new Vector2(-14f, -14f);
+            var mark = box.GetComponentInParent<ModalMark>(); if (mark != null) mark.Back = onClose;      // Android geri tuşu = çarpı
             return b;
         }
 

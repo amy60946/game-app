@@ -13,8 +13,19 @@ namespace Pofi.UI
         private static int _clock;
         private int _order;
 
+        /// <summary>Android geri tuşunda ne olur: çarpısı, dışarı dokunuşu ya da "Adaya dön"ü. Boşsa çocuk bir düğme seçer.</summary>
+        public System.Action Back;
+
         private void OnEnable() { _order = Stamp(); Open.Add(this); }
         private void OnDisable() => Open.Remove(this);
+
+        /// <summary>En üstteki pencereyi geri tuşuyla kapatır; kapatacak bir şey yoksa false.</summary>
+        public static bool GoBack()
+        {
+            ModalMark top = null; foreach (var m in Open) if (top == null || m._order > top._order) top = m;
+            if (top == null || top.Back == null) return false;
+            top.Back(); return true;
+        }
 
         /// <summary>Sıra numarası: hangisi önce açıldı.</summary>
         public static int Stamp() => ++_clock;

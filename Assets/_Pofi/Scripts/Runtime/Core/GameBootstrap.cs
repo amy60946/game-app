@@ -219,7 +219,7 @@ namespace Pofi.Core
         /// </summary>
         private void CheckPushTap()
         {
-            if (!PushBridge.Native) return;
+            if (!PushBridge.Taps) return;
             _tapPoll += Time.unscaledDeltaTime;
             if (_tapPoll < 1f) return;
             _tapPoll = 0f;

@@ -299,7 +299,7 @@ namespace Pofi.Screens
         {
             Playing = false;
             Ui.Clear(Root);
-            var root = Modal(780f, out var box, closeOutside: false);
+            var root = Modal(780f, out var box, closeOutside: false); root.GetComponent<ModalMark>().Back = Leave;
             ModalTitle(box, T("mg." + Id + ".title"));
             var how = HowTo;
             var lab = Ui.Label(box, how, Th.Font(40), Th.Text, new Vector2(0.5f, 0.78f), new Vector2(770f, 130f), FontStyle.Bold);
@@ -356,7 +356,7 @@ namespace Pofi.Screens
             var xp = Earn(stars, xpWanted);
 
             Ui.Clear(Root);
-            var root = Modal(900f, out var box, closeOutside: false);
+            var root = Modal(900f, out var box, closeOutside: false); root.GetComponent<ModalMark>().Back = Leave;
             ModalTitle(box, title);
             var pops = new List<RectTransform>(); var low = false;      // resim varsa satır onun altına iner
             if (stars < 0)

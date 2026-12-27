@@ -608,7 +608,8 @@ namespace Pofi.Tests.Logic
             var mine = Kid(50, "hat_y"); mine.Tasks.Tasks.Add(new ChildTask { TaskId = "t", Date = "2026-10-19", Status = ChildTaskStatus.ChildDone, DoneLocalTicks = 5 });
             mine.Tasks.Outbox.Add(new OutboxChange { Key = "t|2026-10-19", To = ChildTaskStatus.ChildDone, ClientUtcTicks = 5 }); mine.Wallet.Pending.Add(new Pofi.Logic.Economy.PendingSpend { TxId = "tx", ItemId = "hat_y", Quantity = 1, Amount = 5 });
             var theirs = Kid(50); theirs.Tasks.Tasks.Add(new ChildTask { TaskId = "t", Date = "2026-10-19", Status = ChildTaskStatus.Assigned });
-            SaveMend.Carry(mine, theirs, true); SaveMend.Carry(mine, theirs, true);
+            mine.Tasks.Reasons = new List<ReasonChange> { new ReasonChange { Key = "t|2026-10-19", Reason = "hard" } }; theirs.Tasks.Outbox.Add(new OutboxChange { Key = "t|2026-10-19", To = ChildTaskStatus.DeclinedByChild, ClientUtcTicks = 1 });
+            SaveMend.Carry(mine, theirs, true); SaveMend.Carry(mine, theirs, true); Assert.AreEqual(1, theirs.Tasks.Reasons.Count);
             Assert.AreEqual(1, theirs.Tasks.Outbox.Count); Assert.AreEqual(ChildTaskStatus.ChildDone, theirs.Tasks.Find("t|2026-10-19").Status); Assert.AreEqual(1, theirs.Wallet.Pending.Count); Assert.IsTrue(theirs.Inventory.Owns("hat_y"));
         }
 

@@ -22,6 +22,8 @@ namespace Pofi.Core
         {
             if (_app == null || !Input.GetKeyDown(KeyCode.Escape)) return;
 
+            if (!FilmPlayer.Playing && !StoryPlayer.Playing && !LevelUpCelebration.Showing && ModalMark.GoBack()) return;      // açık pencere: çarpısı ya da "Adaya dön"ü (27 Aralık 2026: geri tuşu hiçbir şey yapmıyordu)
+
             // Pet seçiminde ayrı bir geri adımı yok, onay kutusu modal.
             var action = AppFlow.Back(_app.CurrentScreen, _app.Page, _app.HasModal,
                 LevelUpCelebration.Showing, LevelUpCelebration.Ready, canStepBack: false,

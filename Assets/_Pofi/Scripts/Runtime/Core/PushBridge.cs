@@ -24,6 +24,7 @@ namespace Pofi.Core
         [DllImport("__Internal")] private static extern void PofiPushRequest(string receiver, int ask);
         [DllImport("__Internal")] private static extern string PofiPushTakeTap();
         public static bool Native { get { try { return PofiPushAvailable() == 1; } catch { return false; } } }
+        public static bool Taps => Native;
         /// <summary>Son dokunulan bildirimin türü ("task_reminder" …); yoksa null. Okuyunca sıfırlanır.</summary>
         public static string TakeTap() { try { return PofiPushTakeTap(); } catch { return null; } }
 #elif UNITY_ANDROID && !UNITY_EDITOR
@@ -42,6 +43,7 @@ namespace Pofi.Core
                 return _android.Value;
             }
         }
+        public static bool Taps => true;      // dokunuş oyunun açılış bilgisinden okunur: bildirim servisi hazır olmasa da
         public static string TakeTap()
         {
             try { using (var c = Java()) using (var a = AndroidActivity.Current()) return c.CallStatic<string>("takeTap", a); }
@@ -89,6 +91,7 @@ namespace Pofi.Core
         }
 #else
         public static bool Native => false;
+        public static bool Taps => false;
         public static string TakeTap() => null;
 #endif
 
