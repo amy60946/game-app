@@ -32,6 +32,7 @@ def ac(ek=""):
     """Oyunu baştan açar; günlük sıfırdan yazılır. ek: Unity komut satırı (Android: -force-vulkan | -force-gles30)."""
     if ANDROID:
         adb("shell", "am", "force-stop", AND_ID); adb("logcat", "-c"); f = gunluk()
+        adb("shell", "settings", "put", "secure", "immersive_mode_confirmations", "confirmed")      # yeni benzeticide Android'in "tam ekran" uyarısı oyunun önünde duruyordu
         # yeni Android'de yalnız oyunun satırları (benzeticinin kendi servisi çöküp duruyor: "signal 6" oyununki sanılıyordu)
         uid = re.search(r"uid:(\d+)", adb("shell", "pm", "list", "packages", "-U", AND_ID).stdout.decode()); sdk = int(adb("shell", "getprop", "ro.build.version.sdk").stdout.strip() or 0)
         yalniz = ["--uid=" + uid.group(1)] if uid and sdk >= 31 else []
