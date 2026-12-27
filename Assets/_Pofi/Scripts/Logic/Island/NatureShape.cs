@@ -219,6 +219,20 @@ namespace Pofi.Logic.Island
             return m;
         }
 
+        /// <summary>Kıyıya vurmuş ağaç: kabuğu soyulmuş, kıvrık, uca incelen gövde; kırık dal dipleri, iki ucu kapalı (boyu ~1,6 m).</summary>
+        public static TreeMesh Driftwood(int variant)
+        {
+            var m = new TreeMesh(); var r = new Random(6900 + variant * 37); const int n = 9; var path = new List<P3>(); var ph = R(r, 0f, 6f); var bend = R(r, 0.07f, 0.12f);
+            for (var i = 0; i <= n; i++) { var u = i / (float)n; path.Add(new P3((u - 0.5f) * 1.6f, 0.085f + 0.05f * u * u, bend * (float)Math.Sin(u * 4.2f + ph))); }
+            Tube(m, path, i => Lerp(0.115f, 0.050f, i / (float)n) * (i == 0 ? 0.82f : 1f + 0.10f * (float)Math.Sin(i * 1.9f + ph)), 12, Plank, R(r, 0.3f, 0.7f), i => 0.92f, 0f, 0.10f, variant + 41, true);
+            for (var k = 0; k < 3; k++)      // kırık dallar
+            {
+                var at = path[2 + k * 2]; var a = 0.5f + k * 1.0f + R(r, -0.2f, 0.2f); var d = new P3(R(r, 0.2f, 0.7f), (float)Math.Sin(a), (float)Math.Cos(a)).Norm(); var l = R(r, 0.12f, 0.24f);
+                Tube(m, new List<P3> { at + d * 0.04f, at + d * (0.06f + l * 0.5f), at + d * (0.06f + l) + new P3(0.03f, 0.01f, 0f) }, i => 0.036f - 0.009f * i, 8, Plank, 0.45f, i => 0.9f, 0f, 0.08f, k + 47, true);
+            }
+            return m;
+        }
+
         /// <summary>Oturulan kütük: dibi köklere açılan kesik gövde, üstünde yaş halkaları (kök ucundan uca ~1,2 m, boy 0,7 m).</summary>
         public static TreeMesh Stump(int variant)
         {
@@ -270,7 +284,7 @@ namespace Pofi.Logic.Island
                 var a = Tau * i / L; var c = (float)Math.Cos(a); var q = (float)Math.Sin(a); var fold = i % 2 == 0 ? 0f : 0.045f; var side = i % 2 == 0 ? 0.6f : -0.6f; var n = new P3(-q * side, -0.8f, c * side).Norm();
                 m.Add(new P3(c * 0.16f, Up + 0.10f + fold * 0.6f, q * 0.16f), n, 0.05f, 0f, 0.42f, 0.55f, 0f, Plain); m.Add(new P3(c * Rad * 0.985f, H(1f) + 0.012f + fold * 0.35f, q * Rad * 0.985f), n, 0.05f, 0f, i % 2 == 0 ? 0.85f : 0.5f, 0.75f, 0f, Plain);
             }
-            for (var i = 0; i < L; i++) { int a = u + i * 2, b = a + 2; m.Tri(a, b, a + 1); m.Tri(b, b + 1, a + 1); }
+            for (var i = 0; i < L; i++) { int a = u + i * 2, b = a + 2; m.Tri(a, a + 1, b); m.Tri(b, a + 1, b + 1); }      // aşağı bakar: şapkanın altı alttan görünür
             for (var k = 0; k < 30; k++)      // benekler: tepede iri, kenarda ufak
             {
                 var t = (float)Math.Sqrt((k + 0.6f) / 31f) * 0.93f; var a = k * 2.39996f; var y = H(t); var g = (H(Math.Max(0f, t - 0.03f)) - H(t + 0.03f)) / (Rad * 0.06f);

@@ -45,18 +45,21 @@ namespace Pofi.UI
             _instance._root.SetAsLastSibling();
         }
 
+        /// <summary>Sahne ya da ödül anı (sandık, seviye, büyüme kartı) sürerken haber bekler: "Harika!" düğmesinin üstüne biniyordu (27 Aralık 2026).</summary>
+        private static bool Wait => StageView.Hidden || ChestMoment.AnyMoment && !OysterMoment.Showing;   // istiridyenin yazısı kendi haberidir, onunla birlikte görünür
+
         private void Update()
         {
             if (_bar.Showing)
             {
                 _gap = 0.22f; _shown += Time.unscaledDeltaTime;
-                if (!StageView.Hidden) return;
+                if (!Wait) return;
                 // haber ekrandayken sahne başladı: alt şeridin arkasında kalıyordu (iPad, 26 Aralık 2026). Çekilir; okunmaya vakit kalmadıysa sahneden sonra yeniden gelir
                 _bar.Hide(); if (_shown < 1.5f) _queue.Enqueue(new Item { Text = _now.Text });
                 return;
             }
             if (_gap > 0f) { _gap -= Time.unscaledDeltaTime; return; }
-            if (_queue.Count == 0 || StageView.Hidden) return;      // hikâye konuşurken haber bekler (yazının üstüne biniyordu)
+            if (_queue.Count == 0 || Wait) return;      // hikâye konuşurken haber bekler (yazının üstüne biniyordu)
             var it = _now = _queue.Dequeue(); _shown = 0f;
             var words = it.Text.Split(' ').Length;
             var secs = Mathf.Clamp(1.4f + words * 0.32f, 2.4f, 5f);           // okuyacak kadar; kuyruk uzunsa biraz kısalır

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using Pofi.Logic.Economy;
@@ -95,12 +96,16 @@ namespace Pofi.Logic.State
 
         [JsonIgnore] public bool HasPet => !string.IsNullOrEmpty(PetId) && !string.IsNullOrEmpty(PetName);
 
+        /// <summary>Okunurken bir bölümü boş bulunup tamamlandı (kayda yazılmaz).</summary>
+        [JsonIgnore] public bool Healed;
+
         /// <summary>
-        /// Varsayılanı dolu olan iç nesneler kayıtta da var mı (bozuk ya da elle değiştirilmiş yedekte null olabilir; WebGL'de null başvuru ölümcül).
+        /// Varsayılanı dolu olan iç nesneler kayıtta da var mı; okurken tamamlanan (<see cref="Healed"/>) kayıt da eksik sayılır (bozuk ya da elle değiştirilmiş yedekte null olabilir; WebGL'de null başvuru ölümcül).
         /// Metin alanları sayılmaz.
         /// </summary>
         public bool IsComplete()
         {
+            if (Healed) return false;
             var fresh = new GameState();   // varsayılanı dolu olan alanlar kayıtta da dolu olmalı
             foreach (var f in typeof(GameState).GetFields(System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public))
                 if (!f.FieldType.IsValueType && f.FieldType != typeof(string) && f.GetValue(fresh) != null && f.GetValue(this) == null) return false;
@@ -121,6 +126,15 @@ namespace Pofi.Logic.State
             ObjectCreationHandling = ObjectCreationHandling.Replace,
         };
 
+        private static readonly GameState Fresh = new GameState();
+
+        /// <summary>Okurken boş (null) gelen alan yazılmaz: sınıfın kendi başlangıç değeri kalır (boş liste, boş cüzdan …), oyun ona takılmaz.</summary>
+        private static readonly JsonSerializerSettings Reading = new JsonSerializerSettings
+        {
+            NullValueHandling = NullValueHandling.Ignore,
+            ObjectCreationHandling = ObjectCreationHandling.Replace,
+        };
+
         public static string Serialize(GameState s, DateTime nowUtc)
         {
             s.LastSavedUtcTicks = nowUtc.Ticks;
@@ -137,7 +151,12 @@ namespace Pofi.Logic.State
                 var schema = obj.Value<int?>("Schema") ?? 0;
                 if (schema > GameState.CurrentSchema) return null; // daha yeni sürümün kaydı: dokunma
                 Migrate(obj, schema);
-                var state = obj.ToObject<GameState>(JsonSerializer.Create(Settings));
+                // bir bölümü bütünüyle boş kayıt: cihazda başlangıç değeriyle açılır (çocuk kilitli kalmaz); sunucudaki böyle bir yedek ne alınır ne üstüne yazılır
+                var healed = obj.Properties().Any(q => q.Value.Type == JTokenType.Null && typeof(GameState).GetField(q.Name) is System.Reflection.FieldInfo f && !f.FieldType.IsValueType && f.FieldType != typeof(string) && f.GetValue(Fresh) != null);
+                foreach (var empty in obj.Descendants().Where(t => t.Type == JTokenType.Null && t.Parent is JArray).ToList()) empty.Remove();   // listede boş öğe
+                var state = obj.ToObject<GameState>(JsonSerializer.Create(Reading));
+                state?.Stats?.Repair();
+                if (state != null) state.Healed = healed;
                 state?.Skills?.Normalize();   // eski beceri anahtarları (23 Ekim 2026 öncesi) → yeni altı beceri
                 return state;
             }

@@ -23,6 +23,14 @@ namespace Pofi.World
             }
         }
 
+        private static Material _bleached;
+
+        /// <summary>Güneşte ve tuzlu suda ağarmış ağaç (sürüklenmiş odun).</summary>
+        private static Material Bleached
+        {
+            get { if (_bleached == null && Mat != null) { _bleached = new Material(Mat) { name = "nature_bleached" }; _bleached.SetFloat("_Bleach", 0.85f); } return _bleached; }
+        }
+
         public static Mesh ToMesh(TreeMesh d, string name, bool keep = false)
         {
             var n = d.Count; var p = new Vector3[n]; var nr = new Vector3[n]; var uv = new Vector2[n]; var c = new Color[n];
@@ -70,6 +78,7 @@ namespace Pofi.World
         {
             var seed = Mathf.Abs((int)(yaw * 97f) ^ (int)(size * 1013f));
             if (asset == "p_log_v6") return Timber(parent, seed % 4, 3f, 0.34f, yaw, size);      // ateş başındaki oturma kütükleri
+            if (asset == "p_driftwood") return Bleached == null ? null : Scaled(Put(parent, asset, Get("drift" + seed % 3, () => NatureShape.Driftwood(seed % 3)), Bleached).transform, yaw, size);
             if (asset == "p_stump_v6") return Mat == null ? null : Scaled(Put(parent, "stump", Get("stump" + seed % 4, () => NatureShape.Stump(seed % 4))).transform, yaw, size);
             return NatureShape.Of(asset, size, seed, out var k) ? Stone(parent, k, seed / 5 % 5, size * (k == RockKind.Spire ? 0.80f : 0.64f), yaw) : null;
         }

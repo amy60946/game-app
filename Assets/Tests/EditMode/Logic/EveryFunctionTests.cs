@@ -38,13 +38,17 @@ namespace Pofi.Tests.Logic
             Assert.IsTrue(m.V.All(float.IsFinite) && m.N.All(float.IsFinite) && m.Uv.All(float.IsFinite) && m.C.All(float.IsFinite), who + " sonsuz sayı");
             Assert.IsTrue(m.T.All(i => i >= 0 && i < m.Count), who + " üçgen dizini"); Assert.Less(m.V.Max(Math.Abs), span, who + " taşma");
             for (var i = 0; i < m.Count; i++) { var l = Math.Sqrt(m.N[i * 3] * m.N[i * 3] + m.N[i * 3 + 1] * m.N[i * 3 + 1] + m.N[i * 3 + 2] * m.N[i * 3 + 2]); Assert.That(l, Is.InRange(0.98, 1.02), who + " yüzey yönü"); }
+            // üçgenin sarım yönü yüzey yönüyle aynı: tersse o yüz oyunda çizilmez (kütüğün kesik ucu böyle görünmüyordu)
+            var ters = 0; for (var t = 0; t < m.T.Count; t += 3) { P3 P(int k) => new P3(m.V[m.T[t + k] * 3], m.V[m.T[t + k] * 3 + 1], m.V[m.T[t + k] * 3 + 2]); P3 a = P(0), b = P(1), c = P(2); float ux = b.X - a.X, uy = b.Y - a.Y, uz = b.Z - a.Z, vx = c.X - a.X, vy = c.Y - a.Y, vz = c.Z - a.Z; var i = m.T[t] * 3;
+                var d = (uy * vz - uz * vy) * m.N[i] + (uz * vx - ux * vz) * m.N[i + 1] + (ux * vy - uy * vx) * m.N[i + 2]; if (d < -1e-7f) ters++; }
+            Assert.LessOrEqual(ters, 2, who + ": içe bakan yüz (oyunda delik görünür)");
         }
 
         [Test]
         public void Her_kaya_magara_agzi_kutuk_mantar_ve_kopru_saglam_ag_verir()
         {
             foreach (RockKind k in Enum.GetValues(typeof(RockKind))) for (var v = 0; v < 3; v++) { var far = NatureShape.Stone(k, v, 1); var near = NatureShape.Stone(k, v, 3); Solid(far, k + " uzak", 3f); Solid(near, k + " yakın", 3f); Assert.Less(far.Triangles, near.Triangles, k + " uzak hâli daha hafif"); Assert.That(NatureShape.Shape(k, v).Top, Is.InRange(0.05f, 3f), k + " tepe"); }
-            for (var v = 0; v < 2; v++) { Solid(NatureShape.CaveMouth(v), "mağara", 12f); Solid(NatureShape.Rooted(v, 1f), "köklü ağaç", 40f); Solid(NatureShape.Log(v, 2f, 0.3f), "kütük", 4f); Solid(NatureShape.Stump(v), "kesik gövde", 4f); Solid(NatureShape.Mushrooms(v), "mantar", 4f); }
+            for (var v = 0; v < 2; v++) { Solid(NatureShape.CaveMouth(v), "mağara", 12f); Solid(NatureShape.Rooted(v, 1f), "köklü ağaç", 40f); Solid(NatureShape.Driftwood(v), "sürüklenmiş ağaç", 2f); Solid(NatureShape.Log(v, 2f, 0.3f), "kütük", 4f); Solid(NatureShape.Stump(v), "kesik gövde", 4f); Solid(NatureShape.Mushrooms(v), "mantar", 4f); }
             Solid(NatureShape.BounceShroom(), "zıplatan mantar", 6f); Solid(NatureShape.LogBridge(6f, 1.6f), "kütük köprü", 8f); Solid(NatureShape.RopeBridge(10f, 1.4f), "ip köprü", 12f);
             var pole = new TreeMesh(); NatureShape.Pole(pole, new[] { new P3(0f, 0f, 0f), new P3(0f, 1f, 0f), new P3(0f, 2f, 0f) }, 0.1f, 0.05f, 8, true); Solid(pole, "direk", 3f);
             Assert.AreEqual(0f, NatureShape.Sag(5f, 10f), 1e-4f, "köprü ucunda sarkma yok"); Assert.Less(NatureShape.Sag(0f, 10f), -0.1f, "ortada sarkar");

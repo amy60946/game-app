@@ -8,6 +8,7 @@ Shader "Pofi/Nature"
         _Wood ("Kabuk rengi", Color) = (0.245, 0.155, 0.100, 1)
         _Scale ("Tabaka sıklığı", Float) = 1.9
         _Moss ("Yosun", Float) = 1
+        _Bleach ("Ağarmış ahşap", Float) = 0
         _Fade ("Soldurma (kamera önü)", Float) = 1
         _Env ("Kışın karlanır", Float) = 1
         _Wet ("Su çizgisi (bu yüksekliğin altı ıslak)", Float) = -100
@@ -20,6 +21,7 @@ Shader "Pofi/Nature"
         half4 _Wood;
         float _Scale;
         half _Moss;
+        half _Bleach;
         half _Fade;
         half _Env;
         float _Wet; half _WetUv;
@@ -110,6 +112,7 @@ Shader "Pofi/Nature"
                         float2 p = i.uv + float2(tone * 5.9, tone * 3.1); float3 nh = SAMPLE_TEXTURE2D(_PofiWoodN, sampler_PofiWoodN, p).rgb; e = nh.xy * 2.0 - 1.0; groove = saturate(0.6 - nh.z);
                         c = SAMPLE_TEXTURE2D(_PofiWood, sampler_PofiWood, p).rgb * lerp(0.72, 1.14, frac(tone * 7.3)) * lerp(0.88, 1.10, q.g);
                     }
+                    c = lerp(c, dot(c, half3(0.3, 0.6, 0.1)) * half3(1.75, 1.66, 1.52), _Bleach);      // güneşte ağarmış: gümüşi, damarı kalır
                     moss = smoothstep(0.56, 0.74, q.g * 0.6 + saturate(n.y) * 0.30) * grow;
                 }
                 else if (kind < 0.87)      // halat: burgulu iki kat

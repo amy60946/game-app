@@ -3,7 +3,7 @@
 CIHAZ=<udid | emulator-5570> KLASOR=<çıktı> python3 dugmeler.py <kod> [sayfa…]   kod: deneme kodu (B2B2B2)
 Çıktı KLASOR/dugme_<cihaz>.jsonl: {sayfa, yol[], dugme, yazi, etki[], hata[]}. Etkisi boş kalan düğme "tepkisiz"dir: elle bakılır. Aynı yolun ızgara kardeşlerinden ilk ikisi denenir.
 """
-import json, os, re, subprocess, sys, time
+import json, os, re, subprocess, sys, time, zlib
 import cihaz as c
 
 KOD = sys.argv[1] if len(sys.argv) > 1 else "B2B2B2"
@@ -35,7 +35,7 @@ def kayit():
     o = {}
     def ac(x, k):
         if isinstance(x, dict): [ac(v, k + "." + str(a)) for a, v in x.items()]
-        elif isinstance(x, list): o[k + "#"] = json.dumps(x, ensure_ascii=False)[:400]
+        elif isinstance(x, list): j = json.dumps(x, ensure_ascii=False); o[k + "#"] = f"{len(x)} {zlib.crc32(j.encode()):08x} {j[:200]}"
         else: o[k] = x
     ac(d, ""); return s, {k[1:]: v for k, v in o.items() if not GURULTU.search(k)}
 

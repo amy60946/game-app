@@ -282,7 +282,7 @@ namespace Pofi.Logic.Story
         public const string Jump = "jump", Wave = "wave", Tickle = "tickle", Clap = "clap", InkHeart = "ink_heart", Dance = "dance";
         public static readonly string[] All = { Jump, Wave, Dance, Tickle, Clap, InkHeart };
 
-        public static string Next(StoryState st) => All[st.Reactions++ % All.Length];
+        public static string Next(StoryState st) { st.Reactions = Math.Max(0, st.Reactions); return All[st.Reactions++ % All.Length]; }
     }
 
     /// <summary>Açılışta yükleme görseli: ulaşılmış bölümlerden, bir öncekinden farklı.</summary>

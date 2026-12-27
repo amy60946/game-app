@@ -75,7 +75,7 @@ namespace Pofi.Screens
         }
 
         /// <summary>Profil menüsü ya da çanta açık: ipucu eli, bildirim sorusu ve günün yolu üstlerine binmez, kapanınca gelir (27 Aralık 2026).</summary>
-        private bool PopOpen => _avatarMenu != null || _bagPop != null;
+        private bool PopOpen => _avatarMenu != null || _bagPop != null || ModalMark.Any;
 
         /// <summary>Duran ipucu kalkar (bitmiş sayılmaz): eli az sonra açılan pencerenin üstüne dönmesin.</summary>
         private void RestTip() { if (_coach == null) return; _coach.Done(); _coach = null; _tipGap = 0f; }
