@@ -123,9 +123,16 @@ namespace Pofi.Logic.Meta
         public static void EnsureForToday(DailyQuestState st, GameData data, Func<string, bool> isUnlocked, string childId, DateTime local)
         {
             var day = Economy.XpSystem.DayNumber(local);
-            if (st.Day == day && st.Ids.Count > 0) return;
+            var known = st.Ids.Where(id => data.DailyQuests.Any(q => q.Id == id)).ToList();
+            if (st.Day == day && st.Ids.Count > 0 && known.Count == st.Ids.Count) return;
             var pool = data.DailyQuests.Where(q => isUnlocked(q.Unlock)).OrderBy(q => q.Id, StringComparer.Ordinal).ToList();
             var rng = new Random(day * 31 + StableHash(childId));
+            if (st.Day == day && st.Ids.Count > 0)
+            {
+                // güncellemeyle kalkan görev (27 Aralık 2026: masa oyunları) o günün yerini boş bırakmasın: yenisi gelir, alınmışlar durur; yoksa sandık o gün açılamazdı
+                st.Ids = known.Concat(pool.Select(q => q.Id).Where(id => !known.Contains(id)).OrderBy(_ => rng.Next())).Take(Math.Max(known.Count, data.DailyQuestsPerDay)).ToList();
+                st.Claimed.RemoveAll(id => !st.Ids.Contains(id)); return;
+            }
             st.Day = day;
             st.Claimed.Clear();
             st.ChestOpened = false;

@@ -28,6 +28,21 @@ namespace Pofi.Tests.Logic
         }
 
         [Test]
+        public void Guncellemeyle_kalkan_gorev_gunun_yerini_bos_birakmaz()
+        {
+            // eski sürümün o güne yazdığı görev yeni sürümde yok (27 Aralık 2026: masa oyunları kalktı): yerine yenisi gelir, sandık yine açılabilir
+            var d = TestData.Load(); var day = Pofi.Logic.Economy.XpSystem.DayNumber(Local);
+            var st = new DailyQuestState { Day = day, Ids = new List<string> { "dq_cards_1", "dq_help_1", "dq_feed_2" }, Claimed = new List<string> { "dq_cards_1", "dq_feed_2" } };
+            DailyQuests.EnsureForToday(st, d, id => true, "child_a", Local);
+            Assert.AreEqual(d.DailyQuestsPerDay, st.Ids.Count); CollectionAssert.AllItemsAreUnique(st.Ids); Assert.IsTrue(st.Ids.All(id => d.DailyQuests.Any(q => q.Id == id)));
+            CollectionAssert.AreEqual(new[] { "dq_feed_2" }, st.Claimed, "alınmış görev alınmış kalır"); var ids = st.Ids.ToList();
+            DailyQuests.EnsureForToday(st, d, id => true, "child_a", Local.AddHours(1)); CollectionAssert.AreEqual(ids, st.Ids, "aynı gün bir daha değişmez");
+            foreach (var id in st.Ids) if (!st.Claimed.Contains(id)) st.Claimed.Add(id); Assert.IsTrue(DailyChest.Ready(st));
+            var only = new DailyQuestState { Day = day, Ids = new List<string> { "dq_cards_1", "dq_feed_2" } }; DailyQuests.EnsureForToday(only, d, id => false, "child_a", Local);
+            CollectionAssert.AreEqual(new[] { "dq_feed_2" }, only.Ids, "havuz boşsa kalan görev durur");
+        }
+
+        [Test]
         public void Daily_quests_are_stable_for_the_day_and_only_unlocked()
         {
             var d = TestData.Load();
