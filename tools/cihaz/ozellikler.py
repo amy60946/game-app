@@ -93,5 +93,6 @@ if __name__ == "__main__":
             ok = canli and not eksik and not h; iyi += ok; kotu += not ok
             f.write(json.dumps({"no": no, "grup": grup, "ad": ad, "ok": ok, "eksik": eksik, "hata": h[:3], "sayfa": s1, "not": [l[12:150] for l in y.splitlines() if l.startswith("[PofiDebug]") and " ok " not in l][-2:]}, ensure_ascii=False) + "\n"); f.flush()
             if not ok: print(f"OLMADI {no} {grup} · {ad} · eksik {eksik} · hata {h[:2]}", flush=True)
-            if not canli: print("OYUN YANIT VERMİYOR, yeniden açılıyor", flush=True); c.ac(); time.sleep(4)
+            if not canli: print("OYUN YANIT VERMİYOR, yeniden açılıyor", flush=True); acildi = c.ac(); time.sleep(4)
+            if not canli and not acildi: print(f"CİHAZ YANIT VERMİYOR: {no}. satırda durdu (cihazı yeniden aç, YALNIZ={no},… ile sürdür)", flush=True); break
     print("OK", iyi, "OLMADI", kotu)

@@ -38,7 +38,9 @@ def ac(ek=""):
         pid = LOG + ".pid"      # önceki günlük okuyucumuz kapanır: iki okuyucu aynı dosyaya yazmasın
         if os.path.exists(pid) and b"logcat" in subprocess.run(["ps", "-o", "command=", "-p", open(pid).read()], capture_output=True).stdout: os.kill(int(open(pid).read()), 15)
         lc = subprocess.Popen([ADB, "-s", C, "logcat"] + yalniz + ["-v", "raw", "-s", "Unity:V", "CRASH:V", "DEBUG:V", "AndroidRuntime:E"], stdout=f, stderr=f, start_new_session=True); open(pid, "w").write(str(lc.pid))
-        p = adb("shell", "cmd", "package", "resolve-activity", "--brief", "-c", "android.intent.category.LAUNCHER", AND_ID).stdout.decode().split()[-1]
+        p = adb("shell", "cmd", "package", "resolve-activity", "--brief", "-c", "android.intent.category.LAUNCHER", AND_ID).stdout.decode().split()
+        if not p: return False      # Android'in kendisi düşmüş (benzetici): oyunun suçu değil, çağıran durur
+        p = p[-1]
         adb("shell", f"am start -n {p}" + (f" -e unity '{ek}'" if ek else ""))
     else:
         f = gunluk(); subprocess.Popen(["xcrun", "simctl", "launch", "--console-pty", "--terminate-running-process", C, IOS_ID], stdout=f, stderr=f, start_new_session=True)
