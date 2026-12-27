@@ -172,10 +172,13 @@ namespace Pofi.UI
             var rt = Ui.Rect(parent, "Candy " + text, anchor, size, offset);
             var body = Shell(rt, c);
             var fs = fontSize > 0 ? fontSize : Mathf.RoundToInt(size.y * 0.5f);
-            var tx = icon != null ? size.y * 0.35f : 0f;
+            // simgeli düğmede yazı simgenin sağında kalan yere ortalanır, sığmazsa küçülür (yıldız "Hedefim olsun"un başına değiyordu)
+            var left = icon != null ? size.y * 1.0f : 0f;
+            var tx = icon != null ? (left - size.y * 0.16f) * 0.5f : 0f;
             if (icon != null) Ui.IconImage(rt, icon, new Vector2(0f, 0.5f), size.y * 0.8f, new Vector2(size.y * 0.55f, 0f));
             var t = c == White ? Written(rt, text, fs, new Vector2(0.5f, 0.5f), size, new Vector2(tx, 2f)) : Caption(rt, text, fs, new Vector2(0.5f, 0.5f), size, new Vector2(tx, 2f));
             t.name = "Label";
+            if (icon != null) { var room = size.x - left - size.y * 0.16f; if (t.preferredWidth > room) t.fontSize = Mathf.Max(20, Mathf.FloorToInt(fs * room / t.preferredWidth)); }
             return Clickable(rt, body, onClick);
         }
 

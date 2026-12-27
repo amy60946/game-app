@@ -229,7 +229,10 @@ namespace Pofi.Screens
                     if (!st.Seen.Contains(sc.Id)) continue;
                     var r = Ui.Row(_list, sc.Id, 110f);
                     Page.Note(r, Page.Plain);
-                    Span(Ui.Label(r, Logic.Story.StoryHero.Text(sc.Summary, App.State.PetName), Th.Font(36), Th.Text, new Vector2(0.45f, 0.5f), new Vector2(1000f, 100f), FontStyle.Normal, TextAnchor.MiddleLeft), 44f, 250f);
+                    var sum = Ui.Label(r, Logic.Story.StoryHero.Text(sc.Summary, App.State.PetName), Th.Font(36), Th.Text, new Vector2(0.45f, 0.5f), new Vector2(1000f, 100f), FontStyle.Normal, TextAnchor.MiddleLeft);
+                    var two = _list.rect.width > 400f && sum.preferredWidth > _list.rect.width - 300f;      // dar ekranda (iPad) iki satıra taşan özet kartın kenarına değmesin
+                    if (two) { var le = r.GetComponent<LayoutElement>(); le.preferredHeight = le.minHeight = 144f; r.sizeDelta = new Vector2(r.sizeDelta.x, 144f); sum.rectTransform.sizeDelta = new Vector2(1000f, 124f); }
+                    Span(sum, 44f, 250f);
                     var scene = sc;
                     Ui.Button(r, Th, T("story.replay"), new Vector2(0.9f, 0.5f), new Vector2(200f, 80f), () => Replay(scene), true, default, 32, false);
                 }
