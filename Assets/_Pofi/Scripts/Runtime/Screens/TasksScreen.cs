@@ -333,11 +333,13 @@ namespace Pofi.Screens
         // ---- Kişisel haftalık hedef (Y6) ----
         private WeeklyGoal _goal;
         private bool _claiming;
+        private int _goalTurn;   // sırası geçen yanıt yeni hedefin üstüne yazılmaz
 
         private async void LoadGoal()
         {
+            var turn = ++_goalTurn;
             var g = App.Goals != null ? await App.Goals.WeeklyGoalAsync() : null;
-            if (this == null) return;
+            if (this == null || turn != _goalTurn) return;
             _goal = g;
             FillWeek();
         }
@@ -375,20 +377,22 @@ namespace Pofi.Screens
         {
             if (_claiming || App.Goals == null) return;
             _claiming = true;
-            var r = await App.Goals.ClaimWeeklyGoalAsync();
-            _claiming = false;
-            if (this == null) return;
+            var app = App; var st = app.State;
+            var r = await app.Goals.ClaimWeeklyGoalAsync();
+            if (app == null || !ReferenceEquals(st, app.State)) return;   // oturum değişti: yanıt başka çocuğa işlenmez
             if (r != null && r.Ok)
             {
-                var level = App.Levels.Level(App.State.Xp);
-                var xp = WeeklyGoal.XpFor(App.Levels.TotalXpFor(level + 1) - App.Levels.TotalXpFor(level));
+                // sunucu ödülü verdi: çocuk bu arada adaya dönse de XP'si ve haberi gelir
+                var level = app.Levels.Level(st.Xp);
+                var xp = WeeklyGoal.XpFor(app.Levels.TotalXpFor(level + 1) - app.Levels.TotalXpFor(level));
                 Audio.Sfx.Play(Audio.SfxKind.Success);
-                Toast.Cheer(App.Overlay.transform, Th, T("goal.done_toast", r.Stones), true);
-                App.GrantXp(xp, Logic.Economy.XpSource.Achievement);
-                App.RecordActivity("weekly_goal");
+                Toast.Cheer(app.Overlay.transform, app.Theme, app.Loc.Get("goal.done_toast", r.Stones), true);
+                app.GrantXp(xp, Logic.Economy.XpSource.Achievement);
+                app.RecordActivity("weekly_goal");
             }
-            await App.SyncNow();   // taşlar sunucudan gelir
+            await app.SyncNow();   // taşlar sunucudan gelir
             if (this == null) return;
+            _claiming = false;     // düğme ancak liste yenilenirken yeniden açılır
             Fill();
             LoadGoal();
         }
@@ -446,7 +450,8 @@ namespace Pofi.Screens
             TaskBoosts.MarkOffered(App.State.Boosts, App.LocalNow);
             App.Save();
             RectTransform root = null;
-            void Later() { if (root != null) Destroy(root.gameObject); _ = App.Goals?.RecordBoostAsync(task.Key, false); AskDeclineReason(task); }
+            var closed = false;   // iki düğmeye aynı karede dokunulursa yalnız ilki sayılır
+            void Later() { if (closed) return; closed = true; if (root != null) Destroy(root.gameObject); _ = App.Goals?.RecordBoostAsync(task.Key, false); AskDeclineReason(task); }
             root = Modal(620f, out var box, true, Later);
             var badge = Ui.Rect(box, "Badge", new Vector2(0.5f, 0.76f), new Vector2(220f, 160f));
             Ui.Panel(badge, Theme.Hex("#FFC93C"), 70f);
@@ -455,9 +460,12 @@ namespace Pofi.Screens
             Ui.Label(box, T("boost.text"), Th.Font(40), Th.Text, new Vector2(0.5f, 0.48f), new Vector2(860f, 160f), FontStyle.Bold);
             Ui.Button(box, Th, T("boost.try"), new Vector2(0.3f, 0.17f), new Vector2(400f, 124f), () =>
             {
+                if (closed) return;
+                closed = true;
                 Destroy(root.gameObject);
                 var t = App.State.Tasks.Find(task.Key);
-                if (t != null && App.State.Tasks.Mark(t.Key, ChildTaskStatus.Assigned, App.LocalNow, App.UtcNow) == ChangeResult.Ok) t.Boosted = true;
+                if (t == null || App.State.Tasks.Mark(t.Key, ChildTaskStatus.Assigned, App.LocalNow, App.UtcNow) != ChangeResult.Ok) { Fill(); return; }   // görev bu arada değişti
+                t.Boosted = true;
                 _ = App.Goals?.RecordBoostAsync(task.Key, true);
                 Audio.Sfx.Play(Audio.SfxKind.Sparkle);
                 App.Save();
@@ -473,7 +481,8 @@ namespace Pofi.Screens
             var finishes = to == ChildTaskStatus.ChildDone && Routines.FinishesWith(TodayTasks(), task, App.LocalNow);
             var r = App.State.Tasks.Mark(task.Key, to, App.LocalNow, App.UtcNow);
             if (r != ChangeResult.Ok) { Fill(); return; }
-            App.Telemetry.Track(to == ChildTaskStatus.ChildDone ? "task.done" : "task.cant",
+            if (to == ChildTaskStatus.ChildDone || to == ChildTaskStatus.DeclinedByChild)   // "Geri al" ikisi de değil
+                App.Telemetry.Track(to == ChildTaskStatus.ChildDone ? "task.done" : "task.cant",
                 new Dictionary<string, object> { ["routine"] = !string.IsNullOrEmpty(task.RoutineId) });
             if (to == ChildTaskStatus.ChildDone)
             {
@@ -547,7 +556,8 @@ namespace Pofi.Screens
             if (t == null || t.Status != ChildTaskStatus.DeclinedByChild) return;
             RectTransform root = null;
             var say = T("decline.ask");
-            void Close() { Audio.Voice.StopIf(say); if (root != null) Destroy(root.gameObject); }
+            var closed = false;
+            void Close() { closed = true; Audio.Voice.StopIf(say); if (root != null) Destroy(root.gameObject); }
             root = Modal(660f, out var box, true, Close);   // dışarı dokunuş = geç
             ModalTitle(box, T("decline.title"));
             ModalClose(box, Close);
@@ -558,6 +568,7 @@ namespace Pofi.Screens
                 var pos = new Vector2(i % 2 == 0 ? 0.27f : 0.73f, i < 2 ? 0.58f : 0.37f);
                 Ui.Button(box, Th, T(c.Key), pos, new Vector2(400f, 116f), () =>
                 {
+                    if (closed) return;
                     Close();
                     if (!App.State.Tasks.SetDeclineReason(task.Key, c.Reason)) return;
                     App.Save();
@@ -598,10 +609,9 @@ namespace Pofi.Screens
             if (!Guide.WelcomeTaskOpen(App.State, App.Level)) { GuideToClose(ref _guideCoach, id => id == "gift"); return; }
             if (_welcomeBtn == null || (_guideCoach != null && _guideCoach.Id == "guide_welcome")) return;
             if (_guideCoach != null) _guideCoach.Done();
-            var btn = _welcomeBtn;
             var say = T("welcome_task.tip");
-            _guideCoach = Coach.Show(Root, "guide_welcome", say, TipGesture.Tap, () => Center(btn), null, 99, Guide.Label(App.State), null, say);
-            Spotlight.For(_guideCoach, () => Center(btn), 120f);   // GB21-8
+            _guideCoach = Coach.Show(Root, "guide_welcome", say, TipGesture.Tap, () => Live(_welcomeBtn), null, 99, Guide.Label(App.State), null, say);   // liste yenilenince düğme de yenilenir
+            Spotlight.For(_guideCoach, () => Live(_welcomeBtn), 120f);   // GB21-8
         }
 
         // ------------------------------------------------------------------ K1 A: rehberin oyun görevi adımı
@@ -625,11 +635,10 @@ namespace Pofi.Screens
             if (!on) { GuideToClose(ref _guideCoach, id => id == "quests"); return; }
             if (_firstClaim == null || (_guideCoach != null && _guideCoach.Id == "guide_quests")) return;
             if (_guideCoach != null) _guideCoach.Done();
-            var btn = _firstClaim;
             var g = Guide.Get("quests");
             var say = T("guide.quests_claim");
-            _guideCoach = Coach.Show(Root, "guide_quests", say + "  " + T("guide.reward", g.Xp), TipGesture.Tap, () => Center(btn), null, 99, Guide.Label(App.State), null, say);
-            Spotlight.For(_guideCoach, () => Center(btn), 110f);   // GB21-8
+            _guideCoach = Coach.Show(Root, "guide_quests", say + "  " + T("guide.reward", g.Xp), TipGesture.Tap, () => Live(_firstClaim), null, 99, Guide.Label(App.State), null, say);
+            Spotlight.For(_guideCoach, () => Live(_firstClaim), 110f);   // GB21-8
         }
 
         private CanvasGroup _homeDim;
@@ -733,7 +742,7 @@ namespace Pofi.Screens
             {
                 if (_askPush) return;   // önce bildirim sorusu, sonra sıradaki ipucu
                 var rt = s.Target();
-                if (rt == null) { NextStep(); return; }
+                if (rt == null) { NextStep(false); return; }   // gösterilemedi: sonraki açılışta yeniden denenir
                 _aim = Center(rt);
                 var label = _intro.Count > 1 ? (_introAt + 1) + "/" + _intro.Count : null;
                 _coach = Coach.Show(Root, s.Id, s.Caption, TipGesture.Tap, () => Aim(s), null, 2, label);
@@ -752,13 +761,17 @@ namespace Pofi.Screens
             return _aim;
         }
 
+        private Vector2 _live;
+        /// <summary>Yenilenen listedeki düğmenin yeri; düğme o an yoksa son görülen yer.</summary>
+        private Vector2 Live(RectTransform rt) { if (rt != null) _live = Center(rt); return _live; }
+
         private static Vector2 Center(RectTransform rt) => RectTransformUtility.WorldToScreenPoint(null, rt.TransformPoint(rt.rect.center));
 
-        private void NextStep()
+        private void NextStep(bool shown = true)
         {
             if (_introAt < 0 || _introAt >= _intro.Count) { _introAt = -1; return; }
             var s = _intro[_introAt];
-            if (!s.Keep && Onboarding.Pending(App.State, s.Id)) { Onboarding.Done(App.State, s.Id); App.Save(); }
+            if (shown && !s.Keep && Onboarding.Pending(App.State, s.Id)) { Onboarding.Done(App.State, s.Id); App.Save(); }
             if (_coach != null) { _coach.Done(); _coach = null; }
             _introAt++;
             _introT = -0.3f;

@@ -19,6 +19,7 @@ namespace Pofi.Screens
 
         private void StartPay(ShopView v)
         {
+            if (_tray != null) return;   // inci tepsisi zaten açık
             if (Th.Band == AgeBand.C || v.Item.Price <= 0) { Purchase(v); return; }
             _tray = new PearlTray(v.Total, App.State.Wallet.Available); _paying = v; _paid = false; if (_coach != null) { _coach.Done(); _coach = null; }
             _set?.Nod(); DrawPay(-1); if (App.State.SeenTips.Add(PayTip)) { App.Save(); var say = T("shop.pay_tip"); _bubble.Say(say); Audio.Voice.Say(say); }

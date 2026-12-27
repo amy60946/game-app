@@ -28,6 +28,7 @@ namespace Pofi.Screens
         private RectTransform _demoHint;
         private readonly Image[] _tiles = new Image[ChildCode.Length]; private readonly Text[] _letters = new Text[ChildCode.Length];
         private bool _busy;
+        private string _refused;   // son reddedilen kod
 
         protected override void Build()
         {
@@ -49,7 +50,8 @@ namespace Pofi.Screens
 
             _code = CodeField(card, new Vector2(0.5f, 0.56f), new Vector2(790f, 158f));
             _code.onValueChanged.AddListener(OnTyped);
-            _code.onEndEdit.AddListener(_ => { if (ChildCode.IsWellFormed(ChildCode.Normalize(_code.text))) Submit(); });
+            // kutudan çıkmak da bu olayı çağırır: az önce reddedilen kod "QR okut"a basınca yeniden gönderilip düğmeyi yutmasın
+            _code.onEndEdit.AddListener(_ => { var c = ChildCode.Normalize(_code.text); if (c != _refused && ChildCode.IsWellFormed(c)) Submit(); });
             _error = Ui.Label(card, "", 32, Error, new Vector2(0.5f, 0.345f), new Vector2(780f, 90f), FontStyle.Bold);
 
             var qr = QrScanner.Available;
@@ -147,6 +149,7 @@ namespace Pofi.Screens
                 App.OnSignedIn(r.Session);
                 return;
             }
+            _refused = code;
             Note(ErrorText(r.Error), true);
             SetReady(true);
             App.Stage.Hop();

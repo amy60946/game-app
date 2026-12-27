@@ -29,7 +29,7 @@ namespace Pofi.Screens
             }
             foreach (var s in g.Steps)
             {
-                if (s.Key == g.Next.Key) Card(s, local);
+                if (s.Key == g.Next?.Key) Card(s, local);
                 else if (!Young) StepRow(s, g, local);
             }
         }

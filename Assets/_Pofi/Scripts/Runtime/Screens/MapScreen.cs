@@ -133,6 +133,7 @@ namespace Pofi.Screens
             SnapCamera();
             _toast.Say(T("map.hint_walk"));
             if (_mailbox != null) RefreshMailFlag();   // baloncuk kurulduktan sonra: sahte arka uç eşzamanlı döner
+            if (Guide.HutFogLost(App.State, App.Level)) App.RecordActivity(Guide.HutFogCleared);   // sis kalkarken oyun kapanmıştı
             CatchUpMavi();   // GB17: Mavi'nin sahnesi artık olayla; rehberi kapalı eski oyuncuda sayılır
             StartCoroutine(StoryCheck());
             _built = true;   // Ö4: sırası gelen hikâye sahnesi
@@ -143,6 +144,7 @@ namespace Pofi.Screens
         private void ToggleMode()
         {
             _overview = !_overview;
+            if (_overview && _world.Walker != null) { _stickFinger = int.MinValue; _fingers.Clear(); EndStick(); _world.Walker.Steer(Vector2.zero); _world.Walker.Stop(); }   // harita açıkken yürümez, varınca sayfa açılmaz
             if (_overview) WideView(true);   // dönüşte kamera yere yaklaşınca daralır (UpdateCamera)
             if (_overview)
             {
@@ -483,13 +485,15 @@ namespace Pofi.Screens
 
         /// <summary>Pivot → kamera yönünde görüşü kapatan arazi var mı? Yalnız zemin sayılır: yapılar ve ağaçlar CameraClear ile
         /// solar; pet, adalılar, posta kutusu, parıltı, toplama noktaları sayılmaz.</summary>
+        private static readonly RaycastHit[] _camHits = new RaycastHit[48];
         private static bool CameraBlocked(Vector3 pivot, Vector3 dir, float dist, out float hitDist)
         {
             hitDist = dist;
-            var hits = Physics.SphereCastAll(pivot, 0.35f, dir, dist, ~0, QueryTriggerInteraction.Ignore);
+            var n = Physics.SphereCastNonAlloc(pivot, 0.35f, dir, _camHits, dist, ~0, QueryTriggerInteraction.Ignore);   // her karede: bellek ayırmaz
             var blocked = false;
-            foreach (var h in hits)
+            for (var i = 0; i < n; i++)
             {
+                var h = _camHits[i];
                 if (h.collider.gameObject.name != "ground") continue;
                 if (h.distance <= 0f) continue;                                   // pivot zaten içindeyse (kapı önü) sayma
                 if (h.distance < hitDist) hitDist = h.distance;
@@ -626,11 +630,11 @@ namespace Pofi.Screens
             }
             // iPhone Safari parmak kalkınca "bitti" olayını bazen kaybediyor: ekranda olmayan parmakları bırak
             // (yoksa joystick takılı kalıp pet haritanın sonuna kadar yürüyordu)
-            if (_fingers.Count > _alive.Count)
+            if (_fingers.Count > 0)   // sayılar eşitken de bakılır: kaybolan parmağın yerine yenisi gelmiş olabilir
             {
                 _stale.Clear();
                 foreach (var id in _fingers.Keys) if (!_alive.Contains(id)) _stale.Add(id);
-                foreach (var id in _stale) FingerUp(id, _fingers[id].Last, true);
+                foreach (var id in _stale) if (_fingers.TryGetValue(id, out var gone)) FingerUp(id, gone.Last, true);
             }
             if (_stickFinger == int.MinValue && _world.Walker != null && _world.Walker.Steering) EndStick();
         }
@@ -965,7 +969,7 @@ namespace Pofi.Screens
                     n = -1; yield return new WaitForSeconds(4.5f); continue;
                 }
                 var done = false;
-                if (_world.Walker != null) _world.Walker.Steer(Vector2.zero);
+                if (_world.Walker != null) { _world.Walker.Steer(Vector2.zero); _world.Walker.Stop(); }   // yoldaki varış işi (kapı, posta) sahnenin ortasında açılmasın
                 // bölüm açılışı (seviye, giriş ya da olayla gelen "_open") sinema; diğerleri adada konuşma
                 var cinema = scene.Trigger == Logic.Story.StoryDirector.Level || scene.Trigger == Logic.Story.StoryDirector.Intro || scene.Id.EndsWith("_open") || scene.Id == Logic.Story.StoryScenes.Rain;
                 var mode = cinema ? StoryPlayer.Mode.Cinema : StoryPlayer.Mode.Island;
@@ -1068,6 +1072,7 @@ namespace Pofi.Screens
             var clouds = new List<(Transform T, Vector3 P, Vector3 S)>();
             if (fog != null && bank == null) foreach (Transform cl in fog) clouds.Add((cl, cl.localPosition, cl.localScale));
             var region = _world.Regions.TryGetValue(fogKey, out var rt) ? rt : null;
+            var cheered = false;
             var mpb = new MaterialPropertyBlock();
             var rends = region != null ? region.GetComponentsInChildren<Renderer>(true) : new Renderer[0];
             for (var t = 0f; t < 1f; t += Time.deltaTime / 2.2f)
@@ -1098,7 +1103,7 @@ namespace Pofi.Screens
                 // gri bölge renklenir
                 mpb.SetColor("_BaseColor", Color.Lerp(new Color(0.62f, 0.64f, 0.72f), Color.white, e));
                 foreach (var r in rends) if (r != null) r.SetPropertyBlock(mpb);
-                if (t > 0.35f && t - Time.deltaTime / 1.6f <= 0.35f) { _world.Walker.Cheer(); Audio.Sfx.Play(Audio.SfxKind.Success); }
+                if (t > 0.35f && !cheered) { cheered = true; _world.Walker.Cheer(); Audio.Sfx.Play(Audio.SfxKind.Success); }
                 yield return null;
             }
             if (fog != null) Destroy(fog.gameObject);
@@ -1163,7 +1168,7 @@ namespace Pofi.Screens
             glow.position = p + Vector3.up * hgt * 0.5f;
             for (var t = 0f; t < 1f; t += Time.deltaTime / 1.3f) { glow.localScale = Vector3.one * Mathf.Lerp(0.3f, hgt * 2.2f, t * t); yield return null; }
             // beyaz parlama; en parlak anda yeni evrenin modeli
-            var flash = Ui.Fill(App.Overlay.transform, "GrowFlash");
+            var flash = Ui.Fill(App.Overlay.transform, "GrowFlash"); OwnedBy.Set(flash, this);
             var fi = flash.gameObject.AddComponent<Image>(); fi.color = new Color(1f, 0.98f, 0.9f, 0f); fi.raycastTarget = true;
             for (var t = 0f; t < 1f; t += Time.deltaTime / 0.25f) { fi.color = new Color(1f, 0.98f, 0.9f, t * 0.95f); yield return null; }
             var pos = w.Hop.Air ? w.SafeSpot : w.Position; var yaw = w.Heading;
@@ -1266,7 +1271,7 @@ namespace Pofi.Screens
         private void StartPlay(PlayToy? toy, bool moved = false)
         {
             var w = _world.Walker;
-            if (_play != null || _cine || w == null || StoryPlayer.Playing) return;
+            if (_play != null || _cine || _overview || w == null || StoryPlayer.Playing) return;
             if (w.Hop.Air) { if (!_playWait) { _playWait = true; w.Steer(Vector2.zero); StartCoroutine(PlayWhenLanded(toy, moved)); } return; }      // önce insin
             if (!App.PlayRhythm.Ready(App.UtcNow))
             {
@@ -1488,7 +1493,10 @@ namespace Pofi.Screens
                 arrived?.Invoke();
                 return;
             }
-            if (!walker.WalkTo(x, z, arrived)) arrived?.Invoke();
+            if (walker.WalkTo(x, z, arrived)) return;
+            // yol yok: zaten yanındaysa iş yapılır, uzaktaysa (adacık, açık deniz) kapı uzaktan açılmaz
+            if (Vector2.Distance(walker.Position, new Vector2(x, z)) < 4.5f) arrived?.Invoke();
+            else if (arrived != null) _toast.Say(T("swim.far"));
         }
 
         /// <summary>Bölgeye gir (ör. hata ayıklama: "region region_shop").</summary>
@@ -1543,14 +1551,15 @@ namespace Pofi.Screens
 
         private void Collect(GameObject go, string id)
         {
-            var idx = int.Parse(id.Substring("sparkle_".Length));
+            // yürürken üstünden geçince kendiliğinden toplandıysa adı değişmiştir: varış haberi ikinci kez toplamaz
+            if (!id.StartsWith("sparkle_") || !int.TryParse(id.Substring("sparkle_".Length), out var idx)) return;
             var sp = _sparkles.FirstOrDefault(s => s.Index == idx);
             if (sp == null) return;
             Sparkles.Take(App.State.Sparkles, Day, sp);
             TipDone(Onboarding.Sparkle);
             // açılma (M5): kristal dönüp patlar, pet zafer hareketi yapar, pırıltı sesi; XP parçaları kristalden pete akar
             _sparkleObjs.Remove(idx);
-            go.name = "sparkle_open";
+            go.name = "opened_sparkle";
             _xpFrom = go.transform.position;
             var fl = go.GetComponent<SparkleFloat>();
             if (fl != null) fl.Open(); else Destroy(go);

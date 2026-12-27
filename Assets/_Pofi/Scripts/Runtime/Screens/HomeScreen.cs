@@ -156,7 +156,7 @@ namespace Pofi.Screens
         {
             if (_tidy != null || _play != null || App.Stage.Pet == null) return;
             if (_coach != null) { _coach.Done(); _coach = null; }
-            if (_tray != null) { Destroy(_tray.gameObject); _tray = null; }
+            CloseTray();
             var cg = Root.GetComponent<CanvasGroup>(); if (cg == null) cg = Root.gameObject.AddComponent<CanvasGroup>();
             cg.alpha = 0f; cg.blocksRaycasts = false; App.Stage.AllowDrag = false;
             _tidy = TidySession.Begin(App, tidied =>
@@ -223,12 +223,12 @@ namespace Pofi.Screens
             if (_tick >= 1f)
             {
                 _tick = 0f;
-                if (!GuideCoach()) DecorCoach();
+                if (_play == null && _tidy == null && !GuideCoach()) DecorCoach();   // oyun ve toplama sürerken ipucu yeniden konuşmaz
                 App.State.Stats.Tick(App.UtcNow, App.Decay);
                 Refresh();
                 ApplyNight(false);
             }
-            _idle += Time.deltaTime;
+            if (_play == null && _tidy == null) _idle += Time.deltaTime;
             if (_idle > 18f)
             {
                 _idle = 0f;
@@ -265,10 +265,18 @@ namespace Pofi.Screens
 
         private RectTransform _tray;
 
+        /// <summary>Tepsi kapanır; tepsideki eşyayı gösteren el de onunla gider (kalırsa silinmiş düğmeyi arıyordu).</summary>
+        private void CloseTray()
+        {
+            if (_coach != null && (_coach.Id == Onboarding.Feed || _coach.Id == Onboarding.Wash)) { _coach.Done(); _coach = null; }
+            if (_tray != null) Destroy(_tray.gameObject);
+            _tray = null;
+        }
+
         /// <summary>Evde de yiyecek/sabun pete sürüklenir (adayla aynı el becerisi).</summary>
         private void OpenTray(string category, CareAction action)
         {
-            if (_tray != null) { Destroy(_tray.gameObject); _tray = null; return; }
+            if (_tray != null) { CloseTray(); return; }
             var items = App.State.Inventory.Counts.Where(kv => kv.Value > 0).Select(kv => App.Data.Item(kv.Key))
                 .Where(it => it != null && it.Category == category).ToList();
             if (items.Count == 0) { Care(action); return; }   // yoksa: "dükkândan al" mesajı
@@ -286,7 +294,7 @@ namespace Pofi.Screens
                 d.Dropped = pos =>
                 {
                     if (Vector2.Distance(pos, PetScreen()) > Screen.height * 0.22f) return false;
-                    if (_tray != null) { Destroy(_tray.gameObject); _tray = null; }
+                    CloseTray();
                     CareWith(action, it);
                     return true;
                 };
@@ -297,8 +305,8 @@ namespace Pofi.Screens
             if (_coach == null && Onboarding.Pending(App.State, tip))   // el eşyayı Okti'ye taşır, yapılana kadar gidip gelir
             {
                 _coach = Coach.Show(Root, tip, T("tip." + tip, Logic.Core.TurkishSuffix.Genitive(App.State.PetName)), TipGesture.Drag,
-                    () => RectTransformUtility.WorldToScreenPoint(null, first.position), PetScreen, 99, null, null, null, Ui.Icon(firstId));
-                Spotlight.ForDrag(_coach, () => RectTransformUtility.WorldToScreenPoint(null, first.position), PetScreen, 140f);   // GB21-8
+                    () => first != null ? RectTransformUtility.WorldToScreenPoint(null, first.position) : PetScreen(), PetScreen, 99, null, null, null, Ui.Icon(firstId));
+                Spotlight.ForDrag(_coach, () => first != null ? RectTransformUtility.WorldToScreenPoint(null, first.position) : PetScreen(), PetScreen, 140f);   // GB21-8
             }
         }
 

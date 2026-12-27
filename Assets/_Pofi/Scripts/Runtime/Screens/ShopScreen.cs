@@ -159,7 +159,7 @@ namespace Pofi.Screens
             }
             else if (_rewardStep == 1 && _askBtn != null)
             {
-                var enough = book.Spendable >= CurrentReward()?.Cost;
+                var enough = book.Spendable >= CurrentReward()?.Cost * _qty;
                 var say = T(enough ? "rewards.tour_ask" : "rewards.tour_goal");
                 var btn = _askBtn;
                 _coach = Coach.Show(Root, "rewards_tour_ask", say, TipGesture.Tap, () => ScreenOf(btn), null, 99, "2/2", null, say);
@@ -580,11 +580,24 @@ namespace Pofi.Screens
             if (!book.CanRequestMore) { _bubble.Say(T("rewards.one_at_a_time", Logic.Rewards.RewardText.Label(book.Pending))); return; }
             if (book.Spendable < rw.Cost * quantity) { _bubble.Say(T("rewards.left", book.StonesLeft(rw, quantity))); return; }
             _busy = true;
+            var app = App; var st = app.State;
             try
             {
                 // sunucu aynı ödül için bekleyen isteği geri döndürür: yanıt kaybolup tekrar dokunulsa da ikinci istek açılmaz
-                var r = await App.Rewards.RequestAsync(rw.Id, quantity);
-                if (this == null) return;
+                var r = await app.Rewards.RequestAsync(rw.Id, quantity);
+                if (app == null || !ReferenceEquals(st, app.State)) return;   // oturum değişti
+                if (this == null)
+                {
+                    // çocuk dükkândan çıktı ama istek gitti: sayaç, hedef ve bakiye yine de işlenir
+                    if (r.Ok)
+                    {
+                        if (book.GoalId == rw.Id) book.GoalId = null;
+                        if (!st.SeenTips.Contains("rewards_first_sent")) st.SeenTips.Add("rewards_first_sent");
+                        app.RecordActivity("reward_requested");
+                    }
+                    await app.SyncNow();
+                    return;
+                }
                 if (r.Ok)
                 {
                     Audio.Sfx.Play(Audio.SfxKind.Coin);
@@ -612,8 +625,9 @@ namespace Pofi.Screens
             _busy = true;
             try
             {
-                var r = await App.Rewards.CancelAsync(q.Id);
-                if (this == null) return;
+                var app = App;
+                var r = await app.Rewards.CancelAsync(q.Id);
+                if (this == null) { if (app != null) await app.SyncNow(); return; }   // taşlar yine de geri gelsin
                 _bubble.Say(T(r.Ok ? "rewards.cancelled" : r.Error == Logic.Rewards.RewardReply.Network ? "rewards.offline" : "rewards.failed"));
                 await App.SyncNow();
             }

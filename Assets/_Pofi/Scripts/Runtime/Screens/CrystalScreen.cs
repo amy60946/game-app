@@ -22,7 +22,7 @@ namespace Pofi.Screens
         private const string RoomKey = "crystal_room";      // kalıcı oda ilerlemesi (cihaz sayacı)
         private const float Y = 0.62f;                      // ışının yüksekliği
 
-        private sealed class Piece { public Transform T; public Look Look; public float Angle, Goal, Lit, Pop; public Transform Glow; public Cell Cell; public int X, Z; }
+        private sealed class Piece { public Transform T; public Look Look; public float Angle, Goal, Lit, Pop, Turn; public Transform Glow; public Cell Cell; public int X, Z; }
 
         private CrystalRoom _room;
         private Transform _board, _okti, _pet;
@@ -195,7 +195,7 @@ namespace Pofi.Screens
                     if (on && p.Lit <= 0f) { p.Pop = 1f; Audio.Sfx.Play(Audio.SfxKind.Chime); Audio.Haptics.Light(); }
                     p.Lit = Mathf.MoveTowards(p.Lit, on ? 1f : 0f, dt * 3f); p.Pop = Mathf.MoveTowards(p.Pop, 0f, dt * 1.8f);
                     p.T.localScale = Vector3.one * (Mathf.Lerp(0.78f, 1.05f, p.Lit) + Mathf.Sin(p.Pop * Mathf.PI) * 0.28f);
-                    p.T.localRotation = Quaternion.Euler(0f, p.Lit * Time.time * 24f % 360f, 0f);
+                    p.T.localRotation = Quaternion.Euler(0f, p.Turn = (p.Turn + p.Lit * dt * 24f) % 360f, 0f);
                     p.Look.Set(Color.Lerp(new Color(0.40f, 0.42f, 0.62f), new Color(1.25f, 1.12f, 0.95f), p.Lit), 0.55f * (1f - p.Lit));
                     if (p.Glow != null) p.Glow.localScale = Vector3.one * p.Lit * (2.2f + 0.2f * Mathf.Sin(Time.time * 3f));
                 }
@@ -313,7 +313,7 @@ namespace Pofi.Screens
         {
             if (arg == "state") return $"oda {_roomNo} ({_room.W}x{_room.H}) çözülen {_solved} çiçek {_room.Lit.Count}/{_room.Flowers} hamle {_room.Moves}";
             if (arg == "hint") { ShowHint(true); return "ipucu"; }
-            if (arg.StartsWith("room ") && int.TryParse(arg.Substring(5), out var n)) { _roomNo = n; NewRoom(); UpdateHud(); return "oda " + n; }
+            if (arg != null && arg.StartsWith("room ") && int.TryParse(arg.Substring(5), out var n)) { _roomNo = n; NewRoom(); UpdateHud(); return "oda " + n; }
             return base.Debug(arg);
         }
     }

@@ -108,7 +108,7 @@ namespace Pofi.Screens
 
         private void Life(float r, float d)
         {
-            Vector3 Diver() => new Vector3(_trip.X, _trip.Y, _trip.Z); for (var k = 0; k < 2; k++) { var ph = k * 3.1f; var q = r * (k == 0 ? 0.36f : 0.55f); var s = FishSchool.Create(Set, _weed, _lake ? k == 0 ? "#E8743B" : "#7FA05A" : k == 0 ? "#F2A23A" : "#2F7FB8", "#F7EFD2", 5 + k); s.Diver = Diver; s.Path = () => { var t = Time.time * (0.10f + 0.03f * k) + ph; return new Vector3(Mathf.Cos(t) * q, d * (0.40f + 0.12f * k) + 0.7f * Mathf.Sin(t * 2.3f), Mathf.Sin(t) * q); }; }
+            Vector3 Diver() => new Vector3(_trip.X, _trip.Y, _trip.Z); for (var n = 0; n < 2; n++) { var k = n; var ph = k * 3.1f; var q = r * (k == 0 ? 0.36f : 0.55f); var s = FishSchool.Create(Set, _weed, _lake ? k == 0 ? "#E8743B" : "#7FA05A" : k == 0 ? "#F2A23A" : "#2F7FB8", "#F7EFD2", 5 + k); s.Diver = Diver; s.Path = () => { var t = Time.time * (0.10f + 0.03f * k) + ph; return new Vector3(Mathf.Cos(t) * q, d * (0.40f + 0.12f * k) + 0.7f * Mathf.Sin(t * 2.3f), Mathf.Sin(t) * q); }; }
             _turtle = Model("sf_turtle", Set, Vector3.zero, _lake ? 1.0f : 1.7f, 0f, true, Theme.Hex("#6FA86A"), 1.2f); _turtle.gameObject.AddComponent<Paddle>().Set(r * 0.5f, d * 0.62f, 0.16f); if (_lake) return; var ray = Model("sf_ray", Set, Vector3.zero, 1.8f, 0f, true, Theme.Hex("#5B7FA8"), 1.4f); ray.gameObject.AddComponent<Paddle>().Set(r * 0.66f, d * 0.30f, -0.11f); Model("sf_seahorse", Set, At(_trip.Mounds[2].X * 0.86f, _trip.Mounds[2].Z * 0.86f, 1.9f), 1.2f, R(0f, 360f), false, Theme.Hex("#F2B33D"), 0.6f).gameObject.AddComponent<SwimBob>();
         }
 
@@ -134,7 +134,7 @@ namespace Pofi.Screens
 
         private void Act() { if (_atTop) Surface(); else Stroke(); }
         private void Stroke() { _trip.Stroke(); _steered = 1f; Audio.Sfx.Play(Audio.SfxKind.Whoosh); Audio.Haptics.Light(); for (var i = 0; i < 5; i++) Puffs(0.35f); }
-        private void Surface() { var app = App; if (WaterCover.Busy) return; Audio.Sfx.Play(Audio.SfxKind.Splash); WaterCover.Play(app.Overlay.transform, Theme.Hex(_lake ? "#8FCFA6" : "#79D2DA"), true, () => app.Open(Logic.App.AppPage.Map)); }
+        private void Surface() { var app = App; if (WaterCover.Busy) return; Audio.Sfx.Play(Audio.SfxKind.Splash); WaterCover.Play(app.Overlay.transform, Theme.Hex(_lake ? "#8FCFA6" : "#79D2DA"), true, () => { if (this != null && isActiveAndEnabled) app.Open(Logic.App.AppPage.Map); }); }
         protected override void OnDisable() { CameUp = true; base.OnDisable(); }
 
         // ------------------------------------------------------------ akış

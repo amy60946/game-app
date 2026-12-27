@@ -18,6 +18,7 @@ namespace Pofi.Screens
     {
         private Transform _boat, _boatGlow;
         private Vector3 _boatHome, _boatSea;
+        private static Material _poleWood, _poleRed;
         private bool _boatMoving;
         private float _boatCheck;
         private VoyageState Trip => App.State.Story.Voyage ?? (App.State.Story.Voyage = new VoyageState());
@@ -31,7 +32,8 @@ namespace Pofi.Screens
             var root = new GameObject("voyage").transform; root.SetParent(_world.transform, false);
             root.localPosition = new Vector3(v.X, _terrain.Height(v.X, v.Z), v.Z);
             // kazık ve ip: teknenin yeri uzaktan da belli
-            var wood = PetModels.NewMaterial(new Color(0.55f, 0.37f, 0.23f), 0.2f); var red = PetModels.NewMaterial(new Color(0.89f, 0.35f, 0.28f), 0.3f);
+            if (_poleWood == null) _poleWood = PetModels.NewMaterial(new Color(0.55f, 0.37f, 0.23f), 0.2f); if (_poleRed == null) _poleRed = PetModels.NewMaterial(new Color(0.89f, 0.35f, 0.28f), 0.3f);
+            var wood = _poleWood; var red = _poleRed;   // her ada kuruluşunda yenisi birikmesin
             var side = new Vector3(-dir.z, 0f, dir.x);
             void Bit(PrimitiveType t, Vector3 p, Vector3 sc, Material m) { var g = GameObject.CreatePrimitive(t); Destroy(g.GetComponent<Collider>()); g.transform.SetParent(root, false); g.transform.localPosition = p; g.transform.localScale = sc; g.GetComponent<Renderer>().sharedMaterial = m; }
             Bit(PrimitiveType.Cylinder, dir * 1.2f + side * 1.1f + Vector3.up * 0.45f, new Vector3(0.18f, 0.6f, 0.18f), wood);
@@ -164,7 +166,7 @@ namespace Pofi.Screens
         private IEnumerator SailAway(string place)
         {
             _boatMoving = true; Audio.Sfx.Play(Audio.SfxKind.Whoosh); _toast.Say(T("voyage.sent", place));
-            if (_world.Walker != null) { _world.Walker.Face(_boatSea.x, _boatSea.z); _world.Walker.Cheer(); }
+            if (_world.Walker != null) { var to = _boat.parent.localPosition + _boatHome + _boatSea * 10f; _world.Walker.Face(to.x, to.z); _world.Walker.Cheer(); }
             var from = _boat.localRotation;
             for (var t = 0f; t < 1f; t += Time.deltaTime / 6f)
             {

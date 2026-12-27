@@ -69,7 +69,7 @@ namespace Pofi.Screens
                     UpdateGift();
                     break;
                 case "mavi":
-                    if (_maviArriveT < 0f && _maviLandT < 0f) { _maviArriveT = MaviDelay; Debug.Log("[PofiDebug] flow: Mavi " + MaviDelay + " sn sonra gelecek"); }
+                    if (_maviArriveT < 0f && _maviLandT < 0f && App.State.Counters.Total("mavi_arrived") == 0) { _maviArriveT = MaviDelay; Debug.Log("[PofiDebug] flow: Mavi " + MaviDelay + " sn sonra gelecek"); }
                     break;
                 case "gather":
                     if (Gathering.CanBuild(App.State.Gather)) App.RecordActivity("hut_ready");

@@ -129,7 +129,8 @@ namespace Pofi.Screens
                 if (!At(from + 0.12f)) continue; Party.Ring(c.Cell.GetChild(0), c.Ring, 170f); Audio.Sfx.Harp(i + 3);
             }
             // 6 · düğme, ışık geçişi
-            var end = TShelf + 0.3f + _shelf.Count * 0.17f; if (!_shownGo && t > end && _rolled > 0.6f) ShowGo();      // yeni seviye yazısı yerine oturmadan düğme gelmez if (At(end + 0.7f)) _port.Sweep();
+            var end = TShelf + 0.3f + _shelf.Count * 0.17f; if (!_shownGo && t > end && _rolled > 0.6f) ShowGo();      // yeni seviye yazısı yerine oturmadan düğme gelmez
+            if (At(end + 0.7f)) _port.Sweep();
             if (_shownGo && !Theme.ReduceMotion && Mathf.FloorToInt((_life - dt) / 1.9f) != Mathf.FloorToInt(_life / 1.9f)) { var at = Screen(_port.Root) + UnityEngine.Random.insideUnitCircle.normalized * (UnityEngine.Screen.height * 0.25f); PartyBits.Burst(_root, at, PartyBits.Joy, 2, new Vector2(0f, 160f), 160f, 3.2f); }
         }
 
@@ -156,6 +157,7 @@ namespace Pofi.Screens
         {
             if (_closing) return;
             _closing = true;
+            Open.Remove(this);   // yok olma kare sonunda: hemen ardından kurulan ada kutlamayı hâlâ açık sanmasın
             if (_app.State == null) { Destroy(gameObject); return; }      // oturum kutlama sürerken kapandı
             Progress.MarkCelebrated(_app.State, _up);
             _app.Save();

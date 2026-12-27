@@ -152,9 +152,7 @@ namespace Pofi.Screens
             var t = PinTarget(out _);
             if (!t.HasValue || Vector2.Distance(_world.Walker.Position, t.Value) < PinFar) return false;
             Tip(Onboarding.MapFar, TipGesture.Tap, () => UiScreen(_mapBtn));
-            if (_coach == null) return false;
-            Spotlight.Show((RectTransform)_coach.transform, () => UiScreen(_mapBtn), 120f);
-            return true;
+            return _coach != null;   // karartmayı Tip kurar (ikincisi ekranı iki kat karartıyordu)
         }
 
         // ------------------------------------------------------------------ sis işareti (GB18-5)

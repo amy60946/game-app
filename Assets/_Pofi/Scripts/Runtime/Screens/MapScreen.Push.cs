@@ -28,12 +28,12 @@ namespace Pofi.Screens
             var key = App.State.ChildId + "|" + Logic.Economy.XpSystem.DayNumber(App.LocalNow);
             if (_pathKey != key)
             {
-                var fresh = _pathKey == null;    // uygulama yeni açıldı: bitmiş durakları yeniden kutlama
+                var fresh = _pathKey == null || !_pathKey.StartsWith(App.State.ChildId + "|");    // uygulama yeni açıldı ya da başka çocuk: bitmiş durakları yeniden kutlama
                 _pathKey = key; _pathSeen = fresh ? now : new bool[Logic.Meta.DayPath.Stops];
             }
             var stop = Logic.Meta.DayPath.Fresh(_pathSeen, now);
             if (DayPathStrip.Showing) return;
-            if (_coach != null || _tray != null || PopOpen || _cine || _overview || _storyBusy || _play != null || StoryPlayer.Playing || LevelUpCelebration.Showing) return;
+            if (_coach != null || _tray != null || PopOpen || _cine || _overview || _storyBusy || MomentOpen || StoryPlayer.Playing || LevelUpCelebration.Showing) return;
             if (Guide.Active(App.State, App.Level)) { _pathSeen = now; return; }   // rehber sürerken ikinci bir yol gösterilmez
             if (stop >= 0) { _pathSeen = now; ShowDayPath(now, stop); return; }
             // takım gün kapanırken envantere girdi (GameBootstrap.RecordActivity); burada yalnız sandık gösterilir
@@ -48,6 +48,9 @@ namespace Pofi.Screens
         }
 
         private bool _giftOpen;
+
+        /// <summary>Oyun, sandık, büyüme ya da günün yolu ekranda: kendiliğinden açılan kart bekler.</summary>
+        private bool MomentOpen => _play != null || _giftOpen || ChestMoment.AnyMoment || GrowUpCard.Showing || DayPathStrip.Showing;
         private void ShowDayPath(bool[] done, int stop) => DayPathStrip.Show(App, done, stop, Ui.Portrait(App.State.PetId));
 
         private void UpdatePushOffer(float dt)
@@ -56,7 +59,7 @@ namespace Pofi.Screens
             if ((_pushT -= dt) > 0f) return;
             _pushT = 5f;
             if (_pushCardOpen || !_built || !App.PushOfferDue) return;
-            if (_coach != null || _tray != null || PopOpen || _cine || _overview || _storyBusy || StoryPlayer.Playing || LevelUpCelebration.Showing) return;
+            if (_coach != null || _tray != null || PopOpen || _cine || _overview || _storyBusy || MomentOpen || StoryPlayer.Playing || LevelUpCelebration.Showing) return;
             if (Guide.Active(App.State, App.Level)) return;   // rehber sürerken araya girmez
             ShowPushInvite();
         }
@@ -68,7 +71,7 @@ namespace Pofi.Screens
         private bool PushBetweenTips()
         {
             if (_pushCardOpen) return true;
-            if (!_built || !App.PushOfferDue || _overview || PopOpen || _storyBusy || _play != null || _giftOpen || StageView.Hidden) return false;
+            if (!_built || !App.PushOfferDue || _overview || PopOpen || _storyBusy || MomentOpen || StageView.Hidden) return false;
             ShowPushInvite();
             return true;
         }

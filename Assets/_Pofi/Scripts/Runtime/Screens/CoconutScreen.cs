@@ -96,7 +96,7 @@ namespace Pofi.Screens
                     _fruit.Remove(f); _squash = 0.5f; Audio.Sfx.Play(Audio.SfxKind.Clink); if (t != null) { var s = R(0f, 1f) > 0.5f ? 1f : -1f; _fly.Add(new Fly { T = t, From = t.localPosition, To = new Vector3(_x + s * R(1.1f, 1.7f), 0.14f, PlayZ - R(0.3f, 0.9f)), Sec = 0.8f, Arc = 0.9f, Spin = 300f * s, Rest = 2.6f }); } if (!_saidWrong) { _saidWrong = true; Say.Say(T("nut.wrong"), 4f); Audio.Voice.Say(T("nut.wrong")); } break;
                 case NutEventKind.Missed: _fruit.Remove(f); if (t != null) _fly.Add(new Fly { T = t, From = t.localPosition, To = new Vector3(t.localPosition.x, f.Kind == NutKind.Leaf ? 0.05f : 0.14f, PlayZ - 0.1f), Sec = f.Kind == NutKind.Leaf ? 0.8f : 0.22f, Spin = 90f, Rest = 2.6f, Sfx = f.Kind != NutKind.Leaf }); break;
                 case NutEventKind.OrderDone: StartCoroutine(Deliver()); break;
-                case NutEventKind.Shower: Say.Say(T("nut.shower"), 4f); Audio.Voice.Say(T("nut.shower")); if (_strip != null) Destroy(_strip.gameObject, 0.8f); _strip = null; break;
+                case NutEventKind.Shower: Say.Say(T("nut.shower"), 4f); Audio.Voice.Say(T("nut.shower")); if (_strip != null) Destroy(_strip.gameObject, 0.8f); _strip = null; _slots.Clear(); break;
             }
         }
 

@@ -24,11 +24,12 @@ namespace Pofi.Screens
             public int I; public Transform Root, Soil; public PlotState State = (PlotState)(-1); public string Crop; public float Grow; public int Stage = -1;
             public readonly Transform[] Mound = new Transform[3], Plant = new Transform[3], Fruit = new Transform[3]; public readonly float[] Soak = new float[3]; public readonly bool[] Sown = new bool[3], Picked = new bool[3];
             public ItemDef Sowing; public RectTransform Tag; public Text TagText; public readonly List<Transform> Weeds = new List<Transform>(); public int WeedsAtStart;
+            public readonly List<Transform> InBasket = new List<Transform>(); public bool Storing;   // hasat bitene kadar yatak eşitlenmez: saniyelik eşitleme kutlamayı ve sepetin boşalmasını siliyordu (27 Aralık 2026)
         }
 
         private readonly List<Bed> _beds = new List<Bed>(); private RectTransform _tray; private SpeechBubble _bubble; private Coach _coach; private RectTransform _firstSeed; private Transform _set, _can, _basket, _pack, _pus; private float _spread = 1f, _refresh;
         private float _petTop, _aspect;   // kadraj: arkadaşın boyu (şapkasıyla) ve son ekran oranı
-        private enum Hold { None, Can, Pack, Pull, Weed } private Hold _hold; private ItemDef _seed; private int _finger = int.MinValue; private Vector2 _press, _pos; private Bed _bed; private int _k; private float _stretch, _pour; private Transform _fruit; private Vector3 _canHome, _basketAt, _weedHome; private int _inBasket;
+        private enum Hold { None, Can, Pack, Pull, Weed } private Hold _hold; private ItemDef _seed; private int _finger = int.MinValue; private Vector2 _press, _pos; private Bed _bed; private int _k; private float _stretch, _pour; private Transform _fruit; private Vector3 _canHome, _basketAt, _weedHome;
         private struct Drop { public Transform T; public Vector3 V; public float Life; } private readonly Drop[] _drops = new Drop[28]; private int _next; private float _emit, _rain;
         private static readonly HashSet<long> Weeded = new HashSet<long>();   // bu oturumda otları temizlenen ekimler
 
@@ -84,7 +85,7 @@ namespace Pofi.Screens
         /// <summary>Yatağı kayıtla eşitler; durum ya da büyüme evresi değişmediyse dokunmaz.</summary>
         private void Sync(Bed b, bool first = false)
         {
-            var st = StateOf(b.I); var seed = SeedOf(b.I); var grow = st == PlotState.Ready ? 1f : st == PlotState.Growing ? Mathf.Clamp01((float)((App.UtcNow - new DateTime(G.Plots[b.I].WateredUtcTicks, DateTimeKind.Utc)).TotalMinutes / Math.Max(1, seed.GrowMinutes))) : 0f; var stage = st == PlotState.Ready ? 2 : st == PlotState.Growing ? grow < 0.35f ? 0 : 1 : -1; b.Grow = grow;
+            if (b.Storing) return; var st = StateOf(b.I); var seed = SeedOf(b.I); var grow = st == PlotState.Ready ? 1f : st == PlotState.Growing ? Mathf.Clamp01((float)((App.UtcNow - new DateTime(G.Plots[b.I].WateredUtcTicks, DateTimeKind.Utc)).TotalMinutes / Math.Max(1, seed.GrowMinutes))) : 0f; var stage = st == PlotState.Ready ? 2 : st == PlotState.Growing ? grow < 0.35f ? 0 : 1 : -1; b.Grow = grow;
             if (st == PlotState.Growing && b.TagText != null) b.TagText.text = Minutes(b.I, seed); if (st == b.State && stage == b.Stage) return; if (_bed == b && _hold == Hold.Pull) return;
             b.State = st; b.Stage = stage; b.Crop = seed?.Grows; b.Sowing = null; for (var k = 0; k < 3; k++) { Kill(ref b.Mound[k]); Kill(ref b.Plant[k]); Kill(ref b.Fruit[k]); b.Soak[k] = 0f; b.Sown[k] = false; b.Picked[k] = false; } foreach (var w in b.Weeds) if (w != null) Destroy(w.gameObject); b.Weeds.Clear(); if (b.Tag != null) Destroy(b.Tag.gameObject); b.Tag = null; b.TagText = null;
             Soil(b, st == PlotState.Growing || st == PlotState.Ready);
@@ -134,7 +135,7 @@ namespace Pofi.Screens
                     if (b.Sown[k] || Flat(b.Root.TransformPoint(GardenSet.Hole(k)) - at) > 0.25f) continue; if (b.Sowing == null) { if (Free(_seed) <= 0) return; b.Sowing = _seed; }
                     b.Sown[k] = true; Kill(ref b.Mound[k]); b.Mound[k] = GardenSet.Dimple(b.Root, true); b.Mound[k].localPosition = GardenSet.Hole(k); Bump.Play(b.Mound[k], 0.5f); Puff.Dust(b.Mound[k].position + Vector3.up * 0.05f, 0.25f, true); Audio.Sfx.Play(Audio.SfxKind.Pop); Audio.Haptics.Light();
                     if (!b.Sown.All(x => x)) return; var ok = G.Plant(b.I, _seed, App.State.Inventory) == GardenResult.Ok; b.Sowing = null; if (!ok) { b.State = (PlotState)(-1); Sync(b); return; }
-                    if (G.Plots[b.I].PlantedUtcTicks == 0) G.Plots[b.I].PlantedUtcTicks = App.UtcNow.Ticks; App.Save(); Onboarding.Done(App.State, Onboarding.Plant); Sync(b); Audio.Sfx.Play(Audio.SfxKind.Success); Speak(T("garden.planted")); App.Stage.Hop(); return;
+                    if (G.Plots[b.I].PlantedUtcTicks == 0) G.Plots[b.I].PlantedUtcTicks = App.UtcNow.Ticks; Onboarding.Done(App.State, Onboarding.Plant); App.Save(); Sync(b); Audio.Sfx.Play(Audio.SfxKind.Success); Speak(T("garden.planted")); App.Stage.Hop(); return;
                 }
             }
         }
@@ -202,10 +203,11 @@ namespace Pofi.Screens
         /// <summary>İlk ikisi sepete gider; sonuncuyu Okti kapıp yer. Yatak boşalınca yeni ekime hazırdır.</summary>
         private System.Collections.IEnumerator Store(Bed b, int k, Transform fruit)
         {
-            var crop = b.Crop; var last = b.Picked.All(x => x) && _inBasket >= GardenState.HarvestYield; var slot = _inBasket; if (!last) _inBasket++; var from = fruit.position; var s0 = fruit.localScale; var to = last ? new Vector3(App.Stage.PetAnchor.position.x, App.Stage.PetHeight * 0.62f, App.Stage.PetAnchor.position.z - 0.55f) : _basket.position + new Vector3(slot % 2 == 0 ? -0.10f : 0.12f, 0.20f, 0f);
-            for (var t = 0f; t < 1f && fruit != null; t += Time.deltaTime / 0.5f) { var e = Mathf.SmoothStep(0f, 1f, t); fruit.position = Vector3.Lerp(from, to, e) + Vector3.up * 0.85f * Mathf.Sin(e * Mathf.PI); fruit.localScale = s0 * Mathf.Lerp(1f, 0.62f, e); fruit.Rotate(0f, 260f * Time.deltaTime, 0f, Space.World); yield return null; } if (fruit == null) yield break;
-            if (last) { for (var i = 3; i > 0; i--) { if (fruit == null) yield break; fruit.localScale = s0 * (0.2f * i); Audio.Sfx.Play(Audio.SfxKind.Tap); RealAssets.Play(App.Stage.Pet, "happy"); yield return new WaitForSeconds(0.24f); } if (fruit != null) Destroy(fruit.gameObject); App.Stage.Hop(); } else { fruit.position = to; fruit.SetParent(_basket, true); Bump.Play(_basket, 0.16f); Audio.Sfx.Play(Audio.SfxKind.Coin); }
-            if (!b.Picked.All(x => x) || StateOf(b.I) == PlotState.Ready) yield break; if (last) { _inBasket = 0; var name = App.Data.Item(crop)?.Name; if (_tourDone) { _tourDone = false; Speak(T("garden.tour_done")); } else Speak(T("garden.one_for_okti", GardenState.HarvestYield, name), T("garden.one_for_okti.say")); ConfettiHand.Fire(Root, Cam.WorldToScreenPoint(_basket.position + Vector3.up * 0.3f), new Vector2(0f, 900f), 14); yield return new WaitForSeconds(0.9f); for (var i = _basket.childCount - 1; i >= 0; i--) { var c = _basket.GetChild(i); if (c.GetComponent<MeshRenderer>() != null || c.childCount > 0) if (c.name.StartsWith("food_") || c.name.StartsWith("garden_melon")) Destroy(c.gameObject); } if (_hold != Hold.Pull) { b.State = (PlotState)(-1); Sync(b); } Guide(); }
+            var crop = b.Crop; var last = b.Picked.All(x => x); var slot = b.InBasket.Count; if (last) b.Storing = true; else b.InBasket.Add(fruit); var from = fruit.position; var s0 = fruit.localScale; var to = last ? new Vector3(App.Stage.PetAnchor.position.x, App.Stage.PetHeight * 0.62f, App.Stage.PetAnchor.position.z - 0.55f) : _basket.position + new Vector3(slot % 2 == 0 ? -0.10f : 0.12f, 0.20f, 0f);
+            for (var t = 0f; t < 1f && fruit != null; t += Time.deltaTime / 0.5f) { var e = Mathf.SmoothStep(0f, 1f, t); fruit.position = Vector3.Lerp(from, to, e) + Vector3.up * 0.85f * Mathf.Sin(e * Mathf.PI); fruit.localScale = s0 * Mathf.Lerp(1f, 0.62f, e); fruit.Rotate(0f, 260f * Time.deltaTime, 0f, Space.World); yield return null; } if (fruit == null && !last) yield break;
+            if (last) { for (var i = 3; i > 0 && fruit != null; i--) { fruit.localScale = s0 * (0.2f * i); Audio.Sfx.Play(Audio.SfxKind.Tap); RealAssets.Play(App.Stage.Pet, "happy"); yield return new WaitForSeconds(0.24f); } if (fruit != null) Destroy(fruit.gameObject); App.Stage.Hop(); } else { fruit.position = to; fruit.SetParent(_basket, true); Bump.Play(_basket, 0.16f); Audio.Sfx.Play(Audio.SfxKind.Coin); }
+            if (!last) yield break; if (StateOf(b.I) != PlotState.Ready) { var name = App.Data.Item(crop)?.Name; if (_tourDone) { _tourDone = false; Speak(T("garden.tour_done")); } else Speak(T("garden.one_for_okti", GardenState.HarvestYield, name), T("garden.one_for_okti.say")); ConfettiHand.Fire(Root, Cam.WorldToScreenPoint(_basket.position + Vector3.up * 0.3f), new Vector2(0f, 900f), 14); yield return new WaitForSeconds(0.9f); }
+            foreach (var c in b.InBasket) if (c != null) Destroy(c.gameObject); b.InBasket.Clear(); b.Storing = false; b.State = (PlotState)(-1); Sync(b); if (_hold == Hold.None) Guide();
         }
 
         private void PullWeed()

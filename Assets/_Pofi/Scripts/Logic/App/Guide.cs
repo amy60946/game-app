@@ -109,7 +109,7 @@ namespace Pofi.Logic.App
             // hoş geldin görevi (kullanıcı, 26 Ekim 2026): Mavi "panoya sana bir görev bıraktım" der; Okti panoya gider (Kıskaç'ın pano
             // sahnesi), Ev Görevleri'nin en üstündeki Mavi kartında "Yaptım" → ilk (hediye) Güneş Taşı. Taş yalnız adada geçer (GB19).
             new GuideStep { Id = "gift", Counter = "gift_stone", Xp = 10, AlreadyDone = s => s.SunStones.Gift > 0 },
-            new GuideStep { Id = "clear", Counter = "hut_fog_cleared", Xp = 15,
+            new GuideStep { Id = "clear", Counter = HutFogCleared, Xp = 15,
                 AlreadyDone = s => SunStoneBook.PlacedIn(s.SunStones, SunStoneBook.HutSpot) > 0 },                           // kulübe yerindeki sis
             new GuideStep { Id = "gather", Counter = "hut_ready", Xp = 20,
                 AlreadyDone = s => s.Gather != null && (s.Gather.HutBuilt || Gathering.CanBuild(s.Gather)) },
@@ -188,6 +188,16 @@ namespace Pofi.Logic.App
                 || s.SeenTips.Contains(DoneFlag) || (level > MaxLevel && DoneCount(s) == 0);
             if (_book.CatchUpHutFog(s.SunStones, old)) s.Story.Seen.Add(HutFogScene);
         }
+
+        /// <summary>Kulübe sisi kalkınca sayılan etkinlik (rehberin "clear" adımı).</summary>
+        public const string HutFogCleared = "hut_fog_cleared";
+
+        /// <summary>
+        /// Taş kondu ama sisin kalkışı bitmeden oyun kapandı mı? Taş hemen kayda geçer, etkinlik sahnenin sonunda sayılır:
+        /// arada kapanınca sis bir daha gelmez, rehber "taşı koy"da kalırdı. Ada kurulurken bakılır.
+        /// </summary>
+        public static bool HutFogLost(GameState s, int level) =>
+            _book != null && s != null && Is(s, level, "clear") && _book.IsRepaired(s.SunStones, SunStoneBook.HutSpot);
 
         /// <summary>Kulübe sisi kalkınca oynayan kısa sahne (story.json).</summary>
         public const string HutFogScene = Story.StoryScenes.HutFog;

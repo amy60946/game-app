@@ -384,7 +384,7 @@ namespace Pofi.Screens
                 _prof.SetNeed(i, st.Stats[HudKinds[i]]);   // besleyince/yıkayınca yay zıplar
             }
             // uçuştaki ödül sayaçtan düşülür: parçalar geldikçe sayı tek tek artar (O1)
-            var coins = Mathf.Max(0, st.Wallet.Available - RewardFlight.Pending("coin")); var stones = Logic.Island.SunStoneBook.Counter(st.SunStones, st.Rewards?.KnownSpendable) - RewardFlight.Pending("sunstone");   // Moyo Oyun 4 A: Moyo ve Gerçek ödüllerle aynı sayı
+            var coins = Mathf.Max(0, st.Wallet.Available - RewardFlight.Pending("coin")); var stones = Mathf.Max(0, Logic.Island.SunStoneBook.Counter(st.SunStones, st.Rewards?.KnownSpendable) - RewardFlight.Pending("sunstone"));   // Moyo Oyun 4 A: Moyo ve Gerçek ödüllerle aynı sayı
             if (_lastCoins >= 0 && coins != _lastCoins) Bump.Play(_coinText.transform.parent);
             if (_lastStones >= 0 && stones != _lastStones) Bump.Play(_stoneText.transform.parent, 0.3f);
             _lastCoins = coins; _lastStones = stones;
@@ -404,9 +404,9 @@ namespace Pofi.Screens
                 if (_mailWrap.gameObject.activeSelf != show) { _mailWrap.gameObject.SetActive(show); if (show) Bump.Play(_mailWrap, 0.3f); }
                 if (show) SetCount(_mailCount, unread);
             }
-            if ((_questT -= Time.deltaTime) <= 0f)
+            if (Time.unscaledTime >= _questT)   // saniyede bir (gösterge yarım saniyede bir yenilenir: kare süresi düşülünce rozet 30 sn'de bir güncelleniyordu)
             {
-                _questT = 1f;
+                _questT = Time.unscaledTime + 0.9f;
                 var home = HomeTasksOpen();
                 _homeBadge.gameObject.SetActive(home > 0);
                 _homeNum.text = home.ToString();
@@ -665,7 +665,8 @@ namespace Pofi.Screens
                 if (_actionKey == "hud.play") { Tip(Onboarding.Play, TipGesture.Tap, () => UiScreen(_action)); if (_coach != null) return; }
                 foreach (var kv in _sparkleObjs)
                 {
-                    if (kv.Value == null || !Onboarding.Pending(st, Onboarding.Sparkle)) break;
+                    if (!Onboarding.Pending(st, Onboarding.Sparkle)) break;
+                    if (kv.Value == null) continue;
                     if (Vector3.Distance(kv.Value.position, _world.Walker.transform.position) < 14f)
                     {
                         var tr = kv.Value;
@@ -1191,7 +1192,7 @@ namespace Pofi.Screens
             {
                 StartCoroutine(FogLift(spot.Region, _sitePos.x, _sitePos.z, SiteFogRadius * 1.3f, () =>
                 {
-                    App.RecordActivity("hut_fog_cleared");
+                    App.RecordActivity(Guide.HutFogCleared);
                     Toast.Post(App.Overlay.transform, Th, spot.Say);
                     App.Route();
                 }));
@@ -1263,7 +1264,7 @@ namespace Pofi.Screens
             if (_coach != null) { _coach.Done(); _coach = null; }           // "Besle'ye dokun" adımı → sürükleme adımı
             // el eşyayı (elma, sabun) tepsiden alıp Okti'nin üstüne götürür, bırakır; yapılana kadar gidip gelir (kullanıcı, 24 Ekim 2026)
             var icon = itemId != null ? Ui.Icon(itemId) : null;
-            _coach = Coach.Show(Root, tip, T(Onboarding.Get(tip).CaptionKey, PetGen), TipGesture.Drag, () => UiScreen(from), PetScreen, 99,
+            _coach = Coach.Show(Root, tip, T(Onboarding.Get(tip).CaptionKey, PetGen), TipGesture.Drag, () => from != null ? UiScreen(from) : PetScreen(), PetScreen, 99,
                 Guide.Active(App.State, App.Level) ? Guide.Label(App.State) : null, null, null, icon);
             // K5 B: ilk sürükle-besle karartmalı; eşya ve Okti aydınlık kalır, beslenince kalkar (besleme ipucu bir kez)
             Spotlight.ForDrag(_coach, () => from != null ? UiScreen(from) : PetScreen(), PetScreen, 150f,

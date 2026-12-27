@@ -476,7 +476,7 @@ namespace Pofi.Screens
                     named.AddRange(s.Cast.Values.Where(a => !a.Off && !a.Prop)); var c = Vector3.zero; foreach (var a in named) c += a.At; c /= Mathf.Max(1, named.Count); var k = x.F(1, 1f);
                     fov = 44f; pos = c + v * 4.4f * k + up * 2.5f * k; look = c - v * 9f + up * x.F(2, 0.2f); break;
                 }
-                case "high": fov = 42f; named.AddRange(s.Cast.Values.Where(a => !a.Off)); Group(named, 1.4f, x.F(1, 0f), 0f, out pos, out look); pos = look + (pos - look).magnitude * (Quaternion.AngleAxis(x.F(1, 0f), up) * v * 0.72f + up * 0.7f); break;
+                case "high": fov = 42f; named.AddRange(s.Cast.Values.Where(a => !a.Off)); if (named.Count == 0) named.Add(s.Okti); Group(named, 1.4f, x.F(1, 0f), 0f, out pos, out look); pos = look + (pos - look).magnitude * (Quaternion.AngleAxis(x.F(1, 0f), up) * v * 0.72f + up * 0.7f); break;
                 case "land": fov = 46f; { var m = Spot(0.5f, 0f); var k = x.F(1, 1f); pos = m + v * 8.5f * k + u * x.F(2, -1.5f) + up * 2.6f * k; look = m - v * 6f + up * 1.5f; } break;
                 case "at": fov = x.F(7, 40f); pos = Spot(x.F(1), x.F(2)); pos.y = Spot(0f, 0f).y + x.F(3, 1.2f); look = Spot(x.F(4), x.F(5)); look.y = Spot(0f, 0f).y + x.F(6, 0.8f); break;
                 default: fov = 40f; named.AddRange(s.Cast.Values.Where(a => !a.Off && (!a.Prop || a.Height > 0.6f && a.Height < 1.05f || a.Id == "tabela"))); if (named.Count == 0) named.Add(s.Okti); Group(named, 0.75f * x.F(1, 1f), x.F(2, 0f), 0.55f, out pos, out look); break;

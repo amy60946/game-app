@@ -20,7 +20,7 @@ namespace Pofi.Screens
 
         private ClimbRun _run; private readonly List<ClimbEvent> _ev = new List<ClimbEvent>();
         private Transform _okti, _pet, _cloud, _gust, _shade; private GlidePose _glide; private LightRing _charge; private HandHint _hand; private Text _seedText;
-        private readonly List<LightRing> _marks = new List<LightRing>(); private readonly Dictionary<int, Transform> _seeds = new Dictionary<int, Transform>();
+        private readonly List<LightRing> _marks = new List<LightRing>(); private readonly Dictionary<int, Transform> _seeds = new Dictionary<int, Transform>(); private readonly Dictionary<int, Vector3> _seedHome = new Dictionary<int, Vector3>();
         private readonly List<(Vector3 At, float Reach, Color C, float Power)> _glow = new List<(Vector3, float, Color, float)>();      // mağaranın kendi ışıkları: mantar, kristal
         private readonly List<Transform> _blooms = new List<Transform>(); private readonly List<Transform> _shake = new List<Transform>();
         private float _face = 1f, _squash = 1f, _spin, _end, _light, _sway, _look; private bool _held, _photo, _told; private Vector3 _cam; private int _shown = -1;
@@ -67,7 +67,7 @@ namespace Pofi.Screens
         protected override void Restart()
         {
             NewSet("Climb");
-            Rnd = new System.Random(DaySeed); _run = new ClimbRun(ClimbCourse.Build(Band, DaySeed)); _marks.Clear(); _seeds.Clear(); _blooms.Clear(); _shake.Clear(); _glow.Clear(); _end = 0f; _photo = false; _held = false; _spin = 0f; _shown = -1; Mood(0f);
+            Rnd = new System.Random(DaySeed); _run = new ClimbRun(ClimbCourse.Build(Band, DaySeed)); _marks.Clear(); _seeds.Clear(); _seedHome.Clear(); _blooms.Clear(); _shake.Clear(); _glow.Clear(); _end = 0f; _photo = false; _held = false; _spin = 0f; _shown = -1; Mood(0f);
             var path = _run.Path; var caveTop = path.Find(l => l.Kind == LedgeKind.Gust).Y + 3f; var top = path[path.Count - 1];
             Wall(caveTop, top.Y);
             var green = new List<Plant>(); var tops = new Dictionary<int, float>(); var pines = new List<(Vector3, float, float)>();
@@ -90,7 +90,7 @@ namespace Pofi.Screens
                         if (i % 2 == 0) { var cr = Model("kr_cluster_a", Set, new Vector3(l.X - s * R(2.2f, 3.4f), l.Y - R(0.4f, 1.2f), 2.2f), R(0.8f, 1.3f), R(0f, 360f), false); _glow.Add((cr.localPosition + new Vector3(0f, 0.8f, -0.8f), 5.5f, new Color(0.62f, 0.56f, 1f), 2.2f)); }
                     }
                 }
-                if (l.Seed) { var a = path[i - 1]; var g = GainFx.Glow(Set, Theme.Hex(l.Zone == ClimbZone.Cave ? "#8FF7E6" : "#FFE27A"), 1.15f, false); g.localPosition = new Vector3((a.X + l.X) * 0.5f, (a.Y + l.Y) * 0.5f + (l.Far ? 2.3f : 1.5f), l.Z); g.localScale = Vector3.one * 0.62f; _seeds[i] = g; }
+                if (l.Seed) { var a = path[i - 1]; var g = GainFx.Glow(Set, Theme.Hex(l.Zone == ClimbZone.Cave ? "#8FF7E6" : "#FFE27A"), 1.15f, false); g.localPosition = new Vector3((a.X + l.X) * 0.5f, (a.Y + l.Y) * 0.5f + (l.Far ? 2.3f : 1.5f), l.Z); g.localScale = Vector3.one * 0.62f; _seeds[i] = g; _seedHome[i] = g.localPosition; }
                 var ring = Ring(at + Vector3.up * 0.06f, l.Far ? 1.0f : 0.7f, l.Far ? Theme.Hex("#FFC23D") : Theme.Hex("#9BE8FF"), i * 0.37f); ring.T.localRotation = Quaternion.Euler(90f, 0f, 0f); ring.Tint(0f, 0f); _marks.Add(ring);
                 if (l.Kind == LedgeKind.Bridge)
                 {
@@ -201,7 +201,8 @@ namespace Pofi.Screens
 
         private void Draw(float dt)
         {
-            var t = Time.time; _run.Where(out var x, out var y, out var z); var st = _run.State; var next = _run.Next; if (next != null && st != ClimbState.Fall) { var s = Mathf.Sign(next.X - _run.Here.X); _face = Mathf.MoveTowards(_face, s, dt * (st == ClimbState.Stand ? 7f : 14f)); }      // atlarken yüzü hep gideceği basamakta else if (_run.Done) _face = Mathf.MoveTowards(_face, 0f, dt * 3f);
+            var t = Time.time; _run.Where(out var x, out var y, out var z); var st = _run.State; var next = _run.Next; if (next != null && st != ClimbState.Fall) { var s = Mathf.Sign(next.X - _run.Here.X); _face = Mathf.MoveTowards(_face, s, dt * (st == ClimbState.Stand ? 7f : 14f)); }      // atlarken yüzü hep gideceği basamakta
+            else if (_run.Done) _face = Mathf.MoveTowards(_face, 0f, dt * 3f);
             _sway = Mathf.Lerp(_sway, st == ClimbState.Walk ? 1f : 0f, 1f - Mathf.Exp(-dt * 6f));
             _okti.localPosition = new Vector3(x, y, z); _spin = Mathf.MoveTowards(_spin, 0f, dt / 0.80f); var yaw = Mathf.Lerp(180f, 105f, Mathf.Abs(_face)) * (_face < 0f ? -1f : 1f); if (_run.Done) yaw = 180f + 30f * Mathf.Sin(t * 0.8f) * 0.3f;
             var gust = st == ClimbState.Walk && _run.Here.Kind == LedgeKind.Gust; if (gust) yaw += _run.T * 540f; var flip = _spin > 0f ? 360f * (1f - Mathf.SmoothStep(0f, 1f, 1f - _spin)) : 0f;
@@ -215,7 +216,7 @@ namespace Pofi.Screens
             // dolan halka: yetince altın olur
             var ck = st == ClimbState.Charge ? _run.Charge : 0f; _charge.T.localPosition = _okti.localPosition + Vector3.up * 0.09f; _charge.T.localScale = Vector3.one * Mathf.Lerp(0.55f, 1.35f, ck); _charge.M.SetColor("_Color", _run.Charge >= _run.Need ? Theme.Hex("#FFC23D") : Color.white); _charge.Tint(0f, Mathf.Clamp01(ck * 3f));
             for (var i = 0; i < _marks.Count; i++) { var on = i == _run.At + 1 && !_run.Done && st != ClimbState.Air ? 1f : 0f; var m = _marks[i]; m.Gone = Mathf.MoveTowards(m.Gone, on, dt * 3.5f); m.Tint(0f, m.Gone * 0.95f); if (m.Gone > 0f) m.T.localPosition = new Vector3(_run.Path[i].X, _run.Path[i].Y + 0.07f + 0.05f * Mathf.Sin(t * 3f), _run.Path[i].Z); }
-            foreach (var kv in _seeds) { if (kv.Value == null) continue; if (kv.Key <= _run.At || (kv.Key == _run.At + 1 && st == ClimbState.Air && _run.T > 0.45f)) { var to = _okti.localPosition + Vector3.up; kv.Value.localPosition = Vector3.Lerp(kv.Value.localPosition, to, 1f - Mathf.Exp(-dt * 12f)); kv.Value.localScale = Vector3.MoveTowards(kv.Value.localScale, Vector3.zero, dt * 2.2f); } else kv.Value.localScale = Vector3.one * (0.62f + 0.08f * Mathf.Sin(t * 4f + kv.Key)); }
+            foreach (var kv in _seeds) { if (kv.Value == null) continue; if (kv.Key <= _run.At || (kv.Key == _run.At + 1 && st == ClimbState.Air && _run.T > 0.45f)) { var to = _okti.localPosition + Vector3.up; kv.Value.localPosition = Vector3.Lerp(kv.Value.localPosition, to, 1f - Mathf.Exp(-dt * 12f)); kv.Value.localScale = Vector3.MoveTowards(kv.Value.localScale, Vector3.zero, dt * 2.2f); } else { kv.Value.localScale = Vector3.one * (0.62f + 0.08f * Mathf.Sin(t * 4f + kv.Key)); kv.Value.localPosition = Vector3.Lerp(kv.Value.localPosition, _seedHome[kv.Key], 1f - Mathf.Exp(-dt * 8f)); } }
             if (st == ClimbState.Fall && _run.T > 0.2f) { var target = _okti.localPosition + new Vector3(0f, -0.95f, 0f); _cloud.localPosition = _cloud.localPosition.y < _okti.localPosition.y - 8f ? target + new Vector3(0f, -4f, 0f) : Vector3.Lerp(_cloud.localPosition, target, 1f - Mathf.Exp(-dt * 13f)); } else _cloud.localPosition += Vector3.down * dt * 5f;
             if (_gust != null) for (var i = 0; i < _gust.childCount; i++) { var k = Mathf.Repeat(t * 0.32f + i / (float)_gust.childCount, 1f); var c = _gust.GetChild(i); c.localPosition = new Vector3(Mathf.Sin(k * 9f + i) * 0.25f, k * 8f, 0f); c.localScale = Vector3.one * Mathf.Lerp(1.6f, 2.8f, k) * Mathf.Sin(k * Mathf.PI); }
             var want = _run.Here.Zone == ClimbZone.Cave ? (_run.Here.Kind == LedgeKind.Gust && st == ClimbState.Walk ? _run.T : 0f) : _run.Here.Zone == ClimbZone.Cliff ? 1f : 2f; if (Mathf.Abs(_light - want) > 0.002f) Mood(Mathf.MoveTowards(_light, want, dt * 0.55f));

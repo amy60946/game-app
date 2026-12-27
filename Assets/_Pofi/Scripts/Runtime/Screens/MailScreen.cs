@@ -19,6 +19,10 @@ namespace Pofi.Screens
         private InputField _input;
         private Text _status;
         private bool _sending;
+        private int _loadTurn, _voiceTurn;   // sırası geçen yanıt (eski liste, eski ses) ekrana yazılmaz
+        private readonly List<Object> _media = new List<Object>();   // indirilen resim ve sesler: ekran kapanınca bellekten de gider
+
+        private void OnDestroy() { foreach (var o in _media) if (o != null) Destroy(o); }
         private static readonly Dictionary<string, string> StickerIcons = new Dictionary<string, string>
         {
             { "heart", "ui_heart" }, { "star", "ui_star" }, { "party", "ui_gift" }, { "thumbs_up", "ui_check" }, { "love_you", "ui_heart" },
@@ -40,11 +44,12 @@ namespace Pofi.Screens
 
         private async void Load()
         {
-            var list = await App.RefreshMail();
-            await App.RefreshGifts();
+            var app = App; var turn = ++_loadTurn;
+            var list = await app.RefreshMail();
+            await app.RefreshGifts();
             if (this == null) return;
             if (list == null && App.PendingGifts.Count == 0) { _status.text = T("mail.offline"); return; }
-            Render(list ?? new List<MailMessage>());
+            if (turn == _loadTurn) Render(list ?? new List<MailMessage>());   // bu arada mektup gönderildiyse yeni liste zaten ekranda
             if (list == null) return;
             if (MailBox.UnreadCount(list) > 0)
             {
@@ -52,9 +57,9 @@ namespace Pofi.Screens
                 var shown = list.Skip(System.Math.Max(0, list.Count - 60)).ToList();
                 var until = shown.Count > 0 ? shown.Max(m => m.CreatedAt) : (System.DateTime?)null;
                 int? n;
-                try { n = await App.Mail.MarkReadAsync(until); } catch (System.Exception) { return; }   // çevrimdışı: sonra yeniden denenir
-                if (n == null || this == null) return;   // hata: sayaç değişmez
-                App.MailRead();
+                try { n = await app.Mail.MarkReadAsync(until); } catch (System.Exception) { return; }   // çevrimdışı: sonra yeniden denenir
+                if (n == null || app == null) return;   // hata: sayaç değişmez
+                app.MailRead();   // çocuk bu arada adaya dönse de okundu: kutunun bayrağı iner
             }
         }
 
@@ -239,8 +244,9 @@ namespace Pofi.Screens
             Audio.Sfx.Play(Audio.SfxKind.Whoosh);
             if (_input != null && kind == MailBox.Text) _input.text = "";
             App.RecordActivity("mail_sent");
+            var turn = ++_loadTurn;
             var list = await App.RefreshMail();
-            if (this != null && list != null) Render(list);
+            if (this != null && list != null && turn == _loadTurn) Render(list);
         }
 
         private async void LoadPhoto(string path, RawImage img, Text hint)
@@ -254,7 +260,7 @@ namespace Pofi.Screens
                 while (!op.isDone) await System.Threading.Tasks.Task.Yield();
                 if (this == null || img == null) return;
                 if (req.result != UnityWebRequest.Result.Success) { hint.text = T("mail.photo_later"); return; }
-                var tex = DownloadHandlerTexture.GetContent(req);
+                var tex = DownloadHandlerTexture.GetContent(req); _media.Add(tex);
                 img.texture = tex; img.color = Color.white; hint.gameObject.SetActive(false);
                 var rt = img.rectTransform; var k = Mathf.Min(rt.sizeDelta.x / tex.width, rt.sizeDelta.y / tex.height);
                 rt.sizeDelta = new Vector2(tex.width * k, tex.height * k);
@@ -265,16 +271,17 @@ namespace Pofi.Screens
 
         private async void PlayVoice(string path)
         {
+            var turn = ++_voiceTurn;
             var url = await App.Mail.MediaUrlAsync(path);
-            if (this == null) return;
+            if (this == null || turn != _voiceTurn) return;   // bu arada başka sesli mektuba dokunuldu
             if (url == null) { Toast.Post(App.Overlay.transform, Th, T("mail.voice_later")); return; }
             using (var req = UnityWebRequestMultimedia.GetAudioClip(url, AudioType.UNKNOWN))
             {
                 var op = req.SendWebRequest();
                 while (!op.isDone) await System.Threading.Tasks.Task.Yield();
-                if (this == null) return;
+                if (this == null || turn != _voiceTurn) return;
                 if (req.result != UnityWebRequest.Result.Success) { Toast.Post(App.Overlay.transform, Th, T("mail.voice_later")); return; }
-                var clip = DownloadHandlerAudioClip.GetContent(req);
+                var clip = DownloadHandlerAudioClip.GetContent(req); _media.Add(clip);
                 if (_voice == null) _voice = gameObject.AddComponent<AudioSource>();
                 _voice.clip = clip; _voice.Play();
             }

@@ -38,7 +38,7 @@ namespace Pofi.Screens
 
         protected override void Restart()
         {
-            NewSet("Festival"); Rnd = new System.Random(DaySeed); _g = new DrumParade(Band, DaySeed); _drums.Clear(); _rings.Clear(); _hit.Clear(); _lamps.Clear(); _friends.Clear(); _slots.Clear(); _slot = _made = 0; _shownPart = -1; _beat = _end = _jump = 0f; _photo = _rewarded = false;
+            NewSet("Festival"); _eights = 0; Rnd = new System.Random(DaySeed); _g = new DrumParade(Band, DaySeed); _drums.Clear(); _rings.Clear(); _hit.Clear(); _lamps.Clear(); _friends.Clear(); _slots.Clear(); _slot = _made = 0; _shownPart = -1; _beat = _end = _jump = 0f; _photo = _rewarded = false;
             // sokak: ortası toprak patika, yanları çimen; arkada tepe ve orman
             float H(float x, float z) => 0.03f * Mathf.Sin(x * 1.3f + z * 0.7f) + Mathf.Max(0f, Mathf.Abs(x) - 8f) * 0.17f + Mathf.Max(0f, z - 34f) * 0.10f;
             Land("Street", H, (x, z, y) => { var n = Mathf.PerlinNoise(x * 0.35f + 7f, z * 0.35f); var ince = Nature.On ? (Mathf.PerlinNoise(x * 1.9f, z * 1.9f + 4f) - 0.5f) * 0.9f : 0f; var road = Mathf.InverseLerp(Nature.On ? 3.6f : 3.9f, Nature.On ? 3.0f : 2.7f, Mathf.Abs(x + 0.35f * Mathf.Sin(z * 0.24f)) + (n - 0.5f) * 1.4f + ince); var c = Color.Lerp(Color.Lerp(Grass, GrassDark, n), Earth, road); c.a = Nature.On ? road : road > 0.5f ? 0f : 1f; return c; }, -34f, 34f, -10f, 62f, 0.8f, Nature.On ? 512 : 256).GetComponent<MeshRenderer>().sharedMaterial.SetFloat("_Kova", Nature.On ? 1f : 0f);      // gerçek görünümde sokak basılmış kumdur: saydamlık kumun payı, _Kova rengin koyuluğunu kuma geçirir
@@ -117,7 +117,7 @@ namespace Pofi.Screens
                 case DrumEvent.Beat: _beat = 1f; if (_g.Part != DrumPart.Done) Audio.Sfx.Drum(4); break;
                 case DrumEvent.Hit:
                     foreach (var p in _lamps) if (p.N.State == DrumNoteState.Hit && p.To == default) { p.From = p.T.localPosition; p.To = _slots[_slot++ % _slots.Count]; p.K = 0f; Burst(p.N.Lane, 7); foreach (var f in _friends) if (f.Lane == p.N.Lane) f.Hop = 1f; }
-                    if (_g.Lit % 8 == 0) { Audio.Haptics.Medium(); Bring(); } break;
+                    if (_g.Lit / 8 > _eights) { _eights = _g.Lit / 8; Audio.Haptics.Medium(); Bring(); } break;      // iki parmak aynı karede vurunca 8. nota atlanmasın
                 case DrumEvent.Float: foreach (var p in _lamps) if (p.N.State == DrumNoteState.Floated && !p.Up && p.To == default) { p.Up = true; p.From = p.T.localPosition; p.K = 0f; } break;
                 case DrumEvent.PartDone: Bring(); Bring(); if (_g.Part == DrumPart.Second) { Say.Say(T("fest.second"), 2.6f); Fill(); } if (_pet != null) RealAssets.Play(_pet, "happy"); Audio.Sfx.Play(Audio.SfxKind.Success); break;
                 case DrumEvent.YourRhythm: Say.Say(T("fest.own"), 3.6f); _strip.gameObject.SetActive(true); Strip(); break;
@@ -133,6 +133,7 @@ namespace Pofi.Screens
             if (_rewarded) return; _rewarded = true; App.SaveTogether(() => { App.RecordActivity("festival_lit"); _xp = 15 + (IslandEvents.ClaimFestival(App.State.Events, XpSystem.DayNumber(App.LocalNow)) ? IslandEvents.FestivalXp : 0); Earn(-1, _xp); });   // günün ilki 40, sonrakiler 15
         }
 
+        private int _eights; private float[] _near = new float[0];
         private void Bring() { if (_made < _friends.Count) { _friends[_made].In = Mathf.Max(0.01f, _friends[_made].In); _made++; } }
 
         /// <summary>Kendi ritmi: 16 yarım vuruşluk şerit; vurulan yer davulun renginde dolar, o anki yer büyür (çocuğun ilk notası).</summary>
@@ -153,7 +154,8 @@ namespace Pofi.Screens
         {
             var t = Time.time; _beat = Mathf.MoveTowards(_beat, 0f, dt * 3.2f); _jump = Mathf.MoveTowards(_jump, 0f, dt * 3.4f); var pulse = _beat * _beat; if ((_g.Part == DrumPart.Own || _g.Part == DrumPart.Echo) && _strip != null && _strip.gameObject.activeSelf) Strip();
             for (var i = 0; i < _drums.Count; i++) { _hit[i] = Mathf.MoveTowards(_hit[i], 0f, dt * 4.5f); var k = _hit[i]; _drums[i].localScale = new Vector3(1.12f * (1f + 0.07f * k), 1.12f * (1f - 0.13f * Mathf.Sin(k * Mathf.PI)), 1.12f * (1f + 0.07f * k)); }
-            var near = new float[_drums.Count]; for (var i = 0; i < near.Length; i++) near[i] = 99f;
+            if (_near.Length != _drums.Count) _near = new float[_drums.Count];
+            var near = _near; for (var i = 0; i < near.Length; i++) near[i] = 99f;
             for (var i = _lamps.Count - 1; i >= 0; i--)
             {
                 var p = _lamps[i]; if (p.Up)          // kaçan fener gökyüzüne süzülür
