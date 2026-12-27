@@ -987,6 +987,7 @@ namespace Pofi.Screens
             var counter = App.QuestGo;
             App.QuestGo = null;
             if (string.IsNullOrEmpty(counter) || _world.Walker == null) return;
+            App.State.Counters.Roll(App.LocalNow);   // gece yarısından sonra dünün sayısıyla karşılaştırma
             _questGoCounter = counter; _questGoFrom = App.State.Counters.TodayCount(counter); _questGoT = 0f; _pinGo = false;
             var (kind, arg) = Logic.Meta.QuestGo.For(counter, App.Map.Regions);
             if (kind == Logic.Meta.QuestGo.Kind.Pet)
