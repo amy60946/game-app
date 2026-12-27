@@ -30,6 +30,8 @@ def cik():
 
 bas0 = c.boy(); s0, k0 = ekran(); print("başlangıç", s0, "XP", k0.get("Xp.TotalXp"))
 if s0 in ("?", "Login", "LoginScreen"): c.yolla(["login " + KOD]); time.sleep(6); s0, k0 = ekran()
+def gir(kod): bas(kod[:3] + " ") or c.yolla(["login " + kod]); time.sleep(6); return ekran()
+if k0.get("ChildId") not in (None, "child_b"): cik(); s0, k0 = gir(KOD); print("önceki denemede başka çocuk açıktı; şimdi", k0.get("ChildId"), k0.get("Xp.TotalXp"))      # yoksa iki ayrı çocuğun ilerlemesi karşılaştırılır
 xp = k0.get("Xp.TotalXp"); satir("çıkış yapılınca giriş ekranı gelir", cik(), ekran()[0])
 if link("pofiadasi://baglan?kod=ZZZZZZ"): bas("Adaya gir"); satir("yanlış kod kabul edilmez", ekran()[0] in ("?", "Login", "LoginScreen"), ekran()[0])
 for u in ("pofiadasi://baglan?kod=", "pofiadasi://baglan?kod=%00%ff" + "A" * 400, "pofiadasi://baska?x=1", "pofiadasi://baglan?kod=<b>1</b>"):
@@ -39,5 +41,7 @@ else: bas(KOD[:3] + " ") or c.yolla(["login " + KOD])
 time.sleep(5); s, k = ekran()
 satir("doğru kodla girilir", s not in ("?", "Login", "LoginScreen"), s); satir("çıkıp girince ilerleme durur", k.get("Xp.TotalXp") == xp, f"{xp} → {k.get('Xp.TotalXp')}")
 if link("pofiadasi://baglan?kod=ZZZZZZ"): satir("oyundayken gelen bağlantı oturumu bozmaz", ekran()[0] not in ("?", "Login", "LoginScreen"), ekran()[0])
+cik(); a = gir("A1A1A1")[1]; cik(); s, k = gir(KOD)      # aynı cihazda iki çocuk: biri çıkıp öteki girince ilerlemeler karışmaz
+satir("iki çocuğun ilerlemesi karışmaz", a.get("ChildId") == "child_a" and k.get("ChildId") == "child_b" and k.get("Xp.TotalXp") == xp, f"A1 {a.get('Xp.TotalXp')} · B2 {k.get('Xp.TotalXp')}")
 h1 = c.hatalar(c.oku(bas0)[0]); ok = c.ac(); time.sleep(6); s, k = ekran(); satir("kapatıp açınca oturum ve ilerleme durur", ok and s not in ("?", "Login", "LoginScreen") and k.get("Xp.TotalXp") == xp, f"{s} {k.get('Xp.TotalXp')}")
 h = h1 + c.hatalar(c.oku(0)[0]); print(f"TOPLAM oldu {n[0]} olmadı {n[1]} hata {len(h)}"); [print("   HATA", x[:200]) for x in h[:8]]
