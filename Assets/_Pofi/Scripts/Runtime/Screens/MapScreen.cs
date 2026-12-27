@@ -296,7 +296,7 @@ namespace Pofi.Screens
         {
             if (_mailWrap == null || !_mailWrap.gameObject.activeSelf) return 282f;
             var left = Root.rect.width - 190f - half;
-            return Mathf.Lerp(282f, 257f * G + 40f, Mathf.InverseLerp(left - 120f, left, x));
+            return Mathf.Lerp(282f, 257f * G + 72f, Mathf.InverseLerp(left - 120f, left, x));
         }
 
         private static bool TagsMeet(RectTransform a, RectTransform b)
