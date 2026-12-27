@@ -47,8 +47,8 @@ namespace Pofi.Logic.Data
             return new GameData(pets, items, levels) { Collection = col, Badges = badges, DailyQuests = dq.Quests, DailyQuestsPerDay = dq.PerDay, SunBook = sun, Story = story };
         }
 
-        public PetSpeciesDef Pet(string id) => _pets.TryGetValue(id, out var p) ? p : null;
-        public ItemDef Item(string id) => _items.TryGetValue(id, out var i) ? i : null;
+        public PetSpeciesDef Pet(string id) => id != null && _pets.TryGetValue(id, out var p) ? p : null;
+        public ItemDef Item(string id) => id != null && _items.TryGetValue(id, out var i) ? i : null;
 
         /// <summary>Veri tutarlılığı. Boş liste = hatasız.</summary>
         public List<string> Validate()

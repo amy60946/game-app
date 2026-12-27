@@ -49,7 +49,7 @@ namespace Pofi.Logic.App
         public static string Label(GameState s) => Label(BasicsCount + DoneCount(s));
 
         /// <summary>Giyilebilir eşya mı (katalogdan; <see cref="Configure"/>)? Varsayılan: hiçbiri.</summary>
-        public static Func<string, bool> IsWearable = id => false;
+        public static Func<string, bool> IsWearable;
         /// <summary>Sv1'de alınabilen en ucuz giyilebilir eşyanın fiyatı (hoş geldin coin'i bunu karşılar).</summary>
         public static int FirstWearPrice = 15;
 
@@ -79,7 +79,7 @@ namespace Pofi.Logic.App
             data?.Items.Where(i => i.IsWearable && Shop.Shelf.OnSale(i) && i.Level <= 1 && i.Price > 0 && i.Price <= coins)
                 .OrderBy(i => i.Fancy).ThenBy(i => i.Price).FirstOrDefault();
 
-        private static bool OwnsWearable(GameState s) => s.Inventory.Owned.Any(id => IsWearable(id));
+        private static bool OwnsWearable(GameState s) => IsWearable != null && s.Inventory.Owned.Any(IsWearable);
 
         public static readonly IReadOnlyList<GuideStep> Steps = new List<GuideStep>
         {

@@ -21,7 +21,6 @@ namespace Pofi.Logic.Auth
             _maxDelay = TimeSpan.FromSeconds(maxDelaySeconds);
         }
 
-        public int Failures => _failures;
 
         public TimeSpan Remaining(DateTime nowUtc) =>
             nowUtc >= _lockedUntilUtc ? TimeSpan.Zero : _lockedUntilUtc - nowUtc;

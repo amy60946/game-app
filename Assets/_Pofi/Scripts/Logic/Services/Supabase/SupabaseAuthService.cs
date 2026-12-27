@@ -12,7 +12,9 @@ namespace Pofi.Logic.Services.Supabase
     public sealed class HttpReply
     {
         public int Status;
-        public string Body;
+        private string _body = "";
+        /// <summary>Hiç null olmaz (gövdesiz yanıt boş yazıdır): okuyanlar tek tek denetlemesin.</summary>
+        public string Body { get => _body; set => _body = value ?? ""; }
     }
 
     /// <summary>HTTP soyutlaması: Unity'de UnityWebRequest, testlerde sahte. Ağ hatasında Status = 0.</summary>

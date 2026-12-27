@@ -15,7 +15,6 @@ namespace Pofi.Logic.App
         public string Trigger;    // ne zaman gösterilir (belgede açıklama)
         public string DoneWhen;   // ne zaman tamamlanır
         public string CaptionKey => "tip." + Id;
-        public string VoiceId => "vo_tip_" + Id;    // seslendirme kaydı adı (sonra)
     }
 
     /// <summary>

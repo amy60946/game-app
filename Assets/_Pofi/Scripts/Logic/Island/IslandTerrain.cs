@@ -570,8 +570,6 @@ namespace Pofi.Logic.Island
 
         // ------------------------------------------------------------------ bölgeler
 
-        /// <summary>Bölge yapısının dönüşü (derece): 0 = önü güneye (−z, kuşbakışı kameraya) bakar.</summary>
-        public static float FacingDeg(RegionDef r) => r.Yaw;
 
         /// <summary>Kapı noktası: yapının önünde, tabanın hemen dışında.</summary>
         public (float x, float z) Door(RegionDef r)

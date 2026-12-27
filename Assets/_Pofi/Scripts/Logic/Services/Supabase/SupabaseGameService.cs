@@ -44,6 +44,13 @@ namespace Pofi.Logic.Services.Supabase
 
         private static bool Ok(HttpReply r) => r.Status >= 200 && r.Status < 300;
 
+        /// <summary>"ok" alanı olan işlem yanıtı; değilse null (200 ile gelen giriş sayfası, boş ya da yarım gövde "reddedildi" sayılmaz).</summary>
+        private static JObject Answer(HttpReply r)
+        {
+            try { return JToken.Parse(string.IsNullOrWhiteSpace(r.Body) ? "null" : r.Body) is JObject o && o["ok"] != null && o["ok"].Type == JTokenType.Boolean ? o : null; }
+            catch (JsonException) { return null; }
+        }
+
         // ------------------------------------------------------------ cüzdan
 
         public async Task<int> GetBalanceAsync(CancellationToken ct = default)
@@ -69,7 +76,7 @@ namespace Pofi.Logic.Services.Supabase
             // geçici sunucu hatası (5xx, 408, 429): kuyrukta kalsın, tekrar denensin; diğer 4xx kalıcı ret (sonsuza dek takılmasın)
             if (r.Status >= 500 || r.Status == 408 || r.Status == 429) return new SpendResponse { Error = ServiceError.Network };
             if (!Ok(r)) return new SpendResponse { Error = ServiceError.Rejected, Balance = -1 };
-            var o = JObject.Parse(r.Body);
+            var o = Answer(r); if (o == null) return new SpendResponse { Error = ServiceError.Network };   // yanıt bizim sunucunun değil (ara sayfa, yarım gövde): kuyrukta kalır, eşya geri alınmaz
             var balance = (int?)o["balance"] ?? 0;
             if ((bool?)o["ok"] == true) return new SpendResponse { Balance = balance };
             var err = (string)o["error"];
@@ -90,7 +97,7 @@ namespace Pofi.Logic.Services.Supabase
             if (r.Status == 0 || r.Status >= 500 || r.Status == 408 || r.Status == 429) return new WelcomeResponse { Error = ServiceError.Network };
             if (r.Status == 401 || r.Status == 403) return new WelcomeResponse { Error = ServiceError.Unauthorized };
             if (!Ok(r)) return new WelcomeResponse { Error = ServiceError.Rejected };
-            var o = JObject.Parse(r.Body);
+            var o = Answer(r); if (o == null) return new WelcomeResponse { Error = ServiceError.Network };
             var ok = (bool?)o["ok"] == true;
             return new WelcomeResponse
             {
@@ -260,7 +267,7 @@ namespace Pofi.Logic.Services.Supabase
             if (!Ok(r)) return new GoalClaim { Ok = false, Error = r.Status == 0 ? "offline" : "server" };
             try
             {
-                var o = JObject.Parse(r.Body);
+                var o = Answer(r); if (o == null) return new GoalClaim { Ok = false, Error = "server" };
                 return new GoalClaim { Ok = (bool?)o["ok"] ?? false, Error = (string)o["error"], Stones = (int?)o["stones"] ?? 0 };
             }
             catch (Newtonsoft.Json.JsonException) { return new GoalClaim { Ok = false, Error = "server" }; }
@@ -280,7 +287,7 @@ namespace Pofi.Logic.Services.Supabase
         public async Task<List<string>> ShelfAsync(CancellationToken ct = default)
         {
             var r = await Get("game_items?select=item_id", ct); Need(r); var list = new List<string>();
-            try { foreach (var o in JArray.Parse(r.Body)) { var id = (string)o["item_id"]; if (!string.IsNullOrEmpty(id)) list.Add(id); } } catch (Newtonsoft.Json.JsonException) { return new List<string>(); }
+            foreach (var o in Rows(r.Body)) if (o["item_id"]?.Type == JTokenType.String) list.Add((string)o["item_id"]);
             return list;
         }
 

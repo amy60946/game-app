@@ -39,7 +39,8 @@ jobs:
       - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9   # v4
         with:
           dotnet-version: "8.0.x"
-      - run: dotnet test tests-dotnet --logger "console;verbosity=normal"
+      # Bütün testler + her işlev en az bir testte çalışıyor mu (27 Aralık 2026)
+      - run: AYRINTI=normal bash tools/kapsam.sh
       - name: Oyuna yalnız yayınlanabilir sunucu anahtarı girer
         run: bash tools/ci/test-server-config.sh
       - name: iPhone imza betiği yalnız kendi sertifikasını iptal eder

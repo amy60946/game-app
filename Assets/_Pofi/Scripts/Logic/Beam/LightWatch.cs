@@ -340,7 +340,6 @@ namespace Pofi.Logic.Beam
             }
         }
 
-        public bool Reaches(float x, float z) => _d[At(x, z)] < float.MaxValue;
 
         /// <summary>Verilen noktadan limana doğru, yol üstünde <paramref name="dist"/> metre ilerisi.</summary>
         public (float X, float Z) Ahead(float x, float z, float dist)

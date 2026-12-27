@@ -33,7 +33,6 @@ namespace Pofi.Logic.Services.Mock
             Coins = startCoins;
         }
 
-        public IReadOnlyCollection<string> ProcessedTxIds => _processedTx.Keys;
 
         // ---------- "ebeveyn" tarafı (geliştirme) ----------
 
