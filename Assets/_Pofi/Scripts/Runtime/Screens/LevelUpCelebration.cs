@@ -37,6 +37,7 @@ namespace Pofi.Screens
 
         /// <summary>Kutlama ekranda mı? (rehber ipuçları ve "sıradaki" haberleri beklesin: üst üste binmesin)</summary>
         public static bool Showing => Open.Count > 0;
+        public const string TipId = "levelup_ok";
         private static LevelUpCelebration Top => Open[Open.Count - 1];
         public static bool Ready => Showing && Top._shownGo && !Top._closing;
 
@@ -146,7 +147,7 @@ namespace Pofi.Screens
             if (_up.To <= Logic.App.Guide.MaxLevel + 1 || Logic.App.Guide.Active(_app.State, _up.To))
             {
                 var go = _go;
-                Coach.Show(_root, "levelup_ok", _app.Loc.Get("guide.levelup_ok"), Logic.App.TipGesture.Tap,
+                Coach.Show(_root, TipId, _app.Loc.Get("guide.levelup_ok"), Logic.App.TipGesture.Tap,
                     () => RectTransformUtility.WorldToScreenPoint(null, go.position), null, 99).HandOnly();
             }
         }

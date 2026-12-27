@@ -158,14 +158,15 @@ namespace Pofi.Screens
             {
                 var e = days[i];
                 var date = new System.DateTime(e.Day * System.TimeSpan.TicksPerDay);
-                var h = 96f + e.Lines.Count * 66f;
+                var lines = e.Lines.FindAll(l => App.Loc.Has(l.Key)); if (lines.Count == 0) continue;      // kaldırılan bir oyunun eski satırı "[anahtar]" diye görünmesin
+                var h = 96f + lines.Count * 66f;
                 var row = Ui.Row(_list, "Day" + e.Day, h);
                 Page.Note(row, Page.Plain);
                 var head = Ui.Label(row, date.ToString("d MMMM", new System.Globalization.CultureInfo("tr-TR")), Th.Font(40), Theme.Hex("#8A5A22"), new Vector2(0.5f, 1f), new Vector2(1180f, 80f), FontStyle.Bold, TextAnchor.MiddleLeft, new Vector2(0f, -44f));
                 Span(head, 44f, 44f);
-                for (var j = 0; j < e.Lines.Count; j++)
+                for (var j = 0; j < lines.Count; j++)
                 {
-                    var l = e.Lines[j];
+                    var l = lines[j];
                     var t = Ui.Label(row, "• " + T(l.Key, l.Args), Th.Font(38), Theme.Hex("#4A2C0A"), new Vector2(0.5f, 1f), new Vector2(1180f, 64f), FontStyle.Normal, TextAnchor.MiddleLeft, new Vector2(0f, -110f - j * 66f));
                     Span(t, 44f, 44f); Ui.FitDown(t);      // kâğıt dar da olsa kartın içinde
                 }

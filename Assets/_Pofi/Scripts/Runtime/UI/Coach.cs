@@ -56,6 +56,8 @@ namespace Pofi.UI
         /// <summary>Metin tablosu (tr.json): coach.skip, coach.skip_ask, coach.skip_yes, coach.skip_no (düğme yazıları seslendirilmez).</summary>
         public static Func<string, string> Text = k => k;
         private CanvasGroup _cg, _skipCg, _askCg;
+        /// <summary>İpucu ekranda mı (pencere ya da kutlama arkasında beklerken değil)?</summary>
+        public bool Shown => _cg == null || _cg.alpha > 0.5f;
         private readonly int _born = ModalMark.Stamp();
         private CandyBanner _bannerBox;
         private RectTransform _skip, _ask;
@@ -354,7 +356,7 @@ namespace Pofi.UI
         private void Update()
         {
             _life += Time.unscaledDeltaTime;
-            if (_cg != null && !_silent) _cg.alpha = Id != ChestMoment.TipId && ChestMoment.AnyMoment || ModalMark.AnyAfter(_born) ? 0f : 1f;
+            if (_cg != null && !_silent) _cg.alpha = Id != ChestMoment.TipId && Id != Screens.LevelUpCelebration.TipId && ChestMoment.AnyMoment || ModalMark.AnyAfter(_born) ? 0f : 1f;
             UpdateIdle();
             if (_asking) { _life = 0f; if (_bannerCg != null) _bannerCg.alpha = 1f; }   // soru açıkken yazı küçülmez
             UpdateCollapse();

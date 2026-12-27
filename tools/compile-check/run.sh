@@ -3,6 +3,8 @@
 # NuGet'teki Unity başvuru derlemeleriyle (2021.3 modülleri + UGUI 2020.3) derler: API'lerin çoğu Unity 6 ile aynıdır,
 # ama bu yalnızca hızlı bir ön kontrol; kesin doğrulama CI'daki GameCI derlemesidir.
 set -euo pipefail
+command -v dotnet >/dev/null || export PATH="$HOME/.dotnet:$PATH"
+command -v dotnet >/dev/null || { echo "DERLENMEDİ: error : dotnet bulunamadı"; exit 1; }      # sessizce "temiz" görünmesin (27 Aralık 2026)
 here="$(cd "$(dirname "$0")" && pwd)"
 ref="${UNITY_REF_DIR:-$here/.ref}"
 mkdir -p "$ref"
@@ -19,4 +21,4 @@ case "${1:-}" in
   android) shift; set -- -p:DefineConstants=UNITY_ANDROID "$@" ;;
   web) shift; set -- -p:DefineConstants=UNITY_WEBGL "$@" ;;
 esac
-dotnet build "$here/RuntimeCheck.csproj" -nologo -v q -p:UnityRef="$ref" "$@"
+if dotnet build "$here/RuntimeCheck.csproj" -nologo -v q -p:UnityRef="$ref" "$@"; then echo "DERLENDİ"; else echo "DERLENMEDİ"; exit 1; fi

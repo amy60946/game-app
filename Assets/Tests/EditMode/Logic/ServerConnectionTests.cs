@@ -22,9 +22,11 @@ namespace Pofi.Tests.Logic
             /// <summary>Sunucu zamanlı yedek işlevleri (game_save_read/sync) bu sahte sunucuda yok sayılır; true ise Handler yanıtlar.</summary>
             public bool ServerClock;
             public Func<string, HttpReply> Handler = u => new HttpReply { Status = 404, Body = "{}" };
+            /// <summary>Çıkış yanıtı bekletilir (yavaş ağ).</summary>
+            public TaskCompletionSource<HttpReply> Logout;
             public Task<HttpReply> SendAsync(string method, string url, IDictionary<string, string> headers, string body, CancellationToken ct)
             {
-                Urls.Add(url);
+                Urls.Add(url); if (Logout != null && url.Contains("/logout")) return Logout.Task;
                 if (!ServerClock && (url.EndsWith("/game_save_read") || url.EndsWith("/game_save_sync")))
                     return Task.FromResult(new HttpReply { Status = 404, Body = "{\"code\":\"PGRST202\"}" });
                 return Task.FromResult(Handler(url));
@@ -105,6 +107,18 @@ namespace Pofi.Tests.Logic
             Assert.AreEqual("c-real", restored.ChildId);
             Assert.AreEqual(AgeBand.B, restored.AgeBand);
             Assert.IsTrue(again.IsServer);
+        }
+
+        /// <summary>Çıkış yanıtı beklenirken yeni kodla girilirse yeni oturumun yolu silinmez, uygulama yeniden açılınca oturum durur (27 Aralık 2026 denetimi).</summary>
+        [Test]
+        public async Task Geciken_cikis_yeni_oturumu_silmez()
+        {
+            var store = new MemorySecureStore(); var http = ServerOk(); http.Logout = new TaskCompletionSource<HttpReply>();
+            RoutedAuthService New() => new RoutedAuthService(new MockAuthService(store, () => _now), new SupabaseAuthService("https://p.supabase.co", "K", http, store, () => _now), store);
+            var router = New(); Assert.IsTrue((await router.SignInWithCodeAsync("XK7P2Q")).Ok);
+            var leaving = router.SignOutAsync(); Assert.IsTrue((await router.SignInWithCodeAsync("XK7P2Q")).Ok);
+            http.Logout.SetResult(new HttpReply { Status = 204 }); await leaving;
+            Assert.IsTrue(router.IsServer); Assert.IsNotNull(await New().RestoreAsync(), "yeniden açılınca kod sorulmaz");
         }
 
         [Test]

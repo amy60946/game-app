@@ -27,7 +27,7 @@ namespace Pofi.World
         {
             switch (kind)
             {
-                case "coconut": { var t = RealAssets.Env("p_coconut", parent, 0.34f); return t != null ? t : Craft.Put(parent, "film_coconut", c => c.With("#7A5030", Craft.Weave).Push(V(0f, 0.17f, 0f)).Ball(V(0.17f, 0.17f, 0.17f), 20, 12).Pop()); }
+                case "coconut": { var hold = new GameObject("film_nut").transform; hold.SetParent(parent, false); var t = GroveCraft.Fruit(0, hold); if (t != null) { t.localScale *= 0.72f; t.localPosition = V(0f, 0.14f, 0f); return hold; } return Craft.Put(parent, "film_coconut", c => c.With("#7A5030", Craft.Weave).Push(V(0f, 0.17f, 0f)).Ball(V(0.17f, 0.17f, 0.17f), 20, 12).Pop()); }
                 case "log": { var t = RealAssets.Env("p_log_v6", parent, 0.4f); return t; }
                 case "boat": { var t = RealAssets.EnvFootprint("p_boat", parent, 2.6f); return t; }
                 case "rock": { var t = RealAssets.EnvFootprint("r_boulder", parent, 1.5f); return t; }
@@ -161,7 +161,7 @@ namespace Pofi.World
         private static void Ceiling(Craft c)
         {
             float Rough(Vector3 d) => 1f + 0.07f * Mathf.Sin(d.x * 9f + d.y * 4f) * Mathf.Cos(d.y * 7f - d.z * 5f) + 0.035f * Mathf.Sin(d.x * 21f - d.y * 17f);
-            c.With("#5B5670", Craft.Stone); c.Push(V(0f, 1.3f, -1.25f)).Ball(V(4.6f, 2.6f, 0.7f), 56, 34, Rough).Pop();
+            c.With("#5B5670", Craft.Stone); c.Push(V(0f, 1.7f, -1.3f)).Ball(V(6.6f, 4.2f, 0.75f), 72, 44, Rough).Pop();
             c.With("#6B6480", Craft.Stone); for (var i = 0; i < 9; i++) { var x = (i - 4f) * 0.92f; c.Push(V(x, 2.95f + 0.16f * Mathf.Cos(i * 2.1f), -0.35f), E(0f, i * 40f, 0f)).Ball(V(0.78f, 0.5f + 0.12f * Mathf.Sin(i * 1.7f), 0.42f), 22, 14, Rough).Pop(); }
         }
 

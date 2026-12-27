@@ -388,7 +388,7 @@ namespace Pofi.Screens
                 Audio.Sfx.Play(Audio.SfxKind.Success);
                 Toast.Cheer(app.Overlay.transform, app.Theme, app.Loc.Get("goal.done_toast", r.Stones), true);
                 app.GrantXp(xp, Logic.Economy.XpSource.Achievement);
-                app.RecordActivity("weekly_goal");
+                app.RecordActivity("weekly_goal"); if (this != null) _goal = null;      // eski hedef düğmesi yeni yanıt gelene kadar yeniden çizilmez
             }
             await app.SyncNow();   // taşlar sunucudan gelir
             if (this == null) return;

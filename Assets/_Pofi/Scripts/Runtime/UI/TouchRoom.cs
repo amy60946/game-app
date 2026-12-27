@@ -42,7 +42,7 @@ namespace Pofi.UI
             if (Selectable.allSelectableCount > _all.Length) _all = new Selectable[Selectable.allSelectableCount * 2];
             var n = Selectable.AllSelectablesNoAlloc(_all); _live.Clear(); var fresh = false;
             for (var i = 0; i < n; i++) { var id = _all[i].GetInstanceID(); _live.Add(id); if (!_seen.TryGetValue(id, out var o)) { _seen[id] = new One(); fresh = true; } else if (!o.Done) fresh = true; }
-            if (_seen.Count > _live.Count) { _gone.Clear(); foreach (var k in _seen.Keys) if (!_live.Contains(k)) _gone.Add(k); foreach (var k in _gone) _seen.Remove(k); }
+            if (_seen.Count > _live.Count) { _gone.Clear(); foreach (var k in _seen.Keys) if (!_live.Contains(k)) _gone.Add(k); foreach (var k in _gone) _seen.Remove(k); _padded.RemoveAll(g => g == null); }
             if (!fresh) { System.Array.Clear(_all, 0, n); return; }
             _now.Clear(); for (var i = 0; i < n; i++) if (_all[i] is Button b && Touched(b) is Graphic g) _now.Add((b, g, On(g.rectTransform)));
             var want = Mathf.Min(TouchArea.Inch * Dpi, Screen.height * 0.12f);

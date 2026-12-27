@@ -83,10 +83,11 @@ namespace Pofi.Logic.Services.Supabase
             if (string.IsNullOrEmpty(refresh) || string.IsNullOrEmpty(child)) return null;
             var r = await _http.SendAsync("POST", _url + "/auth/v1/token?grant_type=refresh_token", Headers(false),
                 JsonConvert.SerializeObject(new { refresh_token = refresh }), ct);
-            Current = JsonConvert.DeserializeObject<StoredChild>(child)?.ToSession();
+            try { Current = JsonConvert.DeserializeObject<StoredChild>(child)?.ToSession(); } catch (JsonException) { Current = null; }
+            if (Current == null) return null;      // cihazdaki oturum bilgisi bozuk: açılış durmaz, giriş ekranı gelir
             if (!SessionGone(r.Status)) { if (r.Status < 200 || r.Status >= 300) return Current; }   // çevrimdışı, geçici hata (408/429/5xx): yerel oturumla devam (FR-AUTH-2)
             else { Current = null; return null; }   // yalnız 400/401/403: yenileme anahtarı geçersiz
-            TakeSession(JObject.Parse(r.Body));
+            try { TakeSession(JObject.Parse(r.Body)); } catch (JsonException) { }      // okunamayan yanıt: çevrimdışı gibi sürer, sonraki eşitlemede yenilenir
             return Current;
         }
 

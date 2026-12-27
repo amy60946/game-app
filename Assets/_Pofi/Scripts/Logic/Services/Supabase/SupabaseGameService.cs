@@ -34,12 +34,15 @@ namespace Pofi.Logic.Services.Supabase
             _store = store;
         }
 
-        private Task<HttpReply> Rpc(string fn, object args, CancellationToken ct)
+        /// <summary>200 ile gelen ama JSON olmayan gövde (otel, okul ağı giriş sayfası) sunucunun yanıtı değildir: bağlantı yokmuş gibi davranılır, bekleyen iş kuyrukta kalır.</summary>
+        private static HttpReply Real(HttpReply r) => Ok(r) && (r.Body ?? "").TrimStart().StartsWith("<", StringComparison.Ordinal) ? new HttpReply { Status = 0, Body = "" } : r;
+
+        private async Task<HttpReply> Rpc(string fn, object args, CancellationToken ct)
         {
             var h = new Dictionary<string, string> { ["apikey"] = _anonKey, ["Content-Type"] = "application/json" };
             var t = _token();
             if (!string.IsNullOrEmpty(t)) h["Authorization"] = "Bearer " + t;
-            return _http.SendAsync("POST", _url + "/rest/v1/rpc/" + fn, h, JsonConvert.SerializeObject(args ?? new { }), ct);
+            return Real(await _http.SendAsync("POST", _url + "/rest/v1/rpc/" + fn, h, JsonConvert.SerializeObject(args ?? new { }), ct));
         }
 
         private static bool Ok(HttpReply r) => r.Status >= 200 && r.Status < 300;
@@ -223,7 +226,7 @@ namespace Pofi.Logic.Services.Supabase
 
         public async Task<ServiceError> UnregisterPushTokenAsync(string token, CancellationToken ct = default)
         {
-            if (!App.ChildPush.ValidToken(token)) return ServiceError.Rejected;
+            if (App.ChildPush.PlatformOf(token) == null) return ServiceError.Rejected;      // iki platformun anahtarı da silinir (Android kalıyordu, 27 Aralık 2026)
             var r = await Rpc("unregister_push_token", new { p_token = token }, ct);
             if (r.Status == 0 || r.Status >= 500) return ServiceError.Network;
             return Ok(r) ? ServiceError.None : ServiceError.Rejected;
@@ -541,6 +544,8 @@ namespace Pofi.Logic.Services.Supabase
             return r.Body;
         }
 
+        public Func<string, string> MergeConflict { get; set; }
+
         public async Task<ServiceError> SaveRemoteAsync(string json, CancellationToken ct = default)
         {
             JToken data;
@@ -573,6 +578,11 @@ namespace Pofi.Logic.Services.Supabase
                     var theirs = res["data"];
                     RemoteUpdatedAt = at;
                     if (theirs != null && theirs.Type != JTokenType.Null && XpOf(theirs) > XpOf(data)) return ServiceError.Rejected;
+                    if (MergeConflict != null && theirs != null && theirs.Type != JTokenType.Null)
+                    {
+                        var merged = MergeConflict(theirs.ToString(Formatting.None)); if (merged == null) return ServiceError.Rejected;
+                        data = JToken.Parse(merged);
+                    }
                     seen = at;
                 }
                 if (_clock >= 0) return ServiceError.Rejected;   // iki denemede de yarış: sonraki senkronda yeniden

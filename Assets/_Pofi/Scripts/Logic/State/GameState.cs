@@ -95,8 +95,9 @@ namespace Pofi.Logic.State
 
         [JsonIgnore] public bool HasPet => !string.IsNullOrEmpty(PetId) && !string.IsNullOrEmpty(PetName);
 
-        /// <summary>Okunurken bir bölümü boş bulunup tamamlandı (kayda yazılmaz).</summary>
-        [JsonIgnore] public bool Healed;
+        /// <summary>Okunurken boş bulunup başlangıç değeriyle açılan bölümler (virgülle). Kayda da yazılır: sunucudaki sağlam yedekten geri alınana kadar unutulmaz (<see cref="SaveMend"/>).</summary>
+        public string MendParts;
+        [JsonIgnore] public bool Healed => !string.IsNullOrEmpty(MendParts);
 
         /// <summary>
         /// Varsayılanı dolu olan iç nesneler kayıtta da var mı; okurken tamamlanan (<see cref="Healed"/>) kayıt da eksik sayılır (bozuk ya da elle değiştirilmiş yedekte null olabilir; WebGL'de null başvuru ölümcül).
@@ -150,12 +151,13 @@ namespace Pofi.Logic.State
                 var schema = obj.Value<int?>("Schema") ?? 0;
                 if (schema > GameState.CurrentSchema) return null; // daha yeni sürümün kaydı: dokunma
                 Migrate(obj, schema);
-                // bir bölümü bütünüyle boş kayıt: cihazda başlangıç değeriyle açılır (çocuk kilitli kalmaz); sunucudaki böyle bir yedek ne alınır ne üstüne yazılır
-                var healed = obj.Properties().Any(q => q.Value.Type == JTokenType.Null && typeof(GameState).GetField(q.Name) is System.Reflection.FieldInfo f && !f.FieldType.IsValueType && f.FieldType != typeof(string) && f.GetValue(Fresh) != null);
-                foreach (var empty in obj.Descendants().Where(t => t.Type == JTokenType.Null && t.Parent is JArray).ToList()) empty.Remove();   // listede boş öğe
+                // bir bölümü (ya da bölümün içi) boş kayıt: cihazda başlangıç değeriyle açılır (çocuk kilitli kalmaz), boş bulunan bölümler not edilir; sunucudaki böyle bir yedek ne alınır ne üstüne yazılır
+                var parts = SaveMend.Empty(obj, Fresh);
+                SaveMend.FillArrays(obj);
                 var state = obj.ToObject<GameState>(JsonSerializer.Create(Reading));
                 state?.Stats?.Repair();
-                if (state != null) state.Healed = healed;
+                if (state != null && parts.Count > 0) state.MendParts = string.Join(",", parts.Union(SaveMend.Parts(state)));
+                state?.Story?.Diary.ForEach(d => d.Lines.RemoveAll(l => string.IsNullOrEmpty(l.Key)));   // anahtarı boş günlük satırı Defter'i durduruyordu (27 Aralık 2026)
                 state?.Skills?.Normalize();   // eski beceri anahtarları (23 Ekim 2026 öncesi) → yeni altı beceri
                 return state;
             }

@@ -228,6 +228,7 @@ namespace Pofi.Tests.Logic
             Assert.IsFalse(Guide.HutFogLost(s, 1), "taş konmadı: çocuk koyacak");
             Assert.AreEqual(PlaceResult.Repaired, TestData.Load().SunBook.PlaceOne(s.SunStones, SunStoneBook.HutSpot));
             // oyun burada kapandı: taş kayıtta, etkinlik sayılmadı
+            Guide.Start(s, 1);      // oyun yeniden açıldı: adım sessizce geçilmez, ada kurulurken ödülüyle sayılır
             Assert.IsTrue(Guide.HutFogLost(s, 1));
             Assert.AreEqual("clear", Do(s, Guide.HutFogCleared).Single().Id, "ada yeniden kurulunca adım tamamlanır");
             Assert.IsFalse(Guide.HutFogLost(s, 1), "bir kez");

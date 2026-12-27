@@ -46,7 +46,7 @@ namespace Pofi.UI
         }
 
         /// <summary>Sahne ya da ödül anı (sandık, seviye, büyüme kartı) sürerken haber bekler: "Harika!" düğmesinin üstüne biniyordu (27 Aralık 2026).</summary>
-        private static bool Wait => StageView.Hidden || ChestMoment.AnyMoment && !OysterMoment.Showing;   // istiridyenin yazısı kendi haberidir, onunla birlikte görünür
+        private static bool Wait => StageView.Hidden || ChestMoment.OtherMoment;   // istiridyenin yazısı kendi haberidir, onunla birlikte görünür
 
         private void Update()
         {

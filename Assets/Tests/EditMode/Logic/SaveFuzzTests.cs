@@ -43,6 +43,55 @@ namespace Pofi.Tests.Logic
             Pofi.Logic.Island.SunStoneBook.Counter(s.SunStones, s.Rewards.KnownSpendable); LevelGifts.Claim(s, d, new LevelUp { From = 1, To = 3 }); SaveCodec.Serialize(s, Now);
         }
 
+        /// <summary>Oynanmış sağlam kayıt hiçbir zaman "boş bölümlü" sayılmaz (sayılsaydı sunucudaki yedek kilitlenirdi).</summary>
+        [Test]
+        public void Saglam_kayit_eksik_sayilmaz()
+        {
+            foreach (var s in new[] { GameState.NewFor("c", Now), Rich() })
+            {
+                Play(s); var back = SaveCodec.Deserialize(SaveCodec.Serialize(s, Now)); Assert.IsTrue(back.IsComplete(), back.MendParts); Assert.IsFalse(back.Healed);
+            }
+        }
+
+        /// <summary>Bölümü ya da bölümün içi boş çıkan kayıt sunucudaki sağlam yedekle tamamlanır; bu bilgi uygulama kapansa da unutulmaz ve sonradan kazanılan kaybolmaz (27 Aralık 2026 denetimi).</summary>
+        [Test]
+        public void Bos_cikan_bolum_yedekten_geri_gelir([Values("Inventory", "Inventory.Owned", "Collection", "Badges", "Counters.Totals", "Garden", "SeenTips", "Friends.Met")] string yol)
+        {
+            var backup = Rich(); var json = JObject.Parse(SaveCodec.Serialize(Rich(), Now)); var part = yol.Split('.')[0];
+            if (yol.Contains(".")) json[part][yol.Split('.')[1]] = null; else json[part] = null;
+            var s = SaveCodec.Deserialize(json.ToString()); Assert.AreEqual(part, s.MendParts); Assert.IsFalse(s.IsComplete());
+            s = SaveCodec.Deserialize(SaveCodec.Serialize(s, Now)); Assert.IsTrue(s.Healed, "uygulama kapanınca unutulmaz");
+            s.Inventory.Owned.Add("yeni_esya"); s.SeenTips.Add("yeni");
+            SaveMend.From(s, backup); Assert.IsTrue(s.IsComplete());
+            Assert.IsTrue(s.Inventory.Owned.Contains("yeni_esya") && s.SeenTips.Contains("yeni"), "sonradan kazanılan durur");
+            Assert.IsTrue(Rich().Inventory.Owned.All(s.Inventory.Owned.Contains) && s.SeenTips.Contains("x") && s.Collection.Count == 1 && s.Badges.Count == 1 && s.Counters.Total("pet_fed") == 3 && s.Friends.Met.Contains("pet_15"));
+        }
+
+        [Test]
+        public void Dizideki_bos_oge_gostergeleri_kaydirmaz()
+        {
+            var j = JObject.Parse(SaveCodec.Serialize(Rich(), Now)); j["Stats"]["Values"] = JArray.Parse("[90,null,30,60]");
+            CollectionAssert.AreEqual(new[] { 90f, 80f, 30f, 60f }, SaveCodec.Deserialize(j.ToString()).Stats.Values);
+        }
+
+        /// <summary>Anahtarı boş günlük satırı Defter'i durduruyordu; satır kaldırılır, günün öbür satırları kalır.</summary>
+        [Test]
+        public void Anahtari_bos_gunluk_satiri_acilista_kalkar()
+        {
+            var j = JObject.Parse(SaveCodec.Serialize(Rich(), Now)); j["Story"]["Diary"] = JArray.Parse("[{\"Day\":5,\"Lines\":[{\"Key\":null},{\"Key\":\"diary.gathered\",\"Args\":[null]}]}]");
+            var d = SaveCodec.Deserialize(j.ToString()).Story.Diary; Assert.AreEqual(1, d[0].Lines.Count); Assert.AreEqual("", d[0].Lines[0].Args[0]);
+        }
+
+        /// <summary>Rozet listesi boş çıkınca hak edilmiş rozetler XP vermeden geri konur; balık sayacı koleksiyonla aynı olur.</summary>
+        [Test]
+        public void Bos_rozet_listesi_ikinci_kez_xp_vermez()
+        {
+            var d = TestData.Load(); var s = Rich(); foreach (var b in d.Badges) s.Counters.Totals[b.Counter] = 9999; s.Badges.Clear(); s.MendParts = "Badges";
+            SaveMend.Settle(s, d); Assert.AreEqual(d.Badges.Count, s.Badges.Count); Assert.IsEmpty(Badges.Evaluate(d.Badges, s.Counters, s.Badges));
+            var f = GameState.NewFor("c", Now); var fish = d.Collection.Where(e => e.Category == "fish").ToList(); foreach (var e in fish.Skip(1)) f.Collection.Add(e.Id);
+            SaveMend.Settle(f, d); CollectionBook.Discover(f.Collection, fish[0], f.Counters); Assert.AreEqual(fish.Count, f.Counters.Total("fish_species"));
+        }
+
         /// <summary>Çıkarılan oyunların (masa oyunları, eski 2B küçük oyunlar; 27 Aralık 2026, etiket arsiv/kapali-ozellikler-2026-12) kalıntısı olan eski kayıt aynen açılır ve o bölümler silinmez.</summary>
         [Test]
         public void Cikarilan_oyunlarin_eski_kaydi_acilir_ve_saklanir()

@@ -12,10 +12,11 @@ namespace Pofi.Logic.Core
 
         public Localization(string json) { _s = JsonConvert.DeserializeObject<File>(json).Strings; }
 
-        public bool Has(string key) => _s.ContainsKey(key);
+        public bool Has(string key) => key != null && _s.ContainsKey(key);
 
         public string Get(string key, params object[] args)
         {
+            if (key == null) return "";
             if (!_s.TryGetValue(key, out var v)) return "[" + key + "]";
             var r = Named(args == null || args.Length == 0 ? v : string.Format(v, args));
             if (_s.TryGetValue(key + ".say", out var say)) Remember(r, Named(args == null || args.Length == 0 ? say : string.Format(say, args)));

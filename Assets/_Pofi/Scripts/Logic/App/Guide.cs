@@ -173,6 +173,7 @@ namespace Pofi.Logic.App
         {
             if (s == null) return;
             CatchUpHutFog(s, level);
+            if (HutFogLost(s, level)) return;      // sis kalkarken oyun kapanmıştı: adım ada kurulurken ödülüyle sayılır, burada sessizce geçilmez (27 Aralık 2026)
             if (level > MaxLevel && DoneCount(s) == 0) { s.SeenTips.Add(DoneFlag); return; }
             OnActivity(s, level, null);
         }

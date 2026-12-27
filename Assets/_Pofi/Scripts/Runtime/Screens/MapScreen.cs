@@ -810,7 +810,7 @@ namespace Pofi.Screens
 
         private string LockedText(RegionView v) =>
             v.Spot != null && v.StonesLeft > 0 ? T("map.locked_stones", v.Region.Name, v.StonesLeft)
-            : v.OnHold ? T("map.soon", v.Region.Name) : T("map.locked", v.Region.Name, TurkishSuffix.Locative(v.UnlockLevel));
+            : v.OnHold ? T("map.soon", v.Region.Name) : T("map.locked", v.Region.Name, Logic.Core.TurkishSuffix.Locative(v.UnlockLevel));
 
         // ------------------------------------------------------------------ H4 adalı istekleri (23 Ekim 2026)
         // Günde en çok bir yeni istek, aynı anda en çok iki; süre dolmaz. İstek, adalının yerinin (dükkân, ev, bahçe, iskele) kapısında
@@ -879,7 +879,7 @@ namespace Pofi.Screens
                 var sp = cam.WorldToScreenPoint(at);
                 var show = !_overview && !_cine && sp.z > 0f && Vector3.Distance(at, pet) < 40f;
                 var p = new Vector2(ui.X(sp.x), ui.Y(sp.y));
-                if (show && p.x > -70f && p.x < Root.rect.width + 70f && p.y > -70f && p.y < Root.rect.height + 70f) show = ClearOfHud(ref p, 66f);
+                if (show && p.x > -70f && p.x < Root.rect.width + 70f && p.y > -70f && p.y < Root.rect.height + 70f) show = ClearOfHud(ref p, 80f);      // baloncuk + ünlemi
                 if (b.gameObject.activeSelf != show) b.gameObject.SetActive(show);
                 if (show) ((RectTransform)b.transform).anchoredPosition = p;
             }
@@ -1833,6 +1833,7 @@ namespace Pofi.Screens
             Spotlight.Suppress = () => false; if (App != null && App.Stage != null) App.Stage.AllowDrag = true;
             _haze = 0f; Shader.SetGlobalVector(HazeId, Vector4.zero); World.PropCuller.Radius = 95f; QualitySettings.lodBias = 1f;      // haritadan çıkılırsa da
             Toast.Cheered -= OnCheered;
+            if (App != null && _coach != null && _coach.Id == "quest_where" && _questWhereT < 2.5f) App.QuestWherePending = true;      // el görülmeden adadan çıkıldı: dönünce yeniden
             StoryPlayer.Speaker -= OnSpeaker;
             StoryPlayer.Stop();   // sahne yalnız adada oynar
             if (_set != null) Strike(_set);   // film sırasında kapanırsa ışık, gök ve Okti'nin yeri geri gelir

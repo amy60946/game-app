@@ -77,6 +77,8 @@ namespace Pofi.Logic.Services
         string SeenFor(string childId);
         /// <summary>Sunucudaki yedek bu cihaza alındı: artık bu cihazın da gördüğü zaman odur.</summary>
         void MarkSeen(string childId, string updatedAt);
+        /// <summary>Yedek gönderilirken arada başka cihazın yazdığı kayıt çıktı: o kaydı alır, birleştirilip gönderilecek kaydı verir (null: üstüne yazılmaz).</summary>
+        System.Func<string, string> MergeConflict { get; set; }
     }
 
     public interface ISaveService

@@ -19,10 +19,10 @@ namespace Pofi.Screens
         private InputField _input;
         private Text _status;
         private bool _sending;
-        private int _loadTurn, _voiceTurn;   // sırası geçen yanıt (eski liste, eski ses) ekrana yazılmaz
-        private readonly List<Object> _media = new List<Object>();   // indirilen resim ve sesler: ekran kapanınca bellekten de gider
+        private int _loadTurn, _shownTurn, _voiceTurn;   // sırası geçen yanıt (eski liste, eski ses) ekrana yazılmaz
+        private readonly Dictionary<string, Object> _media = new Dictionary<string, Object>();   // indirilen resim ve sesler: ekran kapanınca bellekten de gider
 
-        private void OnDestroy() { foreach (var o in _media) if (o != null) Destroy(o); }
+        private void OnDestroy() { foreach (var o in _media.Values) if (o != null) Destroy(o); }
         private static readonly Dictionary<string, string> StickerIcons = new Dictionary<string, string>
         {
             { "heart", "ui_heart" }, { "star", "ui_star" }, { "party", "ui_gift" }, { "thumbs_up", "ui_check" }, { "love_you", "ui_heart" },
@@ -44,12 +44,12 @@ namespace Pofi.Screens
 
         private async void Load()
         {
-            var app = App; var turn = ++_loadTurn;
+            var app = App; var st = app.State; var turn = ++_loadTurn;
             var list = await app.RefreshMail();
             await app.RefreshGifts();
             if (this == null) return;
             if (list == null && App.PendingGifts.Count == 0) { _status.text = T("mail.offline"); return; }
-            if (turn == _loadTurn) Render(list ?? new List<MailMessage>());   // bu arada mektup gönderildiyse yeni liste zaten ekranda
+            if (turn > _shownTurn) { _shownTurn = turn; Render(list ?? new List<MailMessage>()); }   // daha yeni liste ekrana geldiyse eskisi üstüne yazılmaz
             if (list == null) return;
             if (MailBox.UnreadCount(list) > 0)
             {
@@ -58,8 +58,8 @@ namespace Pofi.Screens
                 var until = shown.Count > 0 ? shown.Max(m => m.CreatedAt) : (System.DateTime?)null;
                 int? n;
                 try { n = await app.Mail.MarkReadAsync(until); } catch (System.Exception) { return; }   // çevrimdışı: sonra yeniden denenir
-                if (n == null || app == null) return;   // hata: sayaç değişmez
-                app.MailRead();   // çocuk bu arada adaya dönse de okundu: kutunun bayrağı iner
+                if (n == null || app == null || !ReferenceEquals(st, app.State)) return;   // hata ya da başka çocuk: sayaç değişmez
+                app.MailRead(until);   // çocuk bu arada adaya dönse de okundu: kutunun bayrağı iner
             }
         }
 
@@ -247,11 +247,18 @@ namespace Pofi.Screens
             App.RecordActivity("mail_sent");
             var turn = ++_loadTurn;
             var list = await App.RefreshMail();
-            if (this != null && list != null && turn == _loadTurn) Render(list);
+            if (this != null && list != null && turn > _shownTurn) { _shownTurn = turn; Render(list); }
         }
 
         private async void LoadPhoto(string path, RawImage img, Text hint)
         {
+            void Put(Texture tex)
+            {
+                img.texture = tex; img.color = Color.white; hint.gameObject.SetActive(false);
+                var rt = img.rectTransform; var k = Mathf.Min(rt.sizeDelta.x / tex.width, rt.sizeDelta.y / tex.height);
+                rt.sizeDelta = new Vector2(tex.width * k, tex.height * k);
+            }
+            if (_media.TryGetValue(path, out var had) && had is Texture old) { Put(old); return; }      // liste yeniden çizilince aynı fotoğraf yeniden inmez
             var url = await App.Mail.MediaUrlAsync(path);
             if (this == null || img == null) return;
             if (url == null) { hint.text = T("mail.photo_later"); return; }
@@ -261,10 +268,9 @@ namespace Pofi.Screens
                 while (!op.isDone) await System.Threading.Tasks.Task.Yield();
                 if (this == null || img == null) return;
                 if (req.result != UnityWebRequest.Result.Success) { hint.text = T("mail.photo_later"); return; }
-                var tex = DownloadHandlerTexture.GetContent(req); _media.Add(tex);
-                img.texture = tex; img.color = Color.white; hint.gameObject.SetActive(false);
-                var rt = img.rectTransform; var k = Mathf.Min(rt.sizeDelta.x / tex.width, rt.sizeDelta.y / tex.height);
-                rt.sizeDelta = new Vector2(tex.width * k, tex.height * k);
+                Object got = DownloadHandlerTexture.GetContent(req);
+                if (_media.TryGetValue(path, out var twin)) { Destroy(got); got = twin; } else _media[path] = got;
+                Put((Texture)got);
             }
         }
 
@@ -273,6 +279,8 @@ namespace Pofi.Screens
         private async void PlayVoice(string path)
         {
             var turn = ++_voiceTurn;
+            void Play(AudioClip clip) { if (_voice == null) _voice = gameObject.AddComponent<AudioSource>(); _voice.clip = clip; _voice.Play(); }
+            if (_media.TryGetValue(path, out var had) && had is AudioClip old) { Play(old); return; }
             var url = await App.Mail.MediaUrlAsync(path);
             if (this == null || turn != _voiceTurn) return;   // bu arada başka sesli mektuba dokunuldu
             if (url == null) { Toast.Post(App.Overlay.transform, Th, T("mail.voice_later")); return; }
@@ -282,9 +290,7 @@ namespace Pofi.Screens
                 while (!op.isDone) await System.Threading.Tasks.Task.Yield();
                 if (this == null || turn != _voiceTurn) return;
                 if (req.result != UnityWebRequest.Result.Success) { Toast.Post(App.Overlay.transform, Th, T("mail.voice_later")); return; }
-                var clip = DownloadHandlerAudioClip.GetContent(req); _media.Add(clip);
-                if (_voice == null) _voice = gameObject.AddComponent<AudioSource>();
-                _voice.clip = clip; _voice.Play();
+                var clip = DownloadHandlerAudioClip.GetContent(req); _media[path] = clip; Play(clip);
             }
         }
     }

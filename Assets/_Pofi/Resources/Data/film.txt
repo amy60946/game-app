@@ -26,7 +26,7 @@ oyuncu: okti 0 0; kiskac 2 0; tabela@sign 3.5 -0.7
 # ch1_thanks
 yer: shop
 oyuncu: okti 0 0; kiskac 2.5 0; tencere@pot 1.3 -0.45; c1@coconut 0 0 gizli; c2@coconut 0.2 0 gizli; sis@mark 1.3 -1.9 1
-1: c1 ride okti 0.4 0.17 0.42; c2 ride okti 0.4 -0.17 0.42; c1 show; c2 show; cam close okti; move push -0.4 3; okti mood sevinc; wait 1.2; okti look back; wait 0.4; okti look kiskac; until 0.95
+1: c1 ride okti 0.24 0.34 0.24; c2 ride okti 0.24 -0.34 0.24; c1 show; c2 show; cam close okti; move push -0.4 3; okti mood sevinc; wait 1.2; okti look back; wait 0.4; okti look kiskac; until 0.95
 2: cam two okti kiskac; c2 arc 1.3 -0.45 0.5 0.7 0.9; wait 0.5; c1 arc 1.3 -0.45 0.5 0.7 0.9; wait 0.25; c2 hide; sfx splash; tencere hop 0.12; wait 0.5; c1 hide; sfx splash; tencere hop 0.12; fx dust tencere; kiskac mood sevinc; kiskac hop 0.35; wait 0.6
 3: cam close okti; okti mood saskin; wait 1; okti mood sevinc; okti hop 0.4; wait 0.5; okti react clap; wait 1.1
 4: cam wide 0.8; fog on 1.3 -1.3 1.25 0.3; move push 0.9 3; okti look tencere; kiskac look tencere; wait 0.9; tencere shiver 0.5; fx leaves tencere in 1.5; wait 1.4; tencere shiver 0

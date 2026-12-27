@@ -561,17 +561,17 @@ namespace Pofi.Screens
             Candy.Written(sheet, line, 32, new Vector2(0.5f, 0.5f), new Vector2(pw - 160f, 60f), new Vector2(0f, -150f), true);
             var goal = book.Goal;
             if (goal != null && goal.Id != cur.Id)
-                Candy.Written(sheet, T("rewards.goal_line", goal.Title, book.StonesLeft(goal)), 28, new Vector2(0.5f, 0.5f), new Vector2(pw - 160f, 50f), new Vector2(0f, -200f));
+                Candy.Written(sheet, T("rewards.goal_line", goal.Title, book.StonesLeft(goal, book.GoalQuantity)), 28, new Vector2(0.5f, 0.5f), new Vector2(pw - 160f, 50f), new Vector2(0f, -200f));
             RewardsTour();
         }
 
         private void ToggleGoal(Logic.Rewards.RealReward rw)
         {
             var book = App.State.Rewards;
-            book.GoalId = book.GoalId == rw.Id ? null : rw.Id;
+            book.GoalId = book.GoalId == rw.Id ? null : rw.Id; book.GoalQuantity = _qty;
             if (_rewardStep >= 0 && book.GoalId != null) RewardsTourDone();   // Moyo Oyun 8: taş yetmiyordu, hedef seçildi
             App.Save();
-            _bubble.Say(book.GoalId == null ? T("rewards.goal_off") : T("rewards.goal_on", book.StonesLeft(rw)));
+            _bubble.Say(book.GoalId == null ? T("rewards.goal_off") : T("rewards.goal_on", book.StonesLeft(rw, _qty)));
             Fill();
         }
 
@@ -595,7 +595,7 @@ namespace Pofi.Screens
                     {
                         if (book.GoalId == rw.Id) book.GoalId = null;
                         if (!st.SeenTips.Contains("rewards_first_sent")) st.SeenTips.Add("rewards_first_sent");
-                        app.RecordActivity("reward_requested");
+                        if (book.CountOnce(r.RequestId)) app.RecordActivity("reward_requested");
                     }
                     await app.SyncNow();
                     return;
@@ -610,7 +610,7 @@ namespace Pofi.Screens
                     _bubble.Say(first ? T("rewards.first_sent") : T("rewards.asked", rw.Title));
                     if (first) { App.State.SeenTips.Add("rewards_first_sent"); StarSparkles.Around(Root, new Vector2(0.5f, 0.6f), new Vector2(0.2f, 0.15f), 12, 5); }
                     if (book.GoalId == rw.Id) book.GoalId = null;
-                    App.RecordActivity("reward_requested");
+                    if (book.CountOnce(r.RequestId)) App.RecordActivity("reward_requested");
                 }
                 else _bubble.Say(T(r.Error == "not_enough_stones" ? "rewards.not_enough_short"
                     : r.Error == "too_many_requests" ? "rewards.too_many"

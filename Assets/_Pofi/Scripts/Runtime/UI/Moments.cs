@@ -181,8 +181,8 @@ namespace Pofi.UI
 
         private void Update()
         {
-            if (_open < 0f && (StageView.Hidden || ChestMoment.OtherMoment)) { _group.alpha = 0f; _t = 0f; return; }      // açılış, hikâye ya da film bitsin, istiridye sonra yükselir
-            if (_open < 0f) _group.alpha = 1f;
+            if (_open < 0f && (StageView.Hidden || ChestMoment.OtherMoment)) { _group.alpha = 0f; _group.blocksRaycasts = false; _t = 0f; return; }      // açılış, hikâye ya da film bitsin, istiridye sonra yükselir
+            if (_open < 0f) { _group.alpha = 1f; _group.blocksRaycasts = true; }      // beklerken alttaki "Harika!" düğmesine basılabilsin (27 Aralık 2026)
             var dt = StageView.Step; _t += dt;
             if (_open < 0f)
             {

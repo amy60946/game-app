@@ -515,7 +515,8 @@ namespace Pofi.Tests.Logic
                 return await SaveRestore.CheckAsync(new SupabaseGameService("https://p", "ANON", http, () => "A", store),
                     "child-a", true, Utc.Ticks, default, Utc.Ticks, localXp);
             }
-            Assert.IsNull((await Check(T2, 99, 10)).Adopt, "yedek bu cihazın son gördüğü: yerel kayıt güncel");
+            Assert.IsNull((await Check(T2, 10, 10)).Adopt, "yedek bu cihazın son gördüğü: yerel kayıt güncel");
+            Assert.IsNotNull((await Check(T2, 99, 10)).Adopt, "bu cihazın gönderdiği yedek yerelden ileride: cihazdaki kayıt yazılamamış, yedek alınır");
             Assert.IsNotNull((await Check(T1, 20, 10)).Adopt, "arada başka cihaz daha çok ilerlemiş: alınır");
             Assert.IsNull((await Check(T1, 5, 10)).Adopt, "arada yazan cihaz daha geride: yerel kalır");
             Assert.IsNotNull((await Check(null, 20, 10)).Adopt, "zaman hiç görülmemiş: daha ilerisi alınır");
@@ -563,5 +564,83 @@ namespace Pofi.Tests.Logic
             Assert.AreEqual(1, http.Calls.Count(c => c.fn == "game_save_put"));
             Assert.AreEqual(0, http.Calls.Count(c => c.fn == "game_save_sync"), "eski sunucu öğrenilince yeni işlev denenmez");
         }
-}
+
+        // ---- 27 Aralık 2026 denetimi (Astra): iki cihazda aynı çocuk, geç gelen onay, okunamayan kayıt
+
+        private static GameState Kid(int xp, params string[] owned)
+        {
+            var s = GameState.NewFor("child-a", Utc); s.PetId = "pet_15"; s.PetName = "Seki"; s.Xp.TotalXp = xp; s.Inventory.Owned.AddRange(owned); return s;
+        }
+
+        /// <summary>Eşit XP'li iki cihaz: gönderirken çakışan öteki kayıttaki alışveriş silinmez, birleştirilip gönderilir.</summary>
+        [Test]
+        public async Task Cakisan_yedekteki_alisveris_silinmez()
+        {
+            var other = Kid(50, "hat_x"); other.Collection.Add("c1"); var n = 0; string sent = null;
+            var http = new Http { ServerClock = true, Handler = (fn, a) =>
+            {
+                if (fn != "game_save_sync") return Basic()(fn, a);
+                if (n++ == 0) return R(200, "{\"ok\":false,\"updated_at\":\"" + T2 + "\",\"data\":" + SaveCodec.Serialize(other, Utc) + "}");
+                return R(200, "{\"ok\":true,\"updated_at\":\"" + T1 + "\"}");
+            } };
+            var svc = new SupabaseGameService("https://p", "ANON", http, () => "A", new MemorySecureStore()); var mine = Kid(50, "hat_y"); mine.Push.Token = "GIZLI";
+            await new SyncCoordinator(svc, svc, svc, TestData.Load(), svc).SyncAsync(mine, Local, Utc);
+            sent = http.Calls.Last(c => c.fn == "game_save_sync").body;
+            Assert.IsTrue(mine.Inventory.Owns("hat_x") && mine.Inventory.Owns("hat_y") && mine.Collection.Contains("c1"));
+            StringAssert.Contains("hat_x", sent); StringAssert.Contains("hat_y", sent); StringAssert.DoesNotContain("GIZLI", sent, "bildirim anahtarı yedeğe girmez"); Assert.AreEqual("GIZLI", mine.Push.Token);
+        }
+
+        /// <summary>Çakışan kayıt daha yeni sürümünse üstüne yazılmaz, yedek kilitlenir.</summary>
+        [Test]
+        public async Task Cakisan_yeni_surum_kaydinin_ustune_yazilmaz()
+        {
+            var http = new Http { ServerClock = true, Handler = (fn, a) => fn == "game_save_sync"
+                ? R(200, "{\"ok\":false,\"updated_at\":\"" + T2 + "\",\"data\":{\"Schema\":99,\"ChildId\":\"child-a\",\"Xp\":{\"TotalXp\":50}}}") : Basic()(fn, a) };
+            var svc = new SupabaseGameService("https://p", "ANON", http, () => "A", new MemorySecureStore()); var sync = new SyncCoordinator(svc, svc, svc, TestData.Load(), svc);
+            await sync.SyncAsync(Kid(50), Local, Utc);
+            Assert.AreEqual(1, http.Calls.Count(c => c.fn == "game_save_sync")); Assert.IsTrue(sync.BackupLocked);
+        }
+
+        /// <summary>Çevrimdışı "Yaptım" ve bekleyen alışveriş, öteki cihazın yedeği alınsa da kaybolmaz.</summary>
+        [Test]
+        public void Alinan_yedege_bu_cihazin_bekleyen_isleri_tasinir()
+        {
+            var mine = Kid(50, "hat_y"); mine.Tasks.Tasks.Add(new ChildTask { TaskId = "t", Date = "2026-10-19", Status = ChildTaskStatus.ChildDone, DoneLocalTicks = 5 });
+            mine.Tasks.Outbox.Add(new OutboxChange { Key = "t|2026-10-19", To = ChildTaskStatus.ChildDone, ClientUtcTicks = 5 }); mine.Wallet.Pending.Add(new Pofi.Logic.Economy.PendingSpend { TxId = "tx", ItemId = "hat_y", Quantity = 1, Amount = 5 });
+            var theirs = Kid(50); theirs.Tasks.Tasks.Add(new ChildTask { TaskId = "t", Date = "2026-10-19", Status = ChildTaskStatus.Assigned });
+            SaveMend.Carry(mine, theirs, true); SaveMend.Carry(mine, theirs, true);
+            Assert.AreEqual(1, theirs.Tasks.Outbox.Count); Assert.AreEqual(ChildTaskStatus.ChildDone, theirs.Tasks.Find("t|2026-10-19").Status); Assert.AreEqual(1, theirs.Wallet.Pending.Count); Assert.IsTrue(theirs.Inventory.Owns("hat_y"));
+        }
+
+        /// <summary>Pazartesi yapılıp günler sonra onaylanan maceranın günü sorulmaya devam eder.</summary>
+        [Test]
+        public void Onay_bekleyen_maceranin_gunu_sorulur()
+        {
+            var old = new ChildTask { TaskId = "t", Date = Local.Date.AddDays(-5).ToString("yyyy-MM-dd"), Status = ChildTaskStatus.ChildDone }; var last = Utc.AddHours(-1).Ticks;
+            Assert.AreEqual(Local.Date.AddDays(-5), SyncCoordinator.FetchFrom(last, Local, Utc, new[] { old }));
+            old.Status = ChildTaskStatus.Approved; Assert.AreEqual(Local.Date.AddDays(-1), SyncCoordinator.FetchFrom(last, Local, Utc, new[] { old }));
+            old.Status = ChildTaskStatus.ChildDone; old.Date = Local.Date.AddDays(-90).ToString("yyyy-MM-dd"); Assert.AreEqual(Local.Date.AddDays(-1), SyncCoordinator.FetchFrom(last, Local, Utc, new[] { old }), "üç haftadan eskisi sorulmaz");
+        }
+
+        /// <summary>Okunamayan (yeni sürümün ya da bozuk) cihaz kaydının kopyası saklanır; okunabildiği gün geri gelir.</summary>
+        [Test]
+        public void Okunamayan_cihaz_kaydi_kopyalanir_ve_geri_gelir()
+        {
+            string spare = null; GameState Open(string main) => SaveMend.Open(main, spare, v => spare = v, () => spare = null);
+            var good = SaveCodec.Serialize(Kid(80, "hat_y"), Utc); var newer = good.Replace("\"Schema\":1", "\"Schema\":99"); Assert.AreNotEqual(good, newer);
+            Assert.IsNull(Open(newer)); Assert.AreEqual(newer, spare); spare = good;      // sürüm güncellendi, kopya artık okunuyor
+            var s = Open(SaveCodec.Serialize(Kid(5, "hat_z"), Utc)); Assert.AreEqual(80, s.Xp.TotalXp); Assert.IsTrue(s.Inventory.Owns("hat_z") && s.Inventory.Owns("hat_y")); Assert.IsNull(spare);
+            Assert.AreEqual(5, Open(SaveCodec.Serialize(Kid(5), Utc)).Xp.TotalXp); Assert.IsNull(Open(null));
+        }
+
+        /// <summary>Otel ya da okul ağının giriş sayfası "gönderildi" sayılmaz.</summary>
+        [Test]
+        public async Task Giris_sayfasi_basari_sayilmaz()
+        {
+            var svc = new SupabaseGameService("https://p", "ANON", new Http { ServerClock = true, Handler = (fn, a) => R(200, "<html>Giriş yap</html>") }, () => "A", new MemorySecureStore());
+            Assert.IsFalse((await svc.RequestAsync("r", 1)).Ok); Assert.IsFalse((await svc.SendAsync("text", "merhaba")).Ok);
+            var s = Kid(1); s.Tasks.Outbox.Add(new OutboxChange { Key = "t|2026-10-19", To = ChildTaskStatus.ChildDone });
+            Assert.IsTrue((await new SyncCoordinator(svc, svc, svc, TestData.Load(), svc).SyncAsync(s, Local, Utc)).Offline); Assert.AreEqual(1, s.Tasks.Outbox.Count);
+        }
+    }
 }

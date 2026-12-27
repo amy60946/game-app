@@ -1043,7 +1043,7 @@ namespace Pofi.Screens
         /// Rehber eli varsa 6 sn için öne geçer, sonra rehber kaldığı yerden sürer.</summary>
         private void UpdateQuestWhere(float dt)
         {
-            if (_coach != null && _coach.Id == "quest_where" && (_questWhereT += dt) > 6.5f) { _coach.Done(); _coach = null; _tipGap = 1.5f; return; }
+            if (_coach != null && _coach.Id == "quest_where" && _coach.Shown && (_questWhereT += dt) > 6.5f) { _coach.Done(); _coach = null; _tipGap = 1.5f; return; }
             if (!App.QuestWherePending || _overview || _cine || StoryPlayer.Playing || LevelUpCelebration.Showing || _tray != null || PopOpen) return;
             if (_coach != null && !_coach.Id.StartsWith("guide_")) return;
             App.QuestWherePending = false;
