@@ -390,6 +390,8 @@ namespace Pofi.UI
         public RectTransform Rect => _rt;
         /// <summary>Tek satır (GB21-3, ipucu şeridi): yazı sarmaz, sığmazsa yazı küçülür (en çok %30).</summary>
         public bool SingleLine;
+        /// <summary>Sağ üst köşede hoparlör var: yazı onun altına girmesin (27 Aralık 2026: "!" hoparlörün altında kalıyordu).</summary>
+        public bool VoiceRoom;
 
         internal void Init(RectTransform rt, Color c, string icon, float maxWidth, int font, bool paper = false)
         {
@@ -420,13 +422,13 @@ namespace Pofi.UI
             if (SingleLine)
             {
                 _text.fontSize = _font;
-                pref = _text.preferredWidth;
+                pref = _text.preferredWidth; var room = VoiceRoom ? 30f : 0f; inner -= room;
                 if (pref > inner) { _text.fontSize = Mathf.Max(Mathf.RoundToInt(_font * 0.7f), Mathf.FloorToInt(_font * inner / pref)); pref = Mathf.Min(inner, _text.preferredWidth); }
-                var w1 = Mathf.Min(_maxWidth, Mathf.Max(h1 * 2.2f, pref + _pad * 2f + _iconW * 0.75f));
+                var w1 = Mathf.Min(_maxWidth, Mathf.Max(h1 * 2.2f, pref + _pad * 2f + _iconW * 0.75f + room));
                 _rt.sizeDelta = new Vector2(w1, h1);
                 var t1 = _text.rectTransform;
-                t1.sizeDelta = new Vector2(w1 - _pad * 2f - _iconW * 0.75f, h1 - _font * 0.4f);
-                t1.anchoredPosition = new Vector2(_iconW * 0.375f, 2f);
+                t1.sizeDelta = new Vector2(w1 - _pad * 2f - _iconW * 0.75f - room, h1 - _font * 0.4f);
+                t1.anchoredPosition = new Vector2(_iconW * 0.375f - room * 0.5f, 2f);
                 if (_iconRt != null) _iconRt.anchoredPosition = new Vector2(_iconW * 0.3f, 2f);
                 return;
             }

@@ -45,5 +45,19 @@ namespace Pofi.Tests.Logic
             Assert.AreEqual(0f, At(2340f).X, 0.01f);
             Assert.Greater(At(1920f).X, 0f, "16:9'da profil ayrıntısına değmemek için sağa kayar");
         }
+
+        [Test]
+        public void Baloncuk_gostergenin_altina_girmez()
+        {
+            var hud = new[] { new HudRect(0, 800, 420, 1080), new HudRect(1500, 900, 1660, 1080), new HudRect(1700, 900, 1900, 1080), new HudRect(1500, 780, 1900, 890) };
+            for (var x = 60f; x <= 1860f; x += 45f) for (var y = 60f; y <= 1020f; y += 45f)
+            {
+                float a = x, b = y; Assert.IsTrue(HudClear.Push(ref a, ref b, 60f, hud, 1920f, 1080f), x + "," + y);
+                foreach (var r in hud) Assert.IsFalse(r.Hits(a, b, 60f), x + "," + y);
+                Assert.IsTrue(a >= 60f && a <= 1860f && b >= 60f && b <= 1020f);
+                var free = true; foreach (var r in hud) free &= !r.Hits(x, y, 60f); if (free) Assert.IsTrue(a == x && b == y, "boştaki baloncuk yerinden oynamaz");
+            }
+            float p = 100f, q = 100f; Assert.IsFalse(HudClear.Push(ref p, ref q, 60f, new[] { new HudRect(0, 0, 200, 200) }, 200f, 200f));
+        }
     }
 }

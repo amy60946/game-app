@@ -27,6 +27,8 @@ namespace Pofi.UI
         private void OnEnable() => _alive++;
         private void OnDisable() => _alive--;
         /// <summary>Bir ödül anı ekranda: arkadaki ipuçları görünmez olur, bitince geri gelir.</summary>
+        /// <summary>Başka bir kutlama ekranda: istiridye onun üstüne açılmaz, bitince yükselir (27 Aralık 2026).</summary>
+        public static bool OtherMoment => _alive > 0 || GrowUpCard.Showing || Screens.LevelUpCelebration.Showing;
         public static bool AnyMoment => _alive > 0 || OysterMoment.Showing || GrowUpCard.Showing || Screens.LevelUpCelebration.Showing;
 
         /// <summary>Günlük sandık: basılı tut, sarsılsın, patlasın; içinden ödül kartı çıkar.</summary>
@@ -179,7 +181,7 @@ namespace Pofi.UI
 
         private void Update()
         {
-            if (_open < 0f && StageView.Hidden) { _group.alpha = 0f; _t = 0f; return; }      // açılış, hikâye ya da film bitsin, istiridye sonra yükselir
+            if (_open < 0f && (StageView.Hidden || ChestMoment.OtherMoment)) { _group.alpha = 0f; _t = 0f; return; }      // açılış, hikâye ya da film bitsin, istiridye sonra yükselir
             if (_open < 0f) _group.alpha = 1f;
             var dt = StageView.Step; _t += dt;
             if (_open < 0f)

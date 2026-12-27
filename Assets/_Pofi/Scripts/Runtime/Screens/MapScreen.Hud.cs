@@ -145,7 +145,7 @@ namespace Pofi.Screens
             // Moyo Oyun 4 (kullanıcı 30 Kasım 2026: "daha göze gelir bir renk"): altın yıldızın üstünde altın rozet seçilmiyordu →
             // beyaz kenarlı mercan kırmızısı, biraz daha iri, beyaz sayı; bekleyen macera varken birkaç saniyede bir zıplar.
             var hb = 0.92f * G;
-            _homeBadge = Ui.Rect(tasks.transform, "HomeBadge", new Vector2(1f, 1f), new Vector2(80f * hb, 42f * hb), new Vector2(-4f * G, -13f * G));      // ekranın üst kenarında kesilmesin, haritaya binmesin
+            _homeBadge = Ui.Rect(tasks.transform, "HomeBadge", new Vector2(1f, 1f), new Vector2(80f * hb, 42f * hb), new Vector2(-20f * G, -13f * G));      // ekranın üst kenarında kesilmesin, haritaya binmesin
             GoldKit.RimCapsule(_homeBadge, Theme.Hex("#E2463C"), Theme.Hex("#A51D1C"), 3f * hb);      // kırmızı cam, pirinç kenar (25 Aralık 2026)
             Ui.IconImage(_homeBadge, "ui_board", new Vector2(0f, 0.5f), 32f * hb, new Vector2(20f * hb, 0f));
             _homeNum = Ui.Label(_homeBadge, "", Mathf.RoundToInt(23f * hb), Color.white, new Vector2(1f, 0.5f), new Vector2(36f * hb, 42f * hb), FontStyle.Bold, TextAnchor.MiddleCenter, new Vector2(-22f * hb, 1f));

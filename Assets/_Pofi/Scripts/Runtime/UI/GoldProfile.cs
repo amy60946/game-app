@@ -57,7 +57,7 @@ namespace Pofi.UI
             var si = star.gameObject.AddComponent<Image>(); si.sprite = GoldKit.Star; si.raycastTarget = false;
             var ss = star.gameObject.AddComponent<Shadow>(); ss.effectColor = Theme.Hex("#9A5A00"); ss.effectDistance = new Vector2(0f, -2f * G);
             GoldKit.Frame3D(si, 0.7f);
-            p.Level = Ui.Label(star, "", Mathf.RoundToInt(22f * G), Theme.Hex("#7A3E00"), new Vector2(0.5f, 0.5f), new Vector2(52f * G, 52f * G), FontStyle.Bold, TextAnchor.MiddleCenter, new Vector2(0f, -3f * G));
+            p.Level = Ui.Label(star, "", Mathf.RoundToInt(23f * G), Theme.Hex("#4A2400"), new Vector2(0.5f, 0.5f), new Vector2(52f * G, 52f * G), FontStyle.Bold, TextAnchor.MiddleCenter, new Vector2(0f, -3f * G));
             p.Level.raycastTarget = false;
             if (onTap != null)
             {

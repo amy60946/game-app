@@ -755,12 +755,7 @@ namespace Pofi.Screens
             if (go.name == "gather_site") { TapSite(); return; }
             if (go.name.StartsWith("gather_") && int.TryParse(go.name.Substring("gather_".Length), out var gi)) { TapNode(gi); return; }
             if (go.name == "voyage") { TapVoyage(go); return; }
-            if (go.name == "mailbox")
-            {
-                var spot = _world.Local(go.transform.position);
-                GoTo(spot.x, spot.y, () => { Audio.Sfx.Play(Audio.SfxKind.Pop); App.Open(AppPage.Mail); });
-                return;
-            }
+            if (go.name == "mailbox") { TapMailbox(); return; }
             if (go.name.StartsWith("surprise_"))
             {
                 var spot = _world.Local(go.transform.position);
@@ -879,9 +874,33 @@ namespace Pofi.Screens
                 var at = _reqAnchor.TryGetValue(rid, out var an) && an.T != null ? an.T.position + Vector3.up * an.H : at0;
                 var sp = cam.WorldToScreenPoint(at);
                 var show = !_overview && !_cine && sp.z > 0f && Vector3.Distance(at, pet) < 40f;
+                var p = new Vector2(sp.x * k, sp.y * k);
+                if (show && p.x > -70f && p.x < Root.rect.width + 70f && p.y > -70f && p.y < Root.rect.height + 70f) show = ClearOfHud(ref p, 66f);
                 if (b.gameObject.activeSelf != show) b.gameObject.SetActive(show);
-                if (show) ((RectTransform)b.transform).anchoredPosition = new Vector2(sp.x * k, sp.y * k);
+                if (show) ((RectTransform)b.transform).anchoredPosition = p;
             }
+        }
+
+        private readonly List<HudRect> _hudRects = new List<HudRect>();
+        private float _hudRectsAt = -1f;
+        private static readonly Vector3[] Corners = new Vector3[4];
+
+        /// <summary>Adaya bağlı baloncuk göstergelerin altına girmez, yanına kayar (<see cref="HudClear"/>); yer yoksa false.</summary>
+        private bool ClearOfHud(ref Vector2 p, float half)
+        {
+            if (Time.unscaledTime - _hudRectsAt > 0.25f || _hudRectsAt < 0f)
+            {
+                _hudRectsAt = Time.unscaledTime; _hudRects.Clear();
+                void Add(RectTransform r)
+                {
+                    if (r == null || !r.gameObject.activeInHierarchy) return;
+                    r.GetWorldCorners(Corners); var a = Root.InverseTransformPoint(Corners[0]); var b = Root.InverseTransformPoint(Corners[2]); var o = Root.rect.min;
+                    _hudRects.Add(new HudRect(Mathf.Min(a.x, b.x) - o.x, Mathf.Min(a.y, b.y) - o.y, Mathf.Max(a.x, b.x) - o.x, Mathf.Max(a.y, b.y) - o.y));
+                }
+                if (_prof != null) { Add(_prof.Ring); Add(_prof.XpBar); if (_hideT < 0.5f) Add(_prof.Detail); }
+                Add(_curRow); Add(_hutChip); foreach (var w in _hudShrink) Add(w);
+            }
+            float x = p.x, y = p.y; var ok = HudClear.Push(ref x, ref y, half, _hudRects, Root.rect.width, Root.rect.height); p = new Vector2(x, y); return ok;
         }
 
         private void RequestCard(string id)
@@ -1186,12 +1205,13 @@ namespace Pofi.Screens
             // konfeti + bilgi kartı; kapanana kadar Okti dans etmeye devam eder
             var closed = false;
             GrowUpCard.Show(App, stage, () => closed = true);
-            var again = 0f;
-            while (!closed)
-            {
-                if ((again += Time.deltaTime) > 4.5f && _world.Walker != null) { again = 0f; _world.Walker.Celebrate(); }
-                yield return null;
-            }
+            // kartın ortasında arkadaşın kendisi var: arkasında ikinci bir kopyası görünmesin (27 Aralık 2026)
+            for (var t = 0f; t < 0.6f && !closed; t += Time.deltaTime) yield return null;
+            var hidden = new List<Renderer>();
+            if (_world.Walker != null) foreach (var r in _world.Walker.GetComponentsInChildren<Renderer>()) if (r.enabled) { r.enabled = false; hidden.Add(r); }
+            while (!closed) yield return null;
+            foreach (var r in hidden) if (r != null) r.enabled = true;
+            if (_world.Walker != null) _world.Walker.Celebrate();
             for (var t = 0f; t < 1f; t += Time.deltaTime / 0.4f)
             {
                 foreach (var b in bars) b.sizeDelta = new Vector2(0f, Mathf.Lerp(96f, 0f, t));
@@ -1729,15 +1749,21 @@ namespace Pofi.Screens
             return r;
         }
 
-        /// <summary>Test: posta kutusunun önüne ışınlan.</summary>
-        public void DebugMailbox()
+        private void TapMailbox()
+        {
+            var spot = _world.Local(_mailbox.transform.position);
+            GoTo(spot.x, spot.y, () => { Audio.Sfx.Play(Audio.SfxKind.Pop); App.Open(AppPage.Mail); });
+        }
+
+        /// <summary>Test: posta kutusunun önüne ışınlan (tap: kutuya dokunulmuş gibi yürü ve aç).</summary>
+        public void DebugMailbox(bool tap = false)
         {
             if (_mailbox == null || _world.Walker == null) return;
             var p = _world.Local(_mailbox.transform.position);
             var w = _terrain.NearestWalkable(p.x + 2.5f, p.y + 2.5f);
             if (float.IsNaN(w.x)) return;
             _world.Walker.Teleport(w.x, w.z, 0f);
-            _camYaw = Mathf.Atan2(p.x - w.x, p.y - w.z) * Mathf.Rad2Deg;
+            _camYaw = Mathf.Atan2(p.x - w.x, p.y - w.z) * Mathf.Rad2Deg; if (tap) TapMailbox();
         }
 
         /// <summary>Hata ayıklama/test: kamera modunu değiştir, ada üzerinde bir noktaya yürü.</summary>

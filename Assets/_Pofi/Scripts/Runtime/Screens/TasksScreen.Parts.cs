@@ -279,7 +279,7 @@ namespace Pofi.Screens
                 grad.Top = Theme.Hex("#A6EB8E"); grad.Bottom = Theme.Hex("#3BB55B");
                 var bgImg = bg.GetComponent<Image>(); if (bgImg != null) bgImg.color = new Color(0.72f, 0.95f, 0.66f);
                 var id = q.Id;
-                Button al = null; al = Candy.Pill(rt, Candy.Green, T("quest.claim"), new Vector2(1f, 0f), new Vector2(110f, 48f), new Vector2(-16f - 55f, 12f + 24f - 6f), () =>
+                Button al = null; al = Candy.Pill(rt, Candy.Green, T("quest.claim"), new Vector2(1f, 0f), new Vector2(110f, 46f), new Vector2(-16f - 55f, 12f + 23f - 10f), () =>
                 {
                     var at = RectTransformUtility.WorldToScreenPoint(null, al.transform.position);
                     if (App.ClaimQuest(id)) { PartyBits.Burst(Root, at, PartyBits.Green, 8, new Vector2(-60f, 240f), 300f, 1.6f); Audio.Sfx.Harp(3); Audio.Sfx.Harp(5, 0.8f); Fill(); }
@@ -316,7 +316,7 @@ namespace Pofi.Screens
             rt.anchoredPosition = Vector2.zero;
             var bg = Ui.Fill(rt, "Bg"); Page.Note(bg, Page.Plain);
             var title = Ui.Label(rt, T(dq.ChestOpened ? "chest.opened" : ready ? "chest.open_hint" : open > 0 ? "chest.left" : "chest.locked", open), F(26), InkBlue, new Vector2(0f, 1f), new Vector2(textW, 40f), FontStyle.Bold, TextAnchor.UpperLeft);
-            var odds = Ui.Label(rt, T("chest.odds"), F(20), InkBlueSoft, new Vector2(0f, 1f), new Vector2(textW, 30f), FontStyle.Bold, TextAnchor.UpperLeft);
+            var odds = Ui.Label(rt, T("chest.odds"), F(24), InkBlueSoft, new Vector2(0f, 1f), new Vector2(textW, 30f), FontStyle.Bold, TextAnchor.UpperLeft);
             title.lineSpacing = odds.lineSpacing = 0.9f;
             var th = PrefH(title, textW, title.text);
             var oh = PrefH(odds, textW, odds.text);

@@ -229,7 +229,7 @@ namespace Pofi.Screens
                     _beaconEdge = !inView;
                     if (inView)
                     {
-                        _beacon.anchoredPosition = new Vector2(bx, by);
+                        var bp0 = new Vector2(bx, by); ClearOfHud(ref bp0, 78f); _beacon.anchoredPosition = bp0;
                         _beaconTip.anchoredPosition = new Vector2(0f, -62f);
                         _beaconBob.anchoredPosition = new Vector2(0f, Theme.ReduceMotion ? 0f : Mathf.Sin(Time.unscaledTime * 2.4f) * 8f);
                     }

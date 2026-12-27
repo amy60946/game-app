@@ -291,7 +291,7 @@ namespace Pofi.Core
                         Debug.Log("[PofiDebug] pettap " + Object.FindAnyObjectByType<Screens.MapScreen>()?.DebugPetTap());
                         break;
                     case "mailbox":     // test: posta kutusunun önüne ışınlan
-                        Object.FindAnyObjectByType<Screens.MapScreen>()?.DebugMailbox();
+                        Object.FindAnyObjectByType<Screens.MapScreen>()?.DebugMailbox(arg == "tap");
                         break;
                     case "petpos":      // adadaki petin ekran konumu (piksel, sol alt köken) — gerçek dokunma testi için
                         Debug.Log("[PofiDebug] petpos " + Object.FindAnyObjectByType<Screens.MapScreen>()?.DebugPetScreen());

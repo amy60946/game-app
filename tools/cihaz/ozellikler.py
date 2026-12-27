@@ -24,8 +24,8 @@ def satirlar():
     # --- ada işleri
     for ad, m in (("Kütük, çalı ya da taş topla", "gathered"),): e("ada", ad, ADA + ["gather near", 9] + ["gather", 1.6] * 7, "+" + S(m))
     e("ada", "Hindistan cevizi al", ADA + ["gather nut", 1.2, "gather near", 4, "gather", 2], "+" + S("coconut_picked"))
-    e("ada", "Kulübe yap", ["guide hut", 5, "dismiss", "story", "gather give", 0.5, "gather site", 7, "gather", 8], "~Gather.HutBuilt")
-    e("ada", "Posta kutusu", ADA + ["mailbox", 1.5, "gather", 2], "@Mail")
+    e("ada", "Kulübe yap", ["guide hut", 5, "dismiss", "story", "gather give", 0.5, "gather site", 9, "gather", 8], "~Gather.HutBuilt")
+    e("ada", "Posta kutusu", ADA + ["mailbox tap", 5], "@Mail")
     for i in range(11): e("ada", f"Sürpriz {i + 1}", ADA + [f"surprise {i}", 2.5, "gather", 3], "/surprise \\S+/")
     for h in ("sand", "leaves 0", "bell ring", "rain"): e("ada", "Harika: " + h, ADA + ["wonder " + h, 5], "/wonder (?!yürüyen)\\S+/")
     for h in ("dolphin", "whale", "turtle", "fish"): e("ada", "Deniz dostu: " + h, ADA + ["sealife " + h, 5], "/sealife \\S+/")

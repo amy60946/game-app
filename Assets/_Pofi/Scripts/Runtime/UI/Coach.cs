@@ -81,7 +81,7 @@ namespace Pofi.UI
             // fazla kaplıyor"): alt kenarda tek satır, joystick yeri ile eylem tuşunun arasına sığacak genişlikte; sığmazsa yazı küçülür
             var bw = Mathf.Clamp(root.rect.width - 1040f, 820f, 1500f);
             var banner = Candy.Banner(rt, Candy.Blue, "ui_hand", new Vector2(0.5f, 0f), new Vector2(0f, BannerY + BottomStack.Floor), bw, 32, false);
-            banner.SingleLine = true;
+            banner.SingleLine = true; banner.VoiceRoom = !quiet && string.IsNullOrEmpty(step);
             banner.SetText(caption);
             c._banner = banner.Rect;
             c._bannerBox = banner;

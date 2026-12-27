@@ -216,7 +216,7 @@ namespace Pofi.Screens
                 if (_hutChip.gameObject.activeSelf != show) _hutChip.gameObject.SetActive(show);
                 var got = 0; var all = 0;
                 foreach (var (m, need) in Gathering.HutRecipe) { got += Mathf.Min(Gathering.Count(st, m), need); all += need; }
-                _hutText.text = T("gather.hut_short") + " " + got + "/" + all;
+                _hutText.text = got >= all ? T("gather.hut_go") : T("gather.hut_short") + " " + got + "/" + all;
                 _hutRing.fillAmount = all > 0 ? got / (float)all : 0f;
             }
             if (_tracker == null) return;
