@@ -1,6 +1,9 @@
 #if POFI_SIM
+using System.Collections.Generic;
 using System.IO;
 using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.UI;
 
 namespace Pofi.Core
 {
@@ -24,9 +27,82 @@ namespace Pofi.Core
             {
                 var c = l.Trim(); if (c.Length == 0) continue;
                 if (c == "fps") { var s = Time.realtimeSinceStartup - _t0; Debug.Log($"[PofiSim] fps {_frames / Mathf.Max(s, 0.01f):0.0} · en uzun kare {_worst * 1000f:0} ms"); _frames = 0; _worst = 0f; _t0 = Time.realtimeSinceStartup; continue; }
-                Debug.Log("[PofiSim] > " + c); SendMessage("PofiDebug", c);
+                Debug.Log("[PofiSim] > " + c);
+                if (c == "buttons") { Debug.Log(ButtonTour.List()); continue; }
+                if (c.StartsWith("press ")) { Debug.Log("[düğme] bas " + ButtonTour.Press(c.Substring(6))); continue; }
+                if (c == "save") { Dump(); continue; }
+                SendMessage("PofiDebug", c);
             }
         }
+
+        /// <summary>O anki kaydın tamamı belge klasörüne yazılır: deneme betiği önceki kayıtla karşılaştırıp dokunuşun ne yaptığını okur.</summary>
+        private void Dump()
+        {
+            var app = GetComponent<GameBootstrap>(); if (app == null) app = FindAnyObjectByType<GameBootstrap>();
+            var file = Path.Combine(Application.persistentDataPath, "pofi_kayit.json");
+            File.WriteAllText(file, app == null || app.State == null ? "{}" : Logic.State.SaveCodec.Serialize(app.State, app.UtcNow));
+            Debug.Log("[kayit] " + (app != null ? app.Page.ToString() : "-") + " " + file);
+        }
+    }
+
+    /// <summary>
+    /// Ekrandaki her düğmeyi parmak gibi basarak deneme (27 Aralık 2026, Oguz: "her bir özellik tetiklensin, atlanan yer olmasın"). Düğme, üstünde başka bir şey varsa
+    /// gerçekten basılamaz: dokunuş olay sisteminden geçer. Betik: <c>tools/cihaz/dugmeler.py</c>.
+    /// </summary>
+    public static class ButtonTour
+    {
+        private const int Grid = 5;
+
+        private sealed class Spot { public Component Target; public string Path, Title; public Vector2 At; public string Kind; }
+
+        public static string List()
+        {
+            var s = new System.Text.StringBuilder(); var n = 0;
+            foreach (var x in Find()) s.Append("\n[düğme] ").Append(n++).Append(" | ").Append(x.Kind).Append(" | ").Append(x.Path).Append(" | ").Append(x.Title).Append(" | ").Append((int)x.At.x).Append(' ').Append((int)x.At.y);
+            return "[düğme] toplam " + n + s;
+        }
+
+        /// <summary>press 3 (sıra) ya da press Kart/Al (yolun sonu) ya da press "Yazı".</summary>
+        public static string Press(string arg)
+        {
+            var all = Find(); Spot hit = null;
+            if (int.TryParse(arg, out var i)) hit = i >= 0 && i < all.Count ? all[i] : null;
+            else foreach (var x in all) if (x.Path == arg || x.Path.EndsWith("/" + arg) || x.Title == arg) { hit = x; break; }
+            if (hit == null) return "yok: " + arg;
+            var events = EventSystem.current; var data = new PointerEventData(events) { position = hit.At, pressPosition = hit.At, button = PointerEventData.InputButton.Left, clickCount = 1, eligibleForClick = true };
+            var hits = new List<RaycastResult>(); events.RaycastAll(data, hits); if (hits.Count == 0) return "boş: " + hit.Path;
+            data.pointerCurrentRaycast = data.pointerPressRaycast = hits[0]; var top = hits[0].gameObject;
+            var click = ExecuteEvents.GetEventHandler<IPointerClickHandler>(top); var down = ExecuteEvents.ExecuteHierarchy(top, data, ExecuteEvents.pointerDownHandler);
+            data.pointerPress = down != null ? down : click; if (down != null) ExecuteEvents.Execute(down, data, ExecuteEvents.pointerUpHandler);
+            if (click != null) ExecuteEvents.Execute(click, data, ExecuteEvents.pointerClickHandler);
+            return hit.Path + " | " + hit.Title + (click == null ? " | dokunuş alan yok" : "");
+        }
+
+        private static List<Spot> Find()
+        {
+            var list = new List<Spot>(); var events = EventSystem.current; if (events == null) return list;
+            var hits = new List<RaycastResult>(); var at = new PointerEventData(events); var c = new Vector3[4];
+            var all = new List<Component>(); foreach (var b in Object.FindObjectsByType<Button>(FindObjectsSortMode.None)) if (b.isActiveAndEnabled && b.interactable) all.Add(b);
+            foreach (var d in Object.FindObjectsByType<UI.DragItem>(FindObjectsSortMode.None)) if (d.isActiveAndEnabled && d.GetComponent<Button>() == null) all.Add(d);
+            foreach (var t in Object.FindObjectsByType<Slider>(FindObjectsSortMode.None)) if (t.isActiveAndEnabled && t.interactable) all.Add(t);
+            foreach (var b in all)
+            {
+                if (LayoutCheck.Alpha(b.transform) < 0.1f) continue; var r = LayoutCheck.Box((RectTransform)b.transform, c); if (r.width < 2f || r.height < 2f) continue;
+                Vector2? spot = null; var best = float.MaxValue;
+                for (var i = 0; i < Grid; i++)
+                    for (var j = 0; j < Grid; j++)
+                    {
+                        var p = new Vector2(r.xMin + r.width * (i + 0.5f) / Grid, r.yMin + r.height * (j + 0.5f) / Grid); if (p.x < 0f || p.y < 0f || p.x > Screen.width || p.y > Screen.height) continue;
+                        var d = (p - r.center).sqrMagnitude; if (d >= best) continue; at.position = p; hits.Clear(); events.RaycastAll(at, hits); if (hits.Count == 0) continue; var top = hits[0].gameObject;
+                        if (top.transform.IsChildOf(b.transform) || ExecuteEvents.GetEventHandler<IPointerClickHandler>(top) == b.gameObject) { spot = p; best = d; }
+                    }
+                if (spot != null) list.Add(new Spot { Target = b, Path = Full(b.transform), Title = LayoutCheck.Title(b), At = spot.Value, Kind = b.GetType().Name });
+            }
+            list.Sort((x, y) => { var k = string.CompareOrdinal(x.Path, y.Path); if (k == 0) k = y.At.y.CompareTo(x.At.y); return k != 0 ? k : x.At.x.CompareTo(y.At.x); });
+            return list;
+        }
+
+        private static string Full(Transform t) { var s = t.name; for (var k = 0; k < 3 && t.parent != null && t.parent.GetComponent<Canvas>() == null; k++) { t = t.parent; s = t.name + "/" + s; } return s; }
     }
 }
 #endif

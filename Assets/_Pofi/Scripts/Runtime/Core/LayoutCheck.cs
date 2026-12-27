@@ -57,7 +57,7 @@ namespace Pofi.Core
             return s.ToString();
         }
 
-        private static Rect Box(RectTransform rt, Vector3[] c)
+        internal static Rect Box(RectTransform rt, Vector3[] c)
         {
             rt.GetWorldCorners(c); var canvas = rt.GetComponentInParent<Canvas>(); var root = canvas != null ? canvas.rootCanvas : null;
             var cam = root != null && root.renderMode != RenderMode.ScreenSpaceOverlay ? root.worldCamera : null;
@@ -66,14 +66,14 @@ namespace Pofi.Core
             return Rect.MinMaxRect(a.x, a.y, b.x, b.y);
         }
 
-        private static float Alpha(Transform t)
+        internal static float Alpha(Transform t)
         {
             var a = 1f;
             for (; t != null; t = t.parent) { var g = t.GetComponent<CanvasGroup>(); if (g == null) continue; a *= g.alpha; if (g.ignoreParentGroups) break; }
             return a;
         }
 
-        private static string Title(Component b) { var t = b.GetComponentInChildren<Text>(); return t != null && !string.IsNullOrWhiteSpace(t.text) ? $"\"{Short(t.text)}\"" : Path(b.transform); }
+        internal static string Title(Component b) { var t = b.GetComponentInChildren<Text>(); return t != null && !string.IsNullOrWhiteSpace(t.text) ? $"\"{Short(t.text)}\"" : Path(b.transform); }
         private static string Path(Transform t) => (t.parent != null ? t.parent.name + "/" : "") + t.name;
         private static string Short(string s) { s = s.Replace('\n', ' '); return s.Length > 36 ? s.Substring(0, 36) + "…" : s; }
     }
