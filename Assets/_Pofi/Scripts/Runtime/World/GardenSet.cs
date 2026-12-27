@@ -44,7 +44,14 @@ namespace Pofi.World
         }
 
         /// <summary>Bitki, boy 1'e göre: 0 fide, 1 orta, 2 olgun yapraklar (ürün ayrı konur, <see cref="Fruits"/>).</summary>
-        public static Transform Plant(string crop, int stage, Transform parent) => Craft.Put(parent, "plant_" + crop + stage, c =>
+        public static Transform Plant(string crop, int stage, Transform parent)
+        {
+            var root = stage > 0 ? new GameObject("bitki").transform : null; if (root == null) return Drawn(crop, stage, parent);
+            root.SetParent(parent, false); if (RealAssets.EnvScaled(crop.Replace("food_", "ek_"), root, stage == 2 ? 1f : 0.66f) != null) return root;
+            Object.DestroyImmediate(root.gameObject); return Drawn(crop, stage, parent);
+        }
+
+        private static Transform Drawn(string crop, int stage, Transform parent) => Craft.Put(parent, "plant_" + crop + stage, c =>
         {
             if (stage == 0) { c.With("#7FBE58", Craft.Cloth).Tube(new[] { P(0f, -0.02f), P(0.012f, 0.07f), P(0f, 0.13f) }, k => 0.011f, 6); foreach (var s in new[] { -1f, 1f }) c.With("#8FD068", Craft.Cloth).Leaf(P(0f, 0.125f), P(s, 0.55f, -0.15f).normalized, Vector3.up, 0.135f, 0.062f, 0.5f, 6); c.With("#A6DE7C", Craft.Cloth).Leaf(P(0f, 0.13f), P(0.1f, 1f, 0.35f).normalized, Vector3.back, 0.075f, 0.032f, 0.3f, 4); return; }
             var big = stage == 2 ? 1f : 0.66f; switch (crop)

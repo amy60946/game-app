@@ -70,8 +70,9 @@ namespace Pofi.Screens
             for (var i = 0; i < ex.Length; i++)
             {
                 var k = i < 9 ? i % 4 : i == 9 ? 0 : 2; var s = i < 9 ? (k % 2 == 0 ? 1.15f : 1.35f) * (1f + 0.12f * (i % 3)) : big[i - 9];
-                Model(edge[k], Root3, new Vector3(ex[i], ey[i] + (k % 2 == 0 ? 0.12f * s : 0f), ez[i]), s, i * 67f, true, Theme.Hex(edgeHex[k]), 1f);
-                _edge.Add((new Vector3(ex[i], ey[i] + 0.75f * s, ez[i] - 0.25f), i < 9 ? 4.2f : 7f, Theme.Hex(edgeHex[k]), (k % 2 == 0 ? 1.3f : 0.9f) * (i < 9 ? 1f : 2.2f)));
+                var gem = k % 2 != 0 ? edge[k] : i == 4 ? "ek_citrine" : i == 6 ? "ek_rose" : k == 0 ? "ek_quartz" : "ek_amethyst"; var hex = i == 4 ? "#F2B65F" : i == 6 ? "#F29AC0" : edgeHex[k];
+                Model(gem, Root3, new Vector3(ex[i], ey[i], ez[i]), s, i * 67f, true, Theme.Hex(hex), 1f);
+                _edge.Add((new Vector3(ex[i], ey[i] + 0.75f * s, ez[i] - 0.25f), i < 9 ? 4.2f : 7f, Theme.Hex(hex), (k % 2 == 0 ? 1.3f : 0.9f) * (i < 9 ? 1f : 2.2f)));
                 if (Nature.On) continue;
                 var pool = GainFx.Glow(Root3, Theme.Hex(edgeHex[k]), 0.42f, false); pool.localPosition = new Vector3(ex[i], 0.35f, ez[i] - 0.1f); pool.localScale = Vector3.one * 3.4f;
             }
