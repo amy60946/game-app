@@ -305,6 +305,14 @@ namespace Pofi.Screens
             return Mathf.Abs(d.x) < (a.sizeDelta.x + b.sizeDelta.x) * 0.5f - 12f && Mathf.Abs(d.y) < 60f;
         }
 
+        /// <summary>Ad, panonun balonunun arkasında mı kalıyor? Öyleyse yazının yarısı okunmaz; balon panoyu zaten gösterir (27 Aralık 2026).</summary>
+        private bool UnderBoard(RectTransform tag)
+        {
+            if (_boardBalloon == null || !_boardBalloon.gameObject.activeSelf) return false;
+            var d = tag.anchoredPosition - _boardBalloon.anchoredPosition;      // ikisinin de dayanağı alt ortası
+            return Mathf.Abs(d.x) < tag.sizeDelta.x * 0.5f + 60f && d.y > -56f && d.y < 146f;
+        }
+
         private RectTransform Label(RegionView v)
         {
             var rt = Ui.Rect(_labelLayer, v.Region.Id, new Vector2(0f, 0f), new Vector2(300f, 64f));
@@ -567,6 +575,7 @@ namespace Pofi.Screens
             for (var i = 0; i < _tags.Count; i++)
             {
                 var (rt, z, on) = _tags[i]; var show = on;
+                if (show && !_overview && UnderBoard(rt)) { show = false; _tags[i] = (rt, z, false); }
                 if (show && !_overview)
                     for (var j = 0; j < i; j++)
                         if (_tags[j].on && TagsMeet(rt, _tags[j].rt)) { show = false; _tags[i] = (rt, z, false); break; }
