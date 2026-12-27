@@ -179,7 +179,7 @@ namespace Pofi.UI
         private void Fit(string text)
         {
             var w = Mathf.Max(900f, _root.rect.width);
-            var max = Mathf.Clamp(w - 1040f, 760f, 1300f);
+            var max = Mathf.Clamp(w - 1040f, 760f, 1300f); if (BottomStack.RightRoom > 0f) max = Mathf.Min(max, Mathf.Max(520f, w - BottomStack.RightRoom - 40f));      // sağdaki kâğıdın (dolap) soluna sığar
             var face = _face.gameObject.activeSelf ? FaceW * 0.72f : 0f;
             var room = max - face - PadX * 2f;
             var rt = _text.rectTransform;

@@ -61,7 +61,7 @@ namespace Pofi.Screens
             Ui.IconImage(box, "ui_boat", new Vector2(0.36f, 0.45f), 210f);
             Ui.IconImage(box, "ui_star", new Vector2(0.52f, 0.52f), 90f);
             Ui.IconImage(box, "sea_whale", new Vector2(0.68f, 0.42f), 170f);
-            Candy.Caption(box, T("beam.night", Night), 28, new Vector2(0.5f, 0.27f), new Vector2(260f, 46f));
+            Candy.Written(box, T("beam.night", Night), 34, new Vector2(0.5f, 0.27f), new Vector2(300f, 50f));
         }
 
         // ------------------------------------------------------------ dünya

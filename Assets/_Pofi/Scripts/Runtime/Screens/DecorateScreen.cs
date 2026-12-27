@@ -54,7 +54,7 @@ namespace Pofi.Screens
         private void Rebuild() => App.Stage.SetHomeItems(App.State.Home, Expanded);
         private void Fill()
         {
-            Ui.Clear(_tray); _firstItem = null; var free = HomeLayout.Unplaced(App.State, App.Data); if (free.Count == 0) { Ui.Label(_tray, T("decor.none"), Th.Font(34), InfoBar.Ink, new Vector2(0.5f, 0.5f), new Vector2(1000f, 150f), FontStyle.Bold); Tour(); return; }
+            Ui.Clear(_tray); _firstItem = null; var free = HomeLayout.Unplaced(App.State, App.Data); if (free.Count == 0) { Ui.Label(_tray, T("decor.none"), Th.Font(34), InfoBar.Ink, new Vector2(0.5f, 0.5f), new Vector2(760f, 150f), FontStyle.Bold, TextAnchor.MiddleCenter, new Vector2(-170f, 0f)); Candy.Pill(_tray, Candy.Green, T("wardrobe.to_shop"), new Vector2(0.5f, 0.5f), new Vector2(300f, 100f), new Vector2(400f, 0f), () => App.Open(AppPage.Shop), null, 34); Tour(); return; }
             var width = ((RectTransform)Root).rect.width - 240f; const float cell = 168f; var per = Mathf.Max(3, Mathf.FloorToInt((width - 200f) / cell)); var pages = (free.Count + per - 1) / per; _page = Mathf.Clamp(_page, 0, pages - 1); var shown = free.Skip(_page * per).Take(per).ToList();
             for (var i = 0; i < shown.Count; i++)
             {

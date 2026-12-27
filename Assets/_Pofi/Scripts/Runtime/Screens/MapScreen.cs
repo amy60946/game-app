@@ -910,7 +910,9 @@ namespace Pofi.Screens
         private bool OnMap(ref Vector2 p, float width, float height)
         {
             float hw = width * 0.5f, hh = height * 0.5f, x = p.x, y = p.y + hh, w = Root.rect.width, h = Root.rect.height;
-            if (x + hw < 0f || x - hw > w || y + hh < 0f || y - hh > h || HudClear.Free(x, y, hw, hh, _mapRects)) return true;
+            if (x + hw < 0f || x - hw > w || y + hh < 0f || y - hh > h) return true;
+            x = HudClear.Keep(x, hw, w);      // kenardaki yerin adı kesilmez, kamera adasının altına girmez
+            if (HudClear.Free(x, y, hw, hh, _mapRects)) { p.x = x; return true; }
             if (!HudClear.Push(ref x, ref y, hw, hh, _mapRects, w, h)) return false;
             var to = new Vector2(x, y - hh); if ((to - p).sqrMagnitude > 150f * 150f) return false;
             p = to; return true;

@@ -43,6 +43,13 @@ namespace Pofi.Logic.App
             x = bx; y = by; return true;
         }
 
+        /// <summary>Ekranda görünen bir yerin adı yana kayıp bütünüyle görünür; ekranın dışında kalan yerinki kenara yapışmaz (27 Aralık 2026).</summary>
+        public static float Keep(float x, float hw, float w, float edge = 8f)
+        {
+            if (x < -0.06f * w || x > 1.06f * w || 2f * (hw + edge) > w) return x;
+            return Math.Max(hw + edge, Math.Min(w - hw - edge, x));
+        }
+
         public static bool Free(float x, float y, float hw, float hh, IReadOnlyList<HudRect> rects)
         {
             foreach (var r in rects) if (r.Hits(x, y, hw, hh)) return false;

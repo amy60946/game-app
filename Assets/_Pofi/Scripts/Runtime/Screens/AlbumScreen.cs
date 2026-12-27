@@ -256,9 +256,9 @@ namespace Pofi.Screens
         /// <summary>Yazıyı satırın soluna ve sağdaki düğmenin önüne yaslar: dar ekranda (iPad) taşmaz, sığmazsa küçülür.</summary>
         private static void Span(Text label, float left, float right)
         {
-            var rt = label.rectTransform; var y = rt.anchorMin.y; var h = rt.sizeDelta.y;
+            var rt = label.rectTransform; var y = rt.anchorMin.y; var h = rt.sizeDelta.y; var at = rt.anchoredPosition.y;      // alttaki satırlar yerinde kalsın (Günlük'te hepsi üst üste biniyordu)
             rt.anchorMin = new Vector2(0f, y); rt.anchorMax = new Vector2(1f, y);
-            rt.offsetMin = new Vector2(left, -h * 0.5f); rt.offsetMax = new Vector2(-right, h * 0.5f);
+            rt.offsetMin = new Vector2(left, at - h * 0.5f); rt.offsetMax = new Vector2(-right, at + h * 0.5f);
             label.resizeTextMaxSize = label.fontSize; label.resizeTextMinSize = 22; label.resizeTextForBestFit = true;
         }
 

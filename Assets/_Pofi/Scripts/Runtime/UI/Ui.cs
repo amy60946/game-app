@@ -275,7 +275,7 @@ namespace Pofi.UI
             field.targetGraphic = img;
             var inner = Fill(rt, "Area");
             inner.offsetMin = new Vector2(30f, 10f); inner.offsetMax = new Vector2(-30f, -10f);
-            var ph = Label(inner, placeholder, th.Font(fontSize), new Color(th.SubtleText.r, th.SubtleText.g, th.SubtleText.b, 0.5f), new Vector2(0.5f, 0.5f), inner.rect.size);
+            var ph = Label(inner, placeholder, th.Font(fontSize), new Color(th.SubtleText.r, th.SubtleText.g, th.SubtleText.b, 0.78f), new Vector2(0.5f, 0.5f), inner.rect.size);
             Stretch(ph.rectTransform);
             ph.fontStyle = FontStyle.Italic;
             var txt = Label(inner, "", th.Font(fontSize), th.Text, new Vector2(0.5f, 0.5f), inner.rect.size, FontStyle.Bold);

@@ -413,6 +413,31 @@ def hat_beanie(s):
 
 
 @item
+def hat_star_antenna(s):
+    """Yıldız anteni: bandı kubbeye yatar (hazır yay Seki'nin yassı başında havada kalıyordu, 27 Aralık 2026); tepesinde yay ve dolgun yıldız."""
+    d = s.d; H = s.H; V = s.V; d.duz("ban", "#B7A2EA", "#D3C6F6"); d.duz("yan", "#35BFD0", "#86E6EE"); d.duz("yay", "#CFEFF6", "#F4FDFF"); d.duz("yil", "#F6B62A", "#FFDF6E"); w = s.bas(); wf = lambda p: w
+    def uc(q):      # kulak ya da boynuz başlayınca bant orada biter
+        o = s.dome(0, 0)[0]
+        for k in range(1, 31):
+            p = s.dome(0, q * k * .046)[0]
+            if (p - o).length > .024 * H: return (k - 2) * .046
+            o = p
+        return 1.38
+    lim = max(.5, min(uc(-1), uc(1)))
+    for y, r, k_ in ((0, .0135, "ban"), (-.095, .0085, "yan"), (.095, .0085, "yan")): s.tube([s.dome(y * (1 - (k / 15 - 1) ** 8), (k / 15 - 1) * lim, .009 * H)[0] for k in range(31)], r * H, k_, wf, 9)
+    def yildiz(c, R, n, up):
+        t = up.cross(n).normalized(); u = n.cross(t).normalized(); pts = []
+        for j in range(9):
+            a = -math.pi / 2 + math.pi * j / 8; row = []
+            for i in range(30): q = (i * 5 / 30) % 1.0; m = 1 - .50 * (min(q, 1 - q) * 2) ** .85; th = i * TAU / 30; row.append(c + (t * math.sin(th) + u * math.cos(th)) * R * m * math.cos(a) + n * R * .34 * math.sin(a))
+            pts.append(row)
+        s.grid(pts, "yil", lambda i, j: (i / 30, j / 8), wf, lambda p: p - c, close=True)
+    for q in (-1, 1): p, n = s.dome(0, q * lim, .010 * H); s.ball(p + n * .004 * H, .027 * H, "yan", wf, 14, 8, (1, 1, .7), n); yildiz(p + n * .021 * H, .017 * H, n, V((0, 0, 1)))
+    p, n = s.dome(0, 0, .016 * H); e = V((.10, 0, 1)).normalized(); x = e.cross(V((0, 1, 0))).normalized(); y = x.cross(e).normalized(); s.ball(p, .020 * H, "yan", wf, 14, 7, (1, 1, .6), V((0, 0, 1)))
+    s.tube([p + e * (.012 + .112 * k / 66) * H + (x * math.cos(k * TAU * 5.5 / 66) + y * math.sin(k * TAU * 5.5 / 66)) * .0155 * H for k in range(67)], .0042 * H, "yay", wf, 6); yildiz(p + e * .163 * H, .050 * H, V((0, -1, 0)), e)
+
+
+@item
 def headphones(s):
     """Kulaklık: bandı başın üstüne yatar, yastıkları yan yüzeye oturur; üstünde küçük dalga."""
     d = s.d; H = s.H; d.duz("ban", "#F2788F", "#F58FA3"); d.duz("yas", "#E8657C", "#F58FA3"); d.duz("kap", "#F9A9A2", "#FFD2C9"); d.altin(); d.duz("dal", "#19B5C4", "#7FE3EA"); w = s.bas(); wf = lambda p: w; ez = s.eye[1]; lim = 1.38

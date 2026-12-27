@@ -57,8 +57,8 @@ namespace Pofi.UI
             var si = star.gameObject.AddComponent<Image>(); si.sprite = GoldKit.Star; si.raycastTarget = false;
             var ss = star.gameObject.AddComponent<Shadow>(); ss.effectColor = Theme.Hex("#9A5A00"); ss.effectDistance = new Vector2(0f, -2f * G);
             GoldKit.Frame3D(si, 0.7f);
-            p.Level = Ui.Label(star, "", Mathf.RoundToInt(23f * G), Theme.Hex("#4A2400"), new Vector2(0.5f, 0.5f), new Vector2(52f * G, 52f * G), FontStyle.Bold, TextAnchor.MiddleCenter, new Vector2(0f, -3f * G));
-            p.Level.raycastTarget = false;
+            p.Level = Ui.Label(star, "", Mathf.RoundToInt(24f * G), Theme.Hex("#FFF8E4"), new Vector2(0.5f, 0.5f), new Vector2(52f * G, 52f * G), FontStyle.Bold, TextAnchor.MiddleCenter, new Vector2(0f, -3f * G));
+            p.Level.raycastTarget = false; for (var i = 0; i < 2; i++) { var ol = p.Level.gameObject.AddComponent<Outline>(); ol.effectColor = Theme.Hex("#5A2E05"); ol.effectDistance = new Vector2(1.3f, -1.3f) * (G * (1f + i * 0.6f)); }      // altın yıldızın üstünde koyu sayı seçilmiyordu
             if (onTap != null)
             {
                 var hit = ring.gameObject.AddComponent<Image>(); hit.color = new Color(1f, 1f, 1f, 0f);

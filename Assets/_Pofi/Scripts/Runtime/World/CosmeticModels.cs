@@ -86,14 +86,14 @@ namespace Pofi.World
             // vücudun üstünde örülen aksesuarlar (art/code3d/okti_takilar.py): bant, pelerin, bere yüzeyi izler
             // 24 Aralık 2026: gözlük, maske ve çim etek her bedenin yüzüne ve beline göre (art/code3d/yuze_sar.py)
             "glasses_round", "glasses_sun", "glasses_star", "glasses_heart", "glasses_nose", "glasses_snorkel", "mask_hero", "outfit_hula",
-            "hat_flowers", "hat_leaf", "glasses_swim", "cape_leaf", "bag_shell", "bracelet_rope", "cape_hero", "set_star_cape", "scarf_knit", "sash_belt", "hat_beanie", "headphones" };
+            "hat_flowers", "hat_leaf", "hat_star_antenna", "glasses_swim", "cape_leaf", "bag_shell", "bracelet_rope", "cape_hero", "set_star_cape", "scarf_knit", "sash_belt", "hat_beanie", "headphones" };
 
         /// <summary>Deriyi örtmeyen, yalnız süsleyen aksesuarlar: altlarındaki deri içeri çekilmez (gözlük camının içi çukurlaşmasın).</summary>
         /// <summary>İçi görünen ya da başa gömülü duran başlık: altındaki baş çekilmez.</summary>
         private static readonly HashSet<string> OpenHats = new HashSet<string> { "hat_fishbowl", "hat_astro_helmet", "hat_pilot_goggles", "hat_star_antenna" };
         /// <summary>Eli tamamen örten: içindeki el küçülür, parmaklar dışarı çıkmaz.</summary>
         private static readonly HashSet<string> HandCovers = new HashSet<string> { "glove_mitten" };
-        private static readonly HashSet<string> SkinTrims = new HashSet<string> { "glasses_round", "glasses_sun", "glasses_star", "glasses_heart", "glasses_nose", "glasses_snorkel", "mask_hero", "outfit_hula", "hat_flowers", "hat_leaf", "glasses_swim", "cape_leaf", "bag_shell", "bracelet_rope", "cape_hero", "set_star_cape", "scarf_knit", "sash_belt", "hat_beanie", "headphones", "back_star_cape" };
+        private static readonly HashSet<string> SkinTrims = new HashSet<string> { "glasses_round", "glasses_sun", "glasses_star", "glasses_heart", "glasses_nose", "glasses_snorkel", "mask_hero", "outfit_hula", "hat_flowers", "hat_leaf", "hat_star_antenna", "glasses_swim", "cape_leaf", "bag_shell", "bracelet_rope", "cape_hero", "set_star_cape", "scarf_knit", "sash_belt", "hat_beanie", "headphones", "back_star_cape" };
 
         private static void BuildBase(Transform pet, Transform root, List<ItemDef> items)
         {

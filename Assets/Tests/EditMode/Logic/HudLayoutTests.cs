@@ -74,6 +74,14 @@ namespace Pofi.Tests.Logic
                 }
         }
     
+        /// <summary>Harita kenarındaki yerin adı kesilmez; ekran dışındaki yerin adı kenara yapışmaz (27 Aralık 2026).</summary>
+        [Test]
+        public void Kenardaki_yerin_adi_kesilmez()
+        {
+            for (var x = -100f; x <= 2020f; x += 20f) { var k = HudClear.Keep(x, 190f, 1920f); Assert.IsTrue(k - 190f >= 0f && k + 190f <= 1920f, x.ToString()); }
+            Assert.AreEqual(900f, HudClear.Keep(900f, 190f, 1920f)); Assert.AreEqual(-300f, HudClear.Keep(-300f, 190f, 1920f)); Assert.AreEqual(2200f, HudClear.Keep(2200f, 190f, 1920f));
+        }
+
         /// <summary>İpucu eli gösterdiği düğmenin altındaki düğmeyi örtmez; boş yerde yönünü değiştirmez (27 Aralık 2026).</summary>
         [Test]
         public void Ipucu_eli_baska_dugmeyi_ortmez()

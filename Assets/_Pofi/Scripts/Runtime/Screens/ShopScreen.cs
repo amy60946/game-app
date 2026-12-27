@@ -347,7 +347,9 @@ namespace Pofi.Screens
 
             // seçilen ürünün adı kartın üstünde; tek yeşil "Al" kartın sağında (alınamıyorsa soluk)
             var cur = views[start + _selected];
-            Candy.Caption(card, cur.Item.Name, 44, new Vector2(0.5f, 1f), new Vector2(w, 64f), new Vector2(0f, 40f));
+            var under = 0f;      // ad tezgâhtaki ürünün altında (kartın ortasında Kıskaç'ın üstüne düşüyordu, 27 Aralık 2026)
+            if (_set != null && RectTransformUtility.ScreenPointToLocalPointInRectangle(card, App.Stage.Camera.WorldToScreenPoint(_set.transform.TransformPoint(World.ShopSet.Plate)), null, out var plate)) under = Mathf.Clamp(plate.x, -w * 0.5f + 170f, w * 0.5f - 170f);
+            Candy.Caption(card, cur.Item.Name, 44, new Vector2(0.5f, 1f), new Vector2(520f, 64f), new Vector2(under, 40f));
             if (_buyFor != cur.Item.Id) { _buyFor = cur.Item.Id; _buyQty = 1; }
             var most = cur.State == BuyCheck.Ok ? ShopRules.MaxQuantity(cur.Item, App.State.Wallet) : 1;
             cur.Qty = _buyQty = Mathf.Clamp(_buyQty, 1, most);

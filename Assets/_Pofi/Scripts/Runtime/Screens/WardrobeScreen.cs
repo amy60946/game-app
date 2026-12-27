@@ -39,9 +39,10 @@ namespace Pofi.Screens
         {
             _pet = App.Data.Pet(App.State.PetId); var W = Ui.CanvasWidth(Root); _sw = W >= 1800f ? 790f : 640f; _tile = Mathf.Min(192f, (_sw - 96f - 2f * 18f) / Cols);
             App.Stage.SetRoom(true, App.State.HomePaint); App.Stage.AllowDrag = true;
-            PetCamera(Mathf.Clamp((W - _sw - 176f) * 0.5f / W, 0.2f, 0.4f), 0.135f, 0.83f, World.PetModels.RealHeight * World.PetModels.StageScale(App.Growth));      // Okti soldaki boşluğun ortasında, bütün boyuyla
+            PetCamera(Mathf.Clamp((W - _sw - 176f) * 0.5f / W, 0.2f, 0.4f), 0.135f, 0.80f, World.PetModels.RealHeight * World.PetModels.StageScale(App.Growth));      // Okti soldaki boşluğun ortasında, bütün boyuyla
             App.Stage.ShowPet(_pet, App.Growth, App.State.Inventory.Equipped.Values);
 
+            BottomStack.RightRoom = _sw + 44f;      // konuşma balonu dolap kâğıdının üstüne binmesin (27 Aralık 2026)
             _sheet = Ui.Rect(Root, "Sheet", new Vector2(1f, 0.5f), new Vector2(_sw, 800f), new Vector2(-_sw * 0.5f - 34f, -34f)); Page.Sheet(_sheet);
             var rail = Ui.Rect(Root, "Rail", new Vector2(1f, 0.5f), new Vector2(128f, 700f), new Vector2(-_sw - 34f - 58f, -34f));
             Page.Rail(rail);
@@ -82,9 +83,9 @@ namespace Pofi.Screens
             var mine = Usable(); _occ = Logic.Shop.Occasions.Pick(mine, System.DateTime.Now.DayOfYear, _turn); if (_occ == null) return;
             _goal = Logic.Shop.Occasions.Goal(_occ, mine); _worn = Logic.Shop.Occasions.Worn(_occ, App.State.Inventory.Equipped.Values); _occDone = _worn >= _goal;
             if (_occDone) { _turn++; var next = Logic.Shop.Occasions.Pick(mine, System.DateTime.Now.DayOfYear, _turn); if (next == null || next == _occ) { _occ = null; return; } _occ = next; _goal = Logic.Shop.Occasions.Goal(_occ, mine); _worn = Logic.Shop.Occasions.Worn(_occ, App.State.Inventory.Equipped.Values); _occDone = _worn >= _goal; if (_occDone) { _occ = null; return; } }
-            _sign = Ui.Rect(Root, "Outside", new Vector2(0f, 1f), new Vector2(430f, 136f), new Vector2(247f, -96f)); Page.Plaque(_sign); var hit = _sign.GetComponent<Image>(); if (hit != null) hit.raycastTarget = true;
-            Ui.IconImage(_sign, _occ.Icon, new Vector2(0f, 0.5f), 118f, new Vector2(74f, 2f)); var t = Ui.Label(_sign, T("occ." + _occ.Id), Th.Font(34), Page.Cream, new Vector2(0f, 0.66f), new Vector2(264f, 52f), FontStyle.Bold, TextAnchor.MiddleLeft, new Vector2(272f, 0f)); t.resizeTextForBestFit = true; t.resizeTextMinSize = 20; t.resizeTextMaxSize = Th.Font(34); t.raycastTarget = false;
-            _dots = Ui.Rect(_sign, "Dots", new Vector2(0f, 0.30f), new Vector2(200f, 46f), new Vector2(240f, 0f)); var say = T("occ." + _occ.Id + ".ask"); var b = _sign.gameObject.AddComponent<Button>(); b.transition = Selectable.Transition.None; b.onClick.AddListener(() => _bubble.Say(say, 6f)); _sign.gameObject.AddComponent<PressBounce>(); Dots(); _bubble.Say(say, 7f);
+            _sign = Ui.Rect(Root, "Outside", new Vector2(0f, 1f), new Vector2(372f, 124f), new Vector2(200f, -82f)); Page.Plaque(_sign); var hit = _sign.GetComponent<Image>(); if (hit != null) hit.raycastTarget = true;
+            Ui.IconImage(_sign, _occ.Icon, new Vector2(0f, 0.5f), 102f, new Vector2(66f, 2f)); var t = Ui.Label(_sign, T("occ." + _occ.Id), Th.Font(34), Page.Cream, new Vector2(0f, 0.66f), new Vector2(228f, 50f), FontStyle.Bold, TextAnchor.MiddleLeft, new Vector2(240f, 0f)); t.resizeTextForBestFit = true; t.resizeTextMinSize = 20; t.resizeTextMaxSize = Th.Font(34); t.raycastTarget = false;
+            _dots = Ui.Rect(_sign, "Dots", new Vector2(0f, 0.30f), new Vector2(200f, 46f), new Vector2(226f, 0f)); var say = T("occ." + _occ.Id + ".ask"); var b = _sign.gameObject.AddComponent<Button>(); b.transition = Selectable.Transition.None; b.onClick.AddListener(() => _bubble.Say(say, 6f)); _sign.gameObject.AddComponent<PressBounce>(); Dots(); _bubble.Say(say, 7f);
         }
 
         private void Dots()
