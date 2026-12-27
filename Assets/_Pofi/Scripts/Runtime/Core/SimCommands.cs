@@ -30,6 +30,7 @@ namespace Pofi.Core
                 Debug.Log("[PofiSim] > " + c);
                 if (c == "buttons") { Debug.Log(ButtonTour.List()); continue; }
                 if (c.StartsWith("press ")) { Debug.Log("[düğme] bas " + ButtonTour.Press(c.Substring(6))); continue; }
+                if (c == "scroll") { Debug.Log("[kaydır] " + ButtonTour.Scroll()); continue; }
                 if (c == "save") { Dump(); continue; }
                 SendMessage("PofiDebug", c);
             }
@@ -76,6 +77,22 @@ namespace Pofi.Core
             data.pointerPress = down != null ? down : click; if (down != null) ExecuteEvents.Execute(down, data, ExecuteEvents.pointerUpHandler);
             if (click != null) ExecuteEvents.Execute(click, data, ExecuteEvents.pointerClickHandler);
             return hit.Path + " | " + hit.Title + (click == null ? " | dokunuş alan yok" : "");
+        }
+
+        /// <summary>En üstteki kayan listeyi bir ekran boyu ilerletir: "yol | devam", "yol | son" (yer kalmadı) ya da "yok".</summary>
+        public static string Scroll()
+        {
+            var events = EventSystem.current; if (events == null) return "yok";
+            var hits = new List<RaycastResult>(); var at = new PointerEventData(events); var c = new Vector3[4];
+            foreach (var r in Object.FindObjectsByType<ScrollRect>(FindObjectsSortMode.None))
+            {
+                if (!r.isActiveAndEnabled || r.content == null) continue; var view = r.viewport != null ? r.viewport : (RectTransform)r.transform; var box = LayoutCheck.Box(view, c); if (box.width < 2f || box.height < 2f) continue;
+                at.position = box.center; hits.Clear(); events.RaycastAll(at, hits); if (hits.Count == 0 || !hits[0].gameObject.transform.IsChildOf(r.transform)) continue;      // üstünde pencere var
+                var tall = r.content.rect.height - view.rect.height; var wide = r.content.rect.width - view.rect.width; var down = r.vertical && tall > 2f; if (!down && !(r.horizontal && wide > 2f)) continue;
+                r.StopMovement(); var was = down ? 1f - r.verticalNormalizedPosition : r.horizontalNormalizedPosition; var path = r.transform.parent != null ? r.transform.parent.name + "/" + r.name : r.name; if (was > 0.995f) return path + " | son";
+                var to = Mathf.Min(1f, was + 0.8f * (down ? view.rect.height / tall : view.rect.width / wide)); if (down) r.verticalNormalizedPosition = 1f - to; else r.horizontalNormalizedPosition = to; return path + " | devam";
+            }
+            return "yok";
         }
 
         private static List<Spot> Find()

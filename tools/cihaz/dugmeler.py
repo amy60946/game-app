@@ -54,8 +54,29 @@ def bas_yazi(ad):
 
 def kimlik(b): return re.sub(r"\d+", "#", b["yol"]) + "|" + (re.sub(r"\d+", "#", b["yazi"]) if b["yazi"].startswith('"') else "")
 
+def kaydir(n=1):
+    """En üstteki listeyi n ekran boyu kaydırır; daha yer yoksa None, varsa listenin yolu."""
+    y = None
+    for _ in range(n):
+        m = re.search(r"\[kaydır\] (.+?)(?: \| (devam|son))?$", dinle(["scroll"], r"\[kaydır\] .*", 4) or "", re.M); time.sleep(0.5)
+        if not m or m.group(2) != "devam": return None
+        y = m.group(1)
+    return y
+
+def asagi(yol, gorulen, haric=None):
+    """Listenin ekran altında kalan düğmeleri: ["~2", düğme] gibi yollar (~2: iki ekran boyu kaydır). 27 Aralık 2026: Ayarlar'ın alt satırları tur dışında kalmıştı."""
+    r = []; ad = None
+    for n in range(1, 16):
+        ad = kaydir()
+        if ad is None or ad == haric: return r, None
+        for b in dugmeler():
+            k = kimlik(b)
+            if k not in gorulen: gorulen[k] = 1; r.append(yol + [f"~{n}", k])
+    return r, ad
+
 def bas(k):
-    """Kimliği k olan ilk düğmeye basar."""
+    """Kimliği k olan ilk düğmeye basar; "~n": listeyi n ekran boyu kaydırır."""
+    if k.startswith("~"): return kaydir(int(k[1:]))
     for b in dugmeler():
         if kimlik(b) == k: return dinle([f"press {b['no']}"], r"\[düğme\] bas .*", 4) or ""
     return None
@@ -65,7 +86,8 @@ def tur(sayfa, f):
     for b in ilk:
         k = kimlik(b); gorulen[k] = gorulen.get(k, 0) + 1
         if gorulen[k] == 1: sira.append([k])
-    print(f"{sayfa}: {len(ilk)} düğme, {len(sira)} çeşit", flush=True); n = 0; tepkisiz = []; hatali = []
+    ust = len(sira); alt, _ = asagi([], gorulen); sira += alt
+    print(f"{sayfa}: {len(ilk)} düğme, {ust} çeşit + kaydırınca {len(alt)}", flush=True); n = 0; tepkisiz = []; hatali = []
     while sira:
         yol = sira.pop(0); kur(sayfa); tamam = True
         for k in yol[:-1]:
@@ -84,10 +106,11 @@ def tur(sayfa, f):
         if not etki: tepkisiz.append(yol[-1])
         if h: hatali.append((yol[-1], h[:2]))
         n += 1; f.write(json.dumps({"sayfa": sayfa, "yol": yol, "etki": etki, "hata": h}, ensure_ascii=False) + "\n"); f.flush()
-        if len(yol) < DERIN and s1 == s0 and not CIKIS.search(yol[-1]):
+        if len([x for x in yol if not x.startswith('~')]) < DERIN and s1 == s0 and not CIKIS.search(yol[-1]):
             for b in ek:
                 k = kimlik(b)
                 if k not in gorulen: gorulen[k] = 1; sira.append(yol + [k])
+            if ek and not any(x.startswith("~") for x in yol): sira += asagi(yol, gorulen)[0]      # açılan pencerenin kendi listesi
     print(f"  basılan {n}, tepkisiz {len(tepkisiz)}, hatalı {len(hatali)}", flush=True)
     for t in tepkisiz: print("   tepkisiz", t, flush=True)
     for k, h in hatali: print("   HATA", k, h, flush=True)
