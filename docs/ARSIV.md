@@ -5,5 +5,6 @@
 | Ne | Nereden çıktı | Geri koymak |
 |---|---|---|
 | Masa oyunları: Renk Eşle, Domino, Kule | `Logic/Cards`, `CardSession`, `CardsScreen`, `Resources/Games` görselleri, `badge_cards_10`, `dq_cards_1`, `card_*` açılışları, `cards.*` yazıları | "Masa oyunları" kaydı geri alınır (`git revert`) |
+| Çocuğa bildirim kurallarının ilk taslağı | `Notices.cs` içindeki `PushPolicy` ve testi. Kurallar sunucuda (`push-apns`), oyunun akışı `ChildPush` durur | "PushPolicy" kaydı geri alınır |
 
 Eski kayıttaki ilerleme silinmez: tanınmayan alanlar kayıtta aynen durur (`GameState.Unknown`, test `Cikarilan_oyunlarin_eski_kaydi_acilir_ve_saklanir`).

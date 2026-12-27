@@ -35,7 +35,7 @@ Kural kodda: `Assets/_Pofi/Scripts/Logic/App/Notices.cs`, testi `NoticeTests`.
 
 ### 2. Cihaz bildirimi (push, oyun kapalıyken): KOD HAZIR, KAPALI
 
-- `PushPolicy.Enabled = false` durumunda oyun cihaz anahtarını sunucuya kaydetmez (`register_push_token` çağrılmaz). Bu yüzden çocuğun telefonuna hiçbir bildirim gitmez.
+- Ebeveyn Moyo'da açmadıkça oyun cihaz anahtarını sunucuya kaydetmez (`ChildPush`). Bu yüzden çocuğun telefonuna hiçbir bildirim gitmez.
 - İleride açılırsa kurallar şunlardır:
   - **Ebeveyn açar:** ParentApp → çocuk ayarı. Varsayılan kapalıdır.
   - **Yalnız olumlu ya da nötr türler:** `task_assigned`, `task_approved`, `reward_given`. Ret, "yapamadı" ve hatırlatma hiçbir zaman push olmaz.

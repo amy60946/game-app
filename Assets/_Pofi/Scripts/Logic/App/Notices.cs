@@ -113,28 +113,4 @@ namespace Pofi.Logic.App
             return all;
         }
     }
-
-    /// <summary>
-    /// Cihaz bildirimi (push, oyun kapalıyken) için 22 Ekim 2026 taslak kuralları. ARTIK KULLANILMIYOR: gönderim kuralları
-    /// (günde en çok 1, sessiz saatler, tür süzgeci) sunucudadır (ortak migrations/20261102200000_child_push.sql, push-apns);
-    /// oyunun izin ve cihaz kaydı akışı <see cref="ChildPush"/> (K7 B, 2 Aralık 2026). Ayrıntı: docs/BILDIRIMLER.md.
-    /// </summary>
-    public static class PushPolicy
-    {
-        public static readonly bool Enabled = false;
-        public const int QuietFromHour = 20;   // 20:00–08:00 arası gönderilmez (uyku)
-        public const int QuietToHour = 8;
-        public const int MaxPerDay = 1;
-
-        /// <summary>Çocuğa push gidebilecek türler: yalnız olumlu/nötr. Ret, "yapamadın", hatırlatma ve geri sayım asla.</summary>
-        public static readonly string[] AllowedKinds = { "task_assigned", "task_approved", "reward_given" };
-
-        public static bool MaySend(string kind, DateTime local, int sentToday, bool parentOptIn, bool schoolTime)
-        {
-            if (!Enabled || !parentOptIn || schoolTime) return false;
-            if (Array.IndexOf(AllowedKinds, kind) < 0) return false;
-            if (local.Hour >= QuietFromHour || local.Hour < QuietToHour) return false;
-            return sentToday < MaxPerDay;
-        }
-    }
 }
