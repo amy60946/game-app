@@ -141,9 +141,9 @@ namespace Pofi.Logic.State
                 state?.Skills?.Normalize();   // eski beceri anahtarları (23 Ekim 2026 öncesi) → yeni altı beceri
                 return state;
             }
-            catch (JsonException)
+            catch (Exception e) when (e is JsonException || e is FormatException || e is InvalidCastException || e is OverflowException || e is ArgumentException)
             {
-                return null;
+                return null;   // yanlış türde alan da (ör. "Schema": "abc") bozuk kayıttır
             }
         }
 

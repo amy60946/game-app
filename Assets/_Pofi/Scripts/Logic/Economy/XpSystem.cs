@@ -102,7 +102,7 @@ namespace Pofi.Logic.Economy
         public int Record(DateTime local)
         {
             var d = XpSystem.DayNumber(local);
-            if (d == LastDay) return 0;
+            if (d == LastDay || d == LastDay - 1) return 0;   // batıya yolculukta gün bir geri gider: seri kırılmaz, ikram ikinci kez verilmez
             Count = d == LastDay + 1 ? Count + 1 : 1;
             LastDay = d;
             return Bonus(Count);
@@ -112,6 +112,6 @@ namespace Pofi.Logic.Economy
         public static int Bonus(int count) => 10 + 5 * (Math.Min(Math.Max(count, 1), 7) - 1);
 
         /// <summary>Arayüz için: seri hâlâ sürüyor mu (bugün ya da dün kayıt var mı)?</summary>
-        public bool IsAlive(DateTime local) => XpSystem.DayNumber(local) - LastDay <= 1;
+        public bool IsAlive(DateTime local) => Count > 0 && LastDay >= XpSystem.DayNumber(local) - 1;
     }
 }

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -83,7 +84,7 @@ namespace Pofi.Logic.State
                 {
                     var err = await _tasks.SetDeclineReasonAsync(rc.Key, rc.Reason, ct);
                     if (err == ServiceError.Network || err == ServiceError.Unauthorized) { report.Offline = true; return report; }
-                    s.Tasks.DropReason(rc.Key);   // yazıldı ya da kalıcı ret (kayıt artık "Yapamam" değil, eski sunucu): yeniden denenmez
+                    s.Tasks.DropReason(rc);   // yazıldı ya da kalıcı ret (kayıt artık "Yapamam" değil, eski sunucu): yeniden denenmez
                 }
 
                 // 2) Bekleyen harcamalar. Sunucu seviye kilidini kayıttaki XP'den denetler: önce kayıt yedeklenir
@@ -91,13 +92,14 @@ namespace Pofi.Logic.State
                 //    Ön yedek gitmezse harcamalar gönderilmez, kuyrukta bekler (seviye kilidi eski yedekten yanlış ret vermesin).
                 report.BackupLocked = BackupLocked;
                 var sendSpends = !BackupLocked;
-                if (sendSpends && s.Wallet.Pending.Count > 0)
+                var spends = s.Wallet.Pending.ToList();   // yedekten ÖNCE: yedek sürerken alınan eşya, yedeğe girmemiş seviyeyle denetlenmesin; sonraki turda gider
+                if (sendSpends && spends.Count > 0)
                 {
                     var pre = await Backup(s, nowUtc, report, ct);
                     if (pre == ServiceError.Network || pre == ServiceError.Unauthorized) { report.Offline = true; return report; }
                     if (pre != ServiceError.None) sendSpends = false;
                 }
-                if (sendSpends) foreach (var p in s.Wallet.Pending.ToList())
+                if (sendSpends) foreach (var p in spends)
                 {
                     var r = await _wallet.SpendAsync(p.TxId, p.ItemId, p.Quantity, ct);
                     // 401: satın alma geri alınmaz (eşya kaybolmasın); oturum yenilenince tekrar denenir
@@ -109,7 +111,11 @@ namespace Pofi.Logic.State
                         var item = _data.Item(back.ItemId);
                         // Ebeveyn hediyesiyle de gelmiş kalıcı eşya geri alınmaz (yalnız satın alınan adet düşer)
                         var gifted = item != null && !item.IsConsumable && (s.Gifts?.Items?.Contains(item.Id) ?? false);
-                        if (item != null && !gifted) s.Inventory.Remove(item, back.Quantity);
+                        if (item != null && !gifted)
+                        {
+                            s.Inventory.Remove(item, back.Quantity);
+                            if (!item.IsConsumable) s.Home?.RemoveAll(h => h.ItemId == item.Id);   // evde yerleştirildiyse oradan da kalkar
+                        }
                         report.RejectedSpends.Add(back);
                     }
                 }
@@ -117,9 +123,9 @@ namespace Pofi.Logic.State
                 // 3) Görevler: son başarılı senkronun bir gün öncesinden (en çok 21 gün geri, en az dün) bir hafta sonrasına.
                 //    Uzun aradan sonra onaylanan görevin XP'si ve yıldızı kaybolmasın; aynı görev iki kez ödüllenmez (RewardedKeys).
                 var fromDay = FetchFrom(s.LastSyncUtcTicks, local, nowUtc);
-                var usual = local.Date.AddDays(-1).ToString("yyyy-MM-dd");
-                var from = fromDay.ToString("yyyy-MM-dd");
-                var to = local.Date.AddDays(7).ToString("yyyy-MM-dd");
+                var usual = local.Date.AddDays(-1).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+                var from = fromDay.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+                var to = local.Date.AddDays(7).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
                 var server = await _tasks.FetchAsync(from, to, ct);
                 var events = s.Tasks.Merge(server);
                 // Geniş aralıktan gelen eski günler: yalnız henüz ödüllenmemiş onaylar haber olur (eski ret/yeni görev yeniden duyurulmaz)

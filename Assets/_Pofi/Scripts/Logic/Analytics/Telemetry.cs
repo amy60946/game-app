@@ -52,6 +52,7 @@ namespace Pofi.Logic.Analytics
         private int _today;
         private DateTime? _pausedAt;
         private bool _sending;
+        private List<TelemetryEvent> _inFlight;   // o an gönderilenler
         private string _screen;
 
         public string SessionId { get; private set; }
@@ -103,7 +104,7 @@ namespace Pofi.Logic.Analytics
             var clean = Clean(props);
             // aynı oturumda aynı ad, özellik yok ya da yalnız sayı (n) → tek satır, n artar (sık eylemler, ör. besleme)
             var add = OnlyCount(clean) ? CountOf(clean) : 0;
-            var same = add > 0 ? _queue.LastOrDefault(e => e.Event == eventName && e.SessionId == SessionId && OnlyCount(e.Props)) : null;
+            var same = add > 0 ? _queue.LastOrDefault(e => e.Event == eventName && e.SessionId == SessionId && OnlyCount(e.Props) && (_inFlight == null || !_inFlight.Contains(e))) : null;   // yoldaki satıra eklenen sayı kaybolurdu
             if (same != null)
             {
                 same.Props = same.Props ?? new Dictionary<string, object>();
@@ -171,20 +172,23 @@ namespace Pofi.Logic.Analytics
             {
                 if (SessionPending)
                 {
+                    var sid = SessionId;
                     var s = await sink.SessionAsync(platform, version, ct);
-                    if (s == TelemetrySend.Retry) return;
+                    if (s == TelemetrySend.Retry || sid != SessionId) return;   // beklerken yeni oturum açıldı: o ayrıca bildirilir (sonraki gönderimde)
                     SessionPending = false;
                 }
                 for (var guard = 0; _queue.Count > 0 && guard < 10; guard++)
                 {
                     var batch = _queue.Take(BatchSize).ToList();
+                    _inFlight = batch;
                     var r = await sink.SendAsync(batch, platform, version, ct);
+                    _inFlight = null;
                     if (r == TelemetrySend.Retry) return;
                     foreach (var e in batch) _queue.Remove(e);   // gönderildi ya da reddedildi (yeniden denenmez)
                 }
             }
             catch (OperationCanceledException) { }
-            finally { _sending = false; }
+            finally { _sending = false; _inFlight = null; }
         }
     }
 }

@@ -87,6 +87,9 @@ namespace Pofi.Logic.Tasks
         /// <summary>Neden sunucuya gitti (ya da kalıcı olarak reddedildi).</summary>
         public void DropReason(string key) => Reasons?.RemoveAll(r => r.Key == key);
 
+        /// <summary>Yalnız gönderilen satırı kaldırır: istek sürerken çocuk nedeni değiştirdiyse yenisi kuyrukta kalır.</summary>
+        public void DropReason(ReasonChange sent) => Reasons?.Remove(sent);
+
         /// <summary>Şimdi gönderilebilecek nedenler: durumu sunucuya gitmiş (kuyrukta beklemeyen) "Yapamam"lar.</summary>
         public List<ReasonChange> ReasonsToSend() =>
             (Reasons ?? (Reasons = new List<ReasonChange>())).Where(r => Outbox.All(o => o.Key != r.Key)).ToList();

@@ -98,6 +98,89 @@ namespace Pofi.Tests.Logic
             Assert.Throws<OperationCanceledException>(() => f());
         }
 
+        // ------------------------------------------------------------ ikinci incelemenin bulguları (27 Aralık 2026)
+
+        private static SyncCoordinator Sync(Http http, out SupabaseGameService svc)
+        {
+            svc = new SupabaseGameService("https://p", "ANON", http, SessionToken.Bind(() => true, () => "A"), new MemorySecureStore());
+            return new SyncCoordinator(svc, svc, svc, TestData.Load());
+        }
+
+        [Test]
+        public async Task Yedek_surerken_alinan_esya_bir_sonraki_turda_gider()
+        {
+            var http = new Http { Handler = Basic(), HoldFn = "game_save_put" };
+            var sync = Sync(http, out _); var s = WithPendingSpend(); s.Wallet.ServerCoins = 20;
+            var run = sync.SyncAsync(s, Local, Utc);
+            await http.Held.Task;                       // ön yedek yolda
+            Assert.AreEqual(Pofi.Logic.Economy.SpendResult.Ok, s.Wallet.TrySpend("food_apple", 1, 3, "tx-0000002", Utc, out _));
+            http.Release.SetResult(true);
+            await run;
+            Assert.AreEqual(1, http.Calls.Count(c => c.fn == "spend_coins"), "yedeğe girmeyen seviyeyle denetlenmesin");
+            Assert.AreEqual("tx-0000002", s.Wallet.Pending.Single().TxId);
+        }
+
+        [Test]
+        public async Task Reddedilen_ev_esyasi_odadan_da_kalkar()
+        {
+            var data = TestData.Load(); var item = data.Items.First(i => !i.IsConsumable && !i.IsWearable && i.Price > 0);
+            var http = new Http { Handler = Basic((fn, a) => fn == "spend_coins" ? R(200, "{\"ok\":false,\"error\":\"insufficient\",\"balance\":5}") : null) };
+            var sync = Sync(http, out _); var s = GameState.NewFor("child-a", Utc); s.Wallet.ServerCoins = item.Price;
+            Assert.AreEqual(Pofi.Logic.Economy.SpendResult.Ok, s.Wallet.TrySpend(item.Id, 1, item.Price, "tx-0000003", Utc, out _));
+            s.Inventory.Add(item); s.Home.Add(new Placement { ItemId = item.Id }); s.Home.Add(new Placement { ItemId = "baska" });
+            var rep = await sync.SyncAsync(s, Local, Utc);
+            Assert.AreEqual(1, rep.RejectedSpends.Count);
+            Assert.IsFalse(s.Inventory.Owns(item.Id));
+            Assert.AreEqual("baska", s.Home.Single().ItemId, "sahibi olunmayan eşya evde durmaz");
+        }
+
+        [Test]
+        public async Task Baska_takvimli_telefonda_gorev_tarihleri_dogru_istenir()
+        {
+            var old = System.Globalization.CultureInfo.CurrentCulture;
+            try
+            {
+                var thai = new System.Globalization.CultureInfo("th-TH"); thai.DateTimeFormat.Calendar = new System.Globalization.ThaiBuddhistCalendar();
+                System.Globalization.CultureInfo.CurrentCulture = thai;
+                var http = new Http { Handler = Basic() };
+                await Sync(http, out _).SyncAsync(GameState.NewFor("child-a", Utc), Local, Utc);
+                StringAssert.Contains("2026-12-29", http.Calls.First(c => c.fn == "child_tasks").body);
+            }
+            finally { System.Globalization.CultureInfo.CurrentCulture = old; }
+        }
+
+        [Test]
+        public void Istek_surerken_degisen_neden_kuyrukta_kalir()
+        {
+            var b = new TaskBoard(); b.Merge(new List<ChildTask> { new ChildTask { TaskId = "t", Date = "2026-12-22", Title = "Oda", Status = ChildTaskStatus.DeclinedByChild } });
+            var key = b.Tasks.Single().Key;
+            Assert.IsTrue(b.SetDeclineReason(key, DeclineReasons.Hard));
+            var sent = b.ReasonsToSend().Single();
+            Assert.IsTrue(b.SetDeclineReason(key, DeclineReasons.NoTime));
+            b.DropReason(sent);
+            Assert.AreEqual(DeclineReasons.NoTime, b.ReasonsToSend().Single().Reason);
+        }
+
+        [Test]
+        public void Yanlis_turde_alan_bozuk_kayit_sayilir_tek_bozuk_mektup_kutuyu_bosaltmaz()
+        {
+            foreach (var bad in new[] { "{\"Schema\":\"abc\"}", "{\"Schema\":{}}", "{\"Schema\":[1]}", "{\"Schema\":99999999999999}", "{\"Schema\":1,\"Wallet\":\"x\"}" })
+                Assert.IsNull(SaveCodec.Deserialize(bad), bad);
+            var mail = Pofi.Logic.Mail.MailBox.Parse("[{\"id\":\"a\",\"created_at\":\"dün\"},{\"id\":\"b\",\"duration_ms\":{}},{\"id\":\"c\",\"body\":\"Aferin\",\"created_at\":\"2026-12-22T09:00:00Z\"}]");
+            Assert.AreEqual("c", mail.Single().Id);
+        }
+
+        [Test]
+        public void Uzun_gecmiste_eski_tas_dusurme_yeniden_haber_olmaz()
+        {
+            var book = new Pofi.Logic.Rewards.RewardBook();
+            var all = Enumerable.Range(0, 450).Select(i => new Pofi.Logic.Rewards.StoneDeduction { Id = "d" + i, Amount = 1 }).ToList();
+            book.Apply(new Pofi.Logic.Rewards.RewardsSnapshot { Deductions = all });
+            Assert.IsEmpty(book.Apply(new Pofi.Logic.Rewards.RewardsSnapshot { Deductions = all }));
+            book.Apply(new Pofi.Logic.Rewards.RewardsSnapshot { Deductions = all.Skip(440).ToList() });
+            Assert.LessOrEqual(book.Seen.Count, 210, "geçmiş kısalır");
+        }
+
         // ------------------------------------------------------------ 2) okunamayan yedek
 
         [Test]

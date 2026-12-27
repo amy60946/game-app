@@ -57,9 +57,9 @@ namespace Pofi.Tests.Logic
                         case 1: { var soap = s.Inventory.Counts.Keys.Select(data.Item).FirstOrDefault(i => i != null && i.Category == Pofi.Logic.Data.ItemCategory.Cleaning); if (soap != null && PetCare.Wash(s.Stats, s.Inventory, soap, local) == CareResult.Ok) Count("pet_washed"); break; }
                         case 2:
                         {
-                            var item = data.Items[rng.Next(data.Items.Count)]; var qty = rng.Next(-1, 12); var before = s.Wallet.Available; var had = Have(s, item);
+                            var item = data.Items[rng.Next(data.Items.Count)]; var qty = rng.Next(-1, 12); if (!item.IsConsumable && qty > 0) Assert.AreEqual(item.Price, ShopRules.View(item, level, s.Wallet, s.Inventory, pet, qty).Total, "kalıcı eşyanın fiyatı bir tanedir"); var before = s.Wallet.Available; var had = Have(s, item);
                             var r = ShopRules.Buy(item, qty, level, s.Wallet, s.Inventory, pet, "tx" + player + "_" + tx++, now, out var sp);
-                            if (r == BuyCheck.Ok) { bought++; spent += sp.Amount; Assert.AreEqual(before - item.Price * qty, s.Wallet.Available, "ödenen, gösterilen toplamdır"); Assert.AreEqual(item.IsConsumable ? had + qty : 1, Have(s, item)); Assert.Greater(qty, 0); }
+                            if (r == BuyCheck.Ok) { bought++; spent += sp.Amount; if (!item.IsConsumable) qty = 1; Assert.AreEqual(before - item.Price * qty, s.Wallet.Available, "ödenen, gösterilen toplamdır"); Assert.AreEqual(item.IsConsumable ? had + qty : 1, Have(s, item)); Assert.Greater(qty, 0); }
                             else { Assert.AreEqual(before, s.Wallet.Available, "alınmayan ödenmez"); Assert.AreEqual(had, Have(s, item)); }
                             break;
                         }

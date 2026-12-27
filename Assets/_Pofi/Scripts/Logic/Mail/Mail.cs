@@ -102,13 +102,17 @@ namespace Pofi.Logic.Mail
             catch (Newtonsoft.Json.JsonException) { return list; }
             foreach (var o in a.OfType<JObject>())
             {
-                list.Add(new MailMessage
+                try
                 {
-                    Id = (string)o["id"], Sender = (string)o["sender"], Kind = (string)o["kind"] ?? Text, Body = (string)o["body"],
-                    MediaPath = (string)o["media_path"], DurationMs = (int?)o["duration_ms"] ?? 0,
-                    CreatedAt = (DateTime?)o["created_at"] ?? DateTime.MinValue, ReadAt = (DateTime?)o["read_at"], FromName = (string)o["from_name"],
-                    FromAvatar = (string)o["from_avatar"],
-                });
+                    list.Add(new MailMessage
+                    {
+                        Id = (string)o["id"], Sender = (string)o["sender"], Kind = (string)o["kind"] ?? Text, Body = (string)o["body"],
+                        MediaPath = (string)o["media_path"], DurationMs = (int?)o["duration_ms"] ?? 0,
+                        CreatedAt = (DateTime?)o["created_at"] ?? DateTime.MinValue, ReadAt = (DateTime?)o["read_at"], FromName = (string)o["from_name"],
+                        FromAvatar = (string)o["from_avatar"],
+                    });
+                }
+                catch (Exception e) when (e is FormatException || e is InvalidCastException || e is OverflowException || e is ArgumentException) { }   // bozuk tek satır bütün kutuyu boşaltmasın
             }
             return list.OrderBy(m => m.CreatedAt).ToList();
         }

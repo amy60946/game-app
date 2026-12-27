@@ -45,11 +45,15 @@ namespace Pofi.Logic.Economy
             return SpendResult.Ok;
         }
 
-        /// <summary>Sunucu harcamayı işledi: bekleyen silinir, sunucu bakiyesi alınır.</summary>
+        /// <summary>
+        /// Sunucu harcamayı işledi: bekleyen silinir, tutar kesinleşir. Sunucunun bakiyesi beklenenden yüksekse (o arada ebeveyn onayladı)
+        /// fark burada yazılmaz, <see cref="ApplyServerSnapshot"/> onu kazanç olarak bildirir: inci kutlaması kaybolmaz (27 Aralık 2026).
+        /// </summary>
         public void Acknowledge(string txId, int serverBalance)
         {
+            var spent = Pending.Where(p => p.TxId == txId).Sum(p => p.Amount);
             Pending.RemoveAll(p => p.TxId == txId);
-            ServerCoins = Math.Max(0, serverBalance);
+            ServerCoins = Math.Max(0, Math.Min(serverBalance, ServerCoins - spent));
         }
 
         /// <summary>Sunucu reddetti (ör. bakiye yetmedi). Çağıran, envantere eklenen eşyayı geri almalı.</summary>
@@ -57,7 +61,7 @@ namespace Pofi.Logic.Economy
         {
             var p = Pending.FirstOrDefault(x => x.TxId == txId);
             Pending.RemoveAll(x => x.TxId == txId);
-            if (serverBalance >= 0) ServerCoins = serverBalance;   // < 0: sunucu bakiye bildirmedi, bir sonraki senkron alır
+            if (serverBalance >= 0) ServerCoins = Math.Min(serverBalance, ServerCoins);   // < 0: sunucu bakiye bildirmedi; yüksekse fark kazançtır, senkron bildirir
             return p;
         }
 

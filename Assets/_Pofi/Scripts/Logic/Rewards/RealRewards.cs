@@ -185,7 +185,13 @@ namespace Pofi.Logic.Rewards
             SpendableKnown = true;
             Synced = true;
             if (GoalId != null && Find(GoalId) == null) GoalId = null;   // ebeveyn kaldırdıysa hedef düşer
-            if (Seen.Count > 400) Seen = new HashSet<string>(Seen.Skip(Seen.Count - 200));
+            if (Seen.Count > 400)
+            {
+                // sunucunun hâlâ gönderdikleri hep kalır: yoksa eski bir taş düşürme yeniden haber olurdu
+                var live = new HashSet<string>(requests.Select(r => r.Id).Concat(deductions.Select(d => "d:" + d.Id)));
+                var skip = Seen.Count - 200;
+                Seen = new HashSet<string>(Seen.Where((id, i) => i >= skip || live.Contains(id)));
+            }
             return events;
         }
     }

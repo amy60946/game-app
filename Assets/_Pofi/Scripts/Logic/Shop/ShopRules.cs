@@ -21,7 +21,8 @@ namespace Pofi.Logic.Shop
     {
         public static ShopView View(ItemDef item, int level, Wallet wallet, Inventory inv, PetSpeciesDef pet, int qty = 1)
         {
-            var v = new ShopView { Item = item, Fit = CosmeticFit.Evaluate(pet, item) };
+            if (!item.IsConsumable) qty = 1;   // kalıcı eşya bir tanedir: fazlasının incisi boşa gitmesin
+            var v = new ShopView { Item = item, Fit = CosmeticFit.Evaluate(pet, item), Qty = qty };
             if (level < item.Level) { v.State = BuyCheck.LevelLocked; v.LockedUntilLevel = item.Level; return v; }
             if (!item.IsConsumable && inv.Owns(item.Id)) { v.State = BuyCheck.AlreadyOwned; return v; }
             if (!v.Fit.Allowed) { v.State = BuyCheck.DoesNotFitPet; return v; }
@@ -44,6 +45,7 @@ namespace Pofi.Logic.Shop
             spend = null;
             var v = View(item, level, wallet, inv, pet, qty);
             if (v.State != BuyCheck.Ok) return v.State;
+            qty = v.Qty;
             if (wallet.TrySpend(item.Id, qty, item.Price, txId, nowUtc, out spend) != SpendResult.Ok) return BuyCheck.NotEnoughCoins;
             inv.Add(item, qty);
             return BuyCheck.Ok;

@@ -4,6 +4,7 @@ import cihaz as c
 sik = float(os.environ.get("SIK", 0)); an = lambda n: 2 + n * sik if sik else (6, 13, 20, 999)[min(n, 3)]
 out = os.path.join(c.K, ("sik_" if sik else "film_") + c.C); os.makedirs(out, exist_ok=True); kok = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../..")
 sahneler = sys.argv[1:] or re.findall(r"^# (ch\d_\w+)", open(kok + "/Assets/_Pofi/Resources/Data/film.txt", encoding="utf-8").read(), re.M)
+c.yolla(["open Map", "wait 5", "dismiss", "story"]); time.sleep(8)   # sahneler yalnız adada kurulur: önceki deneme başka sayfada bitmiş olabilir
 for s in sahneler:
     c.yolla(["dismiss", "story", "tap Daha sonra"]); time.sleep(2.5); pos = c.boy(); t0 = time.time(); c.yolla("story film " + s); y = ""; n = 0
     while time.time() - t0 < 110:

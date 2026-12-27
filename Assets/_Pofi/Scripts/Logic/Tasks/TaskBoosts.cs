@@ -45,7 +45,7 @@ namespace Pofi.Logic.Tasks
             foreach (var k in st.Outcomes.Keys.ToList())
             {
                 var sep = k.IndexOf('|');
-                if (sep < 0 || today - DayOf(k.Substring(sep + 1)) > WindowDays) st.Outcomes.Remove(k);
+                if (sep < 0 || DayOf(k.Substring(sep + 1)) < today - WindowDays) st.Outcomes.Remove(k);
             }
         }
 
@@ -63,7 +63,7 @@ namespace Pofi.Logic.Tasks
         {
             if (t == null || t.IsFinal) return false;
             if (!st.FirstShown) return true;
-            if (Day(local) - st.LastOfferDay < CooldownDays) return false;
+            if (st.LastOfferDay > Day(local) - CooldownDays) return false;
             var r = Rate(st, t.TaskId);
             return r.HasValue && r.Value < HardRate;
         }
