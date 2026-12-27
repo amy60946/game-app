@@ -128,8 +128,8 @@ namespace Pofi.UI
         /// <summary>Ad tabelası: ekranın üstünden iki halatla sarkan eski tahta. Tahta kutuyla aynı boyda, halatlar yukarı uzar; yalnız yana uzar.</summary>
         private static void Sign(RectTransform box, float height)
         {
-            var sp = Skin.LoadSides("gk_sign", 135f); if (sp == null) return;
-            var r = Ui.Fill(box, "Sign"); var h = height * sp.rect.height / 200f;      // resimde tahta 200 px, üstünde 225 px halat
+            var sp = Skin.LoadSidesOf("gk_sign", 135f / 919f); if (sp == null) return;
+            var r = Ui.Fill(box, "Sign"); var h = height * 427f / 200f;      // resmin 427 px boyunun 200'ü tahta, üstü halat (oran: resim cihazda küçülmüş gelir; ad tahtanın üstüne taşıyordu)
             r.offsetMax = new Vector2(0f, h - height); r.SetAsFirstSibling();
             var im = r.gameObject.AddComponent<Image>(); im.sprite = sp; im.type = Image.Type.Sliced; im.pixelsPerUnitMultiplier = sp.rect.height / h; im.raycastTarget = false;
             GoldKit.Frame3D(im, 0.7f);

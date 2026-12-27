@@ -7,6 +7,39 @@ namespace Pofi.Tests.Logic
 {
     public class TreeShapeTests
     {
+        /// <summary>Yüzlerin ne kadarı (alanca) kendi normaliyle aynı yana bakar? Ters örülen yüz oyunda hiç çizilmez (arka yüzler atılır).</summary>
+        private static float Facing(TreeMesh m)
+        {
+            double ok = 0, all = 0; float X(int i, int k) => m.V[i * 3 + k]; float Nn(int i, int k) => m.N[i * 3 + k];
+            for (var t = 0; t < m.T.Count; t += 3)
+            {
+                int a = m.T[t], b = m.T[t + 1], c = m.T[t + 2]; double ux = X(b, 0) - X(a, 0), uy = X(b, 1) - X(a, 1), uz = X(b, 2) - X(a, 2), vx = X(c, 0) - X(a, 0), vy = X(c, 1) - X(a, 1), vz = X(c, 2) - X(a, 2);
+                double cx = uy * vz - uz * vy, cy = uz * vx - ux * vz, cz = ux * vy - uy * vx, area = Math.Sqrt(cx * cx + cy * cy + cz * cz); if (area < 1e-9) continue; all += area;
+                if (cx * (Nn(a, 0) + Nn(b, 0) + Nn(c, 0)) + cy * (Nn(a, 1) + Nn(b, 1) + Nn(c, 1)) + cz * (Nn(a, 2) + Nn(b, 2) + Nn(c, 2)) > 0) ok += area;
+            }
+            return all <= 0 ? 1f : (float)(ok / all);
+        }
+
+        /// <summary>27 Aralık 2026: mağaranın kaya kütlesi ters örülmüştü; arkasındaki ışık perdesi adada televizyon ekranı gibi görünüyordu.</summary>
+        [Test]
+        public void Butun_kaya_ve_kutuk_yuzleri_disa_bakar()
+        {
+            var all = new System.Collections.Generic.List<(string, TreeMesh)>();
+            foreach (RockKind k in Enum.GetValues(typeof(RockKind))) for (var v = 0; v < 4; v++) all.Add((k + " " + v, NatureShape.Stone(k, v, 2)));
+            for (var v = 0; v < 4; v++) { all.Add(("rooted" + v, NatureShape.Rooted(v, 1f))); all.Add(("log" + v, NatureShape.Log(v, 2f, 0.3f))); all.Add(("driftwood" + v, NatureShape.Driftwood(v))); all.Add(("stump" + v, NatureShape.Stump(v))); all.Add(("mushrooms" + v, NatureShape.Mushrooms(v))); }
+            all.Add(("bounce", NatureShape.BounceShroom())); all.Add(("logbridge", NatureShape.LogBridge(5f, 1.6f))); all.Add(("ropebridge", NatureShape.RopeBridge(6f, 1.6f))); all.Add(("cave", NatureShape.CaveMouth(2)));
+            var bad = all.Select(x => (x.Item1, Facing(x.Item2))).Where(x => x.Item2 < 0.97f).ToList(); Assert.IsEmpty(bad, string.Join(" · ", bad));
+            // kaya: dışarı; mağara: dış kabuk dışarı, tünelin içi içeri
+            var cave = NatureShape.CaveMouth(2); var w = NatureShape.CaveRing + 1;
+            float Out(int row) => Enumerable.Range(0, w).Average(i => { var q = (row * w + i) * 3; var r = Math.Sqrt(cave.V[q] * cave.V[q] + cave.V[q + 1] * cave.V[q + 1]); return (float)((cave.N[q] * cave.V[q] + cave.N[q + 1] * cave.V[q + 1]) / Math.Max(r, 1e-6)); });
+            Assert.Greater(Out(4), 0.4f, "dış kabuk dışa bakar"); Assert.Less(Out(NatureShape.CaveLip + 12), -0.4f, "tünelin içi görünür");
+            foreach (RockKind k in Enum.GetValues(typeof(RockKind)))
+            {
+                var m = NatureShape.Stone(k, 1, 2); var cy = Enumerable.Range(0, m.Count).Average(i => m.V[i * 3 + 1]);
+                Assert.Greater(Enumerable.Range(0, m.Count).Average(i => m.N[i * 3] * m.V[i * 3] + m.N[i * 3 + 1] * (m.V[i * 3 + 1] - cy) + m.N[i * 3 + 2] * m.V[i * 3 + 2]), 0f, k + " içe bakıyor");
+            }
+        }
+
         [Test]
         public void Every_tree_is_finite_grounded_and_within_budget()
         {

@@ -310,7 +310,7 @@ namespace Pofi.Screens
                 var left = next.Cost - placed - place;
                 var pipW = Mathf.Min(30f, (170f - (next.Cost - 1) * 5f) / next.Cost);
                 var pips = PanelKit.Pips(_evRight, next.Cost, placed, soft, pipW, 18f, 5f, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(x, 2f));
-                if (used + pips.sizeDelta.x + 14f > room) pips.gameObject.SetActive(false);   // dar ekran: noktalar düşer (ilerleme adada da görünür)
+                if (next.Cost < 2 || used + pips.sizeDelta.x + 14f > room) pips.gameObject.SetActive(false);   // dar ekran: noktalar düşer (ilerleme adada da görünür)
                 else
                 {
                     x -= pips.sizeDelta.x + 14f;

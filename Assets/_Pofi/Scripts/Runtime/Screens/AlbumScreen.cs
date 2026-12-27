@@ -23,7 +23,7 @@ namespace Pofi.Screens
         /// <summary>Defter "Nasıl oynanır" sekmesiyle açılsın (K6 A).</summary>
         public static void ShowHowTo() => _tab = TabHowTo;
         private RectTransform _list;
-        private readonly Button[] _tabs = new Button[6];
+        private readonly Button[] _tabs = new Button[6]; private float _pitch = 98f;
         private static readonly string[] Cats = { "bug", "shell", "resident", "fish" };
 
         protected override void Build()
@@ -31,13 +31,14 @@ namespace Pofi.Screens
             App.Stage.SetPetVisible(false);
             Page.Desk(Root); Header(T("album.title"));
             var names = new[] { "album.tab.collection", "album.tab.badges", "album.tab.diary", "album.tab.story", "album.tab.howto", "album.tab.curio" };
+            _pitch = Mathf.Clamp((Ui.CanvasHeight(Root) - HeaderHeight - 60f) / _tabs.Length, 98f, 124f);      // parmak boyu: sayfanın altındaki boş yer sekmelere verilir
             for (var i = 0; i < _tabs.Length; i++)
             {
                 var k = i;
-                _tabs[i] = Ui.Button(Root, Th, T(names[i]), new Vector2(0f, 1f), new Vector2(300f, 88f), () => { _tab = k; Fill(); }, false, default, 36, false);   // hepsi aynı gövde; seçili olanı Tab() boyar
+                _tabs[i] = Ui.Button(Root, Th, T(names[i]), new Vector2(0f, 1f), new Vector2(300f, _pitch - 10f), () => { _tab = k; Fill(); }, false, default, 36, false);   // hepsi aynı gövde; seçili olanı Tab() boyar
                 var rt = (RectTransform)_tabs[i].transform;
                 rt.pivot = new Vector2(0f, 1f);
-                rt.anchoredPosition = new Vector2(36f, -(HeaderHeight + 10f) - i * 98f);
+                rt.anchoredPosition = new Vector2(36f, -(HeaderHeight + 10f) - i * _pitch);
                 if (Skin.Plain("tab_off") != null) Divider(rt, i);
             }
             _list = Ui.ScrollList(Leaf(), Vector2.zero, Vector2.one, 18f);
@@ -57,7 +58,7 @@ namespace Pofi.Screens
         /// <summary>Defter ayracı (26 Aralık 2026): deri parça, seçilince sayfayla aynı kâğıt; sağ ucu sayfanın altına girer. Solunda bölümün simgesi.</summary>
         private void Divider(RectTransform rt, int i)
         {
-            rt.sizeDelta = new Vector2(344f, 92f);
+            rt.sizeDelta = new Vector2(344f, _pitch - 6f);
             foreach (var g in rt.GetComponentsInChildren<Graphic>()) if (g.gameObject != rt.gameObject && g != _tabs[i].targetGraphic && !(g is Text)) g.gameObject.SetActive(false);
             var img = _tabs[i].targetGraphic as Image; if (img != null) { img.sprite = Skin.Plain("tab_off"); img.type = Image.Type.Simple; img.color = Color.white; }
             Ui.IconImage(rt, TabIcons[i], new Vector2(0f, 0.5f), 62f, new Vector2(58f, 1f));

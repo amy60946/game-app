@@ -93,6 +93,8 @@ namespace Pofi.World
         public static void Preview_mail(Transform p) { var m = Create(p, Vector3.zero, 0f); m._env.gameObject.SetActive(true); }
 
         public bool Unread { set => _unread = value; }
+        /// <summary>Zarf ekrandaki Posta simgesinin tam arkasında: iki zarf üst üste görünmesin.</summary>
+        public bool Covered;
 
         private void Update()
         {
@@ -102,7 +104,7 @@ namespace Pofi.World
             var hop = _unread ? Mathf.Max(0f, Mathf.Sin(_t * 3f)) * Mathf.Max(0f, Mathf.Sin(_t * 0.8f)) * 0.08f : 0f;
             _box.localPosition = new Vector3(0f, 1.18f + hop, 0f);
             _box.localRotation = Quaternion.Euler(0f, 0f, _unread ? Mathf.Sin(_t * 9f) * hop * 30f : 0f);
-            if (_env.gameObject.activeSelf != _unread) _env.gameObject.SetActive(_unread);
+            if (_env.gameObject.activeSelf != (_unread && !Covered)) _env.gameObject.SetActive(_unread && !Covered);
             if (!_unread) return;
             // zıplama: yere iner gibi kısa duraklı sekme + yavaş dönüş (her yönden görünsün) + hafif sallanma
             var bounce = Mathf.Abs(Mathf.Sin(_t * 3.2f));

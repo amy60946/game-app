@@ -43,12 +43,14 @@ namespace Pofi.Screens
         /// <summary>Solda boya kutuları: duvarın lambrisi o renge boyanır (ücretsiz, geri alınır).</summary>
         private void Paints()
         {
+            var marks = new GameObject[HomeSet.Paints.Length]; void Mark() { for (var j = 0; j < marks.Length; j++) if (marks[j] != null) marks[j].SetActive(j == Mathf.Clamp(App.State.HomePaint, 0, marks.Length - 1)); }      // hangi rengin seçili olduğu görünür
             for (var i = 0; i < HomeSet.Paints.Length; i++)
             {
                 var k = i; var b = Candy.Round(Root, Theme.Hex(HomeSet.Paints[i][1]), null, 102f, new Vector2(0f, 0.5f), new Vector2(82f + 112f * (i % 2), 148f - 112f * (i / 2)), null); Ui.Panel(Ui.Rect(b.transform, "Paint", new Vector2(0.5f, 0.5f), new Vector2(70f, 70f)), Theme.Hex(HomeSet.Paints[i][1]), 35f).raycastTarget = false;
-                b.onClick.AddListener(() => { if (App.State.HomePaint == k) return; App.State.HomePaint = k; App.Stage.SetRoom(true, k); App.Save(); Audio.Sfx.Play(Audio.SfxKind.Splash); Bump.Play(b.transform, 0.3f); RealAssets.Play(App.Stage.Pet, "happy"); });
+                marks[i] = Ui.IconImage(b.transform, "ui_check", new Vector2(0.5f, 0.5f), 50f).gameObject; foreach (var g in marks[i].GetComponentsInChildren<Graphic>(true)) g.raycastTarget = false;
+                b.onClick.AddListener(() => { if (App.State.HomePaint == k) return; App.State.HomePaint = k; Mark(); App.Stage.SetRoom(true, k); App.Save(); Audio.Sfx.Play(Audio.SfxKind.Splash); Bump.Play(b.transform, 0.3f); RealAssets.Play(App.Stage.Pet, "happy"); });
             }
-            Candy.Ribbon(Root, T("decor.paint"), new Vector2(0f, 0.5f), new Vector2(138f, 240f), 60f, 26);
+            Mark(); Candy.Ribbon(Root, T("decor.paint"), new Vector2(0f, 0.5f), new Vector2(138f, 240f), 60f, 26);
         }
 
         private void Rebuild() => App.Stage.SetHomeItems(App.State.Home, Expanded);

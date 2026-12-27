@@ -573,6 +573,10 @@ namespace Pofi.Screens
                 // üst şeritteki göstergelerin altında kalmaz: ad (ve üstündeki "Oyna!", "Yeni!") şeridin altına iner
                 var room = LabelRoom(ui.X(sp.x), kv.Value.sizeDelta.x * 0.5f) + (kv.Value.Find("New") != null ? 154f : kv.Value.Find("Play") != null ? 100f : 0f);
                 var tag = new Vector2(ui.X(sp.x), _overview ? ui.Y(sp.y) : Mathf.Min(ui.Y(sp.y), Root.rect.height - room)); var fits = !_overview || OnMap(ref tag, kv.Value.sizeDelta.x, 64f + (kv.Value.Find("New") != null ? 154f : kv.Value.Find("Play") != null ? 100f : 0f));
+                if (!_overview)      // kenarda yarısı kesik durmaz: yeri görünüyorsa içeri kayar, görünmüyorsa kalkar
+                {
+                    var wide = Root.rect.width; var half = Mathf.Min(kv.Value.sizeDelta.x * 0.5f + 16f, wide * 0.5f); fits = tag.x > 0f && tag.x < wide; tag.x = Mathf.Clamp(tag.x, half, wide - half);
+                }
                 kv.Value.anchoredPosition = tag;
                 _tags.Add((kv.Value, sp.z, near && sp.z > 0f && fits));
             }
@@ -597,6 +601,12 @@ namespace Pofi.Screens
             }
             UpdateHereMarker(cam, ui);
             UpdateMapPin(cam, ui);
+            if (_mailbox != null)
+            {
+                var sp = cam.WorldToScreenPoint(_mailbox.transform.position + Vector3.up * 2.2f); var over = false;
+                if (sp.z > 0f && _mailWrap != null && _mailWrap.gameObject.activeInHierarchy) { var r = TouchRoom.On(_mailWrap); var room = r.width * (_mailbox.Covered ? 1.3f : 1.05f); over = Mathf.Abs(sp.x - r.center.x) < room && Mathf.Abs(sp.y - r.center.y) < room; }
+                _mailbox.Covered = over;
+            }
             UpdateStoneBeacon(cam, ui, Time.deltaTime);
             UpdateBoardBalloon(cam, ui, petPos);
             UpdateMaviNews();

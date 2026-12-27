@@ -59,6 +59,8 @@ namespace Pofi.UI
         public static Sprite Load9(string name, float border) => Load(name, (w, h) => new Vector4(border, border, border, border), name + "#9");
 
         /// <summary>Yalnız yana uzayan parça (kapsül, kurdele, ad levhası): sol/sağ pay piksel; yoksa null.</summary>
+        /// <summary>Yan kenarı resmin eninin payı olarak: büyük resim içe alınırken küçülür (en çok 512), sabit piksel kayar.</summary>
+        public static Sprite LoadSidesOf(string name, float share) => Load(name, (w, h) => new Vector4(w * share, 0f, w * share, 0f), name + "#o");
         public static Sprite LoadSides(string name, float side) => Load(name, (w, h) => new Vector4(side, 0f, side, 0f), name + "#s");
 
         private static Sprite Load(string name, System.Func<float, float, Vector4> border, string key = null)

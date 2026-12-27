@@ -101,9 +101,9 @@ namespace Pofi.Logic.Island
                 }
             }
             var nr = new P3[p.Length]; var o = m.Count; var w = n + 1;
-            for (var j = 0; j < rows - 1; j++) for (var i = 0; i < n; i++) { int x = j * w + i, y = x + 1, u = x + w, v = u + 1; foreach (var (f, g, h) in new[] { (x, u, y), (y, u, v) }) { var c = P3.Cross(p[g] - p[f], p[h] - p[f]); nr[f] += c; nr[g] += c; nr[h] += c; } }
+            for (var j = 0; j < rows - 1; j++) for (var i = 0; i < n; i++) { int x = j * w + i, y = x + 1, u = x + w, v = u + 1; foreach (var (f, g, h) in new[] { (x, y, u), (y, v, u) }) { var c = P3.Cross(p[g] - p[f], p[h] - p[f]); nr[f] += c; nr[g] += c; nr[h] += c; } }
             for (var j = 0; j < rows; j++) for (var i = 0; i < w; i++) { var x = j * w + i; m.Add(p[x], nr[x], 0f, 0f, ao[j] * Lerp(0.45f, 1f, Smooth(p[x].Y / 0.5f)), 0.42f, j < 4 * sub ? 0.8f : 0.1f, Rock); }
-            for (var j = 0; j < rows - 1; j++) for (var i = 0; i < n; i++) { int x = o + j * w + i, u = x + w; m.Tri(x, u, x + 1); m.Tri(x + 1, u, u + 1); }
+            for (var j = 0; j < rows - 1; j++) for (var i = 0; i < n; i++) { int x = o + j * w + i, u = x + w; m.Tri(x, x + 1, u); m.Tri(x + 1, u + 1, u); }      // dış yüz dışarı, tünelin yüzü içeri bakar (27 Aralık 2026: tersti, kaya kütlesi hiç çizilmiyordu)
             return m;
         }
 

@@ -162,6 +162,8 @@ namespace Pofi.UI
         public static float CanvasWidth(RectTransform root) =>
             root.rect.width > 1f ? root.rect.width : 1080f * Screen.width / Mathf.Max(1, Screen.height);
 
+        public static float CanvasHeight(RectTransform root) => root.rect.height > 1f ? root.rect.height : 1080f;
+
         public static float FitScale(float neededWidth, float available) =>
             Mathf.Clamp01(available / Mathf.Max(1f, neededWidth));
 

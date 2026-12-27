@@ -103,7 +103,7 @@ namespace Pofi.Screens
             Reward(row, welcome ? 1 : RealTaskRewards.Stones(task.Difficulty), task.RewardCoins);
 
             // en sağda eylemler
-            var act = Ui.Rect(row, "Act", new Vector2(1f, 0.5f), new Vector2(ActW, 141f), new Vector2(-(CardPadR + ActW * 0.5f), 2f));
+            var act = Ui.Rect(row, "Act", new Vector2(1f, 0.5f), new Vector2(ActW, 154f), new Vector2(-(CardPadR + ActW * 0.5f), 2f));
             if (welcome)
             {
                 var wd = GoBtn(act, T("task.done"), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(ActW, 78f), Vector2.zero, WelcomeDone, 34);
@@ -117,18 +117,18 @@ namespace Pofi.Screens
                     case ChildTaskStatus.Assigned:
                         var done = GoBtn(act, T("task.done"), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(ActW, 78f), Vector2.zero, () => Mark(task, ChildTaskStatus.ChildDone), 34);
                         if (_firstDone == null) _firstDone = (RectTransform)done.transform;
-                        SoftBtn(act, T("task.decline"), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(180f, 54f), Vector2.zero, () => Mark(task, ChildTaskStatus.DeclinedByChild), 24);
+                        SoftBtn(act, T("task.decline"), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(204f, 66f), Vector2.zero, () => Mark(task, ChildTaskStatus.DeclinedByChild), 24);
                         break;
                     case ChildTaskStatus.ChildDone:
                         WaitChip(act, task);
-                        SoftBtn(act, T("task.undo"), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(180f, 54f), Vector2.zero, () => Mark(task, ChildTaskStatus.Assigned), 24);
+                        SoftBtn(act, T("task.undo"), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(204f, 66f), Vector2.zero, () => Mark(task, ChildTaskStatus.Assigned), 24);
                         // B'nin sevimliliği: Mavi mektubu ailene götürüyor (kartın üstünde kanat çırpar)
                         var fly = Pic(row, Mavi, "MaviFly", new Vector2(1f, 1f), new Vector2(72f, 100f), new Vector2(-(CardPadR + ActW + 32f), -44f));
                         if (fly != null) { fly.rectTransform.pivot = new Vector2(0.5f, 0f); fly.gameObject.AddComponent<FlapFloat>(); }
                         break;
                     case ChildTaskStatus.DeclinedByChild:
                         Note(act, T("tasks.declined_soft"), 0f, 80f);
-                        SoftBtn(act, T("task.undo"), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(180f, 54f), Vector2.zero, () => Mark(task, ChildTaskStatus.Assigned), 24);
+                        SoftBtn(act, T("task.undo"), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(204f, 66f), Vector2.zero, () => Mark(task, ChildTaskStatus.Assigned), 24);
                         break;
                     case ChildTaskStatus.Approved:
                         OkMessage(act);
