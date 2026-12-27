@@ -50,9 +50,10 @@ namespace Pofi.Screens
 
             _code = CodeField(card, new Vector2(0.5f, 0.56f), new Vector2(790f, 158f));
             _code.onValueChanged.AddListener(OnTyped);
+            KeyboardLift.On(card, (RectTransform)_code.transform);
             // kutudan çıkmak da bu olayı çağırır: az önce reddedilen kod "QR okut"a basınca yeniden gönderilip düğmeyi yutmasın
             _code.onEndEdit.AddListener(_ => { var c = ChildCode.Normalize(_code.text); if (c != _refused && ChildCode.IsWellFormed(c)) Submit(); });
-            _error = Ui.Label(card, "", 32, Error, new Vector2(0.5f, 0.345f), new Vector2(780f, 90f), FontStyle.Bold);
+            _error = Ui.Label(card, "", 30, Error, new Vector2(0.5f, 0.334f), new Vector2(780f, 84f), FontStyle.Bold);
 
             var qr = QrScanner.Available;
             _go = Candy.Pill(card, Candy.Green, T("auth.button"), new Vector2(0.5f, 0.14f), new Vector2(qr ? 460f : 560f, 128f), new Vector2(qr ? 150f : 0f, 0f), Submit, null, 54);

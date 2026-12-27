@@ -47,7 +47,7 @@ namespace Pofi.EditorTools
         private static void ConfigurePlayer()
         {
             PlayerSettings.companyName = "GameApp";
-            PlayerSettings.productName = "Pofi Adası";
+            PlayerSettings.productName = EditorUserBuildSettings.activeBuildTarget == BuildTarget.Android ? "Moyo Oyun" : "Pofi Adası";      // Android'de telefondaki ad budur (iPhone'da IosPostBuild yazar; WebGL kayıt yolu eski ada bağlı)
             PlayerSettings.legacyClampBlendShapeWeights = false;   // göz kapağının yayı eksi ağırlık ister (PetFace.Lid)
             PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, AndroidBundleId);
             PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.iOS, BundleId);

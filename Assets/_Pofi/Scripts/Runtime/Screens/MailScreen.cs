@@ -222,6 +222,7 @@ namespace Pofi.Screens
             }
             if (!write) return;
             _input = Ui.Input(bar, Th, T("mail.write"), new Vector2(0.4f, 0.24f), new Vector2(1000f, 96f), MailBox.ChildTextMax, InputField.ContentType.Standard, 40);
+            KeyboardLift.On(bar, (RectTransform)_input.transform);
             Ui.Button(bar, Th, T("mail.send"), new Vector2(0.86f, 0.24f), new Vector2(260f, 96f), () => Send(MailBox.Text, _input.text), true, default, 40, false);
         }
 
