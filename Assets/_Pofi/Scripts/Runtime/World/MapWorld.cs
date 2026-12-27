@@ -274,7 +274,7 @@ namespace Pofi.World
                 var sc = asset == "r_pebble" ? 0.18f + R() * 0.22f : asset == "t_bush" ? 0.45f + R() * 0.3f : 0.28f + R() * 0.18f;
                 var t = RealAssets.EnvScaled(asset, deco, sc, R() * 360f);
                 if (t == null) continue;
-                t.localPosition = new Vector3(x, Terrain.Height(x, z) - 0.04f, z);
+                t.localPosition = new Vector3(x, Terrain.Height(x, z) - 0.04f - (asset == "t_bush" ? 0f : Terrain.Bury(x, z, sc)), z);
                 if (asset == "r_pebble") foreach (var r in t.GetComponentsInChildren<Renderer>()) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             }
         }
@@ -631,7 +631,7 @@ namespace Pofi.World
                 if (t == null) continue;
                 if (p.Asset == "p_crab") AddCrabMate(cell, p);
                 RealAssets.AddLod(t, p.Asset, p.Asset == "t_bush" || p.Asset.StartsWith("r_"));
-                t.localPosition = new Vector3(p.X, float.IsNaN(p.Y) ? Terrain.Height(p.X, p.Z) : p.Y, p.Z) - cell.localPosition;
+                t.localPosition = new Vector3(p.X, (float.IsNaN(p.Y) ? Terrain.Height(p.X, p.Z) : p.Y) - (p.Asset.StartsWith("r_boulder") ? Terrain.Bury(p.X, p.Z, p.Size) : 0f), p.Z) - cell.localPosition;
                 if (clear != null && (p.Asset.StartsWith("t_") || p.Asset == "palm" || (p.Asset.StartsWith("r_boulder") && p.Size > 1.6f))) clear.Add(t, 0f, TreeRoots.Has(p.Asset));
                 if (clear != null && p.Asset == "b_temple")
                 {

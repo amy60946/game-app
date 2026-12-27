@@ -52,10 +52,16 @@ namespace Pofi.World
         /// <summary>Kâğıt fener: kaburgalı balon, bambu ağızlık, püskül; içi ışıklı.</summary>
         public static Transform Lantern(Transform parent, int lane, float light = 0.42f) => Craft.Put(parent, "lantern" + lane + (light > 0.2f ? "" : "_off"), c =>
         {
-            var hex = Lane[lane % 4]; var prof = new List<Vector2>(); for (var i = 0; i <= 14; i++) { var k = i / 14f; var y = Mathf.Lerp(-0.26f, 0.26f, k); prof.Add(new Vector2(Mathf.Lerp(0.10f, 0.285f, Mathf.Sqrt(Mathf.Max(0f, 1f - Mathf.Pow(y / 0.275f, 2f)))) + (i % 2 == 0 ? 0.008f : -0.004f), y)); }
+            float R(float y) => Mathf.Lerp(0.10f, 0.285f, Mathf.Sqrt(Mathf.Max(0f, 1f - Mathf.Pow(y / 0.275f, 2f))));      // uçlar bambu ağızlığa kapanır
+            var hex = Lane[lane % 4]; var prof = new List<Vector2>(); for (var i = 0; i <= 14; i++) { var k = i / 14f; var y = 0.274f * Mathf.Sin(Mathf.Lerp(-0.5f, 0.5f, k) * Mathf.PI * 0.98f); prof.Add(new Vector2(R(y) + (i % 2 == 0 ? 0.008f : -0.004f), y)); }
             c.With(hex, Craft.Cloth, 1f, light).Lathe(prof, 26, false, null, k => 0.78f + 0.3f * Mathf.Sin(k * Mathf.PI));
-            // dört yüzünde açık renk ada motifi: yaprak
-            for (var i = 0; i < 4; i++) { var a = i * Mathf.PI * 0.5f; var o = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)); var side = Vector3.Cross(Vector3.up, o); for (var q = -1; q <= 1; q++) c.With("#FFF3D0", Craft.Cloth, 1f, light * 1.2f).Leaf(o * 0.283f + Vector3.down * 0.09f, Vector3.up + side * (q * 0.75f), o, 0.19f, 0.075f, 0.35f, 4); }
+            // dört yüzünde açık renk ada motifi: üç yaprak, balonun eğrisine yapışık (düz yaprağın ortası balonun içinde kalıyordu)
+            for (var i = 0; i < 4; i++) for (var q = -1; q <= 1; q++)
+            {
+                var a = i * Mathf.PI * 0.5f; var d = new Vector2(q * 0.75f, 1f).normalized;
+                Vector3 P(float u, float w) { var x = (u * 2f - 1f) * 0.036f * Mathf.Sin(Mathf.Pow(Mathf.Clamp01(w), 0.75f) * Mathf.PI); var at = new Vector2(0f, -0.09f) + d * (0.18f * w) + new Vector2(d.y, -d.x) * x; var r = R(at.y) + 0.013f; var b = a + at.x / 0.28f; return new Vector3(Mathf.Cos(b) * r, at.y, Mathf.Sin(b) * r); }
+                c.With("#FFF3D0", Craft.Cloth, 1f, light * 1.2f).Sheet(4, 9, P, new Vector2(0.075f, 0.18f));
+            }
             c.With("#A8743F", Craft.Wood).Push(Vector3.up * 0.275f, Quaternion.Euler(90f, 0f, 0f)).Ring(0.105f, 0.022f, 20, 7).Pop().Push(Vector3.down * 0.275f, Quaternion.Euler(90f, 0f, 0f)).Ring(0.105f, 0.022f, 20, 7).Pop();
             c.With("#D9B27A", Craft.Weave).Tube(new[] { new Vector3(-0.10f, 0.29f, 0f), new Vector3(0f, 0.40f, 0f), new Vector3(0.10f, 0.29f, 0f) }, _ => 0.010f, 5); c.With("#E8B24A", Craft.Shine).Push(Vector3.down * 0.33f).Ball(Vector3.one * 0.034f, 10, 7).Pop();
             for (var i = 0; i < 7; i++) { var a = i * 0.9f; c.With(i % 2 == 0 ? hex : "#FFF1D2", Craft.Cloth).Tube(new Vector3(Mathf.Cos(a) * 0.012f, -0.35f, Mathf.Sin(a) * 0.012f), new Vector3(Mathf.Cos(a) * 0.035f, -0.52f, Mathf.Sin(a) * 0.035f), 0.009f, 0.006f, 4); }

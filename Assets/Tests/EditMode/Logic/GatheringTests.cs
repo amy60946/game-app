@@ -21,6 +21,19 @@ namespace Pofi.Tests.Logic
             }
         }
 
+        [Test]
+        public void Yamactaki_kaya_havada_durmaz_duzdeki_gomulmez()
+        {
+            var data = TestData.Load(); var map = new IslandMap(TestData.ReadText("regions.json"), new LevelTable(data.Levels));
+            var t = new IslandTerrain(map.Regions, map.Terrain, TestData.Island()); int buried = 0, flat = 0;
+            foreach (var p in t.Props())
+            {
+                if (!p.Asset.StartsWith("r_boulder")) continue; var b = t.Bury(p.X, p.Z, p.Size);
+                Assert.That(b, Is.InRange(0f, p.Size * 0.55f + 0.001f)); if (b > 0.3f) buried++; if (b == 0f) flat++;
+            }
+            Assert.Greater(buried, 20); Assert.Greater(flat, 100);
+        }
+
         private static readonly DateTime Now = new DateTime(2026, 10, 15, 12, 0, 0, DateTimeKind.Utc);
 
         [Test]

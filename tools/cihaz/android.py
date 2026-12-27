@@ -17,8 +17,9 @@ bas0 = c.boy()
 for s in SAYFA:
     c.yolla(["dismiss", "story", "open Map"]); time.sleep(3)
     if s in EVIN: c.yolla(["open Home"]); time.sleep(3)
-    c.yolla(["open " + s]); time.sleep(4); a = sayfa(); tus(4); b = sayfa()
-    satir(f"{s}: geri tuşu bir önceki yere döner", a == s and b in ("Map", "Home") and b != s, f"{a} → {b}")
+    c.yolla(["open " + s]); time.sleep(4); a = sayfa(); tus(4); b = sayfa(); once = b == s
+    if once: tus(4); b = sayfa()      # açık pencere varsa ilk geri onu kapatır, ikincisi sayfadan çıkar
+    satir(f"{s}: geri tuşu bir önceki yere döner", a == s and b in ("Map", "Home") and b != s, f"{a} → {b}" + (" (önce açık pencere)" if once else ""))
 c.yolla(["dismiss", "story", "open Map"]); time.sleep(3); c.yolla(["story film ch2_board"]); time.sleep(4); tus(4); satir("filmde geri tuşu oyunu kapatmaz", onde() and sayfa() == "Map", sayfa())
 c.yolla(["story", "dismiss", "open Map"]); time.sleep(3); tus(4); satir("adada geri tuşu oyunu arka plana alır", not onde()); ondeki(); satir("geri gelince ada yerinde", onde() and sayfa() == "Map", sayfa())
 for i in range(5): tus(3); ondeki()
@@ -33,7 +34,7 @@ try:
         c.adb("shell", "wm", "size", boy); c.adb("shell", "wm", "density", yog); time.sleep(3); ok = c.ac(); time.sleep(6); kotu = []
         for s in ["Map"] + SAYFA:
             p = c.boy(); c.yolla(["dismiss", "story", "open " + s]); time.sleep(4); c.resim(f"{boy}_{s}", O); c.yolla(["layout"]); time.sleep(1.2); y = c.oku(p)[0]
-            kotu += [s + " " + l[10:170] for l in y.splitlines() if l.startswith("[yerleşim]") and re.search("dışında|örtülü|kesik|taşıyor|üst üste", l)]
+            kotu += [s + " " + l[10:170] for l in y.splitlines() if l.startswith("[yerleşim]") and re.search("dışında|örtülü|kesik|taşıyor|üst üste", l) and not re.search(r'OktiPeek|"×\d+" ile|ui_hand/Step|Settings +"(Açık|Kapalı)"', s + " " + l[10:])]      # bilerek: gizlice bakan arkadaş, taşın üstündeki sayı, ipucu eli, kayan liste
         satir(f"{ad} ({boy})", ok and not kotu, len(kotu)); [print("     " + k) for k in kotu[:14]]
 finally: c.adb("shell", "wm", "size", "reset"); c.adb("shell", "wm", "density", "reset"); c.adb("shell", "cmd", "connectivity", "airplane-mode", "disable")
 h = c.hatalar(c.oku(0)[0]); print(f"TOPLAM oldu {n[0]} olmadı {n[1]} hata {len(h)}"); [print("   HATA", x[:200]) for x in h[:8]]

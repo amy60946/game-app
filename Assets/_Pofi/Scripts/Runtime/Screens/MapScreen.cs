@@ -131,7 +131,7 @@ namespace Pofi.Screens
             _toast = Bubble();
 
             SnapCamera();
-            _toast.Say(T("map.hint_walk"));
+            if (Onboarding.Pending(App.State, Onboarding.Walk) || Onboarding.Pending(App.State, Onboarding.Look)) _toast.Say(T("map.hint_walk"));      // yürümeyi bilen çocuğa her girişte söylenmez (el o sırada başka yeri gösteriyordu)
             if (_mailbox != null) RefreshMailFlag();   // baloncuk kurulduktan sonra: sahte arka uç eşzamanlı döner
             if (Guide.HutFogLost(App.State, App.Level)) App.RecordActivity(Guide.HutFogCleared);   // sis kalkarken oyun kapanmıştı
             CatchUpMavi();   // GB17: Mavi'nin sahnesi artık olayla; rehberi kapalı eski oyuncuda sayılır
@@ -267,7 +267,7 @@ namespace Pofi.Screens
             if (on && !_overview && (ui.X(sp.x) < 50f || ui.X(sp.x) > Root.rect.width - 50f)) on = false;      // kenarda yarısı kesik durmasın
             if (_boardBalloon.gameObject.activeSelf != on) { _boardBalloon.gameObject.SetActive(on); if (on) Bump.Play(_boardBalloon, 0.3f); }
             if (!on) return;
-            _boardBalloon.anchoredPosition = new Vector2(ui.X(sp.x), _overview ? ui.Y(sp.y) : Mathf.Min(ui.Y(sp.y), Root.rect.height - LabelRoom(ui.X(sp.x), 60f) - 20f));
+            _boardBalloon.anchoredPosition = new Vector2(ui.X(sp.x), _overview ? ui.Y(sp.y) : Mathf.Min(ui.Y(sp.y), Root.rect.height - LabelRoom(ui.X(sp.x), 75f) - 160f));
             _boardNum.text = _boardCount.ToString();
         }
 

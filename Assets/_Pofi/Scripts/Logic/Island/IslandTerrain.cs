@@ -984,6 +984,17 @@ namespace Pofi.Logic.Island
         /// <summary>Belirlenimci süs yerleşimi: kumsalda palmiye/kaya, çimende çalı/çiçek, patika boyunca fener, iskelede sandık/kayık.</summary>
         public List<PropSpot> Props() => new List<PropSpot>(_props);
 
+        /// <summary>
+        /// Yamaçtaki kaya ne kadar gömülür (27 Aralık 2026: yalnız ortası zemine değen kaya yar yüzünde havada duruyordu). Düz yerde 0; dikte alt kenarı
+        /// zemine yaklaşana kadar, en çok boyunun %55'i.
+        /// </summary>
+        public float Bury(float x, float z, float size)
+        {
+            var low = Height(x, z); var y = low; var r = size * 0.35f;
+            for (var k = 0; k < 8; k++) low = Math.Min(low, Height(x + r * (float)Math.Cos(k * Math.PI / 4), z + r * (float)Math.Sin(k * Math.PI / 4)));
+            return Math.Max(0f, Math.Min(y - low - size * 0.12f, size * 0.55f));
+        }
+
         private List<PropSpot> BuildProps()
         {
             var list = new List<PropSpot>();
