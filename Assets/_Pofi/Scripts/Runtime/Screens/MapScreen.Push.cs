@@ -33,7 +33,7 @@ namespace Pofi.Screens
             }
             var stop = Logic.Meta.DayPath.Fresh(_pathSeen, now);
             if (DayPathStrip.Showing) return;
-            if (_coach != null || _tray != null || _avatarMenu != null || _cine || _overview || _storyBusy || _play != null || StoryPlayer.Playing || LevelUpCelebration.Showing) return;
+            if (_coach != null || _tray != null || PopOpen || _cine || _overview || _storyBusy || _play != null || StoryPlayer.Playing || LevelUpCelebration.Showing) return;
             if (Guide.Active(App.State, App.Level)) { _pathSeen = now; return; }   // rehber sürerken ikinci bir yol gösterilmez
             if (stop >= 0) { _pathSeen = now; ShowDayPath(now, stop); return; }
             // takım gün kapanırken envantere girdi (GameBootstrap.RecordActivity); burada yalnız sandık gösterilir
@@ -56,7 +56,7 @@ namespace Pofi.Screens
             if ((_pushT -= dt) > 0f) return;
             _pushT = 5f;
             if (_pushCardOpen || !_built || !App.PushOfferDue) return;
-            if (_coach != null || _tray != null || _avatarMenu != null || _cine || _overview || _storyBusy || StoryPlayer.Playing || LevelUpCelebration.Showing) return;
+            if (_coach != null || _tray != null || PopOpen || _cine || _overview || _storyBusy || StoryPlayer.Playing || LevelUpCelebration.Showing) return;
             if (Guide.Active(App.State, App.Level)) return;   // rehber sürerken araya girmez
             ShowPushInvite();
         }
@@ -68,7 +68,7 @@ namespace Pofi.Screens
         private bool PushBetweenTips()
         {
             if (_pushCardOpen) return true;
-            if (!_built || !App.PushOfferDue || _overview || _avatarMenu != null || _storyBusy || _play != null || _giftOpen || StageView.Hidden) return false;
+            if (!_built || !App.PushOfferDue || _overview || PopOpen || _storyBusy || _play != null || _giftOpen || StageView.Hidden) return false;
             ShowPushInvite();
             return true;
         }

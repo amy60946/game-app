@@ -651,7 +651,7 @@ namespace Pofi.Screens
             var needs = _coach == null ? null : _coach.Id == Onboarding.Enter ? "hud.enter" : _coach.Id == Onboarding.Play ? "hud.play" : _coach.Id == "bridge_place" ? "hud.place" : null;
             _staleTipT = needs != null && _actionKey != needs ? _staleTipT + Time.deltaTime : 0f;
             if (_staleTipT > 0.5f) { _coach.Done(); _coach = null; _staleTipT = _tipGap = 0f; }
-            if (_coach != null || _tray != null || _avatarMenu != null) return;   // açık profil menüsünün üstüne el gelmez
+            if (_coach != null || _tray != null || PopOpen) return;
             if (StoryPlayer.Playing || _cine || LevelUpCelebration.Showing) { _tipGap = 0f; return; }   // hikâye, hediye kartı ya da seviye kutlaması sürerken yeni ipucu açılmaz (üst üste binmesin)
             if (BridgePlaceTip()) return;   // 1 Aralık listesi, Moyo Oyun 1: köprüde el "Taşı koy"a
             _tipGap += Time.deltaTime;
@@ -1042,7 +1042,7 @@ namespace Pofi.Screens
         private void UpdateQuestWhere(float dt)
         {
             if (_coach != null && _coach.Id == "quest_where" && (_questWhereT += dt) > 6.5f) { _coach.Done(); _coach = null; _tipGap = 1.5f; return; }
-            if (!App.QuestWherePending || _overview || _cine || StoryPlayer.Playing || LevelUpCelebration.Showing || _tray != null || _avatarMenu != null) return;
+            if (!App.QuestWherePending || _overview || _cine || StoryPlayer.Playing || LevelUpCelebration.Showing || _tray != null || PopOpen) return;
             if (_coach != null && !_coach.Id.StartsWith("guide_")) return;
             App.QuestWherePending = false;
             App.State.SeenTips.Add(Core.GameBootstrap.QuestWhereFlag); App.Save();

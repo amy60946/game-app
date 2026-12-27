@@ -74,12 +74,19 @@ namespace Pofi.Screens
             _bagLast = total;
         }
 
+        /// <summary>Profil menüsü ya da çanta açık: ipucu eli, bildirim sorusu ve günün yolu üstlerine binmez, kapanınca gelir (27 Aralık 2026).</summary>
+        private bool PopOpen => _avatarMenu != null || _bagPop != null;
+
+        /// <summary>Duran ipucu kalkar (bitmiş sayılmaz): eli az sonra açılan pencerenin üstüne dönmesin.</summary>
+        private void RestTip() { if (_coach == null) return; _coach.Done(); _coach = null; _tipGap = 0f; }
+
         private void ToggleBag()
         {
             if (_bagPop != null) { CloseBag(); return; }
             CloseAvatarMenu();
             var items = BagItems();
             if (items.Count == 0) { _toast.Say(T("bag.empty")); return; }
+            RestTip();
             _bagPop = Ui.Fill(Root, "BagPop");
             var catcher = _bagPop.gameObject.AddComponent<Image>(); catcher.color = new Color(0f, 0f, 0f, 0f);
             var close = _bagPop.gameObject.AddComponent<Button>(); close.transition = Selectable.Transition.None; close.onClick.AddListener(CloseBag);
@@ -177,7 +184,7 @@ namespace Pofi.Screens
         {
             if (_avatarMenu != null) { CloseAvatarMenu(); return; }
             CloseBag();
-            if (_coach != null) { _coach.Done(); _coach = null; _tipGap = 0f; }   // duran ipucunun eli menünün üstüne dönmesin; menü kapanınca yeniden gelir (27 Aralık 2026)
+            RestTip();
             Audio.Sfx.Play(Audio.SfxKind.Tap);
             _avatarMenu = Ui.Fill(Root, "AvatarMenu");
             var catcher = _avatarMenu.gameObject.AddComponent<Image>(); catcher.color = new Color(0f, 0f, 0f, 0f);
