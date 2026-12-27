@@ -89,7 +89,8 @@ Shader "Pofi/Fog"
                     n = fbm(q + _Wind.xy * t * 0.25);
                     float h = i.uv.y;
                     float vert = smoothstep(0.0, 0.22, h) * (1.0 - smoothstep(0.35, 1.0, h));
-                    float side = 1.0 - pow(abs(i.uv.x * 2.0 - 1.0), 2.2);
+                    float u = abs(i.uv.x * 2.0 - 1.0), en = i.info.y / max(i.uv.x, 0.001);      // en: perdenin genişliği (m); dar perdenin kenarı daha yumuşak söner
+                    float side = lerp((1.0 - u * u) * (1.0 - u * u), 1.0 - pow(u, 2.2), smoothstep(1.5, 3.5, en));
                     // ince ayrıntı: hızlı küçük kıvrımlar perdenin kenarını yırtık, içini dolu yapar
                     float fine = vnoise(q * 3.7 + float2(t * 0.21, -t * 0.17));
                     alpha = vert * side * smoothstep(0.2, 0.68, n + (fine - 0.5) * 0.22);

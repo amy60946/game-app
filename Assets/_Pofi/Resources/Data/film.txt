@@ -132,7 +132,7 @@ oyuncu: okti 0 0; pus 2.3 0; f1@lantern -2 -0.9; f2@lantern -0.8 -1.3; f3@lanter
 2: cam close pus; pus look cam; pus shiver 0.4; wait 1; pus no; until 0.95
 3: cam close okti; okti look pus; okti mood uzgun; wait 0.6; okti go 0.3 0.1 0.8; until 0.95
 4: cam two okti pus; pus look back; wait 0.9; pus no; until 0.6; pus look okti; pus shiver 0.2
-5: f3 at 0.8 0.1; cam two okti pus 8; okti look pus; kr ride f3 0.35 0.34 0.2; kr puff 1.5; kr show; sfx pop; wait 0.8; fx glow kr 4 2; sfx sparkle; dusk 0.35 1; pus shiver 0; pus puff 1.3; until 0.8; pus puff 0.95; pus mood normal; wait 0.7
+5: f3 at 1 0.1; cam two okti pus 8; okti look pus; kr ride f3 0.35 0.34 0.2; kr puff 1.5; kr show; sfx pop; wait 0.8; fx glow kr 4 2; sfx sparkle; dusk 0.35 1; pus shiver 0; pus puff 1.3; until 0.8; pus puff 0.95; pus mood normal; wait 0.7
 6: cam close okti 6; okti look pus; until 0.6; cam two okti pus; pus look okti; pus nod; said; pus hop 0.12; wait 0.5
 
 # ch6_open

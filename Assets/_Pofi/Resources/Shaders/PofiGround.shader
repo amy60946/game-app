@@ -206,6 +206,7 @@ Shader "Pofi/Ground"
                 // çimen kuma bulanık yeşil bir haleyle değil, tutam tutam biter
                 float yes = saturate((albedo.g - max(albedo.r, albedo.b)) / max(albedo.g, 0.02) * 9.0); sand = lerp(sand, smoothstep(0.34, 0.54, sand + (nz.g - 0.5) * 0.42 + (nz.b - 0.5) * 0.24), yes);
                 float3 c = PofiGreen(albedo) * lerp(1.30, 1.0, sand);
+                float egim = n.y;
                 // çimen: adanın yeşili nerede ve ne tondaysa orada gerçek çimen yaprakları; toprağa geçişte önce uzun tutamlar kalır
                 float ot = saturate((albedo.g - max(albedo.r, albedo.b)) / max(albedo.g, 0.02) * 5.0) * (1.0 - sand) * (1.0 - snowK) * (1.0 - rockK);
                 [branch] if (ot > 0.01)
@@ -217,8 +218,8 @@ Shader "Pofi/Ground"
                     float3 oc = t * (c.g * 0.80 / 0.115) * lerp(float3(1.0, 1.0, 1.0), hue, 0.42) * lerp(0.86, 1.14, nz.g);
                     c = lerp(c, oc, k); cav = lerp(1.0, lerp(0.50, 1.10, on.z), k * (1.0 - w2)); float2 e = (on.xy * 2.0 - 1.0) * k * (1.0 - w2) * 0.75; n = normalize(n - float3(e.x, 0.0, e.y));
                 }
-                // tepedeki donmuş toprak: pişmiş renk burada bulanık; tane, kesek ve kuru ot kırıntısı üstüne gelir
-                float top = smoothstep(6.0, 8.0, ws.y) * (1.0 - sand) * (1.0 - snowK) * (1.0 - rockK) * (1.0 - ot);
+                // tepedeki donmuş toprak ve çimenle kayanın arasında kalan yamaç: pişmiş renk burada bulanık; tane, kesek ve kuru ot kırıntısı üstüne gelir
+                float top = max(smoothstep(6.0, 8.0, ws.y), smoothstep(0.95, 0.86, egim)) * (1.0 - sand) * (1.0 - snowK) * (1.0 - rockK) * (1.0 - ot);
                 [branch] if (top > 0.02)
                 {
                     float2 q = float2(p.x * 0.8 + p.y * 0.6, p.y * 0.8 - p.x * 0.6); float3 t = SAMPLE_TEXTURE2D(_PofiSand, sampler_PofiSand, q / 1.7).rgb, tn = SAMPLE_TEXTURE2D(_PofiSandN, sampler_PofiSandN, q / 1.7).xyz, g = SAMPLE_TEXTURE2D(_PofiNoise, sampler_PofiNoise, p / 2.3).rgb;

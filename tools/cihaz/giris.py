@@ -23,7 +23,7 @@ def cik():
     for _ in range(12):
         y = [x["yazi"] for x in d.dugmeler()]
         if ekran()[0] in ("?", "Login", "LoginScreen"): return True
-        if bas("Evet") or bas("Çık") or bas("çık"): continue
+        if bas("Evet") or bas("Çıkış"): continue      # "çık" değil: "Açık" düğmesi de onu içerir
         if son: break
         son = d.kaydir() is None      # listenin sonuna inildi: orada görünen düğmelere bir kez daha bakılır
     return ekran()[0] in ("?", "Login", "LoginScreen")

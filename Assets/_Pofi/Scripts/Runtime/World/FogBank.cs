@@ -86,13 +86,15 @@ namespace Pofi.World
                 tris.Add(b); tris.Add(b + 2); tris.Add(b + 1);
                 tris.Add(b); tris.Add(b + 3); tris.Add(b + 2);
             }
+            // filmdeki küçük sis (yarıçap 1,2–3 m): boyu enine göre kısalır, göğe uzanan sütunları yoktur; yoksa düz kenarlı bir perde gibi duruyordu
+            var small = radius < 4f; var tall = small ? Mathf.Clamp(radius / 4f, 0.4f, 1f) : 1f;
             const int VeilN = 20;
             for (var i = 0; i < VeilN; i++)
             {
                 var a = (i + (float)rnd.NextDouble() * 0.6f) / VeilN * Mathf.PI * 2f;
                 var d = radius * (0.35f + (float)rnd.NextDouble() * 0.65f);
                 Veil(center.x + Mathf.Cos(a) * d, center.z + Mathf.Sin(a) * d,
-                    radius * (0.55f + (float)rnd.NextDouble() * 0.45f), 3.6f + (float)rnd.NextDouble() * 3.4f, 0.64f, new Color(0.95f, 0.97f, 1f));
+                    radius * (0.55f + (float)rnd.NextDouble() * 0.45f), (3.6f + (float)rnd.NextDouble() * 3.4f) * tall, 0.64f, new Color(0.95f, 0.97f, 1f));
             }
             // içeride alçak, kalın öbekler: perdelerin arası boş görünmesin, sis "dolu" dursun
             for (var i = 0; i < 10; i++)
@@ -100,9 +102,9 @@ namespace Pofi.World
                 var a = (float)rnd.NextDouble() * Mathf.PI * 2f;
                 var d = radius * (float)rnd.NextDouble() * 0.6f;
                 Veil(center.x + Mathf.Cos(a) * d, center.z + Mathf.Sin(a) * d,
-                    radius * (0.3f + (float)rnd.NextDouble() * 0.25f), 1.6f + (float)rnd.NextDouble() * 1.2f, 0.7f, new Color(0.93f, 0.95f, 1f));
+                    radius * (0.3f + (float)rnd.NextDouble() * 0.25f), (1.6f + (float)rnd.NextDouble() * 1.2f) * tall, 0.7f, new Color(0.93f, 0.95f, 1f));
             }
-            for (var i = 0; i < 4; i++)
+            for (var i = 0; i < 4 && !small; i++)
             {
                 var a = i * 1.6f + (float)rnd.NextDouble();
                 Veil(center.x + Mathf.Cos(a) * radius * 0.2f, center.z + Mathf.Sin(a) * radius * 0.2f,

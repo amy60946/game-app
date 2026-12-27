@@ -47,7 +47,7 @@ namespace Pofi.World
                         c.With("#6B4A2F", Craft.Wood); c.Push(V(0f, 0.03f, 0f)).Box(V(0.26f, 0.05f, 0.26f), 0.015f).Pop(); c.Push(V(0f, 0.42f, 0f)).Box(V(0.28f, 0.05f, 0.28f), 0.015f).Pop();
                         foreach (var x in new[] { -0.1f, 0.1f }) foreach (var z in new[] { -0.1f, 0.1f }) c.Tube(V(x, 0.05f, z), V(x, 0.4f, z), 0.014f, 0.014f, 8);
                         c.With("#FFE0A0", Craft.Paint, 1f, 0.9f).Push(V(0f, 0.22f, 0f)).Ball(V(0.085f, 0.13f, 0.085f), 18, 12).Pop();
-                        c.With("#8A6A44", Craft.Weave).Push(V(0f, 0.5f, 0f), E(90f, 0f, 0f)).Ring(0.07f, 0.012f, 20, 8).Pop();
+                        c.With("#8A6A44", Craft.Weave).Push(V(0f, 0.5f, 0f)).Ring(0.07f, 0.012f, 20, 8).Pop();      // kulp dik durur, kapağa değer
                     });
                     Halo(t, new Color(1f, 0.8f, 0.45f), 1.5f, 0.22f); return t;
                 }
@@ -136,7 +136,7 @@ namespace Pofi.World
                     for (var i = 0; i < 7; i++)   // ters duran kristal kümeleri: dipleri kayanın içinde, uçları aşağıda
                     {
                         var k = new GameObject("k").transform; k.SetParent(t, false); k.localPosition = V((i - 3f) * 0.78f + 0.12f * Mathf.Sin(i * 2.9f), 2.66f + 0.1f * Mathf.Cos(i * 2.1f), 0.24f); k.localRotation = E(0f, i * 57f, 180f + 9f * Mathf.Sin(i * 1.7f));
-                        var m = RealAssets.Env("kr_cluster_a", k, 0.66f + 0.26f * Mathf.Abs(Mathf.Sin(i * 1.9f))); if (m != null) Halo(k, i % 2 == 0 ? new Color(0.42f, 0.72f, 0.76f) : new Color(0.66f, 0.5f, 0.78f), 0.85f, 0.42f);
+                        var m = RealAssets.Env("kr_cluster_a", k, 0.66f + 0.26f * Mathf.Abs(Mathf.Sin(i * 1.9f))); if (m != null) Halo(k, i % 2 == 0 ? new Color(0.42f, 0.72f, 0.76f) : new Color(0.66f, 0.5f, 0.78f), 0.85f, 0.26f);
                     }
                     return t;
                 }
