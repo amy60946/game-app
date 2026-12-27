@@ -76,7 +76,6 @@ namespace Pofi.Logic.State
         public PlayerSettings Settings = new PlayerSettings();
         public long LastSavedUtcTicks;
         public long LastSyncUtcTicks;
-        public Dictionary<string, Cards.DifficultyAdapter> CardDifficulty = new Dictionary<string, Cards.DifficultyAdapter>(); // oyun → uyarlanan bot zorluğu
         public Island.SparkleState Sparkles = new Island.SparkleState();
         public Island.EventState Events = new Island.EventState();
         public Island.GatherState Gather = new Island.GatherState();   // kütük/çalı/taş toplama + kulübe (Island/Gathering)

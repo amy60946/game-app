@@ -63,9 +63,9 @@ namespace Pofi.Tests.Logic
         public void Beklemedeki_oyunlar_seviye_kutlamasinda_listelenmez()
         {
             var up = new Pofi.Logic.Progression.LevelUp { From = 2, To = 3 };
-            up.Unlocked.AddRange(new[] { "region_surf_beach", "minigame_surf", "region_game_hut", "minigame_runner", "card_color_match", "shop_hats", "minigame_coconut" });
+            up.Unlocked.AddRange(new[] { "region_surf_beach", "minigame_surf", "region_game_hut", "minigame_runner", "minigame_bilinmeyen", "shop_hats", "minigame_coconut" });
             GameHold.FilterLevelUp(up, Map);
-            // Oyun Kulübesi artık Gezegen Koşusu'nu açar (25 Ekim 2026); kart oyunları beklemede
+            // Oyun Kulübesi artık Gezegen Koşusu'nu açar (25 Ekim 2026)
             CollectionAssert.AreEquivalent(new[] { "region_surf_beach", "minigame_surf", "shop_hats", "minigame_coconut", "region_game_hut", "minigame_runner" }, up.Unlocked);
         }
 
@@ -74,7 +74,6 @@ namespace Pofi.Tests.Logic
         {
             Assert.AreEqual(RegionTargetKind.Page, IslandMap.KindOf("page:shop", out var a)); Assert.AreEqual("shop", a);
             Assert.AreEqual(RegionTargetKind.MiniGame, IslandMap.KindOf("minigame:surf", out a)); Assert.AreEqual("surf", a);
-            Assert.AreEqual(RegionTargetKind.Cards, IslandMap.KindOf("cards", out _));
             Assert.AreEqual(RegionTargetKind.Soon, IslandMap.KindOf("soon", out _));
             Assert.AreEqual(RegionTargetKind.Soon, IslandMap.KindOf(null, out _));
         }
@@ -177,29 +176,6 @@ namespace Pofi.Tests.Logic
             Activity.EnsureQuests(s, data, levels, local);
             foreach (var id in s.DailyQuests.Ids) Assert.AreEqual(0, Activity.ClaimQuest(s, data, levels, id).QuestXp, id);
             Assert.AreEqual(0, s.DailyQuests.Claimed.Count);
-        }
-    }
-}
-
-namespace Pofi.Tests.Logic
-{
-    public class CardSessionTests
-    {
-        [Test]
-        public void Zorluk_bantan_baslar_uyarlanir_ve_kayitta_kalir()
-        {
-            var s = GameState.NewFor("c", DateTime.UtcNow);
-            var d = CardSession.Difficulty(s, "card_domino", AgeBand.A);
-            Assert.AreEqual(AgeBandProfile.For(AgeBand.A).MiniGameDifficulty, d.Level, 1e-4);
-            Assert.AreEqual(8, CardSession.Finish(s, "card_domino", AgeBand.A, false));
-            CardSession.Finish(s, "card_domino", AgeBand.A, false);
-            Assert.Less(CardSession.Difficulty(s, "card_domino", AgeBand.A).Level, d.Level + 1e-4f);
-            Assert.Greater(CardSession.Finish(s, "card_domino", AgeBand.A, true), 8);
-
-            var back = SaveCodec.Deserialize(SaveCodec.Serialize(s, DateTime.UtcNow));
-            Assert.AreEqual(s.CardDifficulty["card_domino"].Level, back.CardDifficulty["card_domino"].Level, 1e-4);
-            var levels = new LevelTable(TestData.Load().Levels);
-            foreach (var g in CardSession.Games) Assert.Greater(levels.UnlockLevel(g), 0, g);
         }
     }
 }

@@ -60,9 +60,6 @@ namespace Pofi.Tests.Logic
             var keys = new[] { "food", "cleaning", "clothes", "accessory", "seed", "home" }.Select(c => "shop.tab." + c)
                 .Concat(Pofi.Logic.Data.Slot.All.Select(x => "wardrobe.slot." + x))
                 .Concat(new[] { "bug", "shell", "resident", "fish" }.Select(c => "album.cat." + c))
-                .Concat(Pofi.Logic.App.CardSession.Games.SelectMany(g => new[] { "cards.game." + g, "cards.desc." + g }))
-                .Concat(new[] { "Red", "Yellow", "Green", "Blue" }.Select(c => "cards.color." + c))
-                .Concat(new[] { "Skip", "Reverse", "DrawTwo", "Wild", "WildDrawFour" }.Select(k => "cards.kind." + k))
                 .Concat(new[] { "coconut", "help_pet", "swim", "surf", "ski", "fishing" }.Select(g => "mg." + g + ".title"))
                 .Concat(Enumerable.Range(1, 5).Select(i => "sand.idea." + i)).Concat(Enumerable.Range(0, 3).Select(i => "sand.tool." + i)).Concat(Enumerable.Range(1, 4).Select(i => "sand.fact." + i))
                 .Concat(Enumerable.Range(0, 4).Select(i => "leaves.shape." + i)).Concat(Enumerable.Range(0, 5).Select(i => "beam.guest." + i));

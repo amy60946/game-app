@@ -184,9 +184,9 @@ namespace Pofi.Tests.Logic
         {
             var t = New();
             t.GameStarted(UsageNames.Game(AppPage.MiniGame, "swim"));
-            t.GameStarted(UsageNames.Game(AppPage.Cards, "swim"));
+            t.GameStarted(UsageNames.Game(AppPage.Festival, "swim"));
             Assert.IsTrue(t.Pending.All(e => e.Event == "game.play" && e.Props.Count == 1));
-            CollectionAssert.AreEqual(new[] { "swim", "cards" }, t.Pending.Select(e => e.Props["game"]));
+            CollectionAssert.AreEqual(new[] { "swim", "festival" }, t.Pending.Select(e => e.Props["game"]));
             Assert.AreEqual("dive", UsageNames.Game(AppPage.MiniGame, "dive_lake"));
         }
 

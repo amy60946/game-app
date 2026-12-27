@@ -109,7 +109,7 @@ GB20_NARR = ("place.found", "care.full_quest", "care.clean_quest", "map.exit_tip
              "mg.fishing.wait", "mg.fishing.late", "map.site_fog", "map.pin_go", "map.hint_walk", "map.hint_overview", "gift.reveal",
              "gather.built_already", "gather.built", "garden.watered", "garden.planted", "garden.no_seed", "fire.done_today",
              "event.lighthouse.howto", "event.lighthouse.again", "decor.pick_first", "decor.occupied", "decor.hint", "bag.empty",
-             "voice.on", "tasks.xp_goal", "tasks.self_started", "chest.ready", "stones.all_done", "cards.tower_hint", "xp.rest")
+             "voice.on", "tasks.xp_goal", "tasks.self_started", "chest.ready", "stones.all_done", "xp.rest")
 
 
 def _first_wear_names(tr):

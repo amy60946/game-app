@@ -175,7 +175,7 @@ namespace Pofi.Tests.Logic
             Assert.AreEqual(QuestGo.Kind.Region, QuestGo.For("runner_finished", map.Regions).Kind);
             Assert.AreEqual(QuestGo.Kind.None, QuestGo.For("unknown_counter", map.Regions).Kind);
             // açık oyunların görevleri (bekleyen oyunlar hariç) bir yere götürür
-            foreach (var q in d.DailyQuests.Where(q => q.Counter != "pets_helped" && q.Counter != "card_games_played"))
+            foreach (var q in d.DailyQuests.Where(q => q.Counter != "pets_helped"))
                 Assert.AreNotEqual(QuestGo.Kind.None, QuestGo.For(q.Counter, map.Regions).Kind, q.Id);
         }
     }

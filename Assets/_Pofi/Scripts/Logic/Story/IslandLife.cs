@@ -42,7 +42,7 @@ namespace Pofi.Logic.Story
         {
             ("tasks_approved", "diary.task"), ("stone_placed", "diary.stone"), ("hut_built", "diary.hut"),
             ("gathered", "diary.gathered"), ("harvests", "diary.harvest"), ("item_bought", "diary.bought"),
-            ("card_games_played", "diary.cards"), ("minigames_played", "diary.minigame"), ("home_tidied", "diary.tidy"),
+            ("minigames_played", "diary.minigame"), ("home_tidied", "diary.tidy"),
             ("item_equipped", "diary.dressed"), ("pet_fed", "diary.fed"), ("pet_washed", "diary.washed"),
         };
 

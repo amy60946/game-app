@@ -1053,7 +1053,6 @@ cdbd063b22e24165	anlatici	Adanın en yüksek yeri! Merdivenlere dokunarak tepeye
 ce7070c40dac3958	anlatici	Hatırlatmadan yaptın! Kendi kendine, ekstra yıldız!
 3305781fa4b7f9af	anlatici	Günlük sandık hazır! Görev'e dokun, aç.
 6e0f07cb10c38430	anlatici	Bütün ada onarıldı!
-42a2cb578343a579	anlatici	Parlayan bir bloğa dokun ve çek. Dikkat, kule devrilmesin!
 8aec26f9c3acb4a3	anlatici	Okti biraz yoruldu. Yarın devam edelim!
 913ee6cee59e0353	anlatici	Kuyrukluyıldızın peşinden koş, kristalleri topla!
 26b65b399dbd4b1c	anlatici	Jüpiter Güneş Sistemi'nin en büyük gezegeni; içine 1.300'den fazla Dünya sığar!

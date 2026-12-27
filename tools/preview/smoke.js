@@ -33,12 +33,10 @@ const fs = require('fs');
     await cmd('approve', 3500); await shot('tasks_approved');
     for (const page of ['Shop', 'Wardrobe']) { await cmd('open ' + page, 3000); await shot(page.toLowerCase()); }
     await cmd('xp 6000', 3000); await shot('levelup'); await cmd('dismiss', 800);
-    for (const page of ['Home', 'Map', 'Cards', 'Garden', 'Album', 'Settings', 'Decorate', 'Festival', 'Lighthouse'])
+    for (const page of ['Home', 'Map', 'Garden', 'Album', 'Settings', 'Decorate', 'Festival', 'Lighthouse'])
     { await cmd('open ' + page, 3000); await shot(page.toLowerCase()); }
     for (const g of ['coconut', 'help_pet', 'swim', 'fishing', 'cave', 'hike'])
     { await cmd('minigame ' + g, 2000); await cmd('tap Başla', 3500); await shot('mg_' + g); }
-    for (const game of ['Renk Eşle', 'Domino', 'Kule'])
-    { await cmd('open Cards', 2000); await cmd('tap ' + game, 3500); await shot('cards_' + game.replace(' ', '_')); }
     await cmd('open Settings', 2000); await cmd('tap Çıkış', 3000);
   }
   fs.writeFileSync(`${out}/log.txt`, logs.join('\n'));

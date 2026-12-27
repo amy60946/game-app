@@ -6,7 +6,6 @@ using System.Threading.Tasks;
 using NUnit.Framework;
 using Pofi.Logic.App;
 using Pofi.Logic.Beam;
-using Pofi.Logic.Cards;
 using Pofi.Logic.Home;
 using Pofi.Logic.Island;
 using Pofi.Logic.Pet;
@@ -102,7 +101,6 @@ namespace Pofi.Tests.Logic
         [Test]
         public void Oyunlarin_son_durum_bilgileri()
         {
-            var card = new Card(CardColor.Red, CardKind.Number, 5); Assert.IsTrue(card.Equals((object)new Card(CardColor.Red, CardKind.Number, 5))); Assert.AreEqual(card.GetHashCode(), new Card(CardColor.Red, CardKind.Number, 5).GetHashCode()); Assert.AreEqual("Red 5", card.ToString());
             var reef = new ReefDive(Pofi.Logic.Profile.AgeBand.B, 1, 3); Assert.AreEqual(-1, reef.LastGarden); Assert.IsNotNull(reef.Next(), "daha temizlenmemiş bahçe var");
             var drum = new DrumParade(Pofi.Logic.Profile.AgeBand.B, 5); Assert.IsTrue(drum.LastLane >= -1 && float.IsFinite((float)drum.LastTone));
             var sand = new SandPlay(); Assert.IsTrue(sand.Dirty, "ilk kare çizilir"); sand.Dirty = false; Assert.IsFalse(sand.Dirty); Assert.IsFalse(sand.Canal(0f, 0.5f), "kazılmamış kumda su yok");
@@ -159,16 +157,7 @@ namespace Pofi.Tests.Logic
             var r = Routines.Group(new[] { new ChildTask { TaskId = "a", Date = "2026-12-27", RoutineId = "r", RoutinePosition = 0, Status = ChildTaskStatus.ChildDone }, new ChildTask { TaskId = "b", Date = "2026-12-27", RoutineId = "r", RoutinePosition = 1 } }, "r", new DateTime(2026, 12, 27, 9, 0, 0)); Assert.IsTrue(Routines.IsDone(r.Steps[0])); Assert.IsFalse(Routines.IsDone(r.Steps[1])); Assert.AreEqual(1, r.IndexOf(r.Steps[1]));
         }
 
-        // ------------------------------------------------------------ kart oyunları (beklemede ama kodda), küçük oyunlar
-
-        [Test]
-        public void Kart_oyunlarinin_durum_bilgileri()
-        {
-            var tile = new Tile(5, 2); Assert.IsTrue(tile.Equals((object)new Tile(2, 5))); Assert.AreEqual(tile.GetHashCode(), new Tile(2, 5).GetHashCode()); Assert.AreEqual("[2|5]", tile.ToString());
-            var dr = new DominoRules(); var d = DominoRules.NewGame(2, 3); Assert.AreEqual(2, dr.PlayerCount(d)); Assert.That(dr.CurrentPlayer(d), Is.InRange(0, 1)); Assert.AreEqual(d.WinnerIndex, dr.Winner(d));
-            var tr = new TowerRules(); var t = TowerRules.NewGame(6, 2, 3); Assert.AreEqual(2, tr.PlayerCount(t)); Assert.That(tr.CurrentPlayer(t), Is.InRange(0, 1)); Assert.AreEqual(-1, tr.Winner(t)); t.LoserIndex = 0; Assert.AreEqual(1, tr.Winner(t)); Assert.IsNotEmpty(tr.LegalMoves(t)[0].ToString());
-            var cr = new ColorMatchRules(); var c = ColorMatchRules.NewGame(new ColorMatchOptions(), 3); Assert.AreEqual(2, cr.PlayerCount(c)); Assert.That(cr.CurrentPlayer(c), Is.InRange(0, 1));
-        }
+        // ------------------------------------------------------------ küçük oyunlar
 
         [Test]
         public void Kucuk_oyunlarin_sonuc_bilgileri()

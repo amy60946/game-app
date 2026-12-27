@@ -756,10 +756,6 @@ namespace Pofi.Core
                     if (MiniGameScreen.Supports(arg) || arg == Logic.Runner.RunnerTheme.Id) { MiniGameId = arg; Open(AppPage.MiniGame); }
                     else say(Loc.Get("map.soon", region.Name));
                     break;
-                case RegionTargetKind.Cards:
-                    if (CardsScreen.Available) Open(AppPage.Cards);
-                    else say(Loc.Get("map.soon", region.Name));
-                    break;
                 default:
                     say(Loc.Get("map.soon", region.Name));
                     break;
@@ -807,7 +803,7 @@ namespace Pofi.Core
         private bool LevelUpWaits => DefersLevelUp(Page) || OysterMoment.Showing || StageView.Hidden || LevelUpCelebration.Showing || GrowUpCard.Showing;
 
         private LevelUp _deferredUp;
-        private static bool DefersLevelUp(AppPage p) => p == AppPage.MiniGame || p == AppPage.Cards || p == AppPage.Lighthouse;
+        private static bool DefersLevelUp(AppPage p) => p == AppPage.MiniGame || p == AppPage.Lighthouse;
 
         /// <summary>Güneş Taşı uçuşu: ada görünene kadar bekler, o sırada sayaç eski sayıda kalır.</summary>
         private System.Collections.IEnumerator FlyStones(int n)
@@ -1099,7 +1095,6 @@ namespace Pofi.Core
                             else if (MiniGameId == "sand") _screen = root.gameObject.AddComponent<SandScreen>();      // kumsaldaki kova (bölge değil, MapScreen.Wonders)
                             else _screen = root.gameObject.AddComponent<MiniGameScreen>();
                             break;
-                        case AppPage.Cards: _screen = root.gameObject.AddComponent<CardsScreen>(); break;
                         case AppPage.Garden: _screen = root.gameObject.AddComponent<GardenScreen>(); break;
                         case AppPage.Album: _screen = root.gameObject.AddComponent<AlbumScreen>(); break;
                         case AppPage.Friend: _screen = root.gameObject.AddComponent<PetSelectScreen>(); break;

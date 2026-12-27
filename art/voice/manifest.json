@@ -11609,17 +11609,6 @@
    "tts": "Bütün ada onarıldı!"
   },
   {
-   "key": "42a2cb578343a579",
-   "text": "Parlayan bir bloğa dokun ve çek. Dikkat, kule devrilmesin!",
-   "role": "anlatici",
-   "src": "tr:cards.tower_hint",
-   "who": "narrator",
-   "sec": 3.64,
-   "seed": "film",
-   "cer": 0.043,
-   "tts": "Parlayan bir bloğa dokun ve çek. Dikkat, kule devrilmesin!"
-  },
-  {
    "key": "8aec26f9c3acb4a3",
    "text": "Okti biraz yoruldu. Yarın devam edelim!",
    "role": "anlatici",

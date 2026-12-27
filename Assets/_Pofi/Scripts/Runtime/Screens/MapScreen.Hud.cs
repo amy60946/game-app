@@ -1213,11 +1213,10 @@ namespace Pofi.Screens
             else _toast.Say(T("stones.placed_more", spot.Cost - SunStoneBook.PlacedIn(st, spot.Id)));
         }
 
-        /// <summary>Mini oyun ya da masa oyunu bölgesi mi (üstünde "Oyna!" çağrısı gösterilir)?</summary>
+        /// <summary>Mini oyun bölgesi mi (üstünde "Oyna!" çağrısı gösterilir)?</summary>
         private static bool IsPlayPlace(RegionDef r)
         {
-            var kind = IslandMap.KindOf(r.Target, out _);
-            return kind == RegionTargetKind.MiniGame || kind == RegionTargetKind.Cards;
+            return IslandMap.KindOf(r.Target, out _) == RegionTargetKind.MiniGame;
         }
 
         // ------------------------------------------------------------------ bakım

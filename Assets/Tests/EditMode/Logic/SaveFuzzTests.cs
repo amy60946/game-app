@@ -43,6 +43,17 @@ namespace Pofi.Tests.Logic
             Pofi.Logic.Island.SunStoneBook.Counter(s.SunStones, s.Rewards.KnownSpendable); LevelGifts.Claim(s, d, new LevelUp { From = 1, To = 3 }); SaveCodec.Serialize(s, Now);
         }
 
+        /// <summary>Çıkarılan oyunların (masa oyunları, eski 2B küçük oyunlar; 27 Aralık 2026, etiket arsiv/kapali-ozellikler-2026-12) kalıntısı olan eski kayıt aynen açılır ve o bölümler silinmez.</summary>
+        [Test]
+        public void Cikarilan_oyunlarin_eski_kaydi_acilir_ve_saklanir()
+        {
+            var old = JObject.Parse(SaveCodec.Serialize(Rich(), Now)); old["CardDifficulty"] = JObject.Parse("{\"card_domino\":{\"Level\":0.62,\"Wins\":3},\"card_tower\":null}");
+            ((JArray)old["Badges"]).Add("badge_cards_10"); old["Counters"]["Totals"]["card_games_played"] = 12; old["Counters"]["Totals"]["pets_helped"] = 4; old["DailyQuests"]["Ids"] = new JArray("dq_cards_1", "dq_help_1", "dq_feed_2");
+            var s = SaveCodec.Deserialize(old.ToString()); Assert.IsNotNull(s); Assert.IsTrue(s.IsComplete(), "eksik kayıt sayılmaz"); Play(s);
+            var back = JObject.Parse(SaveCodec.Serialize(s, Now)); Assert.AreEqual(0.62, (double)back["CardDifficulty"]["card_domino"]["Level"], 1e-6, "ileride geri konursa ilerleme durur");
+            CollectionAssert.Contains(s.Badges, "badge_cards_10"); Assert.AreEqual(12, s.Counters.Total("card_games_played"));
+        }
+
         /// <summary>Kaydı alan bütün kural işlevleri (elle liste tutulmaz: yeni işlev kendiliğinden girer). Parametresi kayıttan, veriden ya da sıradan değerlerden bulunanlar.</summary>
         private static List<(MethodInfo M, Func<GameState, object[]> A)> Rules()
         {

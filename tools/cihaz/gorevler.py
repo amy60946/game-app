@@ -5,7 +5,7 @@ Kullanım: CIHAZ=... KLASOR=... python3 gorevler.py [sayaç…]. Önce yüksek s
 import json, os, re, sys, time
 import cihaz as c
 KOK = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "Assets", "_Pofi")
-beklemede = {"pets_helped", "card_games_played"}      # GameHold: yeri "Yakında"
+beklemede = {"pets_helped"}      # GameHold: yeri "Yakında"
 okti = {"pet_fed", "pet_washed", "pet_played"}        # hedef arkadaşın kendisi: el gösterir, ok yok
 gezi = {"leaves_danced": [(19, 31), (23.4, 32.6), (28.2, 30), (33, 32.4), (37.4, 31)]}   # düğmesiz görev: yaprak öbeklerinin içinden yürünür
 hepsi = [q["counter"] for q in json.load(open(os.path.join(KOK, "Resources", "Data", "daily_quests.json"), encoding="utf-8"))["quests"]]
