@@ -99,7 +99,7 @@ if __name__ == "__main__":
 
 def ekran():
     """Oyunun gerçekten gösterdiği ekran (Login, PetSelect, Map…). Sayfa adı çıkıştan sonra da eskisi kalır, ona bakılmaz."""
-    p = boy(); yolla(["dismiss"]); y, _ = bekle(r"screen=\w+ page=\w+ level", p, 10); m = re.findall(r"screen=(\w+) page", y or ""); return m[-1] if m else "?"
+    p = boy(); yolla(["mem"]); y, _ = bekle(r"screen=\w+ page=\w+ level", p, 10); m = re.findall(r"screen=(\w+) page", y or ""); return m[-1] if m else "?"
 
 def hazirla(kod="B2B2B2", arkadas="pet_15"):
     """Yeni kurulmuş oyunda giriş yapıp arkadaşı seçer, adaya iner; eski kayıtta yalnız adayı açar. Döner: ekranın adı."""

@@ -22,9 +22,9 @@ def satirlar():
     e("bakim", "Saklambaç", ADA + ["toy hide", 4] + ["toy act", 3] * 5 + [4], "/toy /")
     e("bakim", "Evi topla", ["dismiss", "open Home", 2, "tidy", 2] + ["tidy step", 1.4] * 10 + [3], "+" + S("home_tidied"))
     # --- ada işleri
-    for ad, m in (("Kütük, çalı ya da taş topla", "gathered"),): e("ada", ad, ADA + ["gather near", 9] + ["gather", 1.6] * 7, "+" + S(m))
+    for ad, m in (("Kütük, çalı ya da taş topla", "gathered"),): e("ada", ad, ADA + ["gather near", 16] + ["gather", 1.6] * 7, "+" + S(m))
     e("ada", "Hindistan cevizi al", ADA + ["gather nut", 1.2, "gather near", 4, "gather", 2], "+" + S("coconut_picked"))
-    e("ada", "Kulübe yap", ["guide hut", 5, "dismiss", "story", "gather give", 0.5, "gather site", 9, "gather", 8], "~Gather.HutBuilt")
+    e("ada", "Kulübe yap", ["guide hut", 5, "dismiss", "story", "gather give", 0.5, "gather site", 20, "gather", 8], "~Gather.HutBuilt")
     e("ada", "Posta kutusu", ADA + ["mailbox tap", 5], "@Mail")
     for i in range(11): e("ada", f"Sürpriz {i + 1}", ADA + [f"surprise {i}", 2.5, "gather", 3], "/surprise \\S+/")
     for h in ("sand", "leaves 0", "bell ring", "rain"): e("ada", "Harika: " + h, ADA + ["wonder " + h, 5], "/wonder (?!yürüyen)\\S+/")
@@ -42,7 +42,7 @@ def satirlar():
     e("esitleme", "Güneş Taşı eşitlenir", ADA + ["stones 2", 3], "~SunStones")
     e("esitleme", "Mavi yeni macera haberi", ADA + ["news", 6], "/ok news/")
     # --- bahçe
-    e("bahce", "Tohum ek", ["open Garden", 2.5, "garden seeds", 0.6, "garden sow", 2], "~Garden")
+    e("bahce", "Tohum ek", ["xp 2500", 3, "tap Harika", "dismiss", "open Garden", 2.5, "garden seeds", 0.6, "garden sow", 2], "~Garden")
     e("bahce", "Sula", ["garden water", 3], "~Garden")
     e("bahce", "Büyür", ["garden grow", 2], "~Garden")
     e("bahce", "Yağmur", ["garden rain", 4], "/garden \\S+/")
