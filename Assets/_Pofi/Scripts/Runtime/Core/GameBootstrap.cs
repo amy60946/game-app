@@ -229,7 +229,7 @@ namespace Pofi.Core
         /// </summary>
         private void CheckPushTap()
         {
-            if (!PushBridge.Taps) return;
+            if (!PushBridge.Taps || !Foreground.Ready) return;      // bildirime dokununca oyun daha yeni öne geliyor
             _tapPoll += Time.unscaledDeltaTime;
             if (_tapPoll < 1f) return;
             _tapPoll = 0f;
@@ -1149,7 +1149,7 @@ namespace Pofi.Core
             {
                 _autosync += Time.unscaledDeltaTime;
                 if (_autosync > 20f && !_syncing) { _autosync = 0f; _ = SyncNow(); }   // eşitleme sürerken her karede "bir tur daha" istenmez
-                if (Notices.Count > 0 && CalmMoment)
+                if (Notices.Count > 0 && CalmMoment && Foreground.Ready)
                     foreach (var n in Notices.Drain(CalmMoment))
                     {
                         // yeni ev görevi, ebeveynin "Tekrar dene"si, hediye: adadaysa haberi postacı Mavi getirir (kullanıcı, 24 Ekim 2026)
