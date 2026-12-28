@@ -225,6 +225,48 @@ namespace Pofi.Tests.Logic
             Assert.IsNull(auth.AccessToken);
         }
 
+        // ------------------------------------------------------------ araya giren sayfa (okul, otel ağı, ebeveyn filtresi)
+
+        [TestCase(200)] [TestCase(400)] [TestCase(401)] [TestCase(403)] [TestCase(451)] [TestCase(511)]
+        public async Task A_network_filter_page_never_ends_the_session(int status)
+        {
+            var store = new MemorySecureStore(); var http = ServerOk(); var now = _now;
+            var auth = new SupabaseAuthService("https://p.supabase.co", "K", http, store, () => now);
+            await auth.SignInWithCodeAsync("XK7P2Q");
+            var refresh = store.Get(SupabaseAuthService.RefreshKey);
+            http.Handler = u => new HttpReply { Status = status, Body = "<html><body>Bu site engellendi</body></html>" };
+            now = now.AddHours(2);
+            Assert.IsFalse(await auth.EnsureFreshAsync());
+            Assert.IsFalse(auth.RefreshRejected, "filtre sayfası oturumu bitirmez");
+            Assert.AreNotEqual(AuthErrorKind.Revoked, await auth.ValidateAsync());
+            Assert.AreEqual(refresh, store.Get(SupabaseAuthService.RefreshKey));
+            var again = new SupabaseAuthService("https://p.supabase.co", "K", http, store, () => now);
+            Assert.IsNotNull(await again.RestoreAsync(), "açılışta da çocuk adasında kalır");
+        }
+
+        [TestCase(200)] [TestCase(403)] [TestCase(404)] [TestCase(511)]
+        public async Task A_network_filter_page_is_not_a_wrong_code(int status)
+        {
+            var page = new HttpReply { Status = status, Body = "<html>Giriş yapın</html>" };
+            var first = new SupabaseAuthService("https://p.supabase.co", "K", new FakeHttp { Handler = u => page }, new MemorySecureStore(), () => _now);
+            Assert.AreEqual(AuthErrorKind.Network, (await first.SignInWithCodeAsync("XK7P2Q")).Error);
+            var http = new FakeHttp { Handler = u => u.EndsWith("/signup") ? new HttpReply { Status = 200, Body = Session } : page };
+            var store = new MemorySecureStore(); var second = new SupabaseAuthService("https://p.supabase.co", "K", http, store, () => _now);
+            for (var i = 0; i < 12; i++) Assert.AreEqual(AuthErrorKind.Network, (await second.SignInWithCodeAsync("XK7P2Q")).Error, "deneme sayılmaz, bekletmez");
+            Assert.IsNull(store.Get(SupabaseAuthService.ChildKey));
+        }
+
+        [Test]
+        public async Task A_key_left_by_a_deleted_app_is_removed_on_first_launch()
+        {
+            var store = new MemorySecureStore(); store.Set(SupabaseAuthService.RefreshKey, "eski");      // iPhone: anahtar zinciri silinmeden kalır
+            var router = new RoutedAuthService(new MockAuthService(store), new SupabaseAuthService("https://p.supabase.co", "K", ServerOk(), store, () => _now), store);
+            Assert.IsNull(await router.RestoreAsync());
+            Assert.IsNull(store.Get(SupabaseAuthService.RefreshKey));
+            await router.SignInWithCodeAsync("XK7P2Q"); router.Server.DropOrphan();
+            Assert.IsNotNull(store.Get(SupabaseAuthService.RefreshKey), "bağlı çocuğun anahtarına dokunulmaz");
+        }
+
         // ------------------------------------------------------------ anahtar yenileme / bağlantı kaldırma
 
         [Test]

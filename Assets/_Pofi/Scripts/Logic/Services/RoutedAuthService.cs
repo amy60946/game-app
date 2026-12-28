@@ -49,6 +49,7 @@ namespace Pofi.Logic.Services
 
         public async Task<ChildSession> RestoreAsync(CancellationToken ct = default)
         {
+            Server?.DropOrphan();
             var side = _store.Get(ModeKey) == ServerMode && Server != null ? (IAuthService)Server : Mock;
             var s = await side.RestoreAsync(ct);
             Active = s != null ? side : null;

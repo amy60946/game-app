@@ -35,7 +35,8 @@ namespace Pofi.Logic.Services.Supabase
         }
 
         /// <summary>200 ile gelen ama JSON olmayan gövde (otel, okul ağı giriş sayfası) sunucunun yanıtı değildir: bağlantı yokmuş gibi davranılır, bekleyen iş kuyrukta kalır.</summary>
-        private static HttpReply Real(HttpReply r) => Ok(r) && (r.Body ?? "").TrimStart().StartsWith("<", StringComparison.Ordinal) ? new HttpReply { Status = 0, Body = "" } : r;
+        /// <summary>Aynısı hata kodlarında da geçerli: filtre 403/404/451 ile kendi sayfasını döndürürse bekleyen harcama ya da "Yaptım" reddedilmiş sayılıp düşmez (28 Aralık 2026).</summary>
+        private static HttpReply Real(HttpReply r) => (r.Body ?? "").TrimStart().StartsWith("<", StringComparison.Ordinal) ? new HttpReply { Status = 0, Body = "" } : r;
 
         private async Task<HttpReply> Rpc(string fn, object args, CancellationToken ct)
         {
@@ -291,12 +292,12 @@ namespace Pofi.Logic.Services.Supabase
 
         // ------------------------------------------------------------ gerçek ödüller (Güneş Taşı; ortak migrations/20261022130000_sun_stones_rewards)
 
-        private Task<HttpReply> Get(string pathAndQuery, CancellationToken ct)
+        private async Task<HttpReply> Get(string pathAndQuery, CancellationToken ct)
         {
             var h = new Dictionary<string, string> { ["apikey"] = _anonKey, ["Accept"] = "application/json" };
             var t = _token();
             if (!string.IsNullOrEmpty(t)) h["Authorization"] = "Bearer " + t;
-            return _http.SendAsync("GET", _url + "/rest/v1/" + pathAndQuery, h, null, ct);
+            return Real(await _http.SendAsync("GET", _url + "/rest/v1/" + pathAndQuery, h, null, ct));
         }
 
         /// <summary>Katalogdaki eşya kimlikleri (yeni eşyaların rafa çıkıp çıkmayacağı).</summary>

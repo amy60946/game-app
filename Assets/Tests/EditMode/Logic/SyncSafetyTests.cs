@@ -707,5 +707,19 @@ namespace Pofi.Tests.Logic
             var s = Kid(1); s.Tasks.Outbox.Add(new OutboxChange { Key = "t|2026-10-19", To = ChildTaskStatus.ChildDone });
             Assert.IsTrue((await new SyncCoordinator(svc, svc, svc, TestData.Load(), svc).SyncAsync(s, Local, Utc)).Offline); Assert.AreEqual(1, s.Tasks.Outbox.Count);
         }
+
+        /// <summary>Okul filtresinin engel sayfası (403, 404, 451) harcamayı ve "Yaptım"ı reddedilmiş saymaz: iş kuyrukta bekler (güvenlik turu, 28 Aralık 2026).</summary>
+        [TestCase(302)] [TestCase(403)] [TestCase(404)] [TestCase(451)] [TestCase(511)]
+        public async Task Engel_sayfasi_bekleyen_isi_dusurmez(int status)
+        {
+            var svc = new SupabaseGameService("https://p", "ANON", new Http { ServerClock = true, Handler = (fn, a) => R(status, "\n<!DOCTYPE html><html>Bu site engellendi</html>") }, () => "A", new MemorySecureStore());
+            Assert.AreEqual(ServiceError.Network, (await svc.SpendAsync("tx", "food_apple", 1)).Error);
+            Assert.AreEqual(ServiceError.Network, await svc.SetStatusAsync("t|2026-10-19", ChildTaskStatus.ChildDone));
+            Assert.AreEqual(ServiceError.Network, await svc.SetDeclineReasonAsync("t|2026-10-19", DeclineReasons.All[0]));
+            Assert.AreEqual(ServiceError.Network, await svc.UnregisterPushTokenAsync(new string('a', 64)));
+            Assert.AreEqual("network", (await svc.RequestAsync("r", 1)).Error);
+            var s = Kid(1); s.Tasks.Outbox.Add(new OutboxChange { Key = "t|2026-10-19", To = ChildTaskStatus.ChildDone });
+            Assert.IsTrue((await new SyncCoordinator(svc, svc, svc, TestData.Load(), svc).SyncAsync(s, Local, Utc)).Offline); Assert.AreEqual(1, s.Tasks.Outbox.Count);
+        }
     }
 }

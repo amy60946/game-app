@@ -1,4 +1,4 @@
-# Moyo Oyun 1.0.0 App Store görselleri
+# Leikki Oyun 1.0.0 App Store görselleri
 
 Kaynak: önizleme derlemesi 208 (game-app 05fa92c; içerik 1.0.0 (46) ile aynı), bulutta tarayıcıda tam çözünürlükte, uydurma deneme ailesiyle.
 Üstte başlık, altında oyun karesi. 02'de yalnız önizlemede bulunan "Ebeveyn (deneme)" düğmesi görüntüden silindi (mağaza derlemesinde yok).

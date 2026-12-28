@@ -1,4 +1,4 @@
-# Moyo Oyun simgesi (24 Aralık 2026)
+# Leikki Oyun simgesi (24 Aralık 2026)
 
 Hepsi `python3 -I art/scripts/app_icon_seki.py` ile üretilir, elle değiştirilmez.
 
