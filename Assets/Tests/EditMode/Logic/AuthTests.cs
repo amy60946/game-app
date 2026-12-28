@@ -23,7 +23,12 @@ namespace Pofi.Tests.Logic
             Assert.AreEqual("AB12CD", ChildCode.FromScan(" ab12-cd "));
             Assert.IsNull(ChildCode.FromScan("https://example.com/baglan?kod=AB12CD"));
             Assert.IsNull(ChildCode.FromScan("pofiadasi://baska?kod=AB12CD"));
-            // Moyo'nun kurulum kartındaki indirme karesi: kod değil, ayrı söylenir
+            // Leikki'nin kurulum kartındaki indirme karesi: kod değil, ayrı söylenir; eski adres (moyoapp.com.tr) de tanınır
+            Assert.IsNull(ChildCode.FromScan("https://leikki.com.tr/oyun/indir"));
+            Assert.IsTrue(ChildCode.IsDownloadLink("https://leikki.com.tr/oyun/indir"));
+            Assert.IsTrue(ChildCode.IsDownloadLink("https://www.leikki.com.tr/oyun"));
+            Assert.IsFalse(ChildCode.IsDownloadLink("https://leikki.com.tr/destek"));
+            Assert.IsFalse(ChildCode.IsDownloadLink("https://leikki.com.tr.example.com/oyun/indir"));
             Assert.IsNull(ChildCode.FromScan("https://moyoapp.com.tr/oyun/indir"));
             Assert.IsTrue(ChildCode.IsDownloadLink("https://moyoapp.com.tr/oyun/indir"));
             Assert.IsTrue(ChildCode.IsDownloadLink(" https://www.moyoapp.com.tr/oyun/indir/?k=1 "));

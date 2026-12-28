@@ -75,8 +75,8 @@ namespace Pofi.Screens
         private string LegalUrl(string doc) =>
             App.Server != null && App.Server.IsConfigured ? App.Server.Url.TrimEnd('/') + "/functions/v1/legal?doc=" + doc : null;
 
-        /// <summary>Destek sayfası (moyoapp.com.tr/destek, herkese açık; 10 Kasım 2026). Form oradan ekibin Destek kuyruğuna gider.</summary>
-        private const string SupportUrl = "https://moyoapp.com.tr/destek";
+        /// <summary>Destek sayfası (leikki.com.tr/destek, herkese açık; 28 Aralık 2026'ya kadar moyoapp.com.tr). Form oradan ekibin Destek kuyruğuna gider.</summary>
+        private const string SupportUrl = "https://leikki.com.tr/destek";
 
         private static readonly (string doc, string key)[] LegalDocs =
         {
