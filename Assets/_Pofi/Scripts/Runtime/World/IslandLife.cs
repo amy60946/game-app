@@ -76,8 +76,10 @@ namespace Pofi.World
         public static int Cuts;
         /// <summary>Filmde bakılan nokta (dünya): soldurma Okti'ye değil buraya göre; yapılar saydamlaşmaz (fener konuşulurken görünmez oluyordu). Null = oyun.</summary>
         public static Vector3? Focus;
+        /// <summary>Filmde kadrajdaki oyuncuların yüzleri (dünya): kamerayla aralarına giren ağaç da solar.</summary>
+        public static readonly List<Vector3> Faces = new List<Vector3>();
 
-        private void OnDestroy() { PushRoots(0); Focus = null; }
+        private void OnDestroy() { PushRoots(0); Focus = null; Faces.Clear(); }
 
         private void PushRoots(int count)
         {
@@ -128,6 +130,7 @@ namespace Pofi.World
             // çizgi yakınındaki hücreler: hedefe yeni giren nesneler aday
             var mn = Vector2.Min(new Vector2(a.x, a.z), new Vector2(b.x, b.z)) - Vector2.one * 6f;
             var mx = Vector2.Max(new Vector2(a.x, a.z), new Vector2(b.x, b.z)) + Vector2.one * 6f;
+            foreach (var f in Faces) { mn = Vector2.Min(mn, new Vector2(f.x, f.z) - Vector2.one * 3f); mx = Vector2.Max(mx, new Vector2(f.x, f.z) + Vector2.one * 3f); }
             foreach (var e in _active) e.Target = 1f;
             var near = (a - b).sqrMagnitude < 30f * 30f;                       // kuşbakışında (uzak kamera) soldurma yok
             if (near)
@@ -138,7 +141,7 @@ namespace Pofi.World
                 foreach (var e in l)
                 {
                     if (e.R[0] == null || !e.R[0].gameObject.activeInHierarchy) continue;   // yeniden kurulan bölgenin eski parçası
-                    if (Focus.HasValue && e.Min > 0f || !Blocks(e, a, b)) continue;
+                    if (Focus.HasValue && e.Min > 0f || !Blocks(e, a, b) && !HidesFace(e, a)) continue;
                     e.Target = e.Min;   // tam kaybolur: 0,15 bırakınca büyük yaprak kartları gökyüzünde noktalı karo gibi kalıyordu
                     if (!_active.Contains(e)) _active.Add(e);
                 }
@@ -162,6 +165,8 @@ namespace Pofi.World
             PushRoots(roots);
             if (Cuts > 0) Cuts--;
         }
+
+        private static bool HidesFace(Entry e, Vector3 a) { foreach (var f in Faces) if (Blocks(e, a, f)) return true; return false; }
 
         /// <summary>Kamera–pet doğru parçası nesnenin dikey silindirinden (taban–tepe, yarıçap) geçiyor mu? Parçanın silindir
         /// içindeki bütün aralığı denenir (GB19 çekimi: tacı petin üstüne taşan ağaçta en yakın nokta pet hizasında kalıyor,

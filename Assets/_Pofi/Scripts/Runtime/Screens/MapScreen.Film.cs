@@ -117,7 +117,7 @@ namespace Pofi.Screens
             var w = _world != null ? _world.Walker : null;
             if (w != null) { w.EndPerform(); w.Teleport(s.Start.x, s.Start.y, s.StartYaw); }
             if (_set == s) _set = null;
-            World.CameraClear.Focus = null; _cine = false; _cineFov = 48f; _shake = 0f; _cineCut = true; World.CameraClear.Cuts = 3;
+            World.CameraClear.Focus = null; World.CameraClear.Faces.Clear(); _cine = false; _cineFov = 48f; _shake = 0f; _cineCut = true; World.CameraClear.Cuts = 3;
         }
 
         // ------------------------------------------------------------------ yer
@@ -160,7 +160,7 @@ namespace Pofi.Screens
                         var p0 = o + d * f.OktiAlong + s * f.OktiSide; if (!w.CanStand(p0.x, p0.y) || !Dry(p0)) continue;
                         foreach (var c in f.Cast)
                         {
-                            if (c.Hidden && c.Kind != null || c.Kind == "boat" || c.Kind == "tower" || c.Kind == "mark") continue; var p = o + d * c.Along + s * c.Side; lo = Mathf.Min(lo, c.Along); hi = Mathf.Max(hi, c.Along);
+                            if (c.Hidden && c.Kind != null || c.Kind == "boat" || c.Kind.StartsWith("skiff") || c.Kind == "tower" || c.Kind == "mark") continue; var p = o + d * c.Along + s * c.Side; lo = Mathf.Min(lo, c.Along); hi = Mathf.Max(hi, c.Along);
                             if (!w.CanStand(p.x, p.y) || !Dry(p)) score -= c.Up > 0.5f ? 1f : 6f;
                             score -= Mathf.Abs(_terrain.Height(p.x, p.y) - h0) * 4f;
                         }
@@ -347,7 +347,7 @@ namespace Pofi.Screens
                 case "go": { var to = Spot(x.F(0), x.F(1)); a.Go(to, x.F(2, Mathf.Max(0.3f, (to - a.At).magnitude / 1.7f))); break; }
                 case "arc": a.Go(Spot(x.F(0), x.F(1), x.F(2)), x.F(3), x.F(4)); Audio.Sfx.Play(Audio.SfxKind.Whoosh); break;
                 case "ride": if (s.Cast.TryGetValue(x.A(0), out var on)) { a.Float = 0f; a.Ride(on, x.F(1), new Vector3(s.Dir.x, 0f, s.Dir.y) * x.F(2) + new Vector3(s.Side.x, 0f, s.Side.y) * x.F(3), x.F(2) * Mathf.Sign(Vector3.Dot(Vector3.Cross(Vector3.up, new Vector3(s.Side.x, 0f, s.Side.y)), new Vector3(s.Dir.x, 0f, s.Dir.y)))); } break;
-                case "sail": if (Shore(s)) { var lane = new Vector2(-s.SeaDir.y, s.SeaDir.x) * x.F(1); var p0 = s.Sea + s.SeaDir * 24f + lane * 1.5f; var p1 = s.Sea + s.SeaDir * 9f + lane; a.Place(new Vector3(p0.x, Floor(p0.x, p0.y), p0.y)); a.Go(new Vector3(p1.x, Floor(p1.x, p1.y), p1.y), x.F(0)); } break;
+                case "sail": if (Shore(s)) { var lane = new Vector2(-s.SeaDir.y, s.SeaDir.x) * x.F(1); var p0 = s.Sea + s.SeaDir * 24f + lane * 1.5f; var p1 = s.Sea + s.SeaDir * 9f + lane; a.Place(new Vector3(p0.x, Floor(p0.x, p0.y), p0.y)); a.Go(new Vector3(p1.x, Floor(p1.x, p1.y), p1.y), x.F(0)); a.Yaw = YawOf(p1 - p0) + (x.F(1) >= 0f ? 24f : -24f); a.SnapYaw(); } break;
                 case "drop": { var p = a.At; a.Go(new Vector3(p.x, Floor(p.x, p.z), p.z), 0.35f, 0.05f); break; }
                 case "react": if (_world.Walker != null) { if (x.A(0) == "jump") a.Hop(0.45f); else _world.Walker.React(x.A(0)); } break;
                 case "clip": if (_world.Walker != null) _world.Walker.Trick(x.A(0), x.F(1, 1.4f)); break;
@@ -495,12 +495,25 @@ namespace Pofi.Screens
                 var cy = Vector3.Dot(r, Vector3.Cross(fwd, right)) / (z * tan) * cam.aspect; var hy = a.Height * a.Puff * 0.5f / (z * tan) * cam.aspect;
                 a.Solo(Mathf.Abs(c) - half < 1f && Mathf.Abs(c) + half > 1f || !a.Prop && Mathf.Abs(c) < 1f && a.Float > 0.3f && cy - hy < 1f && cy + hy > 1f || !a.Prop && kind != "at" && z < subject * 0.8f && Mathf.Abs(c) < 1f);
             }
+            foreach (var a in s.Cast.Values) if (a != null && a.Prop && a.Rider != null && !a.Rider.Shown && !named.Contains(a)) a.Solo(true);
+            Faces(s);
+        }
+
+        /// <summary>Önündeki ağaç solsun: kadrajdaki her oyuncunun yüzü (28 Aralık 2026: kenardaki gövde konuşanın yüzünü kapatıyordu).</summary>
+        private void Faces(FilmSet s)
+        {
+            var l = World.CameraClear.Faces; l.Clear();
+            foreach (var a in s.Cast.Values)
+            {
+                if (a == null || a.Prop || !a.Shown) continue; var f = _world.transform.TransformPoint(a.At + Vector3.up * (a.Float + a.Height * a.Puff * 0.72f));
+                if (Vector3.Angle(f - _cinePos, _cineLook - _cinePos) < _cineFov * 1.05f) l.Add(f);      // kadrajın dışındaki için ağaç kaldırılmaz
+            }
         }
 
         /// <summary>Film karesi: sis, ışık, konuşan oyuncu ve kamera hareketi (dolly, yay, vinç, izleme).</summary>
         private void FilmTick(float dt)
         {
-            var s = _set; if (s == null) return;
+            var s = _set; if (s == null) return; Faces(s);
             if (s.Fog != null && s.FogSpeed > 0f) { s.FogLift = Mathf.Min(1f, s.FogLift + dt * s.FogSpeed); s.Fog.SetLift(s.FogLift); if (s.FogLift >= 1f) { Destroy(s.Fog.gameObject); s.Fog = null; } }
             if (!Mathf.Approximately(s.Dusk, s.DuskTo)) { s.Dusk = Mathf.MoveTowards(s.Dusk, s.DuskTo, dt * s.DuskSpeed); ApplyDusk(s, s.Dusk); }
             var who = StoryPlayer.Talker; foreach (var kv in s.Cast) if (kv.Value != null) kv.Value.Talking = kv.Key == who;

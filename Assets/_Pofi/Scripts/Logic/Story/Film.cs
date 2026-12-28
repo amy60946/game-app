@@ -42,7 +42,7 @@ namespace Pofi.Logic.Story
         public static readonly string[] Moods = { "normal", "sevinc", "saskin", "uzgun", "korku", "kararli", "uykulu" };
         public static readonly string[] Props =
         {
-            "pot", "sign", "coconut", "parcel", "stone", "plank", "crystal", "lid", "list", "log", "lantern", "boat", "page", "letter", "mushroom", "rock", "bell", "leaf", "flower", "bucket", "smallcrystal", "butterfly", "mark", "tower", "bridge", "bridge1", "ceiling", "list8",
+            "pot", "sign", "coconut", "parcel", "stone", "plank", "crystal", "lid", "list", "log", "lantern", "boat", "skiff", "skiff2", "skiff3", "page", "letter", "mushroom", "rock", "bell", "leaf", "flower", "bucket", "smallcrystal", "butterfly", "mark", "tower", "bridge", "bridge1", "ceiling", "list8",
         };
         public static readonly string[] Places = { "here", "shop", "board", "hut", "home", "cove", "pier", "cave", "lighthouse", "mountain", "grove", "camp", "garden", "festival" };
         private static readonly Dictionary<string, int> Global = new Dictionary<string, int>

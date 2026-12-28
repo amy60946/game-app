@@ -21,7 +21,7 @@ namespace Pofi.World
             return m != null || who != "nur" ? m : Seal(parent);
         }
 
-        public static float Height(string kind) => kind == "boat" ? 1.1f : kind == "ceiling" ? 3.9f : kind == "bridge" || kind == "bridge1" ? 0.5f : kind == "pot" ? 0.7f : kind == "sign" ? 1.5f : kind == "lantern" ? 0.55f : kind == "crystal" ? 0.9f : kind == "rock" ? 0.9f : kind == "plank" ? 0.12f : kind == "butterfly" ? 0.2f : 0.4f;
+        public static float Height(string kind) => kind == "boat" ? 1.1f : kind.StartsWith("skiff") ? 2.2f : kind == "ceiling" ? 3.9f : kind == "bridge" || kind == "bridge1" ? 0.5f : kind == "pot" ? 0.7f : kind == "sign" ? 1.5f : kind == "lantern" ? 0.55f : kind == "crystal" ? 0.9f : kind == "rock" ? 0.9f : kind == "plank" ? 0.12f : kind == "butterfly" ? 0.2f : 0.4f;
 
         public static Transform Build(string kind, Transform parent)
         {
@@ -29,8 +29,9 @@ namespace Pofi.World
             {
                 case "coconut": { var hold = new GameObject("film_nut").transform; hold.SetParent(parent, false); var t = GroveCraft.Fruit(0, hold); if (t != null) { t.localScale *= 0.72f; t.localPosition = V(0f, 0.14f, 0f); return hold; } return Craft.Put(parent, "film_coconut", c => c.With("#7A5030", Craft.Weave).Push(V(0f, 0.17f, 0f)).Ball(V(0.17f, 0.17f, 0.17f), 20, 12).Pop()); }
                 case "log": { var t = RealAssets.Env("p_log_v6", parent, 0.4f); return t; }
+                case "skiff": case "skiff2": case "skiff3": { var t = RealAssets.EnvScaled(kind == "skiff" ? "fn_boat_a" : kind == "skiff2" ? "fn_boat_b" : "fn_boat_c", parent, 1.25f); if (t != null) { var bob = t.gameObject.AddComponent<Screens.SwimBob>(); bob.Yaw = 3f; bob.Roll = 4f; bob.Rise = 0.05f; bob.Rate = 1.5f; bob.Phase = kind.Length * 1.7f + kind[kind.Length - 1]; } return t; }      // denizde yüzen yelkenli (kıyıdaki kayık otu ve kumuyla gelir: suda havada duruyordu, 28 Aralık 2026)
                 case "boat": { var t = RealAssets.EnvFootprint("p_boat", parent, 2.6f); return t; }
-                case "rock": { var t = RealAssets.EnvFootprint("r_boulder", parent, 1.5f); return t; }
+                case "rock": { var t = NatureMeshes.Stone(parent, Logic.Island.RockKind.Boulder, 1, 0.72f, 40f) ?? RealAssets.EnvFootprint("r_boulder", parent, 1.5f); if (t != null) t.localPosition += V(0f, -0.10f, 0f); return t; }      // adadaki kayanın aynısı, tabanı toprağa gömülü (28 Aralık 2026: düz tabanı yamaçta havada görünüyordu)
                 case "mushroom": { var t = RealAssets.Env("kr_shroom", parent, 0.7f); return t; }
                 case "crystal": { var t = RealAssets.Env("kr_cluster_a", parent, 0.9f); Halo(t, new Color(0.6f, 0.95f, 1f), 1.6f, 0.45f); return t; }
                 case "smallcrystal": { var t = RealAssets.Env("kr_prism", parent, 0.42f); Halo(t, new Color(0.75f, 0.95f, 1f), 0.9f, 0.2f); return t; }

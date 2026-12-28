@@ -114,6 +114,9 @@ namespace Pofi.World
         /// <summary>Taşıyanın hangi yanında (+ sağ eli, − sol eli); 0'a yakınsa iki elde.</summary>
         public float RideSide { get; private set; }
         public bool RidesOn(FilmActor a) => _ride == a;
+        /// <summary>Taşıyan (yoksa null): taşıyan bu planda çizilmiyorsa eşyası da çizilmez (28 Aralık 2026: mektup havada tek başına kalıyordu).</summary>
+        public FilmActor Rider => _ride;
+        public bool Shown => !_off && !_solo;
 
         private void LateUpdate()
         {

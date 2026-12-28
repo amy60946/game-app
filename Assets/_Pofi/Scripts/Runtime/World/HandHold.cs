@@ -27,7 +27,8 @@ namespace Pofi.World
             var n = new Dictionary<string, Transform>();
             foreach (var t in body.GetComponentsInChildren<Transform>(true)) { var k = t.name; var i = k.LastIndexOf(':'); if (i >= 0) k = k.Substring(i + 1); if (!n.ContainsKey(k)) n[k] = t; }
             Arm Of(string s) => n.TryGetValue(s + "Arm", out var a) && n.TryGetValue(s + "ForeArm", out var b) && n.TryGetValue(s + "Hand", out var c) ? new Arm { A = a, B = b, C = c } : null;
-            _r = Of("Right"); _l = Of("Left"); n.TryGetValue("claw_r", out _clawR); n.TryGetValue("claw_l", out _clawL);
+            Arm Stub(string s) => n.TryGetValue("arm_" + s, out var a) && n.TryGetValue("hand_" + s, out var c) ? new Arm { A = a, C = c } : null;      // adalının tek kemikli kolu
+            _r = Of("Right"); _l = Of("Left"); if (_r == null || _l == null) { _r = Stub("r"); _l = Stub("l"); } n.TryGetValue("claw_r", out _clawR); n.TryGetValue("claw_l", out _clawL);
         }
 
         private void LateUpdate()
@@ -50,7 +51,7 @@ namespace Pofi.World
             return b;
         }
         private static void Shift(FilmActor it, Vector3 by) { it.transform.position += by; it.At = it.transform.localPosition; }
-        private static float Len(Arm a) => Vector3.Distance(a.A.position, a.B.position) + Vector3.Distance(a.B.position, a.C.position);
+        private static float Len(Arm a) => a.B == null ? Vector3.Distance(a.A.position, a.C.position) : Vector3.Distance(a.A.position, a.B.position) + Vector3.Distance(a.B.position, a.C.position);
 
         private void Carry(FilmActor it)
         {
@@ -63,6 +64,12 @@ namespace Pofi.World
                 var palm = arm.A.position + right * (s * reach * 0.30f) + fwd * (reach * 0.62f) - Vector3.up * (reach * 0.42f);
                 arm.Goal = palm; arm.Want = true;
                 Shift(it, Vector3.Lerp(b.center, Vector3.Lerp(arm.C.position, palm, arm.W) + Vector3.up * (b.extents.y * 0.75f) + fwd * (thick * 0.35f), 1f) - b.center); return;
+            }
+            if (_r.B == null)
+            {
+                // kısa, tek kemikli kollar göbeğin önüne yetişmez: eşya anlatılan yerde göğüs hizasında durur, iki kol kenarlarına uzanır
+                var edge = Mathf.Max(b.extents.x, b.extents.z) * 0.8f; var up = Mathf.Clamp(b.center.y, chest.y - b.extents.y * 0.55f, chest.y) - b.center.y; Shift(it, Vector3.up * up); var mid = b.center + Vector3.up * up;
+                var hand = Vector3.Dot(_r.A.position - _l.A.position, right) > 0f ? 1f : -1f; _r.Goal = mid + right * (edge * hand); _l.Goal = mid - right * (edge * hand); _r.Want = _l.Want = true; return;
             }
             // iki elde: eşya göğsün önünde, eller iki kenarında
             var wide = Mathf.Min(Mathf.Sqrt(b.extents.x * b.extents.x + b.extents.z * b.extents.z), reach * 0.8f); var y = Mathf.Clamp(b.center.y, chest.y - reach * 0.55f, chest.y + reach * 0.1f);
@@ -85,6 +92,11 @@ namespace Pofi.World
         {
             if (m == null) return;
             m.W = Mathf.MoveTowards(m.W, m.Want ? 1f : 0f, Time.deltaTime * 4f); if (m.W <= 0f) return;
+            if (m.B == null)
+            {
+                Vector3 now = m.C.position - m.A.position, want = m.Goal - m.A.position; if (now.sqrMagnitude < 1e-6f || want.sqrMagnitude < 1e-6f) return;
+                m.A.rotation = Quaternion.Slerp(Quaternion.identity, Quaternion.FromToRotation(now, want), Mathf.SmoothStep(0f, 1f, m.W)) * m.A.rotation; return;
+            }
             Vector3 a = m.A.position, b = m.B.position, c = m.C.position; float l1 = Vector3.Distance(a, b), l2 = Vector3.Distance(b, c); if (l1 < 1e-4f || l2 < 1e-4f) return;
             var k = Mathf.SmoothStep(0f, 1f, m.W); var to = Vector3.Lerp(c, m.Goal, k) - a; var d = Mathf.Clamp(to.magnitude, Mathf.Abs(l1 - l2) + 0.01f, (l1 + l2) * 0.985f); var dir = to.normalized;
             // dirsek: bugünkü dirseğin tarafına, hafif aşağı

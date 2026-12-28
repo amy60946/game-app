@@ -267,12 +267,12 @@ namespace Pofi.World
         public void SetBackdrop(string asset, float footprint = 5f, float z = 3.2f)
         {
             if (_backdrop != null) { Destroy(_backdrop.gameObject); _backdrop = null; }
-            if (_scenery != null) _scenery.gameObject.SetActive(string.IsNullOrEmpty(asset));
-            if (string.IsNullOrEmpty(asset)) return;
+            if (string.IsNullOrEmpty(asset)) { Scenery(); return; }
             _backdrop = new GameObject("Backdrop").transform;
             _backdrop.SetParent(transform, false);
             var m = RealAssets.EnvFootprint(asset, _backdrop, footprint, 180f);
             if (m != null) m.localPosition = new Vector3(0f, -0.1f, z);
+            Scenery();
         }
 
         private Transform _room;
@@ -284,10 +284,19 @@ namespace Pofi.World
             if (!on) { if (_room != null) { Destroy(_room.gameObject); _room = null; Unlit(); } }
             else if (_room == null) { Lit(s => Nature.Room(s, HomeSet.Back)); _room = HomeSet.Build(transform, paint); }
             else HomeSet.Paint(_room, paint);
-            if (_scenery != null) _scenery.gameObject.SetActive(!on && _picture == null && _backdrop == null);
-            if (_water != null) _water.SetActive(!on && _picture == null);
-            if (_island != null) _island.SetActive(!on && _picture == null);
+            Scenery();
         }
+
+        /// <summary>Eski kum adacığı, denizi ve süsleri yalnız başka sahne yokken ve Okti bu sahnedeyken çizilir. Ada ve yer oyunları kendi
+        /// dünyasını kurar: orada açık kalınca ufukta minik adacık ve denizin üstünde düz camgöbeği levhalar görünüyordu (28 Aralık 2026).</summary>
+        private void Scenery()
+        {
+            var on = _petShown && _set == null && _room == null && _picture == null;
+            if (_scenery != null) _scenery.gameObject.SetActive(on && _backdrop == null);
+            if (_water != null) _water.SetActive(on);
+            if (_island != null) _island.SetActive(on);
+        }
+        private bool _petShown = true;
 
         /// <summary>Bu sahnenin açtığı gerçek ışık. Ada kendi ışığını kendisi açıp kapatır (MapScreen): burada yalnız sahnenin açtığı kapanır.</summary>
         private bool _lit;
@@ -301,7 +310,7 @@ namespace Pofi.World
         {
             if (_set != null) { Destroy(_set.gameObject); _set = null; Unlit(); }
             if (build != null) { if (light != null) Lit(light); _set = build(transform); }
-            var on = _set != null || _room != null; if (_scenery != null) _scenery.gameObject.SetActive(!on && _picture == null && _backdrop == null); if (_water != null) _water.SetActive(!on && _picture == null); if (_island != null) _island.SetActive(!on && _picture == null);
+            Scenery();
             return _set;
         }
 
@@ -324,16 +333,13 @@ namespace Pofi.World
         public void SetPicture(Texture2D tex)
         {
             if (_picture != null) { Destroy(_picture.gameObject); _picture = null; }
-            if (_scenery != null) _scenery.gameObject.SetActive(tex == null && _backdrop == null);
-            if (_water != null) _water.SetActive(tex == null);
-            if (_island != null) _island.SetActive(tex == null);
             if (_contact == null && tex != null) _contact = ContactShadow.Create(transform);
             if (_contact != null) _contact.gameObject.SetActive(tex != null);
-            if (tex == null || Camera == null) return;
+            if (tex == null || Camera == null) { Scenery(); return; }
             var q = GameObject.CreatePrimitive(PrimitiveType.Quad);
             Destroy(q.GetComponent<Collider>());
             q.name = "Picture";
-            _picture = q.transform;
+            _picture = q.transform; Scenery();
             _picture.SetParent(Camera.transform, false);
             var r = q.GetComponent<MeshRenderer>();
             r.sharedMaterial = InkHeart.SpriteMat(tex);
@@ -357,7 +363,7 @@ namespace Pofi.World
 
         public void SetPetVisible(bool visible)
         {
-            _holder.gameObject.SetActive(visible);
+            _holder.gameObject.SetActive(visible); _petShown = visible; Scenery();
             if (_props != null) _props.gameObject.SetActive(visible);
             if (_contact != null) _contact.gameObject.SetActive(visible && _picture != null);
         }

@@ -30,6 +30,7 @@ def cik():
 
 bas0 = c.boy(); s0, k0 = ekran(); print("başlangıç", s0, "XP", k0.get("Xp.TotalXp"))
 if s0 in ("?", "Login", "LoginScreen"): c.yolla(["login " + KOD]); time.sleep(6); s0, k0 = ekran()
+if s0 == "PetSelect": c.yolla(["pick pet_15"]); time.sleep(9); s0, k0 = ekran()      # yeni kurulum: önce arkadaş seçilir (Ayarlar'a, oradan çıkışa ancak sonra gidilir)
 def gir(kod): bas(kod[:3] + " ") or c.yolla(["login " + kod]); time.sleep(6); return ekran()
 if k0.get("ChildId") not in (None, "child_b"): cik(); s0, k0 = gir(KOD); print("önceki denemede başka çocuk açıktı; şimdi", k0.get("ChildId"), k0.get("Xp.TotalXp"))      # yoksa iki ayrı çocuğun ilerlemesi karşılaştırılır
 xp = k0.get("Xp.TotalXp"); satir("çıkış yapılınca giriş ekranı gelir", cik(), ekran()[0])

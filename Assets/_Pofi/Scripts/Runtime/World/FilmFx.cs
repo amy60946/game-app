@@ -220,13 +220,25 @@ namespace Pofi.World
 
         /// <summary>Altın yol: ışıklı benekler sırayla uzağa dizilir ve orada kalır.</summary>
         public void Path(Vector3 from, Vector3 to, float seconds) => StartCoroutine(Road(from, to, seconds));
+        /// <summary>Denizde ışık yolu: suyun yansıttığı kırık pırıltılar (28 Aralık 2026: düz sarı şerit yola değil sıvaya benziyordu). Altta çok hafif bir ışıma, üstünde tek tek yanıp sönen ince yatık parlamalar; yakında geniş, ufka doğru daralır.</summary>
         private IEnumerator Road(Vector3 from, Vector3 to, float seconds)
         {
-            const int n = 34; var b = new Transform[n]; var side = Vector3.Cross(Vector3.up, (to - from).normalized); var wide = Mathf.Max(1f, (to - from).magnitude / 26f);
-            for (var i = 0; i < n; i++) { var k = i / (n - 1f); var p = Vector3.Lerp(from, to, k) + side * Mathf.Sin(k * 7f) * 0.35f; p.y = (Ground != null ? Ground(p.x, p.z) : p.y) + 0.12f; b[i] = GainFx.Glow(transform, new Color(1f, 0.8f, 0.36f), 0.95f, false); b[i].localPosition = p; b[i].localScale = Vector3.zero; }
+            const int soft = 16, n = 170; var b = new Transform[n]; var g = new Transform[soft]; var size = new Vector3[n]; var at = new float[n]; var rate = new float[n]; var phase = new float[n];
+            var side = Vector3.Cross(Vector3.up, (to - from).normalized); var wide = Mathf.Max(1f, (to - from).magnitude / 26f);
+            float Y(Vector3 p) => (Ground != null ? Ground(p.x, p.z) : p.y) + 0.10f;
+            for (var i = 0; i < soft; i++) { var k = i / (soft - 1f); var p = Vector3.Lerp(from, to, k); p.y = Y(p); g[i] = GainFx.Glow(transform, new Color(1f, 0.74f, 0.34f), 0.20f, false); g[i].localPosition = p; g[i].localScale = Vector3.zero; }
+            for (var i = 0; i < n; i++)
+            {
+                var k = Mathf.Pow((i + Random.value) / n, 1.25f); var spread = (Random.value + Random.value + Random.value - 1.5f) / 1.5f; at[i] = k;
+                var p = Vector3.Lerp(from, to, k) + side * (spread * wide * (0.85f + 0.55f * k)); p.y = Y(p) + 0.02f;
+                b[i] = GainFx.Glow(transform, Color.Lerp(new Color(1f, 0.80f, 0.42f), new Color(1f, 0.95f, 0.78f), i % 4 / 3f), 1.15f, false); b[i].localPosition = p; b[i].localScale = Vector3.zero;
+                size[i] = new Vector3(Random.Range(0.35f, 1.05f) * (0.7f + 0.9f * k) * wide * (1f - 0.45f * Mathf.Abs(spread)), Random.Range(0.05f, 0.11f) * (0.8f + 0.9f * k) * wide, 1f); rate[i] = Random.Range(1.6f, 4.2f); phase[i] = Random.value * 6.283f;
+            }
             for (var t = 0f; ; t += Time.deltaTime)
             {
-                for (var i = 0; i < n; i++) { var k = Mathf.Clamp01((t / seconds * n - i) * 0.5f); b[i].localScale = new Vector3(1.5f, 0.7f, 1f) * wide * k * (0.8f + 0.6f * i / n) * (1f + 0.12f * Mathf.Sin(t * 4f - i * 0.6f)); }
+                var open = t / Mathf.Max(0.1f, seconds) * 1.15f;
+                for (var i = 0; i < soft; i++) { var k = i / (soft - 1f); g[i].localScale = new Vector3(2.3f + 1.2f * k, 0.85f, 1f) * (wide * Mathf.Clamp01((open - k) * 8f)); }
+                for (var i = 0; i < n; i++) { var w = Mathf.Max(0f, Mathf.Sin(t * rate[i] + phase[i])); b[i].localScale = size[i] * (Mathf.Clamp01((open - at[i]) * 8f) * (0.15f + 0.85f * w * w)); }
                 yield return null;
             }
         }
