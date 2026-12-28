@@ -38,6 +38,11 @@ namespace Pofi.World
         public bool Off => _off;
         public Vector2 Flat => new Vector2(At.x, At.z);
         /// <summary>Kabarma ve yükselmeyle birlikte gözün baktığı orta nokta (dünya).</summary>
+        /// <summary>Arkadaş çömelip oturur (ayakları yerde kalır).</summary>
+        public bool Crouch;
+        private Transform Body => _okti != null ? _okti.transform : _model;
+        public void Touch(FilmActor to) => HandHold.Touch(this, Body, to);
+        public void PointAt(Vector3 dir) => HandHold.Point(this, Body, dir);
         public Vector3 Point(float k) => transform.parent.TransformPoint(At + Vector3.up * (Lift + Height * _puff * k));
         public float Lift => _float;
         public Func<float, float, float> Ground;
@@ -154,7 +159,8 @@ namespace Pofi.World
             if (_okti != null)
             {
                 var ground = Ground != null ? Ground(At.x, At.z) : At.y;
-                _okti.Perform(At.x, At.z, _yaw + nodY + _roll, walk ? (_moveDur > 0f && (_to - _from).magnitude / _moveDur > 2.6f ? "run" : "walk") : "idle", At.y - ground + up + hop);
+                _okti.Perform(At.x, At.z, _yaw + nodY + _roll, walk ? (_moveDur > 0f && (_to - _from).magnitude / _moveDur > 2.6f ? "run" : "walk") : Crouch ? "squat" : "idle", At.y - ground + up + hop);
+                if (Crouch && !walk) { _okti.PerformHold("squat", 0.86f); _held = true; } else if (_held) { _held = false; _okti.PerformHold("squat", -1f); }
                 transform.localPosition = At; return;
             }
             if (_mood != null) { _mood.Talking = Talking; _mood.Fly = _float > 0.3f ? 1f : 0f; }
@@ -175,7 +181,8 @@ namespace Pofi.World
         private float _lastUp;
 
         /// <summary>Okti geri verilir: görünürlüğü sahneden önceki gibi, artık buradan sürülmez.</summary>
-        public void Release() { if (_okti == null) return; _off = _solo = false; if (_rends != null) foreach (var r in _rends) if (r != null) r.enabled = true; _okti = null; }
+        private bool _held;
+        public void Release() { if (_okti == null) return; if (_held) { _held = false; _okti.PerformHold("squat", -1f); } _off = _solo = false; if (_rends != null) foreach (var r in _rends) if (r != null) r.enabled = true; _okti = null; }
         private void OnDestroy() => Release();
 
         private static void Spring(ref float x, ref float v, float to, float k, float damp, float dt)

@@ -59,6 +59,13 @@ namespace Pofi.World
             return go.AddComponent<GainPiece>();
         }
 
+        /// <summary>Işık lekesi yanındaki gövdenin içine girince düz bir çizgiyle kesilmesin: derinliği kameraya doğru çekilir, yeri ve boyu değişmez.</summary>
+        internal static void Pull(Transform glow, float metres)
+        {
+            var r = glow != null ? glow.GetComponent<MeshRenderer>() : null; if (r == null) return;
+            var b = new MaterialPropertyBlock(); r.GetPropertyBlock(b); b.SetFloat("_Pull", metres); r.SetPropertyBlock(b);
+        }
+
         /// <summary>Kameraya dönük ışık dörtgeni (leke ya da halka).</summary>
         internal static Transform Glow(Transform parent, Color c, float intensity, bool ring)
         {

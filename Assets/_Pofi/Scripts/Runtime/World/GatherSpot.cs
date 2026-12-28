@@ -67,6 +67,8 @@ namespace Pofi.World
         {
             if (_model != null) Destroy(_model.gameObject);
             _model = RealAssets.EnvFootprint(built ? "b_hut" : "p_site", transform, built ? 4.2f : 3.2f, 0f);
+            // kütüklerin arasından içerisi görünür: koyu iç kaplama olmadan aralıktan karşıdaki sis ve çimen parlıyordu (28 Aralık 2026)
+            if (built && _model != null && _model.childCount > 0) { var ic = Craft.Put(_model, "hut_ic", c => c.With("#2B1D13", Craft.Wood).Push(new Vector3(0f, 0.63f, 0f)).Box(new Vector3(1.70f, 1.22f, 1.40f), 0.01f).Pop(), null, false); var m = _model.GetChild(0); ic.localScale = Vector3.one * (4.2f / 2.822f); ic.localPosition = new Vector3(m.localPosition.x, 0f, m.localPosition.z); }
             if (_model == null) _model = Placeholder(transform, GatherKind.Log);
             Radius = built ? 2.1f : 0f;          // inşaat alanından geçilebilir, kulübeden geçilmez
             Fit();

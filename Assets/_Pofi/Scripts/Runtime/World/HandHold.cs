@@ -18,8 +18,7 @@ namespace Pofi.World
         public static void Add(FilmActor who, Transform body, FilmActor item)
         {
             if (who == null || body == null || item == null || !item.Prop) return;
-            var h = who.GetComponent<HandHold>(); if (h == null) { h = who.gameObject.AddComponent<HandHold>(); h._who = who; h.Find(body); }
-            if (!h._items.Contains(item)) h._items.Add(item);
+            var h = On(who, body); if (!h._items.Contains(item)) h._items.Add(item);
         }
 
         private void Find(Transform body)
@@ -41,13 +40,36 @@ namespace Pofi.World
                 if (it.Off || _who.Off) continue;
                 if (_r != null && _l != null) Carry(it); else if (_clawR != null && _clawL != null) Pinch(it);
             }
-            Reach(_r); Reach(_l);
+            Gesture(); Reach(_r); Reach(_l);
         }
 
+        private FilmActor _touch; private Vector3 _point;
+        private static HandHold On(FilmActor who, Transform body) { var h = who.GetComponent<HandHold>(); if (h == null) { h = who.gameObject.AddComponent<HandHold>(); h._who = who; h.Find(body); } return h; }
+        /// <summary>Yakındaki kol öteki oyuncunun omzuna uzanır (kol kola oturmak); null bırakır.</summary>
+        public static void Touch(FilmActor who, Transform body, FilmActor to) { if (who != null && body != null && (to != null || who.GetComponent<HandHold>() != null)) On(who, body)._touch = to; }
+        /// <summary>Boştaki kol bir yönü gösterir; sıfır yön indirir.</summary>
+        public static void Point(FilmActor who, Transform body, Vector3 dir) { if (who != null && body != null && (dir != Vector3.zero || who.GetComponent<HandHold>() != null)) On(who, body)._point = dir; }
+
+        private void Gesture()
+        {
+            if (_r == null || _l == null || _who.Off) return;
+            Arm busy = null;
+            if (_touch != null && !_touch.Off)
+            {
+                var c = _touch.transform.position + Vector3.up * (_touch.Height * _touch.Puff * 0.62f);
+                busy = (_r.A.position - c).sqrMagnitude < (_l.A.position - c).sqrMagnitude ? _r : _l;
+                var d = busy.A.position - c; d.y = 0f; if (!busy.Want) { busy.Goal = c + d.normalized * (_touch.Height * _touch.Puff * 0.34f); busy.Want = true; }
+            }
+            if (_point == Vector3.zero) return;
+            var arm = busy == _r ? _l : busy == _l ? _r : Vector3.Dot(_r.A.position - _l.A.position, _point) > 0f ? _r : _l;
+            if (!arm.Want) { arm.Goal = arm.A.position + (_point + Vector3.up * 0.18f).normalized * (Len(arm) * 0.97f); arm.Want = true; }
+        }
+
+        /// <summary>Eşyanın kendi boyu; ışık hâlesi sayılmaz (28 Aralık 2026: hâleli taş ve kristal elden uzakta duruyordu).</summary>
         private static Bounds Size(FilmActor it)
         {
             var b = new Bounds(it.transform.position, Vector3.one * 0.1f); var ilk = true;
-            foreach (var r in it.GetComponentsInChildren<MeshRenderer>()) { if (ilk) { b = r.bounds; ilk = false; } else b.Encapsulate(r.bounds); }
+            foreach (var r in it.GetComponentsInChildren<MeshRenderer>()) { if (r.name == "Glow" || r.name == "Ring") continue; if (ilk) { b = r.bounds; ilk = false; } else b.Encapsulate(r.bounds); }
             return b;
         }
         private static void Shift(FilmActor it, Vector3 by) { it.transform.position += by; it.At = it.transform.localPosition; }
@@ -69,7 +91,10 @@ namespace Pofi.World
             {
                 // kısa, tek kemikli kollar göbeğin önüne yetişmez: eşya anlatılan yerde göğüs hizasında durur, iki kol kenarlarına uzanır
                 var edge = Mathf.Max(b.extents.x, b.extents.z) * 0.8f; var up = Mathf.Clamp(b.center.y, chest.y - b.extents.y * 0.55f, chest.y) - b.center.y; Shift(it, Vector3.up * up); var mid = b.center + Vector3.up * up;
-                var hand = Vector3.Dot(_r.A.position - _l.A.position, right) > 0f ? 1f : -1f; _r.Goal = mid + right * (edge * hand); _l.Goal = mid - right * (edge * hand); _r.Want = _l.Want = true; return;
+                var hand = Vector3.Dot(_r.A.position - _l.A.position, right) > 0f ? 1f : -1f; // kol dümdüz uzansa da eşyayı delmesin: eşya elin ucundan ileride durur, eller arkasından kavrar
+                var len = Mathf.Max(Len(_r), Len(_l)) + _who.Height * 0.10f; var wideGap = edge - Vector3.Distance(_r.A.position, _l.A.position) * 0.5f; var need = Mathf.Sqrt(Mathf.Max(0f, len * len - wideGap * wideGap)); var have = Vector3.Dot(mid - chest, fwd);
+                if (have < need) { Shift(it, fwd * (need - have)); mid += fwd * (need - have); }
+                _r.Goal = mid + right * (edge * hand) - fwd * (thick + _who.Height * 0.06f); _l.Goal = mid - right * (edge * hand) - fwd * (thick + _who.Height * 0.06f); _r.Want = _l.Want = true; return;
             }
             // iki elde: eşya göğsün önünde, eller iki kenarında
             var wide = Mathf.Min(Mathf.Sqrt(b.extents.x * b.extents.x + b.extents.z * b.extents.z), reach * 0.8f); var y = Mathf.Clamp(b.center.y, chest.y - reach * 0.55f, chest.y + reach * 0.1f);
@@ -85,6 +110,9 @@ namespace Pofi.World
             var b = Size(it); var tip = c.position; var far = 0f;
             foreach (Transform k in c) { var d = (k.position - c.position).sqrMagnitude; if (d > far) { far = d; tip = k.position; } }
             var dir = tip - c.position; if (dir.sqrMagnitude < 1e-5f) dir = c.position - c.parent.position; dir = dir.normalized;
+            // iri eşya (tencere kapağı) kenarından tutulur ve gövdenin yanında durur; küçük eşya kıskacın iki ucu arasında
+            var big = Mathf.Max(b.extents.x, b.extents.z);
+            if (big > _who.Height * 0.2f) { var away = c.position - _who.transform.position; away.y = 0f; Shift(it, c.position + dir * (_who.Height * 0.15f) + away.normalized * (big * 0.86f) + Vector3.up * (b.extents.y * 0.35f) - b.center); return; }
             Shift(it, c.position + dir * (_who.Height * 0.17f + b.extents.y * 0.5f) - b.center);
         }
 

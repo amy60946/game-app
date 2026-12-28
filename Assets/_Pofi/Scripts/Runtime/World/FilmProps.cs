@@ -21,7 +21,7 @@ namespace Pofi.World
             return m != null || who != "nur" ? m : Seal(parent);
         }
 
-        public static float Height(string kind) => kind == "boat" ? 1.1f : kind.StartsWith("skiff") ? 2.2f : kind == "ceiling" ? 3.9f : kind == "bridge" || kind == "bridge1" ? 0.5f : kind == "pot" ? 0.7f : kind == "sign" ? 1.5f : kind == "lantern" ? 0.55f : kind == "crystal" ? 0.9f : kind == "rock" ? 0.9f : kind == "plank" ? 0.12f : kind == "butterfly" ? 0.2f : 0.4f;
+        public static float Height(string kind) => kind == "boat" ? 1.1f : kind.StartsWith("skiff") ? 2.2f : kind == "ceiling" ? 4.6f : kind == "bridge" || kind == "bridge1" ? 0.5f : kind == "pot" ? 0.7f : kind == "sign" ? 1.5f : kind == "lantern" ? 0.55f : kind == "crystal" ? 0.9f : kind == "rock" ? 0.9f : kind == "plank" ? 0.12f : kind == "butterfly" ? 0.2f : 0.4f;
 
         public static Transform Build(string kind, Transform parent)
         {
@@ -82,6 +82,14 @@ namespace Pofi.World
                     {
                         c.With("#F2B63C", Craft.Shine).Lathe(new[] { Q(0.2f, 0f), Q(0.17f, 0.05f), Q(0.13f, 0.16f), Q(0.1f, 0.25f), Q(0.001f, 0.29f) }, 30);
                         c.With("#8A5A20", Craft.Shine).Push(V(0f, -0.01f, 0f)).Ball(V(0.045f, 0.045f, 0.045f), 14, 10).Pop();
+                    });
+                case "bellpost":      // çanın asıldığı direk: çan 1,25 m'de, tepesi 1,54
+                    return Craft.Put(parent, "film_bellpost", c =>
+                    {
+                        c.With("#7A5636", Craft.Wood).Tube(V(0.42f, -0.1f, 0f), V(0.42f, 1.86f, 0f), 0.062f, 0.05f, 12); c.Tube(V(0.52f, 1.72f, 0f), V(-0.14f, 1.72f, 0f), 0.042f, 0.034f, 10); c.Tube(V(0.42f, 1.38f, 0f), V(0.12f, 1.70f, 0f), 0.028f, 0.026f, 8);
+                        c.With("#C9A46A", Craft.Weave).Tube(V(0f, 1.71f, 0f), V(0f, 1.52f, 0f), 0.013f, 0.013f, 8); foreach (var y in new[] { 1.66f, 1.70f, 1.74f, 1.78f }) c.Push(V(0.42f, y, 0f)).Lathe(new[] { Q(0.052f, -0.018f), Q(0.072f, 0f), Q(0.052f, 0.018f) }, 16).Pop();
+                        foreach (var x in new[] { -0.02f, 0.02f }) c.Push(V(x, 1.72f, 0f), E(0f, 0f, 90f)).Lathe(new[] { Q(0.034f, -0.014f), Q(0.052f, 0f), Q(0.034f, 0.014f) }, 14).Pop();
+                        c.With("#8B8C88", Craft.Stone); for (var i = 0; i < 5; i++) { var a = i * 1.257f; c.Push(V(0.42f + Mathf.Cos(a) * 0.12f, 0.02f, Mathf.Sin(a) * 0.12f)).Ball(V(0.075f, 0.055f, 0.065f), 12, 8).Pop(); }
                     });
                 case "plank":
                     return Craft.Put(parent, "film_plank", c =>
@@ -208,7 +216,7 @@ namespace Pofi.World
         private static void Halo(Transform t, Color c, float size, float y)
         {
             if (t == null) return;
-            var g = GainFx.Glow(t, c, 0.55f, false); g.localPosition = Vector3.up * y; g.localScale = Vector3.one * size;
+            var g = GainFx.Glow(t, c, 0.55f, false); g.localPosition = Vector3.up * y; g.localScale = Vector3.one * size; GainFx.Pull(g, size * 0.45f);
         }
     }
 

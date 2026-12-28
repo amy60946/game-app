@@ -285,7 +285,7 @@ namespace Pofi.Screens
                 if (r != null && r.gameObject.activeSelf) { r.gameObject.SetActive(false); s.Hidden.Add(r.gameObject); }
             // adanın kendi canlıları (martı, kelebek, yengeç) filmde oyuncuların önünden geçmesin
             foreach (var m in _world.GetComponentsInChildren<MonoBehaviour>())
-                if ((m is Delights || m is Butterflies || m is CrabCaravan || m is Tortoises || m is CrabFlee) && m.gameObject.activeSelf) { m.gameObject.SetActive(false); s.Hidden.Add(m.gameObject); }
+                if ((m is Delights || m is Butterflies || m is CrabCaravan || m is Tortoises || m is CrabFlee || m is SparkleFloat || m is BouncePad) && m.gameObject.activeSelf) { m.gameObject.SetActive(false); s.Hidden.Add(m.gameObject); }
             foreach (var l in App.Stage.GetComponentsInChildren<Light>()) s.Lights.Add((l, l.color, l.intensity));
             s.AmbSky = RenderSettings.ambientSkyColor; s.AmbEq = RenderSettings.ambientEquatorColor; s.AmbGround = RenderSettings.ambientGroundColor;
             FilmShot(new FilmStep { Verb = "cam", Args = new[] { "wide" } });
@@ -334,6 +334,9 @@ namespace Pofi.Screens
                 case "hop": a.Hop(x.F(0, 0.35f) * (s.Tight ? 0.35f : 1f)); Audio.Sfx.Play(Audio.SfxKind.Pop); break;
                 case "puff": a.Puff = x.F(0, 1f); break;
                 case "snap": a.Snap(x.F(0, 1f)); break;
+                case "crouch": a.Crouch = x.F(0) > 0f; break;
+                case "touch": a.Touch(s.Cast.TryGetValue(x.A(0), out var near) ? near : null); break;
+                case "point": a.PointAt(x.A(0) == "back" ? new Vector3(-s.Side.x, 0f, -s.Side.y) : x.A(0) != "off" && s.Cast.TryGetValue(x.A(0), out var aim) && aim != null ? (aim.At - a.At).normalized : Vector3.zero); break;
                 case "lean": a.Lean = x.F(0); break;
                 case "shiver": a.Shiver = x.F(0); break;
                 case "float": a.Float = x.F(0); break;
@@ -490,11 +493,11 @@ namespace Pofi.Screens
             var fwd = (look - pos).normalized; var right = Vector3.Cross(up, fwd).normalized; var tan = Mathf.Tan(fov * 0.5f * Mathf.Deg2Rad) * cam.aspect; var subject = (named.Count > 0 ? named[0].At - pos : look - pos).magnitude;
             foreach (var a in s.Cast.Values)
             {
-                if (a == null) continue; if (kind == "wide" || kind == "land" || kind == "high" || kind == "sea" || kind == "top" || kind == "show" || kind == "vista" || kind == "up" && (a.Prop || a.Float < 0.3f) || named.Contains(a)) { a.Solo(false); continue; }
+                if (a == null) continue; if (kind == "wide" || kind == "land" || kind == "high" || kind == "sea" || kind == "top" || kind == "show" || kind == "vista" || kind == "up" && (a.Prop || a.Float < 0.3f) || named.Contains(a) || named.Exists(n => n.Prop && n.Rider == a)) { a.Solo(false); continue; }
                 var r = a.At + up * (a.Float + a.Height * 0.5f) - pos; var z = Vector3.Dot(r, fwd); if (z < 0.3f) { a.Solo(false); continue; }
                 var c = Vector3.Dot(r, right) / (z * tan); var half = a.Height * a.Puff * Mathf.Max(0.5f, Girth(a)) / (z * tan);
                 var cy = Vector3.Dot(r, Vector3.Cross(fwd, right)) / (z * tan) * cam.aspect; var hy = a.Height * a.Puff * 0.5f / (z * tan) * cam.aspect;
-                a.Solo(Mathf.Abs(c) - half < 1f && Mathf.Abs(c) + half > 1f || !a.Prop && Mathf.Abs(c) < 1f && a.Float > 0.3f && cy - hy < 1f && cy + hy > 1f || !a.Prop && kind != "at" && z < subject * 0.8f && Mathf.Abs(c) < 1f);
+                a.Solo(Mathf.Abs(c) - half < 1f && Mathf.Abs(c) + half > 1f || !a.Prop && Mathf.Abs(c) < 1f && (a.Float > 0.3f || a.Height > 1.9f && a.Id != "okti") && cy - hy < 1f && cy + hy > 1f || !a.Prop && kind != "at" && z < subject * 0.8f && Mathf.Abs(c) < 1f);
             }
             foreach (var a in s.Cast.Values) if (a != null && a.Prop && a.Rider != null && !a.Rider.Shown && !named.Contains(a)) a.Solo(true);
             Faces(s);

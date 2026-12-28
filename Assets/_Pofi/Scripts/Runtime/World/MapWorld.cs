@@ -1080,6 +1080,14 @@ namespace Pofi.World
             Apply();
         }
 
+        /// <summary>Klibi <paramref name="at"/> saniyesinde dondurur (çömelip oturma); eksi değer serbest bırakır.</summary>
+        public void PerformHold(string clip, float at)
+        {
+            var anim = _pet != null ? _pet.GetComponentInChildren<Animation>() : null; if (anim == null || anim.GetClip(clip) == null) return; var s = anim[clip];
+            if (at < 0f) { s.speed = 1f; return; }
+            if (s.enabled && s.time >= at) { s.time = at; s.speed = 0f; } else s.speed = 1f;
+        }
+
         public void EndPerform()
         {
             if (!Performing) return;

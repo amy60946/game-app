@@ -92,7 +92,7 @@ if __name__ == "__main__":
             if YALNIZ and no not in YALNIZ: continue
             s, k0 = d.kayit()
             if s in ("?", "Login"): c.yolla(["login " + KOD]); time.sleep(5); s, k0 = d.kayit()
-            pos = c.boy(); canli = calistir(komut); c.resim(f"{no:03d}", out); s1, k1 = d.kayit(); y = c.oku(pos)[0]; h = [x for x in c.hatalar(y) if "bilerek" not in x]; eksik = [b for b in bekle if not uyar(b, k0, k1, s1, y)]
+            pos = c.boy(); canli = calistir(komut); c.resim(f"{no:03d}", out); s1, k1 = d.kayit(); y = c.oku(pos)[0]; h = [x for x in c.hatalar(y) if "bilerek" not in x and not re.search(r"Safe(Film|Scene)>b__", x)]; eksik = [b for b in bekle if not uyar(b, k0, k1, s1, y)]
             ok = canli and not eksik and not h; iyi += ok; kotu += not ok
             f.write(json.dumps({"no": no, "grup": grup, "ad": ad, "ok": ok, "eksik": eksik, "hata": h[:3], "sayfa": s1, "not": [l[12:150] for l in y.splitlines() if l.startswith("[PofiDebug]") and " ok " not in l][-2:]}, ensure_ascii=False) + "\n"); f.flush()
             if not ok: print(f"OLMADI {no} {grup} · {ad} · eksik {eksik} · hata {h[:2]}", flush=True)

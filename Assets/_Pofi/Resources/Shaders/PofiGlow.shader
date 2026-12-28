@@ -8,6 +8,7 @@ Shader "Pofi/Glow"
         _Intensity ("Parlaklık", Float) = 1
         _Ring ("Halka (0 leke, 1 halka)", Float) = 0
         _Radius ("Halka yarıçapı (0..1)", Float) = 0.7
+        _Pull ("Derinlik payı (metre, kameraya doğru)", Float) = 0
     }
     SubShader
     {
@@ -26,7 +27,7 @@ Shader "Pofi/Glow"
 
             CBUFFER_START(UnityPerMaterial)
                 float4 _Color;
-                float _Intensity, _Ring, _Radius;
+                float _Intensity, _Ring, _Radius, _Pull;
             CBUFFER_END
 
             struct Attributes { float4 positionOS : POSITION; float2 uv : TEXCOORD0; };
@@ -35,7 +36,15 @@ Shader "Pofi/Glow"
             Varyings vert(Attributes v)
             {
                 Varyings o;
-                o.positionCS = TransformObjectToHClip(v.positionOS.xyz);
+                float3 ws = TransformObjectToWorld(v.positionOS.xyz);
+                o.positionCS = TransformWorldToHClip(ws);
+                if (_Pull > 0.0)
+                {
+                    float3 to = _WorldSpaceCameraPos.xyz - ws;
+                    float d = length(to);
+                    float4 n = TransformWorldToHClip(ws + to / max(d, 0.01) * min(_Pull, d * 0.6));
+                    o.positionCS.z = n.z / n.w * o.positionCS.w;
+                }
                 o.uv = v.uv;
                 return o;
             }
