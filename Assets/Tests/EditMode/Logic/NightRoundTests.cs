@@ -29,7 +29,7 @@ namespace Pofi.Tests
         {
             var book = new RewardBook(); book.Apply(new RewardsSnapshot { Spendable = 5 });
             book.Sent("q1", new RealReward { Id = "r", Title = "Sinema", Cost = 2 }, 1);
-            book.Apply(new RewardsSnapshot { Spendable = 5 });                       // istekten önce yola çıkmış yanıt
+            book.Apply(new RewardsSnapshot { Spendable = 5, Requests = { new RewardRequest { Id = "q0", RewardId = "eski", Title = "Park", Cost = 1, Status = RewardStatus.Rejected, Source = "child" } } });      // istekten önce yola çıkmış yanıt
             Assert.AreEqual("q1", book.Pending?.Id);
             var e = book.Apply(new RewardsSnapshot { Spendable = 3, Requests = { new RewardRequest { Id = "q1", RewardId = "r", Title = "Sinema", Cost = 2, Status = RewardStatus.Approved, Source = "child" } } });
             Assert.AreEqual(RewardEventKind.Given, e.Single().Kind, "onay haberi kaybolmasın");
