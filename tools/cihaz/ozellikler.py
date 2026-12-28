@@ -21,6 +21,9 @@ def satirlar():
     e("bakim", "Baloncuk oyunu", ADA + ["toy bubble", 3] + ["toy act", 1.6] * 10 + [4], "/toy /")
     e("bakim", "Saklambaç", ADA + ["toy hide", 4] + ["toy act", 3] * 5 + [4], "/toy /")
     e("bakim", "Evi topla", ["dismiss", "open Home", 2, "tidy", 2] + ["tidy step", 1.4] * 10 + [3], "+" + S("home_tidied"))
+    # --- sahne emniyeti: bilerek kırılan sahne adayı kilitlemez (hemen, kurulurken, konuşma başladıktan sonra)
+    for n in (1, 25, 90): e("emniyet", f"Film {n}. adımda kırılır", ADA + [f"break {n}", "story film ch3_sheep", 6, "story", 1.5, "break state"], "/kilit sahne False düğmeler True film False perde 0/")
+    e("emniyet", "Büyüme sahnesi kırılır", ADA + ["break 20", "grow genc", 4, "break state"], "/kilit sahne False düğmeler True film False perde 0/")
     # --- ada işleri
     for ad, m in (("Kütük, çalı ya da taş topla", "gathered"),): e("ada", ad, ["guide hut", 2] + ADA + (["gather near", 13] + ["gather", 1.6] * 7) * 3, "+" + S(m))
     e("ada", "Hindistan cevizi al", ADA + ["gather nut", 1.2, "gather near", 4, "gather", 2], "+" + S("coconut_picked"))
@@ -89,7 +92,7 @@ if __name__ == "__main__":
             if YALNIZ and no not in YALNIZ: continue
             s, k0 = d.kayit()
             if s in ("?", "Login"): c.yolla(["login " + KOD]); time.sleep(5); s, k0 = d.kayit()
-            pos = c.boy(); canli = calistir(komut); c.resim(f"{no:03d}", out); s1, k1 = d.kayit(); y = c.oku(pos)[0]; h = c.hatalar(y); eksik = [b for b in bekle if not uyar(b, k0, k1, s1, y)]
+            pos = c.boy(); canli = calistir(komut); c.resim(f"{no:03d}", out); s1, k1 = d.kayit(); y = c.oku(pos)[0]; h = [x for x in c.hatalar(y) if "bilerek" not in x]; eksik = [b for b in bekle if not uyar(b, k0, k1, s1, y)]
             ok = canli and not eksik and not h; iyi += ok; kotu += not ok
             f.write(json.dumps({"no": no, "grup": grup, "ad": ad, "ok": ok, "eksik": eksik, "hata": h[:3], "sayfa": s1, "not": [l[12:150] for l in y.splitlines() if l.startswith("[PofiDebug]") and " ok " not in l][-2:]}, ensure_ascii=False) + "\n"); f.flush()
             if not ok: print(f"OLMADI {no} {grup} · {ad} · eksik {eksik} · hata {h[:2]}", flush=True)

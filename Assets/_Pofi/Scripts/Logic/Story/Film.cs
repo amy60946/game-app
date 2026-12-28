@@ -20,6 +20,8 @@ namespace Pofi.Logic.Story
         public string Id, Kind;      // Kind null = adalı, dolu = eşya
         public float Along, Side, Up;
         public bool Hidden;
+        /// <summary>Denizde ya da uzakta durur: sahnenin yeri seçilirken yeri aranmaz.</summary>
+        public bool Far => Kind != null && (Kind == "boat" || Kind.StartsWith("skiff", System.StringComparison.Ordinal) || Kind == "tower" || Kind == "mark");
     }
 
     /// <summary>Bir hikâye sahnesinin sahnelenişi: yer, oyuncular, her cümlenin hareketleri.</summary>

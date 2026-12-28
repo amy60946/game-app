@@ -77,6 +77,10 @@ namespace Pofi.Core
                         Debug.Log($"[PofiDebug] pink={bad.Count}/{all} {string.Join(", ", System.Linq.Enumerable.Take(System.Linq.Enumerable.Distinct(bad), 12))}");
                         break;
                     }
+                    case "break":       // sahne emniyeti: break <adım> (sıradaki sahne bilerek kırılır) | break state (ada kilitli mi)
+                        if (int.TryParse(arg, out var brk)) Screens.MapScreen.DebugBreak = brk;
+                        Debug.Log("[PofiDebug] kilit " + Object.FindAnyObjectByType<Screens.MapScreen>()?.DebugLock);
+                        break;
                     case "season":      // görsel deneme: autumn | winter | spring | summer | holiday | auto (adaya yeniden girince)
                         World.SeasonLook.Override = arg == "auto" ? null : arg;
                         break;

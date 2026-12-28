@@ -1000,7 +1000,7 @@ namespace Pofi.Screens
         private System.Collections.IEnumerator StoryCheck()
         {
             _storyBusy = true;
-            do { _storyAgain = false; yield return StoryCheckRun(); } while (_storyAgain);
+            do { _storyAgain = false; yield return Guarded.Run(StoryCheckRun(), e => { Debug.LogException(e); SceneOff(); }); } while (_storyAgain);
             _storyBusy = false;
         }
 
@@ -1034,7 +1034,7 @@ namespace Pofi.Screens
                 var cinema = scene.Trigger == Logic.Story.StoryDirector.Level || scene.Trigger == Logic.Story.StoryDirector.Intro || scene.Id.EndsWith("_open") || scene.Id == Logic.Story.StoryScenes.Rain;
                 var mode = cinema ? StoryPlayer.Mode.Cinema : StoryPlayer.Mode.Island;
                 var script = scene.Side ? null : Film.For(scene.Id);   // ana hikâye film gibi oynar; yer bulunamazsa eski görünüm
-                if (script != null) yield return FilmRun(scene, script, ok => done = ok);
+                if (script != null) yield return SafeFilm(scene, script, ok => done = ok);
                 if (!done)
                 StoryPlayer.Play(App.Overlay.transform, Th, book, scene, mode, Th.Band, App.State.PetName, App.State.PetId, T("story.go"), T("story.skip"), () => done = true);
                 while (!done) yield return null;
@@ -1062,13 +1062,15 @@ namespace Pofi.Screens
             return FogLift(v.Region.Id, v.Region.X, v.Region.Z, v.Region.Size, done);
         }
 
+        private System.Collections.IEnumerator FogLift(string fogKey, float cx, float cz, float size, System.Action done) => SafeScene(d => FogLiftScene(fogKey, cx, cz, size, d), done);
+
         private static System.Collections.IEnumerator Empty() { yield break; }
 
         /// <summary>
         /// Sis kalkış sahnesi (GB19: bölge ya da kulübe yeri gibi bölge olmayan nokta). <paramref name="fogKey"/>: MapWorld.Fog anahtarı
         /// (bölge kimliği ya da sun_spots "region"); aynı anahtarda bölge modeli varsa gri renk açılır.
         /// </summary>
-        private System.Collections.IEnumerator FogLift(string fogKey, float cx, float cz, float size, System.Action done)
+        private System.Collections.IEnumerator FogLiftScene(string fogKey, float cx, float cz, float size, System.Action done)
         {
             if (_world.Walker == null) { done?.Invoke(); yield break; }
             _cine = true;
@@ -1193,7 +1195,7 @@ namespace Pofi.Screens
         public bool PlayGrowUp(Logic.Progression.GrowthStage stage, System.Action done)
         {
             if (!_built || _world == null || _world.Walker == null || !gameObject.activeInHierarchy) return false;
-            StartCoroutine(GrowUp(stage, done));
+            StartCoroutine(SafeScene(d => GrowUp(stage, d), done));
             return true;
         }
 

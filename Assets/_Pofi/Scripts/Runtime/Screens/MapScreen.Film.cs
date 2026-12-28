@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
+using Pofi.Logic.App;
 using Pofi.Logic.Story;
 using Pofi.UI;
 using Pofi.World;
@@ -62,7 +63,7 @@ namespace Pofi.Screens
         {
             var scene = App.Data.Story?.Scene(id); var script = Film.For(id);
             if (scene == null || script == null || _cine || StoryPlayer.Playing || _world?.Walker == null) return false;
-            StartCoroutine(FilmRun(scene, script, ok => { if (!ok) Debug.Log("[story] film kurulamadı: " + id); }));
+            StartCoroutine(SafeFilm(scene, script, ok => { if (!ok) Debug.Log("[story] film kurulamadı: " + id); }));
             return true;
         }
 
@@ -74,7 +75,7 @@ namespace Pofi.Screens
             _cine = true;   // buradan sonra dokunma ve ada akışı durur
             _cinePos = _camPos; _cineLook = _camLook; _cineFov = App.Stage.Camera.fieldOfView;
             w.Steer(Vector2.zero); w.Stop();
-            FilmSet set = null; yield return FindSet(script, w, w.Position, x => set = x);
+            FilmSet set = null; yield return Guarded.Run(FindSet(script, w, w.Position, x => set = x), Debug.LogException);
             if (set == null || _world == null || _world.Walker != w) { _cine = false; _cineFov = 48f; ok(false); yield break; }
             set.Scene = scene;
             var veil = FilmVeil.Create(App.Overlay.transform);
@@ -86,7 +87,7 @@ namespace Pofi.Screens
             try { dressed = Dress(set, w); } catch (System.Exception e) { Debug.LogException(e); }   // kurulamazsa ada kilitlenmez, sahne konuşma kutusuyla oynar
             if (!dressed) { Strike(set); veil.Clear(0.3f); ok(false); yield break; }
             var done = false; _filmHold = false;
-            StoryPlayer.LineStarted = i => { if (_filmLine != null) StopCoroutine(_filmLine); _filmHold = true; _filmLine = StartCoroutine(FilmLine(i)); };
+            StoryPlayer.LineStarted = i => { if (_filmLine != null) StopCoroutine(_filmLine); _filmHold = true; _filmLine = StartCoroutine(Guarded.Run(FilmLine(i), e => { Debug.LogException(e); _filmHold = false; })); };
             StoryPlayer.Hold = () => _filmHold;
             StoryPlayer.Play(App.Overlay.transform, Th, App.Data.Story, scene, StoryPlayer.Mode.Film, Th.Band, App.State.PetName, App.State.PetId, T("story.go"), T("story.skip"), () => { done = true; if (_filmLine != null) { StopCoroutine(_filmLine); _filmLine = null; } _filmHold = false; });
             veil.transform.SetAsLastSibling();
@@ -160,7 +161,7 @@ namespace Pofi.Screens
                         var p0 = o + d * f.OktiAlong + s * f.OktiSide; if (!w.CanStand(p0.x, p0.y) || !Dry(p0)) continue;
                         foreach (var c in f.Cast)
                         {
-                            if (c.Hidden && c.Kind != null || c.Kind == "boat" || c.Kind.StartsWith("skiff") || c.Kind == "tower" || c.Kind == "mark") continue; var p = o + d * c.Along + s * c.Side; lo = Mathf.Min(lo, c.Along); hi = Mathf.Max(hi, c.Along);
+                            if (c.Hidden && c.Kind != null || c.Far) continue; var p = o + d * c.Along + s * c.Side; lo = Mathf.Min(lo, c.Along); hi = Mathf.Max(hi, c.Along);
                             if (!w.CanStand(p.x, p.y) || !Dry(p)) score -= c.Up > 0.5f ? 1f : 6f;
                             score -= Mathf.Abs(_terrain.Height(p.x, p.y) - h0) * 4f;
                         }
