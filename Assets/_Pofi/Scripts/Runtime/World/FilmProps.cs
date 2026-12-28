@@ -216,7 +216,7 @@ namespace Pofi.World
         private static void Halo(Transform t, Color c, float size, float y)
         {
             if (t == null) return;
-            var g = GainFx.Glow(t, c, 0.55f, false); g.localPosition = Vector3.up * y; g.localScale = Vector3.one * size; GainFx.Pull(g, size * 0.45f);
+            var g = GainFx.Glow(t, c, 0.3f, false); g.localPosition = Vector3.up * y; g.localScale = Vector3.one * size; GainFx.Pull(g, size * 0.45f);
         }
     }
 

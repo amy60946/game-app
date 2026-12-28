@@ -141,7 +141,7 @@ oyuncu: okti 0 0; mavi 1.6 0.2 0.9; pus 3 0.2; kiskac 4.4 0; kapak@lid 4.4 0.2 g
 1: cam land 1; move push 2 4.5; mavi mood sevinc; mavi float 1.2; wait 1.4; mavi look okti
 2: cam close pus; pus look cam; pus shiver 0.3; pus puff 0.85; wait 0.9; pus look okti; until 0.95; pus shiver 0
 3: cam close okti; okti look pus; okti no; wait 0.9; okti mood kararli; until 0.95
-4: cam close kiskac; kiskac look okti; kiskac mood sevinc; until 0.3; kapak snap 0.8; kapak ride kiskac 0.15 0.62 0.35; kapak lean 70; cam two kiskac kapak; kapak show; sfx clink; kiskac hop 0.2; wait 0.6; kapak hop 0.2; sfx clink; until 0.95
+4: cam close kiskac; kiskac look okti; kiskac mood sevinc; until 0.3; kapak snap 0.62; kapak ride kiskac 0.15 0.62 0.35; kapak lean 70; cam two kiskac kapak; kapak show; sfx clink; kiskac hop 0.2; wait 0.6; kapak hop 0.2; sfx clink; until 0.95
 5: cam wide 0.95; okti mood sevinc; okti react clap; mavi hop 0.2; kiskac spin 1; wait 1
 6: cam close pus; pus look back; until 0.4; pus look cam; pus puff 1.04; pus nod; said; wait 0.4
 

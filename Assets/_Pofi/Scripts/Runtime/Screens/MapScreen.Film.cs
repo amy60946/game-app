@@ -336,7 +336,7 @@ namespace Pofi.Screens
                 case "snap": a.Snap(x.F(0, 1f)); break;
                 case "crouch": a.Crouch = x.F(0) > 0f; break;
                 case "touch": a.Touch(s.Cast.TryGetValue(x.A(0), out var near) ? near : null); break;
-                case "point": a.PointAt(x.A(0) == "back" ? new Vector3(-s.Side.x, 0f, -s.Side.y) : x.A(0) != "off" && s.Cast.TryGetValue(x.A(0), out var aim) && aim != null ? (aim.At - a.At).normalized : Vector3.zero); break;
+                case "point": a.PointAt(x.A(0) == "back" ? (new Vector3(-s.Side.x, 0f, -s.Side.y) - new Vector3(s.Dir.x, 0f, s.Dir.y) * 1.1f).normalized : x.A(0) != "off" && s.Cast.TryGetValue(x.A(0), out var aim) && aim != null ? (aim.At - a.At).normalized : Vector3.zero); break;
                 case "lean": a.Lean = x.F(0); break;
                 case "shiver": a.Shiver = x.F(0); break;
                 case "float": a.Float = x.F(0); break;

@@ -65,6 +65,17 @@ namespace Pofi.World
             if (!arm.Want) { arm.Goal = arm.A.position + (_point + Vector3.up * 0.18f).normalized * (Len(arm) * 0.97f); arm.Want = true; }
         }
 
+        /// <summary>Eşya ince bir yaprak mı (liste, sayfa, mektup, defter)? Öyleyse yarı eni.</summary>
+        private static bool Sheet(FilmActor it, out float half)
+        {
+            half = 0f; var thick = 0f; var t = it.transform; var ax = t.right; var az = t.forward;
+            foreach (var m in it.GetComponentsInChildren<MeshFilter>())
+            {
+                if (m.name == "Glow" || m.name == "Ring" || m.sharedMesh == null) continue; var mb = m.sharedMesh.bounds;
+                for (var i = 0; i < 8; i++) { var w = m.transform.TransformPoint(mb.center + Vector3.Scale(mb.extents, new Vector3((i & 1) == 0 ? -1f : 1f, (i & 2) == 0 ? -1f : 1f, (i & 4) == 0 ? -1f : 1f))) - t.position; half = Mathf.Max(half, Mathf.Abs(Vector3.Dot(w, ax))); thick = Mathf.Max(thick, Mathf.Abs(Vector3.Dot(w, az))); }
+            }
+            return half > 0.01f && thick < half * 0.45f;
+        }
         /// <summary>Eşyanın kendi boyu; ışık hâlesi sayılmaz (28 Aralık 2026: hâleli taş ve kristal elden uzakta duruyordu).</summary>
         private static Bounds Size(FilmActor it)
         {
@@ -100,6 +111,13 @@ namespace Pofi.World
             var wide = Mathf.Min(Mathf.Sqrt(b.extents.x * b.extents.x + b.extents.z * b.extents.z), reach * 0.8f); var y = Mathf.Clamp(b.center.y, chest.y - reach * 0.55f, chest.y + reach * 0.1f);
             var at = new Vector3(chest.x, y, chest.z) + fwd * (reach * 0.72f);
             Shift(it, at - b.center);
+            if (Sheet(it, out var half))
+            {
+                // sayfa kameraya döner, gövde yana: eller sayfanın kendi iki kenarına, arkasından; yazının önünden kol geçmez (28 Aralık 2026)
+                var face = it.transform.forward; face.y = 0f; face.Normalize(); var along = Vector3.Cross(Vector3.up, face); var low = at - Vector3.up * (b.extents.y * 0.35f) - face * (_who.Height * 0.045f);
+                Vector3 e1 = low + along * (half + _who.Height * 0.03f), e2 = low - along * (half + _who.Height * 0.03f); var straight = (_r.A.position - e1).magnitude + (_l.A.position - e2).magnitude <= (_r.A.position - e2).magnitude + (_l.A.position - e1).magnitude;
+                _r.Goal = straight ? e1 : e2; _l.Goal = straight ? e2 : e1; _r.Want = _l.Want = true; return;
+            }
             _r.Goal = at + right * (wide * 0.85f) - fwd * (reach * 0.06f); _l.Goal = at - right * (wide * 0.85f) - fwd * (reach * 0.06f); _r.Want = _l.Want = true;
         }
 
@@ -112,7 +130,8 @@ namespace Pofi.World
             var dir = tip - c.position; if (dir.sqrMagnitude < 1e-5f) dir = c.position - c.parent.position; dir = dir.normalized;
             // iri eşya (tencere kapağı) kenarından tutulur ve gövdenin yanında durur; küçük eşya kıskacın iki ucu arasında
             var big = Mathf.Max(b.extents.x, b.extents.z);
-            if (big > _who.Height * 0.2f) { var away = c.position - _who.transform.position; away.y = 0f; Shift(it, c.position + dir * (_who.Height * 0.15f) + away.normalized * (big * 0.86f) + Vector3.up * (b.extents.y * 0.35f) - b.center); return; }
+            if (big > _who.Height * 0.2f) { var away = it.transform.right; away.y = 0f; away.Normalize(); if (Vector3.Dot(away, c.position - _who.transform.position) < 0f) away = -away;      // kapağın yüzü kameraya bakar: kendi eni boyunca yana açılır, tutanın yüzü açık kalır
+                Shift(it, c.position + away * (big * 0.9f) + Vector3.up * (b.extents.y * 0.45f) - b.center); return; }
             Shift(it, c.position + dir * (_who.Height * 0.17f + b.extents.y * 0.5f) - b.center);
         }
 
