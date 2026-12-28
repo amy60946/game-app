@@ -131,7 +131,7 @@ namespace Pofi.Core
                 for (float t = 0f, end = v[4] + 0.25f; t < end; t += Time.unscaledDeltaTime) { Screens.MapScreen.SimPos = Vector2.Lerp(from, to, t / 0.25f); yield return null; }
                 Screens.MapScreen.SimPos = null; Debug.Log("[parmak] bitti ada"); yield break;
             }
-            data.pointerCurrentRaycast = data.pointerPressRaycast = hits[0]; var top = hits[0].gameObject; var down = ExecuteEvents.ExecuteHierarchy(top, data, ExecuteEvents.pointerDownHandler); var drag = ExecuteEvents.GetEventHandler<IDragHandler>(top);
+            data.pointerCurrentRaycast = data.pointerPressRaycast = hits[0]; var top = hits[0].gameObject; var name = top.name; var down = ExecuteEvents.ExecuteHierarchy(top, data, ExecuteEvents.pointerDownHandler); var drag = ExecuteEvents.GetEventHandler<IDragHandler>(top);
             data.pointerPress = down; data.pointerDrag = drag; if (drag != null) { ExecuteEvents.Execute(drag, data, ExecuteEvents.beginDragHandler); data.dragging = true; }
             for (float t = 0f, end = v[4] + 0.25f; t < end; t += Time.unscaledDeltaTime)
             {
@@ -139,7 +139,7 @@ namespace Pofi.Core
                 yield return null;
             }
             if (down != null) ExecuteEvents.Execute(down, data, ExecuteEvents.pointerUpHandler); if (drag != null) ExecuteEvents.Execute(drag, data, ExecuteEvents.endDragHandler);
-            Debug.Log("[parmak] bitti " + top.name);
+            Debug.Log("[parmak] bitti " + name);
         }
 
         /// <summary>En üstteki kayan listeyi bir ekran boyu ilerletir: "yol | devam", "yol | son" (yer kalmadı) ya da "yok".</summary>

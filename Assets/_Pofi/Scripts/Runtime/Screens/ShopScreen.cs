@@ -597,6 +597,7 @@ namespace Pofi.Screens
                 // sunucu aynı ödül için bekleyen isteği geri döndürür: yanıt kaybolup tekrar dokunulsa da ikinci istek açılmaz
                 var r = await app.Rewards.RequestAsync(rw.Id, quantity);
                 if (app == null || !ReferenceEquals(st, app.State)) return;   // oturum değişti
+                if (r.Ok) book.Sent(r.RequestId, rw, quantity);
                 if (this == null)
                 {
                     // çocuk dükkândan çıktı ama istek gitti: sayaç, hedef ve bakiye yine de işlenir

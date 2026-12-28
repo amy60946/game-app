@@ -15,6 +15,20 @@ namespace Pofi.Logic.Island
     /// </summary>
     public sealed class FollowCam
     {
+        /// <summary>
+        /// Bakış noktasının (arkadaşın ayağına göre) yüksekliği: kamera yaklaşınca ayaklar ekranın altından taşmasın. Ayaklar, yarım
+        /// görüşün en çok <paramref name="share"/> kadarı aşağıda kalır; zaten içerideyse bakış değişmez.
+        /// </summary>
+        /// <param name="camUp">kameranın ayaktan yüksekliği</param> <param name="camBack">arkadaşa yatay uzaklığı</param>
+        /// <param name="lookUp">bakış noktasının ayaktan yüksekliği</param> <param name="lookFar">bakış noktasının kameraya yatay uzaklığı</param>
+        public static float KeepFeet(float camUp, float camBack, float lookUp, float lookFar, float fov, float share = 0.84f)
+        {
+            if (!(camBack > 0.05f) || !(lookFar > 0.05f) || !(fov > 1f)) return lookUp;
+            var feet = Math.Atan2(camUp, camBack); var limit = Math.Atan(Math.Tan(fov * 0.5 * Math.PI / 180.0) * share);
+            var most = camUp - (float)Math.Tan(Math.Min(1.4, feet - limit)) * lookFar;      // bakış bundan yukarı çıkarsa ayaklar taşar
+            return lookUp > most ? most : lookUp;
+        }
+
         public const float SideAngle = 15f, BackAngle = 110f, DeadZone = 2f;
         // Moyo Oyun 6 (kullanıcı 30 Kasım 2026: "kamera optimal hız ve açıyla takip edemiyor"): kamera Okti'nin arkasına daha
         // erken ve biraz daha çabuk geçer (yana bekleme 0,4 → 0,25 sn, hız 120 → 140°/sn, ivme 240 → 320°/sn²; kameraya doğru
@@ -36,6 +50,7 @@ namespace Pofi.Logic.Island
 
         /// <param name="byStick">Joystickle mi yürüyor (yoksa dokun-yürü rotası)?</param>
         /// <param name="touchAge">Joystick dokunuşunun yaşı (sn); dokun-yürüde büyük bir sayı.</param>
+        private bool _wasBack;
         public float Step(float camYaw, float heading, bool moving, bool byStick, float touchAge, float dt)
         {
             Back = false;
@@ -52,6 +67,7 @@ namespace Pofi.Logic.Island
             if (ad <= SideAngle) { _waited = 0f; max = Math.Max(DriftSpeed, Math.Abs(_vel) / k); }
             else
             {
+                if (Back != _wasBack) _waited = 0f; _wasBack = Back;      // yana dönüşün beklemesi kameraya doğru yürüyüşe sayılmaz
                 _waited += dt;
                 if (_waited < (Back ? BackDelay : SideDelay)) { _vel = 0f; return camYaw; }
                 max = Back ? BackSpeed : byStick ? SideSpeed : TapWalkSpeed;

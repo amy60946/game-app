@@ -66,7 +66,7 @@ namespace Pofi.Screens
         private float _slowmo = 1f;
         // hız ve derinlik efektleri (kullanıcı: "hız, derinlik ve ayrıntı en iyi şekilde geçsin")
         private readonly Transform[] _puffs = new Transform[12];
-        private readonly float[] _puffAge = new float[12];
+        private readonly float[] _puffAge = new float[12]; private readonly bool[] _puffBig = new bool[12];
         private int _puffNext;
         private float _stepT, _bob, _speedNorm;
         private RectTransform _lines;
@@ -77,6 +77,7 @@ namespace Pofi.Screens
         private float _lastTouch = -10f;
         private Vector2 _mousePress; private bool _mouseDown, _mouseSwiped;
 
+        private bool _taken; private int _factN; private Pofi.Logic.MiniGames.MiniGameResult _res; private XpResult _xp; private Coroutine _reveal;
         private int Played => App.State.Counters.Total("runner_played");
 
         protected override void Build()
@@ -175,7 +176,7 @@ namespace Pofi.Screens
         /// <summary>Yeni parkur: dünya ve sayaçlar baştan.</summary>
         private void Reset(int seed)
         {
-            _seed = seed;
+            _seed = seed; _press.Clear(); _swiped.Clear(); _mouseDown = _mouseSwiped = false;      // önceki koşuda basılı kalan parmak yeni koşuda hareket üretmesin
             _course = new RunnerCourse(App.Session.AgeBand, seed);
             _run = new RunnerRun(_course);
             foreach (var l in _live) Put(l.Key, l.T);
@@ -281,6 +282,16 @@ namespace Pofi.Screens
         private void EndRun()
         {
             _ending = true;
+            // Kazanılanlar koşunun bittiği AN kayda geçer: kutlamayı beklemeden adaya dönen de alır
+            _factN = RunnerTheme.FactIndex(Played, RunnerTheme.FactCount(RunnerTheme.Current)); _res = _run.Result();
+            App.SaveTogether(() =>
+            {
+                _xp = App.GrantXp(_res.SuggestedXp, XpSource.MiniGame);
+                App.RecordActivity("runner_played");
+                if (_run.Finished) App.RecordActivity("runner_finished");
+                App.RecordActivity("minigames_played");   // Okti'nin günlüğü (H5)
+                App.State.Counters.SetMax("runner_best_m", Mathf.RoundToInt(_run.Z));
+            });
             foreach (var r in _petRenderers) if (r != null) r.enabled = true;   // son çarpmada yanıp sönerken kalmasın
             _endTimer = _run.Finished ? 1.8f : 1.9f;
             HideTeach();
@@ -299,15 +310,8 @@ namespace Pofi.Screens
 
         private void Results()
         {
-            var res = _run.Result();
+            var res = _res; var xp = _xp; var factN = _factN;
             var theme = RunnerTheme.Current;
-            var factN = RunnerTheme.FactIndex(Played, RunnerTheme.FactCount(theme));
-            var xp = App.GrantXp(res.SuggestedXp, XpSource.MiniGame);
-            App.RecordActivity("runner_played");
-            if (_run.Finished) App.RecordActivity("runner_finished");
-            App.RecordActivity("minigames_played");   // Okti'nin günlüğü (H5)
-            App.State.Counters.SetMax("runner_best_m", Mathf.RoundToInt(_run.Z));
-            App.Save();
 
             var root = Modal(900f, out var box, closeOutside: false); root.GetComponent<ModalMark>().Back = () => App.Open(AppPage.Map);
             ModalTitle(box, T(_run.Finished ? "runner.finish_title" : "runner.out_title"));
@@ -334,13 +338,15 @@ namespace Pofi.Screens
             VoiceButton.Attach(card, new Vector2(-10f, -6f)).SetText(factText);
             Ui.Button(box, Th, T("mg.again"), new Vector2(0.64f, 0.12f), new Vector2(450f, 116f), () =>
             {
-                Destroy(root.gameObject);
+                if (_taken) return; _taken = true;      // aynı karede ikinci parmak
+                if (_reveal != null) { StopCoroutine(_reveal); _reveal = null; }      // kart açılışı silinen karta dokunmasın
+                Audio.Voice.StopIf(_factToSay); Destroy(root.gameObject);
                 App.RecordActivity("runner_retry");
                 Reset(Environment.TickCount);
                 Play();
             }, true, default, 48, false, GoldKit.RibbonGreenBot);
             Ui.Button(box, Th, T("mg.exit"), new Vector2(0.21f, 0.12f), new Vector2(290f, 96f), () => App.Open(AppPage.Map), false, default, 34, false);
-            StartCoroutine(CardReveal(card, _run.CardFound));
+            _taken = false; _reveal = StartCoroutine(CardReveal(card, _run.CardFound));
         }
 
         private string _factToSay;
@@ -424,6 +430,9 @@ namespace Pofi.Screens
                             if (_press.TryGetValue(t.fingerId, out var p0) && !_swiped.Contains(t.fingerId) && (t.position - p0).magnitude > thresh)
                             { act = Dir(t.position - p0); _swiped.Add(t.fingerId); }
                             break;
+                        case TouchPhase.Canceled:      // sistem kesti (bildirim, hareket): zıplama sayılmaz
+                            _press.Remove(t.fingerId); _swiped.Remove(t.fingerId);
+                            break;
                         default:
                             if (_press.TryGetValue(t.fingerId, out var p1) && !_swiped.Contains(t.fingerId))
                                 act = (t.position - p1).magnitude > thresh ? Dir(t.position - p1) : RunAction.Jump;
@@ -469,17 +478,16 @@ namespace Pofi.Screens
             return best < _run.TargetLane ? RunAction.Left : RunAction.Right;
         }
 
+        private readonly List<Obstacle> _row = new List<Obstacle>(); private readonly List<int> _gone = new List<int>();
         private float NextRow(out List<Obstacle> row)
         {
-            row = null;
+            row = null; var z = float.MaxValue; _row.Clear();
             foreach (var o in _course.Obstacles)
-                if (o.Z + RunnerRun.Depth > _run.Z)
-                {
-                    var z = o.Z;
-                    row = _course.Obstacles.Where(x => Mathf.Abs(x.Z - z) < 0.1f).ToList();
-                    return z;
-                }
-            return float.MaxValue;
+            {
+                if (row == null) { if (o.Z + RunnerRun.Depth <= _run.Z) continue; z = o.Z; row = _row; }
+                if (Mathf.Abs(o.Z - z) < 0.1f) _row.Add(o); else if (o.Z > z + 0.1f) break;
+            }
+            return z;
         }
 
         // ------------------------------------------------------------ öğretici
@@ -500,7 +508,8 @@ namespace Pofi.Screens
             bool Needed() => full ? (row[0].Kind == Hazard.Low ? !_run.Jumping : !_run.Sliding) : row.Any(o => o.Lane == _run.TargetLane);
             if (_teach == null && !_teachBlock)
             {
-                if (_taught.Contains(key) || !Needed() || d > _run.Speed * 1.05f) return;
+                // zıplama ve kayma 0,75 sn sürer: el daha erken çıkarsa doğru hareketi hemen yapan çocuk engelden önce yere iniyordu
+                if (_taught.Contains(key) || !Needed() || d > (full ? RunnerRun.Depth + _run.Speed * 0.4f : _run.Speed * 1.05f)) return;
                 _taught.Add(key);
                 if (full) _teach = row[0].Kind; else _teachBlock = true;
                 ShowTeach(full ? row[0].Kind : Hazard.Block, row);
@@ -868,7 +877,7 @@ namespace Pofi.Screens
                 _puffAge[i] += dt;
                 var a = _puffAge[i] / 0.55f;
                 if (a >= 1f) { pf.gameObject.SetActive(false); continue; }
-                var k = pf.name == "big" ? 1.6f : 1f;
+                var k = _puffBig[i] ? 1.6f : 1f;
                 pf.localScale = Vector3.one * k * (0.3f + 0.9f * a) * (1f - a * a);
                 pf.localPosition += Vector3.up * dt * 0.5f;
             }
@@ -889,7 +898,7 @@ namespace Pofi.Screens
                 _puffs[i] = GainFx.Glow(_world, _real ? new Color(0.80f, 0.77f, 0.72f) : new Color(0.86f, 0.83f, 0.96f), _real ? 0.34f : 0.55f, false);
             }
             var pf = _puffs[i];
-            pf.name = size > 1.2f ? "big" : "puff";
+            _puffBig[i] = size > 1.2f;
             pf.gameObject.SetActive(true);
             pf.localPosition = _holder.localPosition + new Vector3(offset.x, offset.y - _run.Height, offset.z);
             pf.localScale = Vector3.one * 0.3f;
@@ -1048,7 +1057,8 @@ namespace Pofi.Screens
                 Put(_live[j].Key, _live[j].T);
                 _live.RemoveAt(j);
             }
-            foreach (var kv in _pickObjs.Where(kv => kv.Value == null || !kv.Value.gameObject.activeSelf).ToList()) _pickObjs.Remove(kv.Key);
+            _gone.Clear(); foreach (var kv in _pickObjs) if (kv.Value == null || !kv.Value.gameObject.activeSelf) _gone.Add(kv.Key);
+            foreach (var id in _gone) _pickObjs.Remove(id);
         }
 
         /// <summary>

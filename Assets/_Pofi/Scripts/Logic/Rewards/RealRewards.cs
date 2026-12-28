@@ -143,6 +143,12 @@ namespace Pofi.Logic.Rewards
         public string Counted;
         /// <summary>Sunucu aynı ödül için bekleyen isteği geri döndürebilir: aynı istek bir kez sayılır.</summary>
         public bool CountOnce(string requestId) { if (requestId != null && requestId == Counted) return false; Counted = requestId; return true; }
+        /// <summary>İstek sunucuya ulaştı: bekleyen olarak hemen yazılır. Sonraki eşitleme gecikir ve ebeveyn o arada karar verirse haberi kaybolmaz.</summary>
+        public void Sent(string requestId, RealReward reward, int quantity)
+        {
+            if (string.IsNullOrEmpty(requestId) || reward == null || Requests.Any(r => r.Id == requestId)) return;
+            Requests.Add(new RewardRequest { Id = requestId, RewardId = reward.Id, Title = reward.Title, Quantity = Math.Max(1, quantity), Cost = reward.Cost * Math.Max(1, quantity), Unit = reward.Unit, Amount = reward.UnitAmount * Math.Max(1, quantity), Source = "child", Status = RewardStatus.Pending });
+        }
         public string GoalId;                                   // çocuğun hedef seçtiği ödül ("N taş kaldı")
 
         public RewardRequest Pending => Requests.FirstOrDefault(r => r.Status == RewardStatus.Pending);

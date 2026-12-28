@@ -26,7 +26,7 @@ namespace Pofi.Logic.Economy
         public int ServerCoins;
         public List<PendingSpend> Pending = new List<PendingSpend>();
 
-        public int PendingTotal => Pending.Sum(p => p.Amount);
+        public int PendingTotal { get { var n = 0; for (var i = 0; i < Pending.Count; i++) n += Pending[i].Amount; return n; } }      // her karede okunur
 
         /// <summary>Arayüzde gösterilen harcanabilir bakiye.</summary>
         public int Available => Math.Max(0, ServerCoins - PendingTotal);
@@ -63,6 +63,20 @@ namespace Pofi.Logic.Economy
             Pending.RemoveAll(x => x.TxId == txId);
             if (serverBalance >= 0) ServerCoins = Math.Min(serverBalance, ServerCoins);   // < 0: sunucu bakiye bildirmedi; yüksekse fark kazançtır, senkron bildirir
             return p;
+        }
+
+        /// <summary>Bakiyeyi eşitleme dışında değiştiren yanıt sayısı: o sırada yolda olan bakiye yanıtı eskimiştir, yeniden sorulur.</summary>
+        [Newtonsoft.Json.JsonIgnore] public int Changes { get; private set; }
+
+        /// <summary>
+        /// Hoş geldin incisi: bakiye yalnız hediye kadar artar. Sunucunun fazladan bildirdiği (o sırada gelen onay) sonraki eşitlemede kazanç
+        /// sayılır; eşitleme hediyeyi zaten getirdiyse 0 döner (aynı inci iki kez kutlanmaz, 28 Aralık 2026).
+        /// </summary>
+        public int Gift(int serverBalance, int coins)
+        {
+            var add = Math.Max(0, Math.Min(serverBalance - ServerCoins, coins));
+            ServerCoins += add; Changes++;
+            return add;
         }
 
         /// <summary>

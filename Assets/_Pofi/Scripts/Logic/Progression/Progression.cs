@@ -80,6 +80,20 @@ namespace Pofi.Logic.Progression
             return (totalXp - start) / (float)(_cumulative[lv] - start);
         }
 
+        /// <summary>
+        /// İlerleme çubuğu. Eşikleri daha yüksek yaş grubuna geçen çocuğun seviyesi düşmez ama XP'si o seviyenin eşiğinin altındadır: çubuk
+        /// o zaman baştan sonraki seviyeye kadar olan yolu gösterir (28 Aralık 2026: üstte 6. seviye yazarken çubuk 4.'yü gösteriyordu).
+        /// </summary>
+        /// <param name="shown">Ekranda sayılan XP (uçan küreler inene kadar geride kalır).</param>
+        /// <param name="real">Kayıttaki XP.</param>
+        public (int have, int need, float part) Bar(int shown, int real, int level)
+        {
+            var lv = LevelFor(shown);
+            if (level > LevelFor(real) && level < MaxLevel) { var all = _cumulative[level]; return (shown, all, Math.Min(1f, shown / (float)all)); }
+            if (lv >= MaxLevel || level >= MaxLevel) return (0, 0, 1f);
+            return (shown - _cumulative[lv - 1], _cumulative[lv] - _cumulative[lv - 1], ProgressInLevel(shown));
+        }
+
         public int UnlockLevel(string featureId)
         {
             foreach (var kv in _def.Unlocks)

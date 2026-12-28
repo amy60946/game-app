@@ -105,7 +105,7 @@ namespace Pofi.Logic.Mail
             var list = new List<MailMessage>();
             if (string.IsNullOrWhiteSpace(json) || json.Trim() == "null") return list;
             JArray a;
-            try { a = JArray.Parse(json); }
+            try { a = Services.JsonRows.Read(json); }
             catch (Newtonsoft.Json.JsonException) { return list; }
             foreach (var o in a.OfType<JObject>())
             {

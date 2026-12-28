@@ -175,7 +175,7 @@ namespace Pofi.Screens
                 case DiveEvent.Found:
                     var i = _trip.Last; _gone[i] = 0.001f; _helped = false; Audio.Sfx.Play(Audio.SfxKind.Success); Audio.Haptics.Medium(); _slot[i].color = Color.white; Bump.Play(_slot[i].transform.parent.parent, 0.28f); RealAssets.Play(_pet, "happy", false); _clip = "happy"; _joy = 1.1f; if (_trip.Got < 3) Say.Say(T("dive.find." + SeaFinds.Ids[_trip.Finds[i].Kind]), 3.4f); break;
                 case DiveEvent.All: Say.Say(T("dive.all"), 4f); Audio.Sfx.Play(Audio.SfxKind.Chime); break;
-                case DiveEvent.Opened: _open = 0.001f; _photoT = 3.1f; MeetFish(); Earn(-1, 12); SeaFriends.Meet(App, 3); Audio.Sfx.Play(Audio.SfxKind.Sparkle); Audio.Haptics.Medium(); Say.Say(T("dive.clam"), 4f); break;
+                case DiveEvent.Opened: _open = 0.001f; _photoT = 3.1f; MeetFish(); SeaFriends.Meet(App, 3); Earn(-1, 12); Audio.Sfx.Play(Audio.SfxKind.Sparkle); Audio.Haptics.Medium(); Say.Say(T("dive.clam"), 4f); break;
                 case DiveEvent.TopReached: Audio.Sfx.Play(Audio.SfxKind.Pop); break;
             }
         }

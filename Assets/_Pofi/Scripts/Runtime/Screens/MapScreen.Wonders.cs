@@ -20,11 +20,11 @@ namespace Pofi.Screens
         private void BuildWonders()
         {
             Toast.Cheered -= OnCheered; Toast.Cheered += OnCheered;
-            var ok = _world.Walker != null ? _world.Walker.transform : null; var w = _terrain.NearestWalkable(-13f, -47.5f, 10f);
+            var ok = _world.Walker != null ? _world.Walker.transform : null; var w = _terrain.Baked != null ? _terrain.CastleSpot(-13f, -47.5f, 0.95f) : default;
             if (_terrain.Baked != null)
             {
                 _sandAt = new Vector2(w.x, w.z); var root = new GameObject("sand_spot").transform; root.SetParent(_world.transform, false); root.localPosition = new Vector3(w.x, _terrain.Height(w.x, w.z) - 0.04f, w.z); root.localRotation = Quaternion.Euler(0f, 150f, 0f);
-                RealAssets.ItemFootprint("decor_sandcastle", root, 1.7f); var star = RealAssets.EnvScaled("p_starfish", root, 0.9f); if (star != null) star.localPosition = new Vector3(1.25f, 0.02f, -0.5f); _world.Plants?.KeepClear(w.x, w.z, 2.2f); _terrain.BlockLate(w.x, w.z, 0.95f);
+                RealAssets.ItemFootprint("decor_sandcastle", root, 1.7f); var star = RealAssets.EnvScaled("p_starfish", root, 0.9f); if (star != null) star.localPosition = new Vector3(1.25f, 0.02f, -0.5f); _world.Plants?.KeepClear(w.x, w.z, 2.2f);
             }
             if (_terrain.Temple.HasValue) { var tm = _terrain.Temple.Value; _temple = TempleGarden.Build(_world.transform, new Vector3(tm.X, tm.Y, tm.Z));
                 // göz hizasındaki fenerler ve bayraklar Okti'nin önüne gelince solar (26 Aralık 2026: yaprak dansında arkadaşın önünü kapatıyordu)

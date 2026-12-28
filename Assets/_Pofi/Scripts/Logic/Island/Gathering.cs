@@ -67,7 +67,11 @@ namespace Pofi.Logic.Island
         /// <summary>Kulübe tarifi (sıra ekranda da bu).</summary>
         public static readonly (string material, int count)[] HutRecipe = { (Wood, 6), (Branch, 4), (Stone, 3) };
 
-        public static GatherRule Rule(GatherKind k) => Rules.First(r => r.Kind == k);
+        public static GatherRule Rule(GatherKind k)
+        {
+            for (var i = 0; i < Rules.Length; i++) if (Rules[i].Kind == k) return Rules[i];      // eylem tuşu her karede sorar
+            throw new ArgumentOutOfRangeException(nameof(k));
+        }
 
         /// <summary>
         /// Toplama noktaları: kütük ve çalı çimende, taş çimende/kumsalda/kayalıkta (kullanıcı, 24 Ekim 2026: kulübeye yetecek taş
@@ -180,7 +184,7 @@ namespace Pofi.Logic.Island
 
         /// <summary>Nokta şu an toplanabilir mi (hiç toplanmamış ya da yeniden çıkmış)?</summary>
         public static bool Available(GatherState s, int index, DateTime nowUtc) =>
-            !s.HarvestedUtcTicks.TryGetValue(index, out var at) || nowUtc.Ticks - at >= Respawn.Ticks;
+            !s.HarvestedUtcTicks.TryGetValue(index, out var at) || nowUtc.Ticks - at >= Respawn.Ticks || at > nowUtc.Ticks;      // saat ileri alınıp düzeltildiyse nokta günlerce boş kalmaz
 
         /// <summary>Noktanın son vuruşu: malzeme eklenir, nokta beklemeye alınır. Toplanamıyorsa 0.</summary>
         public static int Harvest(GatherState s, GatherNode node, DateTime nowUtc)

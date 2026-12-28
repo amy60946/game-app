@@ -188,7 +188,7 @@ namespace Pofi.Screens
                 case ClimbEvent.Gust: Say.Say(T("climb.gust"), 2.6f); Audio.Sfx.Play(Audio.SfxKind.Success); RealAssets.Play(_pet, "happy", false); break;
                 case ClimbEvent.Bridge: RealAssets.Play(_pet, "walk", false); break;
                 case ClimbEvent.Zone: if (_run.Here.Zone == ClimbZone.Cloud) Say.Say(T("climb.cloud"), 2.6f); break;
-                case ClimbEvent.Top: _end = 0f; if (_hand != null) { Destroy(_hand.gameObject); _hand = null; } Audio.Sfx.Play(Audio.SfxKind.Success); Audio.Haptics.Medium(); Confetti.Burst(App.Overlay.transform, 60, 2.6f); RealAssets.Play(_pet, "happy", false); Say.Say(T("climb.top"), 3.4f); Earn(-1, 24); break;
+                case ClimbEvent.Top: _end = 0f; if (_hand != null) { Destroy(_hand.gameObject); _hand = null; } Audio.Haptics.Medium(); Audio.Sfx.Play(Audio.SfxKind.Success); Confetti.Burst(App.Overlay.transform, 60, 2.6f); RealAssets.Play(_pet, "happy", false); Say.Say(T("climb.top"), 3.4f); Earn(-1, 24); break;
             }
         }
 

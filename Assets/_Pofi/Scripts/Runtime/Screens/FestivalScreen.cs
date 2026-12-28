@@ -52,7 +52,7 @@ namespace Pofi.Screens
             for (var i = 0; i < 4; i++)
             {
                 var z = 3.4f + i * 6.4f; var a = new Vector3(-4.6f, 4.9f, z); var b = new Vector3(4.6f, 4.9f, z + 1.4f); foreach (var p in new[] { a, b }) FestivalProps.Pole(Set, 5f).localPosition = new Vector3(p.x, 0f, p.z); FestivalProps.Garland(Set, a, b, 0.75f, 17);
-                for (var q = 0; q < 8; q++) { var k = (q + 0.5f) / 8f; _slots.Add(Vector3.Lerp(a, b, k) + Vector3.down * (0.75f * 4f * k * (1f - k) + 0.42f)); }
+                for (var q = 0; q < 9; q++) { var k = (q + 0.5f) / 9f; _slots.Add(Vector3.Lerp(a, b, k) + Vector3.down * (0.75f * 4f * k * (1f - k) + 0.42f)); }
             }
 
             for (var i = 0; i < _g.Lanes; i++)

@@ -28,7 +28,7 @@ namespace Pofi.Logic.Places
         public int LastStop { get; private set; } = -1;
         public bool Done { get; private set; }
         public const float Half = 46f, HomeR = 7f, Reach = 4.6f;
-        private bool _dolphins, _whale; private float _bump, _far;
+        private bool _dolphins, _whale, _windy; private float _bump, _far;
 
         public SailRun(AgeBand band, int seed)
         {
@@ -64,7 +64,7 @@ namespace Pofi.Logic.Places
                 var to = (float)(Math.Atan2(tx.Value - X, tz.Value - Z) * 180.0 / Math.PI); var d = Wrap(to - Yaw); var rate = Math.Max(-95f, Math.Min(95f, d * 3.2f)); Yaw = Wrap(Yaw + rate * dt); Turn += (rate / 95f - Turn) * (1f - (float)Math.Exp(-dt * 5f)); want = Speed * (1f - 0.35f * Math.Min(1f, Math.Abs(d) / 120f));
             }
             var windy = false; foreach (var w in Winds) if (Inside(w, X, Z)) { if (Math.Abs(Wrap(w.Yaw - Yaw)) < 75f || Math.Abs(Wrap(w.Yaw + 180f - Yaw)) < 75f) windy = true; }
-            if (windy && Wind < 0.05f) ev.Add(SailEvent.Wind); Wind = windy ? Math.Min(1f, Wind + dt * 1.6f) : Math.Max(0f, Wind - dt * 0.7f); want *= 1f + 0.55f * Wind; V += (want - V) * (1f - (float)Math.Exp(-dt * (want > V ? 1.7f : 1.1f)));
+            if (windy && !_windy && Wind < 0.05f) ev.Add(SailEvent.Wind); _windy = windy; Wind = windy ? Math.Min(1f, Wind + dt * 1.6f) : Math.Max(0f, Wind - dt * 0.7f); want *= 1f + 0.55f * Wind; V += (want - V) * (1f - (float)Math.Exp(-dt * (want > V ? 1.7f : 1.1f)));
             double a = Yaw * Math.PI / 180.0; X += (float)Math.Sin(a) * V * dt; Z += (float)Math.Cos(a) * V * dt; _far += V * dt;
             foreach (var s in Stops) Push(s.X, s.Z, s.R + 0.9f, ev); foreach (var q in Rocks) Push(q.X, q.Z, q.R + 1.0f, ev);
             X = Math.Max(-Half, Math.Min(Half, X)); Z = Math.Max(3.2f, Math.Min(Half + 14f, Z));

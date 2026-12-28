@@ -98,7 +98,7 @@ namespace Pofi.Screens
 
         private void Release(Vector2 pos)
         {
-            var id = _held; var ok = false; var first = false;
+            Carry(pos); var id = _held; var ok = false; var first = false;      // hedef son hareketten değil, bırakılan yerden
             if (_over.HasValue && !OverTray(pos))
             {
                 var (x, y) = _over.Value; var r = _fromTray ? HomeLayout.Place(App.State, App.Data.Item(id), x, y, Expanded) : HomeLayout.Move(App.State, id, x, y, Expanded); ok = r == PlaceResult.Ok; first = ok && _fromTray;

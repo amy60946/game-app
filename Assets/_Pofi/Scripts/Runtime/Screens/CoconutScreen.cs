@@ -24,7 +24,7 @@ namespace Pofi.Screens
 
         private sealed class Fly { public Transform T; public Vector3 From, To; public float K, Sec, Arc, Spin, Rest; public Transform Into; public bool Sfx; }
         private NutOrders _g; private readonly List<NutEvent> _ev = new List<NutEvent>(); private readonly Dictionary<Falling, Transform> _fruit = new Dictionary<Falling, Transform>(); private readonly List<Transform> _crowns = new List<Transform>(), _inBasket = new List<Transform>(); private readonly List<float> _shake = new List<float>(); private readonly List<Fly> _fly = new List<Fly>(); private readonly List<(Transform T, float Left)> _sand = new List<(Transform, float)>();
-        private Transform _okti, _pet, _basket, _cart, _crab; private float _x, _v, _tall = 1.6f, _squash, _end, _crabHop, _hop; private RectTransform _strip; private readonly List<(NutKind Kind, Image Icon)> _slots = new List<(NutKind, Image)>(); private HandHint _hand; private bool _photo, _paid, _saidWrong; private int _bag; private string _clip;
+        private int _pile; private Transform _okti, _pet, _basket, _cart, _crab; private float _x, _v, _tall = 1.6f, _squash, _end, _crabHop, _hop; private RectTransform _strip; private readonly List<(NutKind Kind, Image Icon)> _slots = new List<(NutKind, Image)>(); private HandHint _hand; private bool _photo, _paid, _saidWrong; private int _bag; private string _clip;
 
         protected override void BuildWorld() { App.Stage.SetSkyTones(Theme.Hex("#3FA2EC"), Theme.Hex("#8FD2F8"), Theme.Hex("#E9F7FB"), Theme.Hex("#D5EDF7"), 0.9f, 1f); Ambient("#B9DAEE", "#C8BEA6", "#A28F70"); Lamp("Sun", 46f, -34f, new Color(1f, 0.95f, 0.85f), 1.28f); Lamp("Rim", 26f, 160f, new Color(0.78f, 0.93f, 1f), 0.35f); Haze("#CDE8F4", 0.5f, 30f, 70f); RealSky(-34f); }
 
@@ -91,11 +91,12 @@ namespace Pofi.Screens
                 case NutEventKind.Drop: if (f.Kind != NutKind.Leaf) Audio.Sfx.Play(Audio.SfxKind.Whoosh); break;
                 case NutEventKind.Caught:
                     _fruit.Remove(f); _squash = 1f; Audio.Sfx.Note(_g.Shower ? _g.Caught % 5 : Mathf.Min(4, _slots.Count(s => s.Icon.color.a > 0.9f)), false); Audio.Sfx.Play(f.Kind == NutKind.Golden ? Audio.SfxKind.Sparkle : Audio.SfxKind.Pop); Audio.Haptics.Light(); Tick1(e.As); if (f.Kind == NutKind.Golden && !_g.Shower) Say.Say(T("nut.golden"), 3f);
-                    if (t != null) { t.SetParent(_basket, true); var n = _inBasket.Count; var a = n * 2.4f; t.localPosition = new Vector3(Mathf.Cos(a) * (n % 6 == 0 ? 0f : 0.24f), 0.22f + 0.13f * (n / 6) + 0.03f * (n % 2), Mathf.Sin(a) * (n % 6 == 0 ? 0f : 0.22f)); t.localRotation = Quaternion.Euler(R(-30f, 30f), R(0f, 360f), R(-30f, 30f)); _inBasket.Add(t); if (_inBasket.Count > 14) { Destroy(_inBasket[0].gameObject); _inBasket.RemoveAt(0); } } break;
+                    if (t != null) { t.SetParent(_basket, true); if (_inBasket.Count == 0) _pile = 0; var n = _pile++ % 14; var a = n * 2.4f; t.localPosition = new Vector3(Mathf.Cos(a) * (n % 6 == 0 ? 0f : 0.24f), 0.22f + 0.13f * (n / 6) + 0.03f * (n % 2), Mathf.Sin(a) * (n % 6 == 0 ? 0f : 0.22f)); t.localRotation = Quaternion.Euler(R(-30f, 30f), R(0f, 360f), R(-30f, 30f)); _inBasket.Add(t); if (_inBasket.Count > 14) { Destroy(_inBasket[0].gameObject); _inBasket.RemoveAt(0); } } break;
                 case NutEventKind.Bounced:
                     _fruit.Remove(f); _squash = 0.5f; Audio.Sfx.Play(Audio.SfxKind.Clink); if (t != null) { var s = R(0f, 1f) > 0.5f ? 1f : -1f; _fly.Add(new Fly { T = t, From = t.localPosition, To = new Vector3(_x + s * R(1.1f, 1.7f), 0.14f, PlayZ - R(0.3f, 0.9f)), Sec = 0.8f, Arc = 0.9f, Spin = 300f * s, Rest = 2.6f }); } if (!_saidWrong) { _saidWrong = true; Say.Say(T("nut.wrong"), 4f); Audio.Voice.Say(T("nut.wrong")); } break;
                 case NutEventKind.Missed: _fruit.Remove(f); if (t != null) _fly.Add(new Fly { T = t, From = t.localPosition, To = new Vector3(t.localPosition.x, f.Kind == NutKind.Leaf ? 0.05f : 0.14f, PlayZ - 0.1f), Sec = f.Kind == NutKind.Leaf ? 0.8f : 0.22f, Spin = 90f, Rest = 2.6f, Sfx = f.Kind != NutKind.Leaf }); break;
                 case NutEventKind.OrderDone: StartCoroutine(Deliver()); break;
+                case NutEventKind.Finished: if (!_paid) { _paid = true; Pay(); } break;      // ödül bittiği AN: o karede çıkan da alır
                 case NutEventKind.Shower: Say.Say(T("nut.shower"), 4f); Audio.Voice.Say(T("nut.shower")); if (_strip != null) Destroy(_strip.gameObject, 0.8f); _strip = null; _slots.Clear(); break;
             }
         }

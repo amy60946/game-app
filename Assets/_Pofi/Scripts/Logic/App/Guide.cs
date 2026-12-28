@@ -19,6 +19,9 @@ namespace Pofi.Logic.App
         /// <summary>Sayaç dışında "zaten yapılmış" sayılma koşulu (eski kayıtlar için); null = yok.</summary>
         public Func<GameState, bool> AlreadyDone;
         public string TextKey => "guide." + Id;
+        private string _done, _did;
+        internal string DoneKey => _done ?? (_done = Guide.Prefix + Id);      // rehber her karede bakar: metin bir kez birleştirilir
+        internal string DidKey => _did ?? (_did = Guide.DidPrefix + Counter);
     }
 
     /// <summary>
@@ -121,7 +124,7 @@ namespace Pofi.Logic.App
 
         public static GuideStep Get(string id) => Steps.FirstOrDefault(x => x.Id == id);
 
-        public static bool IsDone(GameState s, GuideStep st) => s.SeenTips.Contains(Prefix + st.Id);
+        public static bool IsDone(GameState s, GuideStep st) => s.SeenTips.Contains(st.DoneKey);
 
         /// <summary>Rehber açık mı (pet var, bitmedi; Sv3'ü geçmiş oyuncu ancak zinciri başlatmışsa)?</summary>
         public static bool Active(GameState s, int level) =>
@@ -131,8 +134,9 @@ namespace Pofi.Logic.App
         public static GuideStep Current(GameState s, int level)
         {
             if (!Active(s, level)) return null;
-            foreach (var st in Steps)
+            for (var i = 0; i < Steps.Count; i++)
             {
+                var st = Steps[i];
                 if (IsDone(s, st)) continue;
                 if (level < st.MinLevel) continue;
                 if (st.Ready != null && !st.Ready(s) && !Did(s, st)) continue;
@@ -142,11 +146,15 @@ namespace Pofi.Logic.App
         }
 
         /// <summary>Tamamlanan adım sayısı ve toplam (panelde "3/15").</summary>
-        public static int DoneCount(GameState s) => s == null ? 0 : Steps.Count(st => IsDone(s, st));
+        public static int DoneCount(GameState s)
+        {
+            if (s == null) return 0;
+            var n = 0; for (var i = 0; i < Steps.Count; i++) if (IsDone(s, Steps[i])) n++; return n;
+        }
 
         /// <summary>Adımın eylemi daha önce yapıldı mı (sayaç, rehber işareti ya da özel koşul)?</summary>
         public static bool Did(GameState s, GuideStep st) =>
-            s.SeenTips.Contains(DidPrefix + st.Counter) || s.Counters.Total(st.Counter) > 0 || (st.AlreadyDone != null && st.AlreadyDone(s));
+            s.SeenTips.Contains(st.DidKey) || s.Counters.Total(st.Counter) > 0 || (st.AlreadyDone != null && st.AlreadyDone(s));
 
         /// <summary>
         /// Oyuncu eylemi (RecordActivity): eylemi işaretler ve rehberi ilerletir. Sırası gelmiş ve yapılmış adımlar tamamlanır;

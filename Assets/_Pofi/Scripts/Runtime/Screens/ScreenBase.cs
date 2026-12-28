@@ -258,7 +258,7 @@ namespace Pofi.Screens
             app.AcceptChildPush(r =>
             {
                 answered = true;
-                if (app != null && app.Overlay != null) Toast.Post(app.Overlay.transform, th, r == "denied" ? no : r == "ok" ? ok : wait);
+                if (r != "gone" && app != null && app.Overlay != null) Toast.Post(app.Overlay.transform, th, r == "denied" ? no : r == "ok" ? ok : wait);
             });
             while (!answered && t < (asked ? 1.5f : 5f))
             {
@@ -287,7 +287,7 @@ namespace Pofi.Screens
             Ui.Button(box, Th, T("push.allow"), new Vector2(0.3f, 0.12f), new Vector2(400f, 116f), () =>
             {
                 Close();
-                app.AcceptChildPush(r => { if (app != null && app.Overlay != null) Toast.Post(app.Overlay.transform, th, r == "ok" ? on : r == "wait" ? wait : r == "denied" ? denied : later); });
+                app.AcceptChildPush(r => { if (r != "gone" && app != null && app.Overlay != null) Toast.Post(app.Overlay.transform, th, r == "ok" ? on : r == "wait" ? wait : r == "denied" ? denied : later); });
             }, true, default, 40, false, Candy.Green);
             Ui.Button(box, Th, T("push.refuse"), new Vector2(0.72f, 0.12f), new Vector2(360f, 116f), () =>
             {

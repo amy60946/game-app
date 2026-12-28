@@ -45,7 +45,7 @@ namespace Pofi.Logic.App
             var tasks = s.Tasks.Tasks;
             if (tasks.Any(t => t.Status == ChildTaskStatus.ChildDone)) return FirstDayStep.Wait;
             if (Onboarding.Pending(s, Onboarding.Board)) return FirstDayStep.Board;
-            if (tasks.Any(t => t.Status == ChildTaskStatus.Assigned && !t.IsMissed(local))) return FirstDayStep.Mark;
+            if (tasks.Any(t => t.Status == ChildTaskStatus.Assigned && !t.IsMissed(local) && !t.IsLater(local))) return FirstDayStep.Mark;
             return FirstDayStep.Done;   // görev yok: akış çocuğu bekletmez
         }
 

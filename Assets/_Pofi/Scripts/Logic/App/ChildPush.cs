@@ -125,7 +125,8 @@ namespace Pofi.Logic.App
         }
 
         /// <summary>İzin sorusunun yanıtı alınamadı: "izin verildi" sayılmaz, sonraki oturumda cihaza sorulur (28 Aralık 2026).</summary>
-        public static void Unanswered(ChildPushState st) { st.Asker = Asker; st.Known = false; st.Unsure = true; }
+        /// Çocuk az önce "olur" dediği için eski "İstemiyorum" da geçmez: yoksa geç gelen izin hiç kaydedilmiyordu.
+        public static void Unanswered(ChildPushState st) { st.Asker = Asker; st.Known = false; st.Unsure = true; st.Refused = false; st.Denied = false; }
 
         /// <summary>
         /// Bu cihazın anahtarı artık kullanılmayacak (istemedi, çıkış yaptı): sunucu silindiğini onaylayana kadar <see cref="ChildPushState.Drop"/>
@@ -136,16 +137,21 @@ namespace Pofi.Logic.App
             if (st == null || string.IsNullOrEmpty(st.Token)) return;
             if (st.Drop == null) st.Drop = new System.Collections.Generic.List<string>();
             if (!st.Drop.Contains(st.Token)) st.Drop.Add(st.Token);
+            if (st.Drop.Count > MaxDrop) st.Drop.RemoveAt(0);
             st.Token = null;
         }
+        private const int MaxDrop = 8;
 
-        /// <summary>Bekleyen anahtarları sunucudan siler; ağ yoksa kalan sonraki denemeye durur. true = kayıt değişti.</summary>
+        /// <summary>Anahtar sunucuya kaydedildi: silinecekler listesinde bekliyorsa oradan çıkar (yoksa sonraki okumada yeni kayıt silinirdi).</summary>
+        public static void Registered(ChildPushState st, string token) { st.Drop?.RemoveAll(t => t == token); st.Token = token; }
+
+        /// <summary>Bekleyen anahtarları sunucudan siler; ağ yoksa ya da sunucu geri çevirdiyse kalan sonraki denemeye durur. true = kayıt değişti.</summary>
         public static async Task<bool> DropAsync(ChildPushState st, IChildPushService remote, CancellationToken ct = default)
         {
             if (st?.Drop == null || st.Drop.Count == 0 || remote == null) return false;
             var changed = false;
             foreach (var token in st.Drop.ToArray())
-                if (await remote.UnregisterPushTokenAsync(token, ct) != ServiceError.Network) { st.Drop.Remove(token); changed = true; }
+                if (PlatformOf(token) == null || await remote.UnregisterPushTokenAsync(token, ct) == ServiceError.None) { st.Drop.Remove(token); changed = true; }
             return changed;
         }
 

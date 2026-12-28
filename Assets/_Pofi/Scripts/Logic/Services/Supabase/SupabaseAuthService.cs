@@ -89,7 +89,7 @@ namespace Pofi.Logic.Services.Supabase
         /// </summary>
         public void DropOrphan()
         {
-            if (Current == null && string.IsNullOrEmpty(_store.Get(ChildKey)) && !string.IsNullOrEmpty(_store.Get(RefreshKey))) _store.Delete(RefreshKey);
+            if (Current == null && string.IsNullOrEmpty(_store.Get(ChildKey)) && !_store.Exists(ChildKey) && !string.IsNullOrEmpty(_store.Get(RefreshKey))) _store.Delete(RefreshKey);
         }
 
         public async Task<ChildSession> RestoreAsync(CancellationToken ct = default)

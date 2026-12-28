@@ -90,7 +90,7 @@ namespace Pofi.EditorTools
             if (simulator) options.extraScriptingDefines = new[] { "POFI_SIM" };      // komut dosyası yalnız benzetimde okunur (Core/SimCommands)
             Debug.Log($"[Pofi] Derleniyor: {target} → {path}{(simulator ? " (benzetim)" : "")}");
             BuildReport report;
-            using (var guard = new ShaderGuard()) { report = BuildPipeline.BuildPlayer(options); guard.Read(report); if (!guard.Clean()) EditorApplication.Exit(1); }
+            using (var guard = new ShaderGuard()) { try { report = BuildPipeline.BuildPlayer(options); } finally { VoiceBack(); } guard.Read(report); if (!guard.Clean()) EditorApplication.Exit(1); }
             var s = report.summary;
             Debug.Log($"[Pofi] Sonuç: {s.result}, boyut {s.totalSize / (1024f * 1024f):0.0} MB, süre {s.totalTime}");
             if (s.result != BuildResult.Succeeded) EditorApplication.Exit(1);
@@ -113,6 +113,12 @@ namespace Pofi.EditorTools
             if (!System.IO.File.Exists("tools/preview/sessiz")) return;
             var err = AssetDatabase.MoveAsset("Assets/_Pofi/Resources/Voice", "Assets/_Pofi/VoiceOff");
             Debug.Log("[Pofi] önizleme sessiz okumalı: " + (string.IsNullOrEmpty(err) ? "tamam" : err));
+        }
+
+        /// <summary>Sessiz önizleme için kenara konan kayıtlar derleme bitince (düşse de) yerine döner.</summary>
+        private static void VoiceBack()
+        {
+            if (AssetDatabase.IsValidFolder("Assets/_Pofi/VoiceOff")) AssetDatabase.MoveAsset("Assets/_Pofi/VoiceOff", "Assets/_Pofi/Resources/Voice");
         }
     }
 }

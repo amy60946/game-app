@@ -56,6 +56,9 @@ namespace Pofi.Logic.Tasks
 
         /// <summary>Atanmış ama süresi geçmiş: nazikçe "kaçırıldı" gösterilir, ceza yok (FR-TASK-3).</summary>
         public bool IsMissed(DateTime local) => Status == ChildTaskStatus.Assigned && local.Ticks > DueLocalTicks;
+
+        /// <summary>İleri bir günün macerası: günü gelene kadar panoda görünmez, haberi de verilmez.</summary>
+        public bool IsLater(DateTime local) => string.CompareOrdinal(Date, local.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)) > 0;
     }
 
     public enum ChangeResult { Ok, NotAllowed, Missed, AlreadyFinal }

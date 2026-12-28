@@ -18,6 +18,7 @@ namespace Pofi.Screens
     /// </summary>
     public sealed partial class MapScreen : ScreenBase
     {
+        private int _sparkDay;
         private static IslandTerrain _terrain;   // oturum boyunca bir kez kurulur
 
         private MapWorld _world;
@@ -76,7 +77,7 @@ namespace Pofi.Screens
 
             if (App.Levels.IsUnlocked(Sparkles.UnlockId, App.Level))
             {
-                _sparkles = Sparkles.Open(App.State.Sparkles, Day, Sparkles.ForDay(Day, App.State.ChildId, App.Level,
+                _sparkDay = Day; _sparkles = Sparkles.Open(App.State.Sparkles, Day, Sparkles.ForDay(Day, App.State.ChildId, App.Level,
                     App.Data.Collection, _terrain));
                 foreach (var sp in _sparkles) _sparkleObjs[sp.Index] = _world.AddSparkle(sp.Index, sp.X, sp.Z, !App.State.Collection.Contains(sp.EntryId));
             }
@@ -477,9 +478,13 @@ namespace Pofi.Screens
             // yokuş: tırmanırken bakış yola ve tepeye kalkar, inerken aşağıdaki manzaraya iner (yumuşak; adım adım sallanmaz)
             var ax = p.x - MapWorld.Origin.x + _aheadDir.x * 5f; var az = p.z - MapWorld.Origin.z + _aheadDir.z * 5f;
             var rise = gb > 0f ? 0f : Mathf.Clamp((_terrain.Height(ax, az) - (p.y - _world.transform.position.y)) * 0.32f, -0.9f, 1.3f);
+            if (rise > 0f && !_terrain.LineWalkable(p.x - MapWorld.Origin.x, p.z - MapWorld.Origin.z, ax, az)) rise = 0f;     // önü yar: çıkılacak yol yok, bakış göğe kalkmaz (28 Aralık 2026)
             _rise = Mathf.Lerp(_rise, rise, 1f - Mathf.Exp(-2.2f * dt));
             look += Vector3.up * _rise;
+            // yar dibinde kamera yaklaşınca arkadaş ekranın altından taşıyordu (yalnız başı görünüyordu): ayakları hep karede kalır
+            if (!_overview) look.y = p.y + Logic.Island.FollowCam.KeepFeet(pos.y - p.y, FlatLength(pos - p), look.y - p.y, FlatLength(look - pos), fov);
         }
+        private static float FlatLength(Vector3 v) => Mathf.Sqrt(v.x * v.x + v.z * v.z);
 
         /// <summary>
         /// Kamera (madde 14; kullanıcı 24 Ekim 2026 "önerini uygula" = B: 1,35× uzak, 24° bakış, görüş +4°, bakış noktası +0,4 m —
@@ -1714,7 +1719,7 @@ namespace Pofi.Screens
             if (!id.StartsWith("sparkle_") || !int.TryParse(id.Substring("sparkle_".Length), out var idx)) return;
             var sp = _sparkles.FirstOrDefault(s => s.Index == idx);
             if (sp == null) return;
-            Sparkles.Take(App.State.Sparkles, Day, sp);
+            if (_sparkDay == Day) Sparkles.Take(App.State.Sparkles, Day, sp);      // ada gece yarısından önce açıldıysa dünün parıltısı bugünün hakkını yemez
             TipDone(Onboarding.Sparkle);
             // açılma (M5): kristal dönüp patlar, pet zafer hareketi yapar, pırıltı sesi; XP parçaları kristalden pete akar
             _sparkleObjs.Remove(idx);
@@ -1885,6 +1890,11 @@ namespace Pofi.Screens
                     SurpriseView.Create(_world.transform, k, s.Def.Kind, new Vector3(s.X, _terrain.Height(s.X, s.Z), s.Z));
                 }
                 var w = _terrain.NearestWalkable(s.X - 3f, s.Z - 3f);
+                for (var q = 0; q < 16; q++)        // önü açık bir yer: kayanın öbür yanına konan oyuncu düz yürüyünce sürprize varamaz
+                {
+                    var a = (225f + q * 22.5f) * Mathf.Deg2Rad; var o = (x: s.X + Mathf.Sin(a) * 4f, z: s.Z + Mathf.Cos(a) * 4f);
+                    if (_terrain.Walkable(o.x, o.z) && _terrain.LineWalkable(o.x, o.z, s.X, s.Z)) { w = o; break; }
+                }
                 if (!float.IsNaN(w.x)) { _world.Walker.Teleport(w.x, w.z, 45f); _camYaw = Mathf.Atan2(s.X - w.x, s.Z - w.z) * Mathf.Rad2Deg; }
             }
             return string.Join(", ", _surprises.Select((s, k) => k + ":" + s.Def.Kind + "@" + s.X.ToString("0") + "," + s.Z.ToString("0")));

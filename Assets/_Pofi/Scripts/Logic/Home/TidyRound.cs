@@ -24,7 +24,7 @@ namespace Pofi.Logic.Home
     {
         public readonly List<TidyThing> Things = new List<TidyThing>();
         public int Books => Things.Count(t => t.Kind == TidyKind.Book);
-        public int Left => Things.Count(t => !t.Placed);
+        public int Left { get { var n = 0; for (var i = 0; i < Things.Count; i++) if (!Things[i].Placed) n++; return n; } }      // her karede okunur
         public bool Done => Left == 0;
 
         /// <summary>Yaş grubuna göre (0 = 5 ve altı … 3 = 13 ve üstü) oyuncak, giysi, kitap sayısı.</summary>

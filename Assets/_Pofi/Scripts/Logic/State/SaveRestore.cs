@@ -64,6 +64,7 @@ namespace Pofi.Logic.State
         {
             foreach (var part in Parts(s).ToList())
             {
+                if (part == nameof(GameState.Wallet) && backup.Wallet?.Pending != null) Unpaid(backup, s);      // bakiyeyi sunucu söyler, ödemesi gönderilmemiş alışveriş ise yalnız kayıttadır
                 var f = typeof(GameState).GetField(part); if (f == null || part == nameof(GameState.Tasks) || part == nameof(GameState.Wallet) || part == nameof(GameState.Push)) continue;
                 var old = f.GetValue(backup); var now = f.GetValue(s); if (old == null) continue;
                 if (old is XpSystem x) { if (x.TotalXp > (s.Xp?.TotalXp ?? 0)) s.Xp = x; continue; }
@@ -93,21 +94,34 @@ namespace Pofi.Logic.State
         {
             if (ReferenceEquals(from, to)) return;      // Unity'de (Mono/IL2CPP) sözlük gezilirken yazılınca durur; .NET 8 testinde görünmez
             to.Collection.UnionWith(from.Collection); to.Badges.UnionWith(from.Badges); to.SeenTips.UnionWith(from.SeenTips); to.SeenUnlocks.UnionWith(from.SeenUnlocks); to.VisitedRegions.UnionWith(from.VisitedRegions);
-            Add(from.GiftedLevels, to.GiftedLevels); Add(from.Inventory.Owned, to.Inventory.Owned);
+            Add(from.GiftedLevels, to.GiftedLevels);
+            var had = new HashSet<string>(to.Inventory.Owned); Add(from.Inventory.Owned, to.Inventory.Owned);
+            var sea = from.Story?.Voyage; var here = to.Story?.Voyage; if (sea?.Found != null && here?.Found != null) { Add(sea.Found, here.Found); here.Trips = Math.Max(Math.Max(here.Trips, sea.Trips), here.Found.Count); }      // Merak Dolabı
+            if (from.DailyQuests != null && to.DailyQuests != null && from.DailyQuests.Day == to.DailyQuests.Day) { Add(from.DailyQuests.Claimed, to.DailyQuests.Claimed); to.DailyQuests.ChestOpened |= from.DailyQuests.ChestOpened; }      // aynı günün sandığı ikinci cihazda yeniden açılmaz
             foreach (var c in from.Inventory.Counts.ToList()) to.Inventory.Counts[c.Key] = Math.Max(to.Inventory.CountOf(c.Key), c.Value);
             foreach (var c in from.Counters.Totals.ToList()) to.Counters.SetMax(c.Key, c.Value);
             if (from.Gifts != null && to.Gifts != null) { Add(from.Gifts.Opened, to.Gifts.Opened); Add(from.Gifts.Told, to.Gifts.Told); Add(from.Gifts.Items, to.Gifts.Items); Add(from.Gifts.MailTold, to.Gifts.MailTold); if (intents) Add(from.Gifts.Unsaved, to.Gifts.Unsaved); }
             // ödemesi kesinleşmemiş alışveriş eşyasıyla birlikte taşınır: yoksa eşya öteki cihazda bedava kalıyordu. Sunucu aynı işlemi iki kez saymaz (28 Aralık 2026)
-            foreach (var p in from.Wallet.Pending) if (to.Wallet.Pending.All(q => q.TxId != p.TxId)) to.Wallet.Pending.Add(p);
+            Unpaid(from, to, had);
             if (!intents) return;
             foreach (var o in from.Tasks.Outbox)
             {
                 if (to.Tasks.Outbox.Any(q => q.Key == o.Key && q.ClientUtcTicks >= o.ClientUtcTicks)) continue;
-                to.Tasks.Outbox.RemoveAll(q => q.Key == o.Key); to.Tasks.Outbox.Add(o);
+                to.Tasks.Outbox.RemoveAll(q => q.Key == o.Key); to.Tasks.Outbox.Add(o); to.Tasks.Reasons?.RemoveAll(q => q.Key == o.Key);      // eski kararın nedeni yeni kararla gitmez
                 var mine = from.Tasks.Find(o.Key); var t = to.Tasks.Find(o.Key);
-                if (t != null) { t.Status = o.To; if (mine != null) { t.DoneLocalTicks = mine.DoneLocalTicks; t.DeclineReason = mine.DeclineReason; } } else if (mine != null) to.Tasks.Tasks.Add(mine);
+                if (t != null) { t.Status = o.To; if (mine != null) { t.DoneLocalTicks = mine.DoneLocalTicks; t.DeclineReason = mine.DeclineReason; t.Boosted |= mine.Boosted; } } else if (mine != null) to.Tasks.Tasks.Add(mine);
             }
             foreach (var r in from.Tasks.Reasons ?? new List<Tasks.ReasonChange>()) if ((to.Tasks.Reasons ?? (to.Tasks.Reasons = new List<Tasks.ReasonChange>())).All(q => q.Key != r.Key)) to.Tasks.Reasons.Add(r);
+        }
+
+        /// <summary>
+        /// Ödemesi bekleyen alışverişler. <paramref name="had"/>: taşımadan önce hedefte olan kalıcı eşya; aynı eşya iki cihazda alındıysa ikinci ödeme
+        /// gönderilmez (reddedilseydi ilk cihazda ödenmiş eşya da geri alınıyordu, 28 Aralık 2026).
+        /// </summary>
+        private static void Unpaid(GameState from, GameState to, HashSet<string> had = null)
+        {
+            foreach (var p in from.Wallet.Pending)
+                if ((had == null || p.ItemId == null || !had.Contains(p.ItemId)) && to.Wallet.Pending.All(q => q.TxId != p.TxId)) to.Wallet.Pending.Add(p);
         }
 
         private static void Add<T>(List<T> from, List<T> to) { if (from != null && to != null) foreach (var x in from) if (!to.Contains(x)) to.Add(x); }
@@ -121,7 +135,12 @@ namespace Pofi.Logic.State
             // saklanan kopya yeni sürümün kaydıysa üstüne bozuk bir kayıt yazılmaz (28 Aralık 2026)
             if (s == null && !string.IsNullOrWhiteSpace(main)) { if (old == null && (string.IsNullOrWhiteSpace(spare) || SaveCodec.Newer(main) || !SaveCodec.Newer(spare))) keep(main); return old; }
             if (old == null) return s;
-            if (s != null && (s.ChildId != old.ChildId || (s.Xp?.TotalXp ?? 0) >= (old.Xp?.TotalXp ?? 0))) { drop(); return s; }
+            if (s != null && s.ChildId != old.ChildId) { drop(); return s; }
+            if (s != null && (s.Xp?.TotalXp ?? 0) >= (old.Xp?.TotalXp ?? 0))
+            {
+                if (s.IsComplete() && old.IsComplete()) Carry(old, s, false);      // saklanan kayıtta olup burada olmayan eşya kaybolmasın
+                drop(); return s;
+            }
             // kopya burada silinmez: ana kayda gerçekten yazıldıysa sonraki açılışta ana kayıt en az onun kadar ileridedir ve o zaman silinir
             if (s != null && s.IsComplete() && old.IsComplete()) Carry(s, old, true); return old;
         }

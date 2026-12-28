@@ -83,7 +83,7 @@ namespace Pofi.Core
             if (epoch != _sessionEpoch) return null;   // geç yanıt başka oturuma uygulanmaz
             if (list != null && ask > _mailGot) { _mailGot = ask; _mailNow = list; MailUnread = Logic.Mail.MailBox.UnreadCount(list.Where(m => _mailRead == null || m.CreatedAt > _mailRead.Value)); }      // geç gelen eski yanıt okunmuş mektubun bayrağını geri kaldırmaz
             // 1 Aralık listesi, Moyo Oyun 5: yeni mektubun haberini adada Mavi getirir (her mektup bir kez). Posta açıkken haber verilmez.
-            if (list != null && State != null)
+            if (list != null && State != null && ask == _mailGot)      // geç gelen eski yanıt, yeni mektubun "söylendi" işaretini silmesin
             {
                 var fresh = Logic.Mail.MailBox.Tell(State.Gifts, list);
                 if (fresh.Count > 0)
@@ -103,7 +103,7 @@ namespace Pofi.Core
 
         private System.Collections.Generic.List<Logic.Mail.MailMessage> _mailNow;
         /// <summary>Gösterilen en yeni mektuba kadar okundu; yanıt beklenirken gelen daha yeni mektup okunmamış kalır.</summary>
-        public void MailRead(DateTime? until) { if (until != null) _mailRead = until; MailUnread = until == null || _mailNow == null ? 0 : Logic.Mail.MailBox.UnreadCount(_mailNow.Where(m => m.CreatedAt > until.Value)); }
+        public void MailRead(DateTime? until) { if (until != null && (_mailRead == null || until > _mailRead)) _mailRead = until; MailUnread = until == null || _mailNow == null ? 0 : Logic.Mail.MailBox.UnreadCount(_mailNow.Where(m => m.CreatedAt > until.Value)); }
         private int _mailAsk, _mailGot; private DateTime? _mailRead;
 
         public Logic.Mail.IGiftService Gifts => (Logic.Mail.IGiftService)_remote ?? Backend;
@@ -120,6 +120,7 @@ namespace Pofi.Core
         public bool PushEnabledByParent { get; private set; }
         private DateTime _pushReadAt = DateTime.MinValue;
         private bool _pushRegistered;   // bu oturumda cihaz anahtarı kaydedildi
+        private Task _pushSending;      // anahtar kaydı yolda: çıkış onu bekler, yoksa az sonra kaydedilen anahtar önceki çocukta kalırdı
         private bool _pushChecking;     // cihazın gerçek izni soruluyor: yanıt gelmeden davet çıkmaz (izin isteği yarıda kesilirdi)
 
         /// <summary>Davet kartı şimdi gösterilebilir mi (ada sakin bir andayken MapScreen sorar).</summary>
@@ -160,16 +161,19 @@ namespace Pofi.Core
         /// Veli kapının arkasında "İzin ver" dedi: iOS sorusu açılır, izin verilirse cihaz anahtarı kaydedilir.
         /// <paramref name="done"/>: "ok" | "denied" (iOS izni yok) | "later" (izin var, anahtar şimdi alınamadı: sonraki açılışta yeniden).
         /// </summary>
-        public void AcceptChildPush(Action<string> done)
+        public void AcceptChildPush(Action<string> done)      // "gone": bu arada karar ya da oturum değişti, yanıt geçmez
         {
             if (!PushAvailable || State == null) { done?.Invoke("later"); return; }
-            var asked = _sessionEpoch;
-            PushBridge.Request(true, (token, why) => { if (asked == _sessionEpoch) _ = RegisterPush(token, why, done); else done?.Invoke("later"); }, PushEnabledByParent);
+            var asked = _sessionEpoch; var ask = ++_pushAsk;
+            PushBridge.Request(true, (token, why) => { if (asked == _sessionEpoch && ask == _pushAsk) _ = RegisterPush(token, why, done); else done?.Invoke("gone"); }, PushEnabledByParent);
         }
+
+        private int _pushAsk;
 
         /// <summary>Veli kapının arkasında "İstemiyorum" dedi: kart kendiliğinden bir daha çıkmaz.</summary>
         public void RefuseChildPush()
         {
+            _pushAsk++;      // bekleyen "olur" sorusunun geç gelen yanıtı bu kararı geri çevirmesin
             if (State == null) return;
             var st = State.Push ?? (State.Push = new Logic.App.ChildPushState());
             Logic.App.ChildPush.Refuse(st);
@@ -208,16 +212,19 @@ namespace Pofi.Core
             var err = Logic.Services.ServiceError.Network;
             if (remote != null && Logic.App.ChildPush.PlatformOf(token) != null)
             {
-                try { err = await remote.RegisterPushTokenAsync(token); }
+                var sending = remote.RegisterPushTokenAsync(token); _pushSending = sending;
+                try { err = await sending; }
                 catch (Exception e) { Debug.LogException(e); }
+                if (_pushSending == sending) _pushSending = null;
             }
+            if (err == Logic.Services.ServiceError.None) Logic.App.ChildPush.Registered(st, token);      // çıkış ve "İstemiyorum" bu anahtarı bulup siler
             if (State == null || epoch != _sessionEpoch) { done?.Invoke("later"); return; }
             if (st.Refused)   // beklerken "İstemiyorum" dendi: az önce kaydedilen anahtar geri alınır
             {
-                if (err == Logic.Services.ServiceError.None) _ = remote.UnregisterPushTokenAsync(token);
+                Logic.App.ChildPush.Forget(st); Save(); _ = DropPushKeys(st);
                 done?.Invoke("denied"); return;
             }
-            if (err == Logic.Services.ServiceError.None) { st.Token = token; _pushRegistered = true; }
+            if (err == Logic.Services.ServiceError.None) _pushRegistered = true;
             Save();
             done?.Invoke(err == Logic.Services.ServiceError.None ? "ok" : "later");
         }
@@ -246,6 +253,8 @@ namespace Pofi.Core
             if (PushBridge.Taps) PushBridge.TakeTap();   // Bekleyen dokunma başka hesaba taşınmasın.
             _pushRegistered = false; PushEnabledByParent = false; _pushReadAt = DateTime.MinValue;
             if (remote == null || st == null) return;
+            var sending = _pushSending;
+            if (sending != null) { await Task.WhenAny(sending, Task.Delay(6000)); await Task.Yield(); }      // yoldaki kayıt bitsin: RegisterPush anahtarı yazar, aşağıda silinir
             Logic.App.ChildPush.Forget(st);      // anahtar çocuğun kaydında kalmaz; ağ yoksa silinecekler listesinde bekler
             try { await Logic.App.ChildPush.DropAsync(st, remote); }
             catch (Exception e) { Debug.LogException(e); }
@@ -541,7 +550,7 @@ namespace Pofi.Core
                 _remote = new SupabaseGameService(Server.Url, Server.PublishableKey, _http,
                     SessionToken.Bind(() => epoch == _sessionEpoch, () => Router.Server.AccessToken), Store);
                 _remoteChecked = false;
-                Sync = new SyncCoordinator(_remote, _remote, _remote, Data, _remote) { Levels = Levels };
+                Sync = new SyncCoordinator(_remote, _remote, _remote, Data, _remote) { Levels = Levels, Clock = () => LocalNow };
             }
             else
             {
@@ -552,7 +561,7 @@ namespace Pofi.Core
                 DemoParent.EnsureToday(Backend, LocalNow);
                 DemoParent.EnsureRewards(Backend);
                 DemoParent.EnsureMail(Backend, UtcNow);
-                Sync = new SyncCoordinator(Backend, Backend, Backend, Data, Backend) { Levels = Levels };
+                Sync = new SyncCoordinator(Backend, Backend, Backend, Data, Backend) { Levels = Levels, Clock = () => LocalNow };
             }
             // sunucunun listesi gelene kadar yeni eşya ne satılır ne sandıktan çıkar; null yalnız sahte arka uçta ("süzme yok")
             Logic.Shop.Shelf.Known = _remote is Logic.Shop.IShelfService ? Logic.Shop.Shelf.Known ?? new System.Collections.Generic.HashSet<string>() : null;
@@ -722,7 +731,7 @@ namespace Pofi.Core
                 var skill = Logic.Tasks.SkillCatalog.Label(rw.Skill);
                 Toast.Cheer(Overlay.transform, Theme, rw.NewTier > 0 ? Loc.Get("skill.tier." + rw.NewTier, skill) : Loc.Get("skill.star", skill, rw.Stars));
             }
-            Notices.Add(NoticeDigest.Build(report.TaskEvents, report.RewardEvents));
+            Notices.Add(NoticeDigest.Build(report.TaskEvents, report.RewardEvents, LocalNow));
             if (report.RealTaskXp > 0) XpGained?.Invoke(report.RealTaskXp);
             // görünmez günlük pay doldu (M7): sınır değil, ulaşılmış hedef gibi sıcak bir haber
             if (report.RealTaskGoalReached) Toast.Cheer(Overlay.transform, Theme, Loc.Get("tasks.xp_goal"));
@@ -757,8 +766,11 @@ namespace Pofi.Core
             Theme.ReduceMotion = State.Settings.ReduceMotion;
             Stage.SetSky(Theme.Sky);
             Levels.UseBand(band);
+            var up = Levels.Check(State.Xp, 0);      // yeni grubun eşikleri daha düşükse seviye yükselir: hediyesi ve kutlaması atlanmaz (28 Aralık 2026)
+            if (up != null) up.Gifts = LevelGifts.Claim(State, Data, up);
             Router?.Server?.RememberAgeBand(raw);
             Save();
+            CelebrateLevel(up);
         }
 
         /// <summary>Haritadaki bölgeye gir. Henüz yapılmamış yerler için petin söyleyeceği cümle <paramref name="say"/>'e gider.</summary>
@@ -862,10 +874,10 @@ namespace Pofi.Core
             finally { _welcomeBusy = false; }
             if (r == null || State == null || State != state) return;
             if (r.Ok || r.AlreadyClaimed) State.SeenTips.Add(WelcomeFlag);
-            if (r.Balance >= 0) State.Wallet.ApplyServerSnapshot(r.Balance, System.Array.Empty<string>());
+            var got = r.Ok && r.Balance >= 0 ? State.Wallet.Gift(r.Balance, r.Coins) : 0;      // fazlası (o sırada gelen onay) eşitlemeyle kutlanır
             if (Session != null && Backend != null) Store.Set(ServerKey(Session.ChildId), Backend.Export());
             Save();
-            if (!r.Ok || r.Coins <= 0) return;
+            if (got <= 0) return;      // eşitleme bu inciyi zaten getirip kutladıysa ikinci kez kutlanmaz
             CoinBurst.Play(Overlay.transform, Theme, Loc.Get("welcome.coins", r.Coins), r.Coins);
         }
 

@@ -139,7 +139,7 @@ namespace Pofi.Logic.Tasks
         /// </summary>
         public static bool SelfStarted(ChildTask t)
         {
-            if (t == null || t.DoneLocalTicks <= 0 || string.IsNullOrEmpty(t.Reminder) || t.Reminder.Length < 5) return false;
+            if (t == null || t.DoneLocalTicks <= 0 || t.DoneLocalTicks > DateTime.MaxValue.Ticks || string.IsNullOrEmpty(t.Reminder) || t.Reminder.Length < 5) return false;
             if (!int.TryParse(t.Reminder.Substring(0, 2), out var hh) || !int.TryParse(t.Reminder.Substring(3, 2), out var mm)) return false;
             var done = new DateTime(t.DoneLocalTicks);
             if (done.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture) != t.Date) return false;

@@ -92,7 +92,7 @@ namespace Pofi.UI
             var sg = _shade.gameObject.AddComponent<RawImage>(); sg.raycastTarget = false; sg.texture = Fade(); sg.color = new Color(0f, 0f, 0f, 0.5f);
             _sub = Ui.Label(_root, "", _th.Font(52), Color.white, new Vector2(0.5f, 0f), new Vector2(1700f, 200f), FontStyle.Bold, TextAnchor.MiddleCenter, new Vector2(0f, 120f));
             _sub.horizontalOverflow = HorizontalWrapMode.Wrap; _sub.verticalOverflow = VerticalWrapMode.Truncate;
-            _voice = VoiceButton.Attach(_sub.rectTransform);   // sesli okuma hoparlörü altyazının sağ üstünde
+            _voice = VoiceButton.Attach(_sub.rectTransform); _voice.Line = true;   // sesli okuma hoparlörü altyazının sağ üstünde
             var sh = _sub.gameObject.AddComponent<Shadow>(); sh.effectColor = new Color(0f, 0f, 0f, 0.6f); sh.effectDistance = new Vector2(0f, -4f);
             var skip = Ui.Button(_root, _th, skipText, new Vector2(1f, 1f), new Vector2(220f, 76f), Finish, false, new Vector2(-160f, -60f), 34, false);
             skip.transform.SetAsLastSibling();

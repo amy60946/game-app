@@ -28,7 +28,9 @@ namespace Pofi.Core
             var v = PofiKeychainGet(key);
             if (!string.IsNullOrEmpty(v)) return v;
             var old = _prefs.Get(key);                       // eski sürüm: taşı
-            if (!string.IsNullOrEmpty(old) && PofiKeychainSet(key, old) == 1) _prefs.Delete(key);
+            if (string.IsNullOrEmpty(old)) return old;
+            if (PofiKeychainSet(key, old) != 1) _memory[key] = old;      // taşınamadı: bu açılışta bellekten sürer, düz metin yine silinir
+            _prefs.Delete(key);
             return old;
         }
 
@@ -45,10 +47,13 @@ namespace Pofi.Core
             if (Secret(key)) { PofiKeychainDelete(key); _memory.Remove(key); }
             _prefs.Delete(key);
         }
+
+        public bool Exists(string key) => Secret(key) ? !string.IsNullOrEmpty(Get(key)) : _prefs.Exists(key);
 #else
         public string Get(string key) => _prefs.Get(key);
         public void Set(string key, string value) => _prefs.Set(key, value);
         public void Delete(string key) => _prefs.Delete(key);
+        public bool Exists(string key) => _prefs.Exists(key);
 #endif
     }
 }

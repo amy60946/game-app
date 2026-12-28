@@ -40,6 +40,7 @@ namespace Pofi.Screens
             App.Stage.SetRoom(true, App.State.HomePaint);
             App.Stage.SetCamera(HomeEye, HomePitch, 34f);   // oda bütünüyle görünür, Okti ortada
             App.Stage.ShowPet(def, App.Growth, App.State.Inventory.Equipped.Values);
+            if (Logic.Home.HomeLayout.Clamp(App.State, App.Levels.IsUnlocked("home_expansion", App.Level))) App.Save();
             App.Stage.SetHomeItems(App.State.Home, App.Levels.IsUnlocked("home_expansion", App.Level));
             App.RecordActivity("home_entered");
 
@@ -161,7 +162,7 @@ namespace Pofi.Screens
             cg.alpha = 0f; cg.blocksRaycasts = false; App.Stage.AllowDrag = false;
             _tidy = TidySession.Begin(App, tidied =>
             {
-                if (this == null || App == null) return;
+                if (this == null || App == null || App.State == null) return;      // Topla sürerken oturum bitti: ekran zaten kapanıyor
                 _tidy = null; cg.alpha = 1f; cg.blocksRaycasts = true; App.Stage.AllowDrag = true;
                 App.Stage.SetHomeItems(App.State.Home, App.Levels.IsUnlocked("home_expansion", App.Level)); App.Stage.Glide(HomeEye, HomePitch, 34f);
                 if (tidied) Care(CareAction.Tidy);
@@ -241,7 +242,7 @@ namespace Pofi.Screens
             for (var i = 0; i < 4; i++) _prof.SetNeed(i, st.Stats[Kinds[i]]);
             _coins.text = st.Wallet.Available.ToString();
             _prof.SetName(st.PetName, Logic.Meta.Badges.Count(App.Data.Badges, st.Badges));
-            _prof.SetXp(App.Levels, st.Xp.TotalXp, App.Level, T("hud.xp_max"));
+            _prof.SetXp(App.Levels, st.Xp.TotalXp, App.Level, T("hud.xp_max"), st.Xp.TotalXp);
             _feedCount.text = Count(ItemCategory.Food).ToString();
             _washCount.text = Count(ItemCategory.Cleaning).ToString();
         }

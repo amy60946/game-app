@@ -23,7 +23,11 @@ namespace Pofi.Logic.Home
             return (x == w / 2 || x == w / 2 - 1) && (y == h / 2 || y == (h - 1) / 2);
         }
 
-        public static Placement At(GameState s, int x, int y) => s.Home.FirstOrDefault(p => (int)p.X == x && (int)p.Y == y);
+        public static Placement At(GameState s, int x, int y)
+        {
+            for (var i = 0; i < s.Home.Count; i++) if ((int)s.Home[i].X == x && (int)s.Home[i].Y == y) return s.Home[i];      // süslerken her karede sorulur
+            return null;
+        }
 
         public static PlaceResult Place(GameState s, ItemDef item, int x, int y, bool expanded)
         {
@@ -62,11 +66,26 @@ namespace Pofi.Logic.Home
         public static List<ItemDef> Unplaced(GameState s, GameData data) =>
             s.Inventory.Owned.Select(data.Item).Where(i => i != null && i.IsPlaceable && s.Home.All(p => p.ItemId != i.Id)).ToList();
 
-        /// <summary>Oda küçülürse (olmaz ama güvenlik) dışarıda kalan eşyalar kaldırılır.</summary>
-        public static void Clamp(GameState s, bool expanded)
+        /// <summary>
+        /// Oda genişleyince arkadaşın yeri de kayar: eski yerleşimde orada duran eşya en yakın boş hücreye geçer (28 Aralık 2026: arkadaş eşyanın
+        /// içinde duruyordu). Odanın dışında kalan ya da yer bulunamayan eşya kaldırılır, yeniden konabilir. true = yerleşim değişti.
+        /// </summary>
+        public static bool Clamp(GameState s, bool expanded)
         {
             var (w, h) = Size(expanded);
-            s.Home.RemoveAll(p => p.X < 0 || p.Y < 0 || p.X >= w || p.Y >= h);
+            var changed = s.Home.RemoveAll(p => p.X < 0 || p.Y < 0 || p.X >= w || p.Y >= h) > 0;
+            foreach (var p in s.Home.Where(p => IsPetCell((int)p.X, (int)p.Y, expanded)).ToList())
+            {
+                changed = true; int bx = -1, by = -1, best = int.MaxValue;
+                for (var y = 0; y < h; y++)
+                    for (var x = 0; x < w; x++)
+                    {
+                        var d = System.Math.Abs(x - (int)p.X) + System.Math.Abs(y - (int)p.Y);
+                        if (d < best && CheckCell(s, x, y, expanded, p.ItemId) == PlaceResult.Ok) { best = d; bx = x; by = y; }
+                    }
+                if (bx < 0) s.Home.Remove(p); else { p.X = bx; p.Y = by; }
+            }
+            return changed;
         }
 
         private static PlaceResult CheckCell(GameState s, int x, int y, bool expanded, string ignoreId)

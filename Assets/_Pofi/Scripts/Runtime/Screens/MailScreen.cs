@@ -49,7 +49,7 @@ namespace Pofi.Screens
             await app.RefreshGifts();
             if (this == null) return;
             if (list == null && App.PendingGifts.Count == 0) { _status.text = T("mail.offline"); return; }
-            if (turn <= _shownTurn) return;      // daha yeni liste ekrana geldi: eskisi ne çizilir ne okundu sayılır
+            if (turn <= _shownTurn) { if (_drawn != null && _drawnGifts != App.PendingGifts.Count) Render(_drawn); return; }      // daha yeni liste ekrana geldi: eskisi ne çizilir ne okundu sayılır
             _shownTurn = turn; Render(list ?? new List<MailMessage>()); Read(list, st);
         }
 
@@ -67,8 +67,11 @@ namespace Pofi.Screens
             }
         }
 
+        private List<MailMessage> _drawn; private int _drawnGifts;      // ekrandaki liste ve paket sayısı: geç gelen hediye de çizilsin
+
         private void Render(List<MailMessage> list)
         {
+            _drawn = list; _drawnGifts = App.PendingGifts.Count;
             Ui.Clear(_list);
             var gifts = App.PendingGifts.ToList();
             _status.gameObject.SetActive(list.Count == 0 && gifts.Count == 0);
@@ -239,16 +242,16 @@ namespace Pofi.Screens
                 Toast.Post(App.Overlay.transform, Th, err == "empty" ? T("mail.err_empty") : err == "too_long" ? T("mail.err_too_long") : T("mail.err_not_allowed"));
                 return;
             }
-            _sending = true;
+            _sending = true; var app = App; var st = app.State;
             MailSend r;
-            try { r = await App.Mail.SendAsync(kind, kind == MailBox.Text ? body.Trim() : body); }
+            try { r = await app.Mail.SendAsync(kind, kind == MailBox.Text ? body.Trim() : body); }
             catch (System.Exception) { r = new MailSend { Ok = false, Error = "offline" }; }
             finally { _sending = false; }
+            if (r.Ok && st != null && ReferenceEquals(st, app.State)) app.RecordActivity("mail_sent");      // çocuk yanıtı beklemeden adaya dönse de sayılır
             if (this == null) return;
             if (!r.Ok) { Toast.Post(App.Overlay.transform, Th, T(r.Error == "offline" ? "mail.offline" : "mail.err_server")); return; }
             Audio.Sfx.Play(Audio.SfxKind.Whoosh);
-            if (_input != null && kind == MailBox.Text) _input.text = "";
-            App.RecordActivity("mail_sent");
+            if (_input != null && kind == MailBox.Text && _input.text == body) _input.text = "";      // bu arada yeni bir şey yazmaya başladıysa silinmez
             var turn = ++_loadTurn;
             var list = await App.RefreshMail();
             if (this != null && list != null && turn > _shownTurn) { _shownTurn = turn; Render(list); Read(list, App.State); }
@@ -284,6 +287,7 @@ namespace Pofi.Screens
         private async void PlayVoice(string path)
         {
             var turn = ++_voiceTurn;
+            if (string.IsNullOrEmpty(path)) { Toast.Post(App.Overlay.transform, Th, T("mail.voice_later")); return; }
             void Play(AudioClip clip) { if (_voice == null) _voice = gameObject.AddComponent<AudioSource>(); _voice.clip = clip; _voice.Play(); }
             if (_media.TryGetValue(path, out var had) && had is AudioClip old) { Play(old); return; }
             var url = await App.Mail.MediaUrlAsync(path);

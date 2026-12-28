@@ -23,7 +23,7 @@ namespace Pofi.Screens
         private SailRun _run; private readonly List<SailEvent> _ev = new List<SailEvent>(); private Transform _boat, _hull, _okti, _pet, _sailT, _whale, _guide; private Mesh _sail; private Vector3[] _sailV; private Text _count; private HandHint _hand; private TrailRenderer _wakeL, _wakeR;
         private readonly List<Transform> _hosts = new List<Transform>(), _dolphins = new List<Transform>(), _letters = new List<Transform>(); private readonly List<(TrailRenderer T, SailWind W, float Side, float Off)> _streaks = new List<(TrailRenderer, SailWind, float, float)>(); private readonly List<LightRing> _marks = new List<LightRing>();
         private float _perchY = 1.15f;      // Mavi'nin tüneği
-        private float _belly, _end, _dolphinK, _whaleT = -1f, _letterT = 9f, _splash, _camYaw; private int _letterTo = -1, _shown = -1; private bool _photo, _moved; private Vector3 _cam, _letterFrom; private Mesh _hullMesh;
+        private float _vis, _belly, _end, _dolphinK, _whaleT = -1f, _letterT = 9f, _splash, _camYaw; private int _letterTo = -1, _shown = -1; private bool _photo, _moved; private Vector3 _cam, _letterFrom; private Mesh _hullMesh;
 
         protected override void BuildWorld()
         {
@@ -171,7 +171,7 @@ namespace Pofi.Screens
             {
                 case SailEvent.Wind: Audio.Sfx.Play(Audio.SfxKind.Whoosh); Audio.Haptics.Light(); break;
                 case SailEvent.Bump: Audio.Sfx.Play(Audio.SfxKind.Pop); Puff.Splash(Root3.position + _boat.localPosition + _boat.forward * 1.6f, 1f); break;
-                case SailEvent.Delivered: _letterTo = _run.LastStop; _letterT = 0f; _letterFrom = _boat.localPosition + Vector3.up * 1.6f; _letters[_letterTo].gameObject.SetActive(true); Audio.Sfx.Play(Audio.SfxKind.Whoosh); RealAssets.Play(_pet, "wave"); break;
+                case SailEvent.Delivered: if (_letterTo >= 0 && _letterT < 1f) { _letterT = 1f; Arrived(_letterTo); }      /* önceki mektup hâlâ havadaysa hemen iner, hediyesi kaybolmaz */ _letterTo = _run.LastStop; _letterT = 0f; _letterFrom = _boat.localPosition + Vector3.up * 1.6f; _letters[_letterTo].gameObject.SetActive(true); Audio.Sfx.Play(Audio.SfxKind.Whoosh); RealAssets.Play(_pet, "wave"); break;
                 case SailEvent.Dolphins: _dolphinK = 0.01f; Say.Say(T("sail.dolphins"), 2.6f); Audio.Sfx.Play(Audio.SfxKind.Sparkle); break;
                 case SailEvent.Whale: _whaleT = 0f; break;
                 case SailEvent.Home: Audio.Sfx.Play(Audio.SfxKind.Success); Audio.Haptics.Medium(); Confetti.Burst(App.Overlay.transform, 50, 2.4f); RealAssets.Play(_pet, "happy", false); Say.Say(T("sail.home"), 3.4f); Earn(-1, 22); break;
@@ -193,14 +193,14 @@ namespace Pofi.Screens
 
         private void End(float dt) { _end += dt; if (!_photo && _end > 3.2f) { _photo = true; Photo(); } if (_end > 4.6f) Results(T("sail.done"), -1, new[] { ("res_mavi_post", _run.Delivered.ToString()) }, 22, T("sail.fact_title"), T("sail.fact." + (1 + Played % 4)), "sea_whale"); }
 
-        private void Wake(TrailRenderer w, Color foam) { w.startColor = foam; w.endColor = new Color(1f, 1f, 1f, 0f); w.emitting = _run.V > 0.6f; }
+        private void Wake(TrailRenderer w, Color foam) { w.startColor = foam; w.endColor = new Color(1f, 1f, 1f, 0f); w.emitting = _vis > 0.6f; }
 
         private void Draw(float dt)
         {
-            var t = Time.time; var wave = Mathf.Sin(t * 0.9f + _run.Z * 0.3f) * 0.07f + Mathf.Sin(t * 1.3f + _run.X * 0.4f) * 0.05f; _boat.localPosition = Float(new Vector3(_run.X, 0.04f, _run.Z), wave, 0.7f, out var tilt); _boat.localRotation = tilt * Quaternion.Euler(0f, _run.Yaw, 0f); var fast = Mathf.Clamp01(_run.V / (_run.Speed * 1.5f));
+            var t = Time.time; var wave = Mathf.Sin(t * 0.9f + _run.Z * 0.3f) * 0.07f + Mathf.Sin(t * 1.3f + _run.X * 0.4f) * 0.05f; _boat.localPosition = Float(new Vector3(_run.X, 0.04f, _run.Z), wave, 0.7f, out var tilt); _boat.localRotation = tilt * Quaternion.Euler(0f, _run.Yaw, 0f); _vis = _run.Done ? Mathf.MoveTowards(_vis, 0f, dt * 3f) : _run.V; var fast = Mathf.Clamp01(_vis / (_run.Speed * 1.5f));
             _hull.localRotation = Quaternion.Slerp(_hull.localRotation, Quaternion.Euler(-fast * 5f + Mathf.Sin(t * 1.1f) * 1.8f, 0f, -_run.Turn * 13f + Mathf.Sin(t * 0.8f) * 2.2f + _run.Wind * 5f), 1f - Mathf.Exp(-dt * 4f));
             var want = (0.25f + 0.75f * _run.Wind) * (0.35f + 0.65f * fast) * (_run.Turn > 0.15f ? -1f : 1f); _belly = Mathf.Lerp(_belly, want, 1f - Mathf.Exp(-dt * 2.4f)); Belly(_belly); _sail.vertices = _sailV; _sail.RecalculateNormals(); _sailT.localRotation = Quaternion.Euler(0f, Mathf.Clamp(_belly * 7f, -1f, 1f) * (34f + 22f * Mathf.Abs(_belly)), 0f);
-            var foam = new Color(1f, 1f, 1f, 0.2f + 0.6f * fast); Wake(_wakeL, foam); Wake(_wakeR, foam); if (_run.V > 3f && (_splash -= dt) <= 0f) { _splash = Mathf.Lerp(0.5f, 0.16f, fast); Puff.Splash(Root3.position + _boat.localPosition + _boat.forward * 2.1f + _boat.right * R(-0.3f, 0.3f), 0.32f + 0.3f * _run.Wind); }
+            var foam = new Color(1f, 1f, 1f, 0.2f + 0.6f * fast); Wake(_wakeL, foam); Wake(_wakeR, foam); if (_vis > 3f && (_splash -= dt) <= 0f) { _splash = Mathf.Lerp(0.5f, 0.16f, fast); Puff.Splash(Root3.position + _boat.localPosition + _boat.forward * 2.1f + _boat.right * R(-0.3f, 0.3f), 0.32f + 0.3f * _run.Wind); }
             foreach (var s in _streaks) { var k = Mathf.Repeat(t * 0.42f + s.Off, 1f); var a = s.W.Yaw * Mathf.Deg2Rad; var al = (k - 0.5f) * s.W.Length * 1.1f; var side = s.Side + Mathf.Sin(k * 8f + s.Off * 9f) * 0.35f; var p = new Vector3(s.W.X + Mathf.Sin(a) * al + Mathf.Cos(a) * side, 0.75f + 0.35f * Mathf.Sin(k * 5f + s.Side), s.W.Z + Mathf.Cos(a) * al - Mathf.Sin(a) * side); if ((s.T.transform.localPosition - p).sqrMagnitude > 16f) { s.T.transform.localPosition = p; s.T.Clear(); } else s.T.transform.localPosition = p; }
             for (var i = 0; i < _hosts.Count; i++) { var s = _run.Stops[i]; var near = Mathf.Clamp01(1.3f - Vector2.Distance(new Vector2(_run.X, _run.Z), new Vector2(s.X, s.Z)) / 26f); var hop = s.Done ? 1.6f : 1f; var h = _hosts[i].GetChild(0); var y0 = s.Who == 4 ? _perchY : 0f; h.localPosition = new Vector3(0f, y0 + Mathf.Abs(Mathf.Sin(t * 5f + i)) * 0.26f * near * hop, 0f); _marks[i].Gone = Mathf.MoveTowards(_marks[i].Gone, s.Done ? 1f : 0f, dt * 1.2f); _marks[i].Tint(_marks[i].Gone, 0.85f); }
             if (_letterTo >= 0 && _letterT < 1f) { _letterT = Mathf.Min(1f, _letterT + dt / 1.1f); var to = _hosts[_letterTo].localPosition + Vector3.up * 1.2f; var l = _letters[_letterTo]; l.localPosition = Vector3.Lerp(_letterFrom, to, _letterT) + Vector3.up * 2.6f * 4f * _letterT * (1f - _letterT); l.rotation = Cam.transform.rotation * Quaternion.Euler(0f, 0f, Mathf.Sin(_letterT * 12f) * 24f); if (_letterT >= 1f) Arrived(_letterTo); }

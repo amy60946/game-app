@@ -53,7 +53,7 @@ namespace Pofi.Screens
             _code.onValueChanged.AddListener(OnTyped);
             KeyboardLift.On(card, (RectTransform)_code.transform);
             // kutudan çıkmak da bu olayı çağırır: az önce reddedilen kod "QR okut"a basınca yeniden gönderilip düğmeyi yutmasın
-            _code.onEndEdit.AddListener(_ => { var c = ChildCode.Normalize(_code.text); if (c != _refused && ChildCode.IsWellFormed(c)) Submit(); });
+            _code.onEndEdit.AddListener(_ => { var c = ChildCode.Normalize(_code.text); if (c != _refused && c != _linked && ChildCode.IsWellFormed(c)) Submit(); });
             _error = Ui.Label(card, "", 30, Error, new Vector2(0.5f, 0.334f), new Vector2(780f, 84f), FontStyle.Bold);
 
             var qr = QrScanner.Available;
@@ -139,7 +139,7 @@ namespace Pofi.Screens
             if (_busy) return;
             var code = ChildCode.Normalize(_code.text);
             if (!ChildCode.IsWellFormed(code)) return;
-            _busy = true;
+            _busy = true; _code.interactable = false;      // yanıt gelene kadar kod değişmez: gelen yanıt ekrandaki koda ait
             SetReady(false);
             AuthResult r;
             try { r = await App.Auth.SignInWithCodeAsync(code); }
@@ -151,10 +151,11 @@ namespace Pofi.Screens
                 App.OnSignedIn(r.Session);
                 return;
             }
-            _refused = code;
+            _refused = code; _code.interactable = true;
             Note(ErrorText(r.Error), true);
             SetReady(true);
             App.Stage.Hop();
+            OnDeepLink();      // denerken gelen bağlantı
         }
 
         private void OnDisable() { DeepLink.Arrived -= OnDeepLink; if (App != null && App.Stage != null) App.Stage.Tapped = null; }
@@ -169,10 +170,12 @@ namespace Pofi.Screens
         /// <summary>Bağlantıdan gelen kod: kutuya yazılır, giriş başlamaz (çocuk basar).</summary>
         private void Prefill(string code)
         {
-            _code.text = code;   // OnTyped: harf yuvaları + düğme hazır
+            _linked = code; _code.text = code;   // OnTyped: harf yuvaları + düğme hazır
             Note(T("auth.qr_ready"), false);
             Bump.Play(_go.transform, 0.3f);
         }
+
+        private string _linked;      // bağlantıdan yazılan kod: kutudan çıkmak onu göndermez, çocuk düğmeye basar
 
         private const string QrGateKey = "pofi.qr.gate";
 

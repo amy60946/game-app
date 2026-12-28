@@ -119,7 +119,7 @@ namespace Pofi.UI
                 _go.gameObject.SetActive(false);
             }
             _text.horizontalOverflow = HorizontalWrapMode.Wrap;
-            _voice = VoiceButton.Attach(_box);   // sesli okuma hoparlörü kutunun köşesinde
+            _voice = VoiceButton.Attach(_box); _voice.Line = true;   // sesli okuma hoparlörü kutunun köşesinde
             _portrait = Ui.Rect(_root, "Portrait", new Vector2(0f, 0f), new Vector2(PortraitSize, PortraitSize));
             _portrait.pivot = new Vector2(0.5f, 0f);
             var pic = Ui.Rect(_portrait, "Pic", new Vector2(0.5f, 0f), new Vector2(PortraitSize * 0.8f, PortraitSize * 0.8f)); pic.pivot = new Vector2(0.5f, 0f);

@@ -179,15 +179,12 @@ namespace Pofi.UI
         }
 
         /// <summary>XP çubuğu ve "in / gereken" (son seviyede <paramref name="maxText"/>).</summary>
-        public void SetXp(Logic.Progression.LevelTable levels, int totalXp, int level, string maxText)
+        public void SetXp(Logic.Progression.LevelTable levels, int totalXp, int level, string maxText, int realXp)
         {
             Level.text = level.ToString();
-            var lv = levels.LevelFor(totalXp);
-            var part = levels.ProgressInLevel(totalXp);
+            var (have, need, part) = levels.Bar(totalXp, realXp, level);
             if (XpFill.type == Image.Type.Filled) XpFill.fillAmount = part <= 0.001f ? 0f : Mathf.Lerp(0.09f, 0.94f, part); else Ui.SetBar(XpFill, part);      // borunun iki ucu pirinç başlık
-            if (lv >= levels.MaxLevel) { XpText.text = maxText; return; }
-            var start = levels.TotalXpFor(lv);
-            XpText.text = (totalXp - start) + " / " + (levels.TotalXpFor(lv + 1) - start);
+            XpText.text = need <= 0 ? maxText : have + " / " + need;
         }
     }
 }

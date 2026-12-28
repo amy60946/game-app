@@ -14,11 +14,12 @@ namespace Pofi.Logic.App
         /// <summary>Art arda iki pencerede bu hızın altı "akıcı değil" sayılır.</summary>
         public const float SlowFps = 42f;
         private const float Hiccup = 0.25f;
+        private const int LongRow = 8;
         /// <summary>Telefon tarayıcısındaki önizleme belleği bilemez: orta kademeyle başlar (iPhone 13, 4 GB).</summary>
         public const int PhoneWeb = 4000;
 
         public int Level { get; private set; }
-        private float _wait = WarmUp, _time; private int _frames, _slow;
+        private float _wait = WarmUp, _time; private int _frames, _slow, _long;
 
         /// <param name="memoryMb">Cihaz belleği (MB); bilinmiyorsa 0.</param>
         /// <param name="saved">Bu cihazda daha önce inilen kademe; yoksa −1.</param>
@@ -58,7 +59,8 @@ namespace Pofi.Logic.App
         public bool Tick(float dt)
         {
             if (Level <= Light || dt <= 0f) return false;
-            if (dt > Hiccup) { _time = 0f; _frames = 0; return false; }      // tek takılma (yükleme) kaliteyi düşürmez
+            // tek takılma (yükleme) kaliteyi düşürmez, ama arada takılan telefonda ölçüm de baştan başlamaz: o kare sayılmaz. Üst üste gelen uzun kareler ise yavaşlığın kendisidir
+            if (dt <= Hiccup) _long = 0; else if (++_long < LongRow) return false;
             if (_wait > 0f) { _wait -= dt; return false; }
             _time += dt; _frames++;
             if (_time < Window) return false;

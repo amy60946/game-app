@@ -103,8 +103,8 @@ namespace Pofi.Logic.Analytics
             if (_today >= DailyCap) return;
             var clean = Clean(props);
             // aynı oturumda aynı ad, özellik yok ya da yalnız sayı (n) → tek satır, n artar (sık eylemler, ör. besleme)
-            var add = OnlyCount(clean) ? CountOf(clean) : 0;
-            var same = add > 0 ? _queue.LastOrDefault(e => e.Event == eventName && e.SessionId == SessionId && OnlyCount(e.Props) && (_inFlight == null || !_inFlight.Contains(e))) : null;   // yoldaki satıra eklenen sayı kaybolurdu
+            var add = OnlyCount(clean) ? CountOf(clean) : 0; var day = now.ToUniversalTime().ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);      // gece yarısını aşan oturumda her gün kendi satırında
+            var same = add > 0 ? _queue.LastOrDefault(e => e.Event == eventName && e.SessionId == SessionId && e.At.StartsWith(day, StringComparison.Ordinal) && OnlyCount(e.Props) && (_inFlight == null || !_inFlight.Contains(e))) : null;   // yoldaki satıra eklenen sayı kaybolurdu
             if (same != null)
             {
                 same.Props = same.Props ?? new Dictionary<string, object>();
@@ -153,7 +153,7 @@ namespace Pofi.Logic.Analytics
         {
             _queue.Clear();
             _pausedAt = null;
-            _screen = null;
+            _screen = null; _today = 0;      // günlük üst sınır her çocuğun kendisine
             NewSession();
         }
 

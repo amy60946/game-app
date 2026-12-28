@@ -143,7 +143,7 @@ namespace Pofi.Screens
         private void CurioCard(Logic.Story.CurioDef c)
         {
             Audio.Sfx.Play(Audio.SfxKind.Pop);
-            Modal(700f, out var box); ModalTitle(box, c.Name);
+            RectTransform root = null; root = Modal(700f, out var box, true, () => { Audio.Voice.StopIf(c.Fact); if (root != null) Destroy(root.gameObject); }); ModalTitle(box, c.Name);
             var pic = Ui.IconImage(box, c.Id, new Vector2(0.5f, 0.56f), 270f); if (pic != null) pic.gameObject.AddComponent<SpinPop>().Pop = true;
             var fact = Ui.Label(box, c.Fact, Th.Font(40), Th.Text, new Vector2(0.5f, 0.2f), new Vector2(840f, 150f), FontStyle.Bold);
             VoiceButton.Attach(fact.rectTransform, new Vector2(30f, 0f)).SetText(c.Fact); Audio.Voice.Say(c.Fact);
@@ -157,7 +157,7 @@ namespace Pofi.Screens
             if (days.Count == 0) { Note(T("diary.empty", App.State.PetName)); return; }
             for (var i = days.Count - 1; i >= 0; i--)
             {
-                var e = days[i];
+                var e = days[i]; if (e == null || e.Lines == null || e.Day <= 0 || e.Day > System.DateTime.MaxValue.Ticks / System.TimeSpan.TicksPerDay) continue;      // bozuk satır bütün günlüğü kapatmasın
                 var date = new System.DateTime(e.Day * System.TimeSpan.TicksPerDay);
                 var lines = e.Lines.FindAll(l => App.Loc.Has(l.Key)); if (lines.Count == 0) continue;      // kaldırılan bir oyunun eski satırı "[anahtar]" diye görünmesin
                 var h = 96f + lines.Count * 66f;

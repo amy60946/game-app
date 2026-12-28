@@ -47,7 +47,7 @@ namespace Pofi.Screens
         private Color _ambSky, _ambEq, _ambGround;
         private bool _musicLow;
         private float _lastTouch = -9f;
-        private int _finger = -1;
+        private int _finger = -1; private bool _late;      // yeni basan parmağın ilk karesi henüz verilmedi
         private bool _mouse, _restored;
         private readonly Dictionary<Color, Material> _fallbacks = new Dictionary<Color, Material>();
         private Coroutine _reveal;
@@ -246,13 +246,19 @@ namespace Pofi.Screens
             if (Input.touchCount > 0)
             {
                 _lastTouch = Time.unscaledTime;
+                // Parmak değişimi aynı karede olabilir (biri kalkarken öteki basar): bu kare "bırakıldı" sayılır, yeni parmak sonraki karede başlar
+                var up = false;
                 for (var i = 0; i < Input.touchCount; i++)
                 {
                     var t = Input.GetTouch(i);
-                    if (_finger < 0 && t.phase == TouchPhase.Began && !OverUi(t.fingerId)) { _finger = t.fingerId; began = true; }
-                    if (t.fingerId != _finger) continue;
-                    if (t.phase == TouchPhase.Ended || t.phase == TouchPhase.Canceled) { _finger = -1; return false; }
-                    pos = t.position; return true;
+                    if (t.fingerId == _finger && (t.phase == TouchPhase.Ended || t.phase == TouchPhase.Canceled)) { _finger = -1; _late = false; up = true; }
+                }
+                for (var i = 0; i < Input.touchCount; i++)
+                {
+                    var t = Input.GetTouch(i);
+                    if ((_finger < 0 || _finger == t.fingerId) && t.phase == TouchPhase.Began && !OverUi(t.fingerId)) { _finger = t.fingerId; _late = true; }
+                    if (up || t.fingerId != _finger) continue;
+                    began = _late; _late = false; pos = t.position; return true;
                 }
                 return false;
             }

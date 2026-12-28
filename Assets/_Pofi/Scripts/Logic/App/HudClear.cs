@@ -33,11 +33,11 @@ namespace Pofi.Logic.App
                 var d = Math.Abs(cx - ox) + Math.Abs(cy - oy); if (d < best) { best = d; bx = cx; by = cy; }
             }
             const float gap = 0.5f;
-            foreach (var r in rects)
+            for (var i = 0; i < rects.Count; i++)      // arayüz üstünden foreach her karede bellek ayırıyordu
             {
-                float l = r.X0 - hw - gap, rr = r.X1 + hw + gap, b = r.Y0 - hh - gap, t = r.Y1 + hh + gap;
+                var r = rects[i]; float l = r.X0 - hw - gap, rr = r.X1 + hw + gap, b = r.Y0 - hh - gap, t = r.Y1 + hh + gap;
                 Try(l, y, x, y); Try(rr, y, x, y); Try(x, b, x, y); Try(x, t, x, y);
-                foreach (var q in rects) { Try(l, q.Y0 - hh - gap, x, y); Try(rr, q.Y0 - hh - gap, x, y); Try(l, q.Y1 + hh + gap, x, y); Try(rr, q.Y1 + hh + gap, x, y); }
+                for (var j = 0; j < rects.Count; j++) { var q = rects[j]; Try(l, q.Y0 - hh - gap, x, y); Try(rr, q.Y0 - hh - gap, x, y); Try(l, q.Y1 + hh + gap, x, y); Try(rr, q.Y1 + hh + gap, x, y); }
             }
             if (best == float.MaxValue) return false;
             x = bx; y = by; return true;
@@ -52,7 +52,7 @@ namespace Pofi.Logic.App
 
         public static bool Free(float x, float y, float hw, float hh, IReadOnlyList<HudRect> rects)
         {
-            foreach (var r in rects) if (r.Hits(x, y, hw, hh)) return false;
+            for (var i = 0; i < rects.Count; i++) if (rects[i].Hits(x, y, hw, hh)) return false;
             return true;
         }
     }

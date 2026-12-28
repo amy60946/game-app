@@ -592,9 +592,9 @@ namespace Pofi.Logic.Island
         /// <summary>Nokta bir yapının tabanının içinde mi (yürünemez)?</summary>
         public RegionDef BuildingAt(float x, float z)
         {
-            foreach (var r in Regions)
+            for (var n = 0; n < Regions.Count; n++)      // süzülürken her karede sorulur
             {
-                if (r.Foot != null && r.Foot.Length >= 3)
+                var r = Regions[n]; if (r.Foot != null && r.Foot.Length >= 3)
                 {
                     // yapının kendi eksenlerinde: önü kapıya doğru (−sin, −cos), sağı (cos, −sin)
                     var a = r.Yaw * (float)Math.PI / 180f;
@@ -683,6 +683,17 @@ namespace Pofi.Logic.Island
         }
         private void Block(int k) { _walk[k] = false; _solid[k] = true; }
 
+        /// <summary>
+        /// Kum kalesinin yeri: bir kez seçilir. Ada oturum boyunca saklandığı için her dönüşte yeniden aranınca eski yer kendi engeliyle dolu
+        /// çıkıyor, kale yana kayıyor ve kumsalda görünmez engeller birikiyordu (28 Aralık 2026).
+        /// </summary>
+        public (float x, float z) CastleSpot(float x, float z, float r)
+        {
+            if (_castle == null) { var w = NearestWalkable(x, z, 10f); _castle = w; if (!float.IsNaN(w.x)) BlockLate(w.x, w.z, r); }
+            return _castle.Value;
+        }
+        private (float x, float z)? _castle;
+
         /// <summary>Ada kurulduktan sonra konan küçük engel (kum kalesi). Yalnız karada kullanılır: yüzme haritası yeniden kurulmaz.</summary>
         public void BlockLate(float x, float z, float r)
         {
@@ -690,7 +701,7 @@ namespace Pofi.Logic.Island
                 for (var i = (int)Math.Ceiling((x - r - MinX) / Cell); i <= (x + r - MinX) / Cell; i++)
                 {
                     if (i < 0 || j < 0 || i >= _nx || j >= _nz) continue; float dx = MinX + i * Cell - x, dz = MinZ + j * Cell - z;
-                    if (dx * dx + dz * dz <= r * r && _walk[j * _nx + i]) Block(j * _nx + i);
+                    if (dx * dx + dz * dz > r * r || !_walk[j * _nx + i]) continue; Block(j * _nx + i); if (_main != null) _main[j * _nx + i] = false;      // süzülen arkadaş da içine inmez
                 }
             _onFoot = null;      // yürüyerek varılan yerler yeniden bulunur
         }
@@ -987,17 +998,26 @@ namespace Pofi.Logic.Island
             return (Math.Max(dx, dz) + 0.4142f * Math.Min(dx, dz)) * Cell;
         }
 
+        /// <summary>
+        /// İki nokta arası düz yürünebilir mi: çizginin geçtiği her hücreye bakılır, hücre köşesinden geçerken iki yanına da. Yarım hücrelik adımlarla
+        /// bakılınca çizgi engelin köşesini kesiyor, arkadaş orada takılıp yolu yeniden arıyordu (28 Aralık 2026).
+        /// </summary>
         public bool LineWalkable(float ax, float az, float bx, float bz)
         {
-            var d = Dist(ax, az, bx, bz);
-            var n = Math.Max(1, (int)(d / (Cell * 0.5f)));
-            for (var i = 1; i <= n; i++)
+            double u = (ax - MinX) / Cell + 0.5, v = (az - MinZ) / Cell + 0.5, du = (bx - ax) / Cell, dv = (bz - az) / Cell;
+            int i = (int)Math.Floor(u), j = (int)Math.Floor(v), si = du > 0 ? 1 : -1, sj = dv > 0 ? 1 : -1;
+            var tu = Math.Abs(du) < 1e-9 ? double.MaxValue : ((du > 0 ? i + 1 : i) - u) / du; var tv = Math.Abs(dv) < 1e-9 ? double.MaxValue : ((dv > 0 ? j + 1 : j) - v) / dv;
+            var su = Math.Abs(du) < 1e-9 ? double.MaxValue : 1 / Math.Abs(du); var sv = Math.Abs(dv) < 1e-9 ? double.MaxValue : 1 / Math.Abs(dv);
+            while (true)
             {
-                var k = i / (float)n;
-                if (!Walkable(ax + (bx - ax) * k, az + (bz - az) * k)) return false;
+                if (tu > 1 && tv > 1) return Open(i, j) || (i == (int)Math.Floor(u) && j == (int)Math.Floor(v));      // başladığı hücreye bakılmaz: arkadaş zaten orada
+                if (Math.Abs(tu - tv) < 1e-4) { if (!Open(i + si, j) || !Open(i, j + sj)) return false; i += si; j += sj; tu += su; tv += sv; }
+                else if (tu < tv) { i += si; tu += su; }
+                else { j += sj; tv += sv; }
+                if (!Open(i, j)) return false;
             }
-            return true;
         }
+        private bool Open(int i, int j) => i >= 0 && j >= 0 && i < _nx && j < _nz && _walk[j * _nx + i];
 
         // ------------------------------------------------------------------ süsler
 

@@ -393,7 +393,7 @@ namespace Pofi.Screens
             if (!Mathf.Approximately(Width, _curW)) PlaceCurrencies();   // Moyo Oyun 2: tuval genişliği sonradan ölçüldüyse / değiştiyse
             _stoneText.text = stones.ToString();
             // XP: uçuştaki küreler henüz sayılmaz (geldikçe çubuk dolar)
-            _prof.SetXp(App.Levels, Mathf.Max(0, st.Xp.TotalXp - RewardFlight.Pending("xp")), App.Level, T("hud.xp_max"));
+            _prof.SetXp(App.Levels, Mathf.Max(0, st.Xp.TotalXp - RewardFlight.Pending("xp")), App.Level, T("hud.xp_max"), st.Xp.TotalXp);
             RefreshBag();
             var unread = App.MailUnread + App.PendingGifts.Count;   // Moyo Oyun 5: martı yalnız okunmamış varken
             if (_mailbox != null) _mailbox.Unread = unread > 0;      // eşitlemede gelen mektup: kutunun bayrağı ve zarfı hemen

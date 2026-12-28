@@ -45,12 +45,21 @@ namespace Pofi.Audio
         {
             if (string.IsNullOrEmpty(text)) return null;
             EnsureIndex();
-            var k = VoiceKey.Of(text);
+            var k = Hash(text);
             if (_index.Contains(k)) return k;
             var alt = Alias?.Invoke(text);
             if (string.IsNullOrEmpty(alt)) return null;
-            k = VoiceKey.Of(alt);
+            k = Hash(alt);
             return _index.Contains(k) ? k : null;
+        }
+
+        // Ekrandaki balonlar "okunuyor mu" diye her kare sorar: aynı metnin anahtarı yeniden hesaplanmaz (28 Aralık 2026)
+        private static readonly Dictionary<string, string> Keys = new Dictionary<string, string>();
+        private static string Hash(string text)
+        {
+            if (Keys.TryGetValue(text, out var k)) return k;
+            if (Keys.Count > 200) Keys.Clear();
+            return Keys[text] = VoiceKey.Of(text);
         }
 
         public static bool Has(string text) => KeyFor(text) != null;
@@ -86,6 +95,7 @@ namespace Pofi.Audio
             if (!Enabled) return false;
             var k = KeyFor(text);
             var busy = Speaking && CurrentKey != null;
+            if (_lineKey != null && _lineKey != k) { Queue.Remove(_lineKey); _lineKey = null; }      // çocuk o satırı geçti: sırası gelince eski satır okunmasın
             if (k == null) { if (busy && _line) StopCurrent(); return false; }
             if (busy && !_line && CurrentKey != k) { Queue.Add(k, Time.unscaledTime, true); _lineKey = k; return true; }
             return Play(k, true);
@@ -102,7 +112,7 @@ namespace Pofi.Audio
         private static void StopCurrent()
         {
             if (_src != null && _src.isPlaying) _src.Stop();
-            if (CurrentKey == null) return;
+            if (CurrentKey == null) { if (Queue.Count == 0) Music.Duck(false); return; }      // cümleler arası nefeste susturuldu: müzik kısık kalmasın
             CurrentKey = null;
             _gap = VoiceQueue.Breath;
             if (Queue.Count == 0) Music.Duck(false);
@@ -117,13 +127,13 @@ namespace Pofi.Audio
             if (CurrentKey == k) StopCurrent();
         }
 
-        /// <summary>Aç/kapa. Açılınca <paramref name="replay"/> metni baştan okunur.</summary>
-        public static void SetEnabled(bool on, string replay = null)
+        /// <summary>Aç/kapa. Açılınca <paramref name="replay"/> metni baştan okunur; <paramref name="line"/>: hikâye satırıdır (çocuk satırı geçince kesilir).</summary>
+        public static void SetEnabled(bool on, string replay = null, bool line = false)
         {
             Enabled = on;
             Persist?.Invoke(on);
             if (!on) Stop();
-            else if (replay != null) Say(replay, true);
+            else if (replay != null && Say(replay, true)) _line = line;
         }
 
         /// <summary>Durum (ayıklama komutu "voice").</summary>

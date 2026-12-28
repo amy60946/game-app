@@ -295,6 +295,7 @@ namespace Pofi.Screens
         {
             if (_busy || _room.Solved) return;
             var h = _room.Hint(); if (!h.HasValue) return;
+            if (_hintOn && _hintAt == h.Value) asked = false;      // aynı ipucu zaten ekranda: bir daha sayılmaz
             ClearHint(); _hintOn = true; _hintAt = h.Value; _idle = 0f; if (asked) _hints++;
             var c = At(h.Value.X, h.Value.Z);
             _hintRing = GainFx.Glow(_board, Theme.Hex("#FFE27A"), 1.2f, true); _hintRing.localPosition = c + Vector3.up * 0.06f; _hintRing.localRotation = Quaternion.Euler(90f, 0f, 0f); _hintRing.localScale = Vector3.one * 1.7f;

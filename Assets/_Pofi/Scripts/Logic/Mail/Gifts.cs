@@ -45,25 +45,27 @@ namespace Pofi.Logic.Mail
 
     public static class GiftBook
     {
+        /// <summary>Yazı ya da sayı; başka türden (bozuk) alan yok sayılır: tek bozuk hediye ötekileri düşürmesin.</summary>
+        private static string Text(JToken t) => t is JValue v && v.Value != null ? Convert.ToString(v.Value, System.Globalization.CultureInfo.InvariantCulture) : null;
+
         /// <summary>child_gifts_pending yanıtı: [{id, item_id, from_name, note, created_at, from_avatar?}]. Bozuk satır atlanır.</summary>
         public static List<ParentGift> Parse(string json)
         {
             var list = new List<ParentGift>();
             JArray arr;
-            try { arr = JArray.Parse(string.IsNullOrWhiteSpace(json) ? "[]" : json); }
+            try { arr = Services.JsonRows.Read(string.IsNullOrWhiteSpace(json) ? "[]" : json); }
             catch (Newtonsoft.Json.JsonException) { return list; }
             foreach (var t in arr)
             {
                 if (!(t is JObject o)) continue;
-                var id = (string)o["id"];
-                var item = (string)o["item_id"];
+                var id = Text(o["id"]);
+                var item = Text(o["item_id"]);
                 if (string.IsNullOrEmpty(id) || string.IsNullOrEmpty(item)) continue;
                 list.Add(new ParentGift
                 {
-                    Id = id, ItemId = item, FromName = ((string)o["from_name"] ?? "").Trim(), Note = ((string)o["note"])?.Trim(),
-                    FromAvatar = (string)o["from_avatar"],
-                    CreatedAt = o["created_at"]?.Type == JTokenType.Date ? ((DateTime)o["created_at"]).ToUniversalTime()
-                        : DateTime.TryParse((string)o["created_at"], System.Globalization.CultureInfo.InvariantCulture,
+                    Id = id, ItemId = item, FromName = (Text(o["from_name"]) ?? "").Trim(), Note = Text(o["note"])?.Trim(),
+                    FromAvatar = Text(o["from_avatar"]),
+                    CreatedAt = DateTime.TryParse(Text(o["created_at"]), System.Globalization.CultureInfo.InvariantCulture,
                             System.Globalization.DateTimeStyles.AdjustToUniversal | System.Globalization.DateTimeStyles.AssumeUniversal, out var at) ? at : DateTime.MinValue,
                 });
             }

@@ -66,6 +66,9 @@ namespace Pofi.Logic.State
             _levels = new Progression.LevelTable(data.Levels);
         }
 
+        /// <summary>Yerel saat: eşitleme gece yarısını aşarsa ödül yeni günün sayacına yazılsın (verilmezse başlangıç anı kullanılır).</summary>
+        public Func<DateTime> Clock;
+
         public async Task<SyncReport> SyncAsync(GameState s, DateTime local, DateTime nowUtc, CancellationToken ct = default)
         {
             var report = new SyncReport();
@@ -135,6 +138,7 @@ namespace Pofi.Logic.State
                 events.RemoveAll(e => e.Kind == TaskEventKind.Approved && e.Task != null && s.Skills.RewardedKeys.Contains(e.Task.Key));
                 report.TaskEvents = events;
                 var xpBefore = s.Xp.TotalXp;
+                if (Clock != null && Clock() > local) local = Clock();      // yanıt gece yarısından sonra geldiyse ödül yeni günün sayacına yazılır
                 foreach (var ev in report.TaskEvents.Where(e => e.Kind == TaskEventKind.Approved))
                 {
                     var reward = RealTaskRewards.Apply(s.Skills, ev.Task);
@@ -152,7 +156,9 @@ namespace Pofi.Logic.State
                 TaskBoosts.RecordOutcomes(s.Boosts ?? (s.Boosts = new BoostState()), s.Tasks.Tasks, local);
 
                 // 4) Bakiye ve Güneş Taşı (sunucu esastır)
+                var changes = s.Wallet.Changes;
                 var balances = await _wallet.GetBalancesAsync(ct);
+                if (s.Wallet.Changes != changes) balances = await _wallet.GetBalancesAsync(ct);      // beklerken hoş geldin incisi geldi: eski bakiye onu geri alıp sonra yeniden kutlatırdı
                 report.CoinsEarned = s.Wallet.ApplyServerSnapshot(balances.Coins, Array.Empty<string>());
                 report.SunStonesEarned = Island.SunStoneBook.ApplyServerTotal(s.SunStones, balances.SunStones);
                 (s.Rewards ?? (s.Rewards = new Rewards.RewardBook())).SetSpendable(balances.SunStonesSpendable);   // üst sayaç (Moyo Oyun 4, karar A)
