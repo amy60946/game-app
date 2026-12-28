@@ -47,7 +47,7 @@ namespace Pofi.EditorTools
         private static void ConfigurePlayer()
         {
             PlayerSettings.companyName = "GameApp";
-            PlayerSettings.productName = EditorUserBuildSettings.activeBuildTarget == BuildTarget.Android ? "Moyo Oyun" : "Pofi Adası";      // Android'de telefondaki ad budur (iPhone'da IosPostBuild yazar; WebGL kayıt yolu eski ada bağlı)
+            PlayerSettings.productName = EditorUserBuildSettings.activeBuildTarget == BuildTarget.Android ? "Leikki Oyun" : "Pofi Adası";      // Android'de telefondaki ad budur (iPhone'da IosPostBuild yazar; WebGL kayıt yolu eski ada bağlı)
             PlayerSettings.legacyClampBlendShapeWeights = false;   // göz kapağının yayı eksi ağırlık ister (PetFace.Lid)
             PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, AndroidBundleId);
             PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.iOS, BundleId);
@@ -77,7 +77,7 @@ namespace Pofi.EditorTools
             PlayerSettings.iOS.requiresFullScreen = true;
             // QR ile bağlanma (26 Ekim 2026, ortak akislar §2.0): telefonun kamerasıyla okutulan pofiadasi://baglan?kod=… oyunu açar
             PlayerSettings.iOS.iOSUrlSchemes = new[] { "pofiadasi" };
-            PlayerSettings.iOS.cameraUsageDescription = "Moyo'da gösterilen QR kodu okumak için kamerayı kullanırız. Görüntü kaydedilmez, gönderilmez.";
+            PlayerSettings.iOS.cameraUsageDescription = "Leikki'de gösterilen QR kodu okumak için kamerayı kullanırız. Görüntü kaydedilmez, gönderilmez.";
             PlayerSettings.statusBarHidden = true;
             PlayerSettings.iOS.appleEnableAutomaticSigning = true;
             PlayerSettings.SetScriptingBackend(NamedBuildTarget.iOS, ScriptingImplementation.IL2CPP);
