@@ -23,7 +23,7 @@ def satirlar():
     def e(grup, ad, komut, *bekle): r.append((grup, ad, komut, bekle))
     # --- bakım ve oyun
     e("bakim", "Okti'ye dokun: tepki", ADA + ["pettap", 1.5], "/pettap \\S+/")
-    e("bakim", "Top oyunu", OYUN("ball", 2.4, 26), "/oyun=Ball/", "+" + S("pet_played"))
+    e("bakim", "Top oyunu", OYUN("ball", 2.4, 45), "/oyun=Ball/", "+" + S("pet_played"))
     e("bakim", "Baloncuk oyunu", OYUN("bubble", 2.6, 24), "/oyun=Bubble/", "+" + S("pet_played"))
     e("bakim", "Saklambaç", OYUN("hide", 3.2, 14), "/oyun=Hide/", "+" + S("pet_played"))
     e("bakim", "Evi topla", ["dismiss", "open Home", 2, "tidy", 2] + ["tidy step", 1.4] * 10 + [3], "+" + S("home_tidied"))
@@ -35,7 +35,7 @@ def satirlar():
     e("ada", "Hindistan cevizi al", ADA + ["gather nut", 1.2, "gather near", 4, "gather", 2], "+" + S("coconut_picked"))
     e("ada", "Kulübe yap", ["guide hut", 5, "dismiss", "story", "gather give", 0.5, "gather site", 20, "gather", 8], "!Gather.HutBuilt")
     e("ada", "Posta kutusu", ADA + ["mailbox tap", 5], "@Mail")
-    for i in range(11): e("ada", f"Sürpriz {i + 1}", ADA + [f"surprise {i}", 2, ILERI(0.9), 1.6, "gather", 3], "+" + S("surprise_found"), "/parmak. bitti ada/")
+    for i in range(11): e("ada", f"Sürpriz {i + 1}", ADA + [f"surprise {i}", 2, ILERI(0.9), 1.6, "gather", 3, "gather", 3], "+" + S("surprise_found"), "/parmak. bitti ada/")
     for h in ("sand", "leaves 0", "bell ring", "rain"): e("ada", "Harika: " + h, ADA + ["wonder " + h, 5], "/wonder (?!yürüyen)\\S+/")
     for h in ("dolphin", "whale", "turtle", "fish"): e("ada", "Deniz dostu: " + h, ADA + ["voyage tp", 2, "sealife " + h, 5], "/sealife tamam/")
     for h in ("tortoise", "gull"): e("ada", "Hayvan: " + h, ADA + ["fauna " + h, 4], "/fauna \\S+/")

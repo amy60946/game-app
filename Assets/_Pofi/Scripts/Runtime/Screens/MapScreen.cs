@@ -1103,7 +1103,7 @@ namespace Pofi.Screens
             var quiet = 0;
             for (var n = 0; n < 2; n++)
             {
-                while (_cine || (_world.Walker != null && _world.Walker.Hop.Air) || StoryPlayer.Playing || OysterMoment.Showing || App.Overlay.transform.Find("LevelUp") != null) yield return new WaitForSeconds(0.5f);
+                while (_cine || (_world.Walker != null && _world.Walker.Hop.Air) || StoryPlayer.Playing || OysterMoment.Showing || GrowUpCard.Showing || App.Overlay.transform.Find("LevelUp") != null) yield return new WaitForSeconds(0.5f);
                 var scene = Logic.Story.StoryDirector.Next(book, st, App.Level, spots, StoryCount, Day);
                 if (scene == null) yield break;
                 var finished = !scene.Side && !book.ChapterDone(st, scene.Chapter);

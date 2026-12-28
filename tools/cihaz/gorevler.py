@@ -10,7 +10,7 @@ okti = {"pet_fed", "pet_washed", "pet_played"}        # hedef arkadaşın kendis
 gezi = {"leaves_danced": [(19, 31), (23.4, 32.6), (28.2, 30), (33, 32.4), (37.4, 31)]}   # düğmesiz görev: yaprak öbeklerinin içinden yürünür
 hepsi = [q["counter"] for q in json.load(open(os.path.join(KOK, "Resources", "Data", "daily_quests.json"), encoding="utf-8"))["quests"]]
 out = os.path.join(c.K, "gorev_" + c.C); os.makedirs(out, exist_ok=True); kotu = 0
-c.yolla(["open Home", "showall 1", "xp 14000"]); time.sleep(5); c.yolla(["dismiss", "tap Harika!", "dismiss"]); time.sleep(2)      # kilitli yerin görevi zaten verilmez: önce hepsi açılır
+c.yolla(["open Home", "showall 1", "xp 14000"]); time.sleep(5); c.yolla(["dismiss", "tap Harika!", "dismiss"]); time.sleep(3); c.yolla(["tap Harika!"]); time.sleep(2)      # kilitli yerin görevi zaten verilmez: önce hepsi açılır
 for s in sys.argv[1:] or [x for x in dict.fromkeys(hepsi) if x not in beklemede]:
     pos = c.boy(); c.yolla(["dismiss", "flow", "story", "open Map"]); time.sleep(1.5); c.yolla(["story", "questgo " + s]); time.sleep(2.5); c.resim(s + "_1", out)
     if s not in okti: c.yolla(["questgo var"]); time.sleep(2.8)

@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
 using Pofi.Core;
 using Pofi.Logic.App;
 using Pofi.Logic.Pet;
@@ -663,15 +664,19 @@ namespace Pofi.UI
             _pad.Down = (id, p) =>
             {
                 if (!open) return;
-                var best = Screen.height * 0.17f;
+                var best = float.MaxValue;
                 for (var i = 0; i < spots.Count; i++)
                 {
-                    var d = Vector2.Distance(p, _cam.WorldToScreenPoint(spots[i].T.position + Vector3.up * h * 0.45f));
-                    if (d < best) { best = d; tapped = i; }
+                    // sepetin ya da çalının göründüğü her yer sayılır: tutamağına ya da dibine dokunan çocuk da onu seçmiştir
+                    var mid = (Vector2)_cam.WorldToScreenPoint(spots[i].T.position + Vector3.up * h * 0.5f);
+                    var reach = Mathf.Max(Screen.height * 0.17f, Vector2.Distance(mid, _cam.WorldToScreenPoint(spots[i].T.position + Vector3.up * h * 1.15f)));
+                    var d = Vector2.Distance(p, mid);
+                    if (d < reach && d < best) { best = d; tapped = i; }
                 }
                 // iki saklanma yeri ekranda üst üste geldiyse dokunuş doğru olana sayılır: tur tıkanmaz
                 if (tapped >= 0 && game.Spot < spots.Count && (spots[tapped].T.position - spots[game.Spot].T.position).magnitude < h * 0.5f) tapped = game.Spot;
             };
+            _aims = () => spots.Where(s => s.T != null).Select(s => (Vector2)_cam.WorldToScreenPoint(s.T.position + Vector3.up * h * 1.05f)).ToList();
             var first = FirstTime("hide2");
             Func<Vector2> right = () => game.Spot < spots.Count ? (Vector2)_cam.WorldToScreenPoint(spots[game.Spot].T.position + Vector3.up * h * 0.5f) : Vector2.zero;
             while (!game.Done)
@@ -871,10 +876,15 @@ namespace Pofi.UI
             return $"{_toy} sayı={_count} yer={_side:0.0},{_depth:0.0} alan={_a.Side:0.0}×{_a.Depth:0.0} düzlem={_wide:0.00}×{_tall:0.00} baloncuk={_bubs.Count}";
         }
 
+        private Func<List<Vector2>> _aims;       // deneme dokunuşu: saklanma yerlerinin üst ucu (tutamak), çocuğun da dokunduğu yer
+
         private IEnumerator Search()
         {
-            for (var i = 0; i < 9 && _toy == PlayToy.Hide; i++)
-            { _pad.Down?.Invoke(77, new Vector2(Screen.width * (0.1f + i * 0.1f), Screen.height * 0.45f)); yield return new WaitForSeconds(0.25f); }
+            for (var i = 0; i < 6 && _toy == PlayToy.Hide; i++)
+            {
+                var at = _aims?.Invoke(); if (at == null || at.Count == 0) yield break;
+                _pad.Down?.Invoke(77, at[i % at.Count]); yield return new WaitForSeconds(0.45f);
+            }
         }
 
         private IEnumerator AutoPop() { for (var i = 0; i < 6; i++) { foreach (var b in _bubs.ToArray()) if (b.T != null) { _pad.Down?.Invoke(77, _cam.WorldToScreenPoint(b.T.position)); _pad.Up?.Invoke(77, Vector2.zero); } yield return new WaitForSeconds(0.4f); } }
