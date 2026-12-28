@@ -495,6 +495,7 @@ namespace Pofi.Screens
             if (cut) { _cineCut = true; World.CameraClear.Cuts = 3; s.CutFrame = Time.frameCount; foreach (var a in s.Cast.Values) if (a != null && a.TurnFrame == s.CutFrame) a.SnapYaw(); }
             // kadrajın kenarında kesik duran ya da önü kapatan oyuncu bu planda çizilmez (kullanıcı, 23 Aralık: "kesilmemiş")
             var fwd = (look - pos).normalized; var right = Vector3.Cross(up, fwd).normalized; var tan = Mathf.Tan(fov * 0.5f * Mathf.Deg2Rad) * cam.aspect; var subject = (named.Count > 0 ? named[0].At - pos : look - pos).magnitude;
+            float backZ = 0f, backC = 0f, backHalf = 0f; if (s.Tight && named.Count > 0) { var n0 = named[0]; var r0 = n0.At - pos; backZ = Vector3.Dot(r0, fwd); if (backZ > 0.3f) { backC = Vector3.Dot(r0, right) / (backZ * tan); backHalf = n0.Height * n0.Puff * Mathf.Max(0.5f, Girth(n0)) / (backZ * tan); } }
             foreach (var a in s.Cast.Values)
             {
                 if (a == null) continue; if (kind == "wide" || kind == "land" || kind == "high" || kind == "sea" || kind == "top" || kind == "show" || kind == "vista" || kind == "up" && (a.Prop || a.Float < 0.3f) || named.Contains(a) || named.Exists(n => n.Prop && n.Rider == a)) { a.Solo(false); continue; }
@@ -502,8 +503,8 @@ namespace Pofi.Screens
                 var c = Vector3.Dot(r, right) / (z * tan); var half = a.Height * a.Puff * Mathf.Max(0.5f, Girth(a)) / (z * tan);
                 var cy = Vector3.Dot(r, Vector3.Cross(fwd, right)) / (z * tan) * cam.aspect; var hy = a.Height * a.Puff * 0.5f / (z * tan) * cam.aspect;
                 a.Solo(Mathf.Abs(c) - half < 1f && Mathf.Abs(c) + half > 1f || !a.Prop && Mathf.Abs(c) < 1f && (a.Float > 0.3f || a.Height > 1.9f && a.Id != "okti") && cy - hy < 1f && cy + hy > 1f || !a.Prop && kind != "at" && z < subject * 0.8f && Mathf.Abs(c) < 1f
-                    || !a.Prop && Mathf.Abs(c) < 1f && cy + hy > -FilmFrame.Bottom && cy + hy * (a.Id == "pus" ? -0.1f : 0.44f) < -0.5f);      // yüzü altyazının arkasında kalıp yalnız tepesi görünen
-
+                    || !a.Prop && Mathf.Abs(c) < 1f && cy + hy > -FilmFrame.Bottom && cy + hy * (a.Id == "pus" ? -0.1f : 0.44f) < -0.5f && Vector3.Dot(Quaternion.Euler(0f, a.Yaw, 0f) * Vector3.forward, fwd) < 0.3f      // yüzü altyazının arkasında kalıp yalnız tepesi görünen (sırtı dönük olan omuz üstü plandır, kalır)
+                    || !a.Prop && backHalf > 0f && z > backZ && Mathf.Abs(c - backC) < backHalf + half * 0.3f);      // yakın planda konuşanın arkasında kalıp yalnız şapkası görünen
             }
             foreach (var a in s.Cast.Values) if (a != null && a.Prop && a.Rider != null && !a.Rider.Shown && !named.Contains(a)) a.Solo(true);
             Faces(s);

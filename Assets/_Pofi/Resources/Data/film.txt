@@ -109,7 +109,7 @@ yer: pier
 oyuncu: okti -0.2 0; pus 1.9 0.4; t1@plank 0.2 -1; kopru@bridge1 1.2 -2.7; tosbi 3.6 -0.3; sayfa@page 3.4 0.2 gizli
 1: cam wide 1.5; okti look t1; tosbi look t1; pus look t1; t1 shiver 0.4; until 0.5; sfx whoosh; fx leaves t1 out; t1 shiver 0; t1 arc 1.7 0.3 1.9 0.9 0.5; t1 spin 1; okti mood korku; okti hop 0.2; tosbi lean -6; move rise 0.5 1; wait 0.9
 2: cam low pus; pus mood kararli; pus look t1; pus puff 1.3; pus hop 0.35; sfx pop; until 0.95
-3: tosbi lean 0; pus at 1.7 0.3; pus puff 1.2; pus look cam; cam two pus t1; t1 arc 1.7 0.3 1.25 0.4 0.05; wait 0.4; pus puff 1.05; t1 arc 1.7 0.3 1.25 0.65 0.45; sfx pop; wait 0.65; pus puff 1.3; t1 arc 1.7 0.3 1.3 0.75 0.6; sfx pop; wait 0.75; pus hop 0.1; until 0.6; cam at 1.4 2.6 2.5 1.2 -2.7 0.4 40; pus look back; t1 arc 1.2 -2.47 0.6 0.7 1; sfx pop; wait 0.7; t1 ride kopru 0.86 0 0.23
+3: tosbi lean 0; pus at 1.7 0.3; pus puff 1.2; pus look cam; cam two pus t1; t1 arc 1.7 0.3 1.25 0.4 0.05; wait 0.4; pus puff 1.05; t1 arc 1.7 0.3 1.25 0.65 0.45; sfx pop; wait 0.65; pus puff 1.3; t1 arc 1.7 0.3 1.3 0.75 0.6; sfx pop; wait 0.75; pus hop 0.1; until 0.6; pus look back; cam at 1.4 2.6 2.5 1.2 -2.7 0.4 40; t1 arc 1.2 -2.47 0.6 0.7 1; sfx pop; wait 0.7; t1 ride kopru 0.86 0 0.23
    quake 0.5; fx dust t1; sfx chop; pus puff 1; pus mood sevinc; tosbi hop 0.06; okti mood sevinc; okti react clap; until 0.95
 4: cam two okti tosbi; tosbi look okti; tosbi mood sevinc; until 0.4; cam two okti tosbi; sayfa ride tosbi 0.1 -0.32 0.6; sayfa show; sfx pop; tosbi nod; until 0.95
 5: sayfa ride okti 0.3 0 0.9; cam close sayfa 0.8; okti look tosbi; move push 0.1 3; sfx chime; tosbi mood normal; said; wait 0.6
