@@ -19,6 +19,7 @@ get unity3d.unityengine.ui 2020.3.21
 case "${1:-}" in
   iphone) shift; set -- -p:DefineConstants=UNITY_IOS "$@" ;;
   android) shift; set -- -p:DefineConstants=UNITY_ANDROID "$@" ;;
+  deneme) shift; set -- "-p:DefineConstants=UNITY_IOS%3BPOFI_SIM" "$@" ;;   # benzetim derlemesi (Core/SimCommands)
   web) shift; set -- -p:DefineConstants=UNITY_WEBGL "$@" ;;
 esac
 if dotnet build "$here/RuntimeCheck.csproj" -nologo -v q -p:UnityRef="$ref" "$@"; then echo "DERLENDİ"; else echo "DERLENMEDİ"; exit 1; fi

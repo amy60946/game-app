@@ -1,7 +1,8 @@
 """Oyunun özellik listesi: her satır bir kez çalıştırılır, sonucu kayıttan ya da günlükten okunur, OK / OLMADI yazılır.
 
 CIHAZ=<udid | emulator-5570> KLASOR=<çıktı> python3 ozellikler.py <kod> [grup…]      Çıktı: KLASOR/ozellik_<cihaz>.jsonl + ekran resmi KLASOR/ozellik_<cihaz>/<no>.jpg
-Beklenen: "+anahtar" kayıtta artar · "~anahtar" kayıtta değişir (yolun başı yeter) · "/ifade/" günlükte görünür · "@Sayfa" o sayfa açılır · "=eşya" giyili ya da evde. Hepsi tutmalı, günlükte hata olmamalı.
+Beklenen: "+anahtar" kayıtta artar · "~anahtar" kayıtta değişir (yolun başı yeter) · "!anahtar" sonunda doğru olur · "/ifade/" günlükte görünür · "^" komuttan sonra ekranda başka bir şey var ("acik" satırları) · "@Sayfa" o sayfa açılır · "=eşya" giyili ya da evde. Hepsi tutmalı, günlükte hata olmamalı.
+Temiz kurulumla çalıştır: eski kayıtta kulübe, sürprizler ve arkadaşlar zaten tamamdır. Komutun kabul edilmesi ("ok …") kanıt sayılmaz: 28 Aralık 2026'da başlamayan baloncuk ve saklambaç bu yüzden geçti sayılmıştı.
 """
 import json, os, re, sys, time
 import cihaz as c, dugmeler as d
@@ -9,6 +10,11 @@ import cihaz as c, dugmeler as d
 KOD = sys.argv[1] if len(sys.argv) > 1 else "B2B2B2"
 ADA = ["tap Harika", "dismiss", "story", "open Home", 1, "open Map", 3.5, "dismiss", "story"]
 S = lambda ad: "Counters.Totals." + ad
+GOR = lambda k, sn=1.5, son=4: ["acik", k, sn, "acik", son]                         # önce / sonra: ekranda ne açıldı
+ILERI = lambda sn: f"parmak 0.25 0.35 0.25 0.65 {sn}"                               # yürütme yerinden ileri it
+SAHNE = r"/kilit sahne True[\s\S]*kilit sahne False/"                                # sahne başladı ve adayı geri verdi
+# "Oyna": iki sayılan oyun arasında 20 sn soluklanma var; oyun bitene kadar oynanır ("başlamadı" = oturum kapandı)
+OYUN = lambda ad, sn, en: ADA + ["tp 0 -19 180", 21, "toy " + ad, 4, "acik", ("kadar", "toy act", sn, en, "toy başlamadı"), 3]
 
 VERI = lambda ad: json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "Assets", "_Pofi", "Resources", "Data", ad), encoding="utf-8"))
 
@@ -17,9 +23,9 @@ def satirlar():
     def e(grup, ad, komut, *bekle): r.append((grup, ad, komut, bekle))
     # --- bakım ve oyun
     e("bakim", "Okti'ye dokun: tepki", ADA + ["pettap", 1.5], "/pettap \\S+/")
-    e("bakim", "Top oyunu", ADA + ["toy ball", 5] + ["toy act", 2.2] * 16 + [4], "+" + S("pet_played"))
-    e("bakim", "Baloncuk oyunu", ADA + ["toy bubble", 3] + ["toy act", 1.6] * 10 + [4], "/toy /")
-    e("bakim", "Saklambaç", ADA + ["toy hide", 4] + ["toy act", 3] * 5 + [4], "/toy /")
+    e("bakim", "Top oyunu", OYUN("ball", 2.4, 26), "/oyun=Ball/", "+" + S("pet_played"))
+    e("bakim", "Baloncuk oyunu", OYUN("bubble", 2.6, 24), "/oyun=Bubble/", "+" + S("pet_played"))
+    e("bakim", "Saklambaç", OYUN("hide", 3.2, 14), "/oyun=Hide/", "+" + S("pet_played"))
     e("bakim", "Evi topla", ["dismiss", "open Home", 2, "tidy", 2] + ["tidy step", 1.4] * 10 + [3], "+" + S("home_tidied"))
     # --- sahne emniyeti: bilerek kırılan sahne adayı kilitlemez (hemen, kurulurken, konuşma başladıktan sonra)
     for n in (1, 25, 90): e("emniyet", f"Film {n}. adımda kırılır", ADA + [f"break {n}", "story film ch3_sheep", 6, "story", 1.5, "break state"], "/kilit sahne False düğmeler True film False perde 0/")
@@ -27,45 +33,45 @@ def satirlar():
     # --- ada işleri
     for ad, m in (("Kütük, çalı ya da taş topla", "gathered"),): e("ada", ad, ["guide hut", 2] + ADA + (["gather near", 13] + ["gather", 1.6] * 7) * 3, "+" + S(m))
     e("ada", "Hindistan cevizi al", ADA + ["gather nut", 1.2, "gather near", 4, "gather", 2], "+" + S("coconut_picked"))
-    e("ada", "Kulübe yap", ["guide hut", 5, "dismiss", "story", "gather give", 0.5, "gather site", 20, "gather", 8], "~Gather.HutBuilt")
+    e("ada", "Kulübe yap", ["guide hut", 5, "dismiss", "story", "gather give", 0.5, "gather site", 20, "gather", 8], "!Gather.HutBuilt")
     e("ada", "Posta kutusu", ADA + ["mailbox tap", 5], "@Mail")
-    for i in range(11): e("ada", f"Sürpriz {i + 1}", ADA + [f"surprise {i}", 2.5, "gather", 3], "/surprise \\S+/")
+    for i in range(11): e("ada", f"Sürpriz {i + 1}", ADA + [f"surprise {i}", 2, ILERI(0.9), 1.6, "gather", 3], "+" + S("surprise_found"))
     for h in ("sand", "leaves 0", "bell ring", "rain"): e("ada", "Harika: " + h, ADA + ["wonder " + h, 5], "/wonder (?!yürüyen)\\S+/")
-    for h in ("dolphin", "whale", "turtle", "fish"): e("ada", "Deniz dostu: " + h, ADA + ["sealife " + h, 5], "/sealife \\S+/")
+    for h in ("dolphin", "whale", "turtle", "fish"): e("ada", "Deniz dostu: " + h, ADA + ["voyage tp", 2, "sealife " + h, 5], "/sealife tamam/")
     for h in ("tortoise", "gull"): e("ada", "Hayvan: " + h, ADA + ["fauna " + h, 4], "/fauna \\S+/")
-    e("ada", "Rüzgârda süzülme", ADA + ["wind 0", 4, "wind state"], "/wind \\S+/")
-    e("ada", "Keşif teknesi: kart", ADA + ["voyage tp", 1.5, "voyage card", 2], "/voyage .*yer=/")
+    e("ada", "Rüzgârda süzülme", ADA + ["wind 0", 2, ILERI(4)] + [0.5, "wind state"] * 9, "/süzülme=True/")
+    e("ada", "Keşif teknesi: kart", ADA + ["voyage tp", 2] + GOR("voyage card"), "^")
     # --- anlar
-    for m in ("chest", "oyster", "path 1", "level", "place", "badge", "grow"): e("an", "Kutlama: " + m, ADA + ["moment " + m, 6], "/ok moment/")
-    for g in ("genc", "yetiskin"): e("an", "Büyüme: " + g, ADA + ["grow " + g, 8], "/ok grow/")
+    for m in ("chest", "oyster", "path 1", "level", "place", "badge", "grow"): e("an", "Kutlama: " + m, ADA + GOR("moment " + m, 1.2, 6), "^")
+    for g in ("genc", "yetiskin"): e("an", "Büyüme: " + g, ADA + ["grow " + g, 1.5, "break state", 9, "break state"], SAHNE)
     # --- ebeveynle eşitleme
     e("esitleme", "Rutin gelir", ["open Tasks", 2, "routine", 3], "~Tasks")
-    e("esitleme", "Hediye gelir", ADA + ["gift", 4], "/ok gift/")
+    e("esitleme", "Hediye gelir", ADA + ["gift", 4, "mailbox tap", 4], "~Gifts", "@Mail")
     e("esitleme", "İnci eşitlenir", ADA + ["coins 30", 3], "~Wallet")
     e("esitleme", "Güneş Taşı eşitlenir", ADA + ["stones 2", 3], "~SunStones")
-    e("esitleme", "Mavi yeni macera haberi", ADA + ["news", 6], "/ok news/")
+    e("esitleme", "Mavi yeni macera haberi", ADA + GOR("news", 2, 4), "^")
     # --- bahçe
     e("bahce", "Tohum ek", ["xp 2500", 3, "tap Harika", "dismiss", "open Garden", 2.5, "garden seeds", 0.6, "garden sow", 2], "~Garden")
     e("bahce", "Sula", ["garden water", 3], "~Garden")
     e("bahce", "Büyür", ["garden grow", 2], "~Garden")
     e("bahce", "Yağmur", ["garden rain", 4], "/garden \\S+/")
     # --- arkadaş
-    for p in ("pet_14", "pet_15", "pet_16", "pet_17"): e("arkadas", "Karşılama " + p, ADA + ["friend arrive " + p, 9], "/FRIEND approved/")
-    e("arkadas", "Maceralarla gelir", ADA + ["friend add 3", 6, "friend state"], "~Friends")
+    for p in ("pet_14", "pet_15", "pet_16", "pet_17"): e("arkadas", "Karşılama " + p, ADA + ["friend arrive " + p, 1.5, "break state", 10, "break state"], SAHNE)
+    e("arkadas", "Maceralarla gelir", ADA + ["friend reset", 1, "friend add 3", 6, "friend state"], r"/met=pet_\d+,pet_\d+ /")
     # --- ses
-    e("ses", "Müzik ve ses motoru", ADA + ["audio", 0.5], "/audio \\S+/")
-    e("ses", "Arama gelince kesilir, sonra döner", ["audio cut", 2, "audio rebuild", 2, "audio"], "/audio \\S+/")
+    e("ses", "Müzik ve ses motoru", ADA + ["audio", 0.5], "/çalıyor=True/")
+    e("ses", "Arama gelince kesilir, sonra döner", ["audio cut", 2, "audio rebuild", 3, "audio"], r"/kurma=[1-9]/", "/çalıyor=True/")
     e("ses", "Sesli okuma kapat / aç", ["voice off", 0.5, "voice on", 0.5], "/voice .*hoparlör/")
     # --- mevsimler
-    for m in ("autumn", "winter", "spring", "summer", "holiday", "auto"): e("gorunum", "Mevsim: " + m, ["season " + m] + ADA + [1], "@Map")
+    for m in ("autumn", "winter", "spring", "summer", "holiday", "auto"): e("gorunum", "Mevsim: " + m, ["season " + m] + ADA + ["acik", 1], {"autumn": r"/mevsim=(?!0\.00)/", "winter": r"/mevsim=0\.00.(?!0\.00)/", "auto": "/mevsim=/"}.get(m, r"/mevsim=0\.00.0\.00/"), "@Map")
     for m in (0, 1, 2): e("gorunum", f"Görüntü kademesi {m}", ADA + [f"nature level {m}", 2], f"/kademe {m}/")
     # --- sesli okuma, yazı boyu, az hareket (erişilebilirlik) düğme turunda Ayarlar'da; burada veriden gelen uzun listeler
     esya = VERI("items.json")["items"]; bolge = VERI("regions.json")["regions"]; hikaye = VERI("story.json")
     for i in esya:
         if i["category"] in ("clothes", "accessory"): e("esya", "Giy: " + i["id"], ["wear " + i["id"], 1.3, "dismiss"], "=" + i["id"])
         if i["category"] in ("home", "decor"): e("esya", "Eve koy: " + i["id"], ["place " + i["id"], 1.2, "dismiss"], "=" + i["id"])
-    for b in bolge: e("bolge", b["id"], ADA + ["region " + b["id"], 4.5], "/ok region/")
-    for h in hikaye["scenes"]: e("hikaye", h["id"], ADA[-3:] + ["story scene " + h["id"], 5], "/ok story/")
+    for b in bolge: e("bolge", b["id"], ADA + GOR("region " + b["id"], 4.5, 0.5), "^")
+    for h in hikaye["scenes"]: e("hikaye", h["id"], ADA[-3:] + ["story scene " + h["id"], 2.5, "acik", 2.5], "/hikâye=True/")
     return r
 
 KAT = float(os.environ.get("KAT", 1)); YALNIZ = {int(x) for x in os.environ.get("YALNIZ", "").split(",") if x}   # KAT: bekleme çarpanı (aygıt yavaşsa) · YALNIZ: satır numaraları
@@ -73,6 +79,12 @@ KAT = float(os.environ.get("KAT", 1)); YALNIZ = {int(x) for x in os.environ.get(
 def calistir(komut):
     for k in komut:
         if isinstance(k, (int, float)): time.sleep(k * KAT)
+        elif isinstance(k, tuple):                                   # ("kadar", komut, bekleme, en çok, ifade): günlükte ifade görünene kadar yinele
+            for _ in range(k[3]):
+                p = c.boy()
+                if not c.yolla([k[1]]): return False
+                time.sleep(k[2] * KAT)
+                if k[4] in c.oku(p)[0]: break
         elif not c.yolla([k]): return False
         else: time.sleep(0.15)
     return True
@@ -80,6 +92,8 @@ def calistir(komut):
 def uyar(b, k0, k1, sayfa, y):
     if b[0] == "=": return any(b[1:] in str(v) for k, v in k1.items() if k.startswith(("Inventory.Equipped", "Home")))
     if b[0] == "@": return sayfa == b[1:]
+    if b[0] == "!": return bool(k1.get(b[1:]))
+    if b[0] == "^": g = re.findall(r"\[açık\] (.*)", y); return len(g) > 1 and g[0] != g[1]
     if b[0] == "/": return re.search(b[1:-1], y) is not None
     if b[0] == "+": return (k1.get(b[1:]) or 0) > (k0.get(b[1:]) or 0)
     return any(k0.get(k) != k1.get(k) for k in set(k0) | set(k1) if k.startswith(b[1:]))

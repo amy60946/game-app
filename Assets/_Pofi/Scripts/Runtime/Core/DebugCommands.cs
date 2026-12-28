@@ -235,13 +235,14 @@ namespace Pofi.Core
                                     if (g.Id == "clear") app.Data.SunBook.PlaceOne(st.SunStones, Logic.Island.SunStoneBook.HutSpot);   // kulübe sisi kalktı
                                     if (g.Id == "hut" && st.Gather != null) st.Gather.HutBuilt = true;   // ada yeniden açılınca kulübe yerinde
                                 }
+                            if ((arg == "gather" || arg == "hut") && st.Gather != null) st.Gather.HutBuilt = false;   // yineleyen denemede kulübe yeniden kurulabilsin
                             app.Save();
                             Debug.Log("[PofiDebug] guide: " + (Logic.App.Guide.Current(st, app.Level)?.Id ?? "-") + " " + Logic.App.Guide.DoneCount(st) + "/" + Logic.App.Guide.Steps.Count
                                 + " coins " + st.Wallet.Available + " nuts " + st.Inventory.CountOf(Logic.Island.Gathering.CoconutItem));
                             if (arg != "state") app.Route();
                         }
                         break;
-                    case "friend":      // arkadaşların gelişi: friend arrive <pet> | add <onaylı macera> | all | state
+                    case "friend":      // arkadaşların gelişi: friend arrive <pet> | add <onaylı macera> | reset | all | state
                         FriendCommand(app, arg);
                         break;
                     case "grow":        // büyüme sahnesi denemesi (kayıt değişmez): grow genc | grow yetiskin
@@ -366,6 +367,7 @@ namespace Pofi.Core
             if (st == null) return;
             if (a[0] == "arrive" && a.Length > 1) Object.FindAnyObjectByType<Screens.MapScreen>()?.PlayFriendArrival(a[1]);
             else if (a[0] == "add" && a.Length > 1 && int.TryParse(a[1], out var n)) { st.Skills.Approved = st.Skills.ApprovedTotal() + n; Logic.App.FriendArrivals.Sync(st, app.Data); app.Save(); }
+            else if (a[0] == "reset") { st.Skills.Approved = 0; st.Friends.Met.RemoveAll(x => x != st.PetId); st.Friends.Greeted.RemoveAll(x => x != st.PetId); app.Save(); }   // yalnız bugünkü arkadaş kalır
             else if (a[0] == "all") { Logic.App.FriendArrivals.OpenAll(st, app.Data); app.Save(); }
             Debug.Log("FRIEND approved=" + Logic.App.FriendArrivals.Approved(st) + " pet=" + st.PetId + " met=" + string.Join(",", st.Friends.Met) + " greeted=" + string.Join(",", st.Friends.Greeted)
                 + " next=" + Logic.App.FriendArrivals.Next(st, app.Data));

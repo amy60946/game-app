@@ -15,7 +15,13 @@ namespace Pofi.Core
     {
         private string _path; private float _next, _t0; private int _frames; private float _worst;
 
-        private void Start() { Debug.developerConsoleEnabled = false; _path = Path.Combine(Application.persistentDataPath, "pofi_cmd.txt"); _t0 = Time.realtimeSinceStartup; Debug.Log("[PofiSim] hazır " + _path + " · " + SystemInfo.graphicsDeviceType + " · " + SystemInfo.deviceModel); }
+        private void Start()
+        {
+#if UNITY_6000_0_OR_NEWER
+            Debug.developerConsoleEnabled = false;
+#endif
+            _path = Path.Combine(Application.persistentDataPath, "pofi_cmd.txt"); _t0 = Time.realtimeSinceStartup; Debug.Log("[PofiSim] hazır " + _path + " · " + SystemInfo.graphicsDeviceType + " · " + SystemInfo.deviceModel);
+        }
 
         private void Update()
         {
@@ -32,8 +38,24 @@ namespace Pofi.Core
                 if (c.StartsWith("press ")) { Debug.Log("[düğme] bas " + ButtonTour.Press(c.Substring(6))); continue; }
                 if (c == "scroll") { Debug.Log("[kaydır] " + ButtonTour.Scroll()); continue; }
                 if (c == "save") { Dump(); continue; }
+                if (c == "acik") { Debug.Log("[açık] " + Showing()); continue; }
+                if (c.StartsWith("parmak ")) { StartCoroutine(ButtonTour.Finger(c.Substring(7))); continue; }
                 SendMessage("PofiDebug", c);
             }
+        }
+
+        /// <summary>
+        /// Ekranda şu an ne var: sayfa, hikâye, oyun, mevsim ve üstte açılan her şey. Deneme betiği komuttan önceki ve sonraki satırı karşılaştırır: "komut kabul edildi"
+        /// yetmez, sahnenin gerçekten açıldığı okunur (28 Aralık 2026: başlamayan oyunlar geçti sayılmıştı).
+        /// </summary>
+        private string Showing()
+        {
+            var app = GetComponent<GameBootstrap>(); if (app == null) app = FindAnyObjectByType<GameBootstrap>(); if (app == null) return "-";
+            var s = new System.Text.StringBuilder(app.Page.ToString()); var play = UI.PlaySession.Current;
+            s.Append(" | hikâye=").Append(UI.StoryPlayer.Playing).Append(" | oyun=").Append(play != null ? play.Debug("state") : "yok");
+            s.Append(" | mevsim=").Append(Shader.GetGlobalFloat("_PofiAutumn").ToString("0.00")).Append('/').Append(Shader.GetGlobalFloat("_PofiSnow").ToString("0.00")).Append(" | üstte=");
+            foreach (Transform t in app.Overlay.transform) if (t.gameObject.activeSelf) s.Append(t.name).Append(',');
+            return s.ToString();
         }
 
         /// <summary>O anki kaydın tamamı belge klasörüne yazılır: deneme betiği önceki kayıtla karşılaştırıp dokunuşun ne yaptığını okur.</summary>
@@ -77,6 +99,25 @@ namespace Pofi.Core
             data.pointerPress = down != null ? down : click; if (down != null) ExecuteEvents.Execute(down, data, ExecuteEvents.pointerUpHandler);
             if (click != null) ExecuteEvents.Execute(click, data, ExecuteEvents.pointerClickHandler);
             return hit.Path + " | " + hit.Title + (click == null ? " | dokunuş alan yok" : "");
+        }
+
+        /// <summary>parmak x0 y0 x1 y1 sn: ekran oranlarıyla basar, sürükler, o kadar saniye tutar, bırakır (yürütme yeri, sürükleyip besleme). Dokunuş olay sisteminden geçer.</summary>
+        public static System.Collections.IEnumerator Finger(string arg)
+        {
+            var a = arg.Split(' '); var v = new float[5]; var ci = System.Globalization.CultureInfo.InvariantCulture;
+            for (var i = 0; i < 5; i++) if (i >= a.Length || !float.TryParse(a[i], System.Globalization.NumberStyles.Float, ci, out v[i])) { Debug.Log("[parmak] yazım: parmak x0 y0 x1 y1 sn"); yield break; }
+            var from = new Vector2(v[0] * Screen.width, v[1] * Screen.height); var to = new Vector2(v[2] * Screen.width, v[3] * Screen.height); var events = EventSystem.current; if (events == null) yield break;
+            var data = new PointerEventData(events) { pointerId = 7, position = from, pressPosition = from, button = PointerEventData.InputButton.Left, clickCount = 1, eligibleForClick = true, useDragThreshold = false };
+            var hits = new List<RaycastResult>(); events.RaycastAll(data, hits); if (hits.Count == 0) { Debug.Log("[parmak] boş yer"); yield break; }
+            data.pointerCurrentRaycast = data.pointerPressRaycast = hits[0]; var top = hits[0].gameObject; var down = ExecuteEvents.ExecuteHierarchy(top, data, ExecuteEvents.pointerDownHandler); var drag = ExecuteEvents.GetEventHandler<IDragHandler>(top);
+            data.pointerPress = down; data.pointerDrag = drag; if (drag != null) { ExecuteEvents.Execute(drag, data, ExecuteEvents.beginDragHandler); data.dragging = true; }
+            for (float t = 0f, end = v[4] + 0.25f; t < end; t += Time.unscaledDeltaTime)
+            {
+                var p = Vector2.Lerp(from, to, t / 0.25f); data.delta = p - data.position; data.position = p; if (drag != null && data.delta.sqrMagnitude > 0f) ExecuteEvents.Execute(drag, data, ExecuteEvents.dragHandler);
+                yield return null;
+            }
+            if (down != null) ExecuteEvents.Execute(down, data, ExecuteEvents.pointerUpHandler); if (drag != null) ExecuteEvents.Execute(drag, data, ExecuteEvents.endDragHandler);
+            Debug.Log("[parmak] bitti " + top.name);
         }
 
         /// <summary>En üstteki kayan listeyi bir ekran boyu ilerletir: "yol | devam", "yol | son" (yer kalmadı) ya da "yok".</summary>
