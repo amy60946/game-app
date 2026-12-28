@@ -75,13 +75,13 @@ namespace Pofi.Core
         {
             var svc = Mail;
             if (svc == null) return null;
-            var epoch = _sessionEpoch; var ct = _sessionCts.Token;
+            var epoch = _sessionEpoch; var ct = _sessionCts.Token; var ask = ++_mailAsk;
             System.Collections.Generic.List<Logic.Mail.MailMessage> list;
             try { list = await svc.MessagesAsync(100, ct); }
             catch (OperationCanceledException) when (epoch != _sessionEpoch) { return null; }
             catch (Exception e) { Debug.LogException(e); return null; }
             if (epoch != _sessionEpoch) return null;   // geç yanıt başka oturuma uygulanmaz
-            if (list != null) { _mailNow = list; MailUnread = Logic.Mail.MailBox.UnreadCount(list); }
+            if (list != null && ask > _mailGot) { _mailGot = ask; _mailNow = list; MailUnread = Logic.Mail.MailBox.UnreadCount(list.Where(m => _mailRead == null || m.CreatedAt > _mailRead.Value)); }      // geç gelen eski yanıt okunmuş mektubun bayrağını geri kaldırmaz
             // 1 Aralık listesi, Moyo Oyun 5: yeni mektubun haberini adada Mavi getirir (her mektup bir kez). Posta açıkken haber verilmez.
             if (list != null && State != null)
             {
@@ -103,7 +103,8 @@ namespace Pofi.Core
 
         private System.Collections.Generic.List<Logic.Mail.MailMessage> _mailNow;
         /// <summary>Gösterilen en yeni mektuba kadar okundu; yanıt beklenirken gelen daha yeni mektup okunmamış kalır.</summary>
-        public void MailRead(DateTime? until) => MailUnread = until == null || _mailNow == null ? 0 : Logic.Mail.MailBox.UnreadCount(_mailNow.Where(m => m.CreatedAt > until.Value));
+        public void MailRead(DateTime? until) { if (until != null) _mailRead = until; MailUnread = until == null || _mailNow == null ? 0 : Logic.Mail.MailBox.UnreadCount(_mailNow.Where(m => m.CreatedAt > until.Value)); }
+        private int _mailAsk, _mailGot; private DateTime? _mailRead;
 
         public Logic.Mail.IGiftService Gifts => (Logic.Mail.IGiftService)_remote ?? Backend;
 
@@ -135,12 +136,14 @@ namespace Pofi.Core
             if (!mine.Known)   // izin durumu eski kurulumdan kalmış olabilir: ebeveynin anahtarını beklemeden cihaza sorulur (soru açılmaz)
             {
                 var answer = new TaskCompletionSource<string>();
-                PushBridge.Request(false, (token, why) => answer.TrySetResult(token != null ? null : why));
+                PushBridge.Request(false, (token, why) => answer.TrySetResult(token != null ? null : why), false);
                 _pushChecking = true; string state;
                 try { state = await answer.Task; } finally { _pushChecking = false; }
                 if (State == null || State.Push != mine) return;
                 if (Logic.App.ChildPush.Check(mine, state)) Save();
             }
+            await DropPushKeys(mine);
+            if (State == null || State.Push != mine || epoch != _sessionEpoch) return;
             bool? on;
             try { on = await _remote.ChildPushEnabledAsync(); }
             catch (Exception e) { Debug.LogException(e); return; }
@@ -150,7 +153,7 @@ namespace Pofi.Core
             if (!on.Value) { _pushRegistered = false; return; }   // ebeveyn kapattı: sunucu anahtarları sildi, yeniden açarsa yeniden kaydedilir
             var st = State.Push ?? (State.Push = new Logic.App.ChildPushState());
             if (!_pushRegistered && Logic.App.ChildPush.ShouldRegister(st, true))
-                PushBridge.Request(false, (token, why) => { if (epoch == _sessionEpoch && State?.Push == st && Logic.App.ChildPush.ShouldRegister(st, true)) _ = RegisterPush(token, why, null); });      // beklerken "İstemiyorum" dendiyse ya da çocuk değiştiyse yanıt uygulanmaz (27 Aralık 2026)
+                PushBridge.Request(false, (token, why) => { if (epoch == _sessionEpoch && State?.Push == st && Logic.App.ChildPush.ShouldRegister(st, true)) _ = RegisterPush(token, why, null); }, true);      // beklerken "İstemiyorum" dendiyse ya da çocuk değiştiyse yanıt uygulanmaz (27 Aralık 2026)
         }
 
         /// <summary>
@@ -161,7 +164,7 @@ namespace Pofi.Core
         {
             if (!PushAvailable || State == null) { done?.Invoke("later"); return; }
             var asked = _sessionEpoch;
-            PushBridge.Request(true, (token, why) => { if (asked == _sessionEpoch) _ = RegisterPush(token, why, done); else done?.Invoke("later"); });
+            PushBridge.Request(true, (token, why) => { if (asked == _sessionEpoch) _ = RegisterPush(token, why, done); else done?.Invoke("later"); }, PushEnabledByParent);
         }
 
         /// <summary>Veli kapının arkasında "İstemiyorum" dedi: kart kendiliğinden bir daha çıkmaz.</summary>
@@ -169,13 +172,19 @@ namespace Pofi.Core
         {
             if (State == null) return;
             var st = State.Push ?? (State.Push = new Logic.App.ChildPushState());
-            var had = st.Token;
             Logic.App.ChildPush.Refuse(st);
-            st.Token = null;
+            Logic.App.ChildPush.Forget(st);   // daha önce kaydedilmiş anahtar varsa sunucudan silinir; ağ yoksa sırada bekler
             _pushRegistered = false;
             Save();
-            var remote = _remote;   // daha önce kaydedilmiş anahtar varsa sunucudan silinir (veli fikrini değiştirdi)
-            if (remote != null && !string.IsNullOrEmpty(had)) _ = remote.UnregisterPushTokenAsync(had);
+            _ = DropPushKeys(st);
+        }
+
+        /// <summary>Kullanılmayacak anahtarları sunucudan siler; ağ yoksa liste kayıtta kalır, sonraki okumada yeniden denenir.</summary>
+        private async Task DropPushKeys(Logic.App.ChildPushState st)
+        {
+            var epoch = _sessionEpoch;
+            try { if (await Logic.App.ChildPush.DropAsync(st, _remote) && epoch == _sessionEpoch && State?.Push == st) Save(); }
+            catch (Exception e) { Debug.LogException(e); }
         }
 
         private async Task RegisterPush(string token, string why, Action<string> done)
@@ -186,7 +195,7 @@ namespace Pofi.Core
             {
                 if (why == "denied") { Logic.App.ChildPush.Deny(st); Save(); done?.Invoke("denied"); return; }
                 if (why == "off" || why == "unasked") { if (Logic.App.ChildPush.Lost(st)) Save(); done?.Invoke("denied"); return; }   // bu cihazda izin yok: davet yeniden çıkabilir
-                if (done != null) { Logic.App.ChildPush.Accept(st); Save(); }   // izin verildi, anahtar gelmedi (ağ): sonraki oturumda yeniden
+                if (done != null) { if (why == "nokey") Logic.App.ChildPush.Accept(st); else Logic.App.ChildPush.Unanswered(st); Save(); }   // nokey: izin var, anahtar gelmedi (ağ). Yanıt hiç gelmediyse izin verilmiş sayılmaz
                 done?.Invoke("later");
                 return;
             }
@@ -194,6 +203,7 @@ namespace Pofi.Core
             // Cihaz anahtarı yalnız ebeveyn Moyo'da "Çocuğa bildirim"i açtıysa sunucuya gider (veli izni olmadan veri işlenmez;
             // hukuk_notlari 32 Ek 19 Aralık). Açınca RefreshChildPush (en çok 10 dakikada bir) kaydeder.
             if (!PushEnabledByParent) { Save(); done?.Invoke("wait"); return; }
+            if (token.Length == 0) { Save(); _pushReadAt = DateTime.MinValue; done?.Invoke("ok"); return; }      // ebeveyn tam o sırada açtı: anahtar ilk okumada alınır
             var remote = _remote; var epoch = _sessionEpoch;
             var err = Logic.Services.ServiceError.Network;
             if (remote != null && Logic.App.ChildPush.PlatformOf(token) != null)
@@ -231,12 +241,13 @@ namespace Pofi.Core
         /// <summary>Çıkışta / bağlantı kapanınca: bu cihazın anahtarı sunucudan silinir (en iyi çaba), cihazdaki durum sıfırlanır.</summary>
         private async Task DropPushToken()
         {
-            var token = State?.Push?.Token;
+            var st = State?.Push;
             var remote = _remote;
-            if (PushBridge.Native) PushBridge.TakeTap();   // Bekleyen dokunma başka hesaba taşınmasın.
+            if (PushBridge.Taps) PushBridge.TakeTap();   // Bekleyen dokunma başka hesaba taşınmasın.
             _pushRegistered = false; PushEnabledByParent = false; _pushReadAt = DateTime.MinValue;
-            if (remote == null || string.IsNullOrEmpty(token)) return;
-            try { await remote.UnregisterPushTokenAsync(token); }
+            if (remote == null || st == null) return;
+            Logic.App.ChildPush.Forget(st);      // anahtar çocuğun kaydında kalmaz; ağ yoksa silinecekler listesinde bekler
+            try { await Logic.App.ChildPush.DropAsync(st, remote); }
             catch (Exception e) { Debug.LogException(e); }
         }
 
@@ -636,8 +647,9 @@ namespace Pofi.Core
         private async void ForgetDevice()
         {
             var id = Session?.ChildId;
-            var pushToken = State?.Push?.Token; var pushRemote = _remote;
-            if (PushBridge.Native) PushBridge.TakeTap();   // Bekleyen dokunma başka hesaba taşınmasın.
+            var push = State?.Push; Logic.App.ChildPush.Forget(push);
+            var dropped = Logic.App.ChildPush.DropAsync(push, _remote);      // istek oturum kapanmadan yola çıkar: sonra belirteç verilmiyor, anahtar sunucuda kalıyordu
+            if (PushBridge.Taps) PushBridge.TakeTap();   // Bekleyen dokunma başka hesaba taşınmasın.
             _pushRegistered = false; PushEnabledByParent = false; _pushReadAt = DateTime.MinValue;
             ClearSession();            // önce: otomatik kayıt silinen kaydı yeniden yazmasın
             UI.Memories.Forget(id);    // anı resimleri de yalnız bu çocuğun
@@ -650,12 +662,9 @@ namespace Pofi.Core
                 PlayerPrefs.Save();
             });
             Route();
-            if (pushRemote != null && !string.IsNullOrEmpty(pushToken))
-            {
-                // bu cihaza artık bildirim gelmesin (en iyi çaba: oturum iptal edildiyse sunucu reddeder; anahtarı sunucu da siler)
-                try { await pushRemote.UnregisterPushTokenAsync(pushToken); }
-                catch (Exception e) { Debug.LogException(e); }
-            }
+            // bu cihaza artık bildirim gelmesin (en iyi çaba: oturum iptal edildiyse sunucu reddeder; anahtarı sunucu da siler)
+            try { await dropped; }
+            catch (Exception e) { Debug.LogException(e); }
             try { await Auth.SignOutAsync(); }   // oturum belirteci ve çocuk kaydı (Keychain)
             catch (Exception e) { Debug.LogException(e); }
         }
@@ -1026,7 +1035,7 @@ namespace Pofi.Core
             _backupWarned = false;
             _welcomeRetried = false;
             PendingGifts = new System.Collections.Generic.List<Logic.Mail.ParentGift>();   // önceki çocuğun hediyeleri görünmez
-            MailUnread = 0; _mailNow = null; PlayRhythm = new PlayRhythm();      // önceki çocuğun mektubu ve oyun ritmi sonrakine geçmez
+            MailUnread = 0; _mailNow = null; _mailRead = null; PlayRhythm = new PlayRhythm();      // önceki çocuğun mektubu ve oyun ritmi sonrakine geçmez
             Notices.Clear(); QuestGo = null; QuestWherePending = false;                      // önceki çocuğun haberi ve hedefi sonrakine gösterilmez
             _pushRegistered = false; PushEnabledByParent = false; _pushReadAt = DateTime.MinValue;   // bildirim anahtarı her çocukta yeniden sorulur
         }

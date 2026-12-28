@@ -67,6 +67,11 @@ namespace Pofi.Logic.State
                 var f = typeof(GameState).GetField(part); if (f == null || part == nameof(GameState.Tasks) || part == nameof(GameState.Wallet) || part == nameof(GameState.Push)) continue;
                 var old = f.GetValue(backup); var now = f.GetValue(s); if (old == null) continue;
                 if (old is XpSystem x) { if (x.TotalXp > (s.Xp?.TotalXp ?? 0)) s.Xp = x; continue; }
+                if (old is Meta.DailyQuestState was && now is Meta.DailyQuestState today)
+                {
+                    if (today.Day > was.Day) continue;      // onarım beklerken yeni gün başladı: bugünün listesi kalır
+                    if (today.Day == was.Day) { Add(today.Claimed, was.Claimed); was.ChestOpened |= today.ChestOpened; }      // bu arada alınan ödül yeniden alınamaz
+                }
                 if (old is HashSet<string> set) { if (now is HashSet<string> mine) set.UnionWith(mine); }
                 else if (old is Inventory bag && now is Inventory held)
                 {
@@ -92,8 +97,9 @@ namespace Pofi.Logic.State
             foreach (var c in from.Inventory.Counts.ToList()) to.Inventory.Counts[c.Key] = Math.Max(to.Inventory.CountOf(c.Key), c.Value);
             foreach (var c in from.Counters.Totals.ToList()) to.Counters.SetMax(c.Key, c.Value);
             if (from.Gifts != null && to.Gifts != null) { Add(from.Gifts.Opened, to.Gifts.Opened); Add(from.Gifts.Told, to.Gifts.Told); Add(from.Gifts.Items, to.Gifts.Items); Add(from.Gifts.MailTold, to.Gifts.MailTold); if (intents) Add(from.Gifts.Unsaved, to.Gifts.Unsaved); }
-            if (!intents) return;
+            // ödemesi kesinleşmemiş alışveriş eşyasıyla birlikte taşınır: yoksa eşya öteki cihazda bedava kalıyordu. Sunucu aynı işlemi iki kez saymaz (28 Aralık 2026)
             foreach (var p in from.Wallet.Pending) if (to.Wallet.Pending.All(q => q.TxId != p.TxId)) to.Wallet.Pending.Add(p);
+            if (!intents) return;
             foreach (var o in from.Tasks.Outbox)
             {
                 if (to.Tasks.Outbox.Any(q => q.Key == o.Key && q.ClientUtcTicks >= o.ClientUtcTicks)) continue;
@@ -112,9 +118,11 @@ namespace Pofi.Logic.State
         public static GameState Open(string main, string spare, Action<string> keep, Action drop)
         {
             var s = SaveCodec.Deserialize(main); var old = SaveCodec.Deserialize(spare);
-            if (s == null && !string.IsNullOrWhiteSpace(main)) { if (old == null) keep(main); return old; }
+            // saklanan kopya yeni sürümün kaydıysa üstüne bozuk bir kayıt yazılmaz (28 Aralık 2026)
+            if (s == null && !string.IsNullOrWhiteSpace(main)) { if (old == null && (string.IsNullOrWhiteSpace(spare) || SaveCodec.Newer(main) || !SaveCodec.Newer(spare))) keep(main); return old; }
             if (old == null) return s;
-            drop(); if (s != null && (s.ChildId != old.ChildId || (s.Xp?.TotalXp ?? 0) >= (old.Xp?.TotalXp ?? 0))) return s;
+            if (s != null && (s.ChildId != old.ChildId || (s.Xp?.TotalXp ?? 0) >= (old.Xp?.TotalXp ?? 0))) { drop(); return s; }
+            // kopya burada silinmez: ana kayda gerçekten yazıldıysa sonraki açılışta ana kayıt en az onun kadar ileridedir ve o zaman silinir
             if (s != null && s.IsComplete() && old.IsComplete()) Carry(s, old, true); return old;
         }
 

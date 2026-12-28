@@ -355,8 +355,18 @@ namespace Pofi.UI
 
         private void Update()
         {
+            if (_cg != null && !_silent)
+            {
+                var hid = Id != ChestMoment.TipId && Id != Screens.LevelUpCelebration.TipId && ChestMoment.AnyMoment || ModalMark.AnyAfter(_born);
+                _cg.alpha = hid ? 0f : 1f;
+                if (hid)      // kutlama ya da pencere arkasında görünmezken süresi işlemez: çocuk görmeden bitmesin
+                {
+                    if (_skip != null) FollowParents(_skipCg);
+                    if (_ask != null) FollowParents(_askCg);
+                    return;
+                }
+            }
             _life += Time.unscaledDeltaTime;
-            if (_cg != null && !_silent) _cg.alpha = Id != ChestMoment.TipId && Id != Screens.LevelUpCelebration.TipId && ChestMoment.AnyMoment || ModalMark.AnyAfter(_born) ? 0f : 1f;
             UpdateIdle();
             if (_asking) { _life = 0f; if (_bannerCg != null) _bannerCg.alpha = 1f; }   // soru açıkken yazı küçülmez
             UpdateCollapse();

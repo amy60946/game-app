@@ -19,6 +19,8 @@ namespace Pofi.Logic.App
         public int Asker;               // soruyu en son hangi düzen sordu (0–1 = ebeveyn kapılı eski kart, 2 = çocuğun kendisi)
         public bool ParentOn;           // ebeveynin Moyo'daki anahtarının son görülen hâli (kapalıdan açığa geçince bir kez daha sorulabilir)
         public bool ParentSeen;         // anahtar bu kayıtta en az bir kez okundu: ilk okunan "açık" yeni bir istek sayılmaz
+        public System.Collections.Generic.List<string> Drop = new System.Collections.Generic.List<string>();   // sunucudan silinmeyi bekleyen anahtarlar (ağ yokken kapatıldı)
+        public bool Unsure;             // izin sorusunun yanıtı gelmedi (süre doldu): sonraki oturumda cihazın gerçek izni okunur
         public bool DidTask;            // ilk soruya "Şimdi değil" dedikten sonra bir maceraya "Yaptım" dedi: ikinci ve son sorunun zamanı
     }
 
@@ -117,8 +119,34 @@ namespace Pofi.Logic.App
                 Again(st);
             }
             else if (why == "off" && !st.Refused) Deny(st);              // cihaz ayarından kapalı: soru boşuna çıkmaz, oradan açılınca kendiliğinden kaydedilir
-            st.Known = true;
+            else if (why == null && st.Unsure && !st.Refused) { st.Allowed = true; st.Denied = false; }      // yanıt geç geldi: izin verilmiş
+            st.Known = true; st.Unsure = false;
             return true;
+        }
+
+        /// <summary>İzin sorusunun yanıtı alınamadı: "izin verildi" sayılmaz, sonraki oturumda cihaza sorulur (28 Aralık 2026).</summary>
+        public static void Unanswered(ChildPushState st) { st.Asker = Asker; st.Known = false; st.Unsure = true; }
+
+        /// <summary>
+        /// Bu cihazın anahtarı artık kullanılmayacak (istemedi, çıkış yaptı): sunucu silindiğini onaylayana kadar <see cref="ChildPushState.Drop"/>
+        /// listesinde bekler. Ağ yokken kapatılan bildirim eskiden sürebiliyordu (28 Aralık 2026).
+        /// </summary>
+        public static void Forget(ChildPushState st)
+        {
+            if (st == null || string.IsNullOrEmpty(st.Token)) return;
+            if (st.Drop == null) st.Drop = new System.Collections.Generic.List<string>();
+            if (!st.Drop.Contains(st.Token)) st.Drop.Add(st.Token);
+            st.Token = null;
+        }
+
+        /// <summary>Bekleyen anahtarları sunucudan siler; ağ yoksa kalan sonraki denemeye durur. true = kayıt değişti.</summary>
+        public static async Task<bool> DropAsync(ChildPushState st, IChildPushService remote, CancellationToken ct = default)
+        {
+            if (st?.Drop == null || st.Drop.Count == 0 || remote == null) return false;
+            var changed = false;
+            foreach (var token in st.Drop.ToArray())
+                if (await remote.UnregisterPushTokenAsync(token, ct) != ServiceError.Network) { st.Drop.Remove(token); changed = true; }
+            return changed;
         }
 
         /// <summary>Soru baştan: ilki de ikincisi de yeniden sorulabilir.</summary>

@@ -332,7 +332,7 @@ extern "C" void PofiQrScan(const char *receiver, const char *title, const char *
 // ---------------------------------------------------------------------------------------------------------------------
 // PofiPush*: çocuğa anlık bildirim (K7 B, kullanıcı kararı 2 Kasım 2026; oyun tarafı 2 Aralık 2026). Varsayılan kapalı: yalnız
 // ebeveyn Moyo'da açtıysa ve veli oyunda ebeveyn kapısının arkasında kabul ettiyse çağrılır (Core/PushBridge.cs).
-//   PofiPushRequest(alıcı, ask): ask = 1 → izin sorulmadıysa iOS sorusu açılır; ask = 0 → soru açılmaz, izin varsa anahtar yenilenir.
+//   PofiPushRequest(alıcı, ask, key): key = 0 → yalnız izin, anahtar istenmez (OnPushGranted); ask = 1 → izin sorulmadıysa iOS sorusu açılır; ask = 0 → soru açılmaz, izin varsa anahtar yenilenir.
 //   Sonuç UnitySendMessage ile: <alıcı>.OnPushToken("<onaltılık cihaz anahtarı>") ya da <alıcı>.OnPushFail("denied" | "off" | "unasked" | "failed").
 // Cihaz anahtarı uygulama temsilcisine gelir: UnityAppController alt sınıfı (IMPL_APP_CONTROLLER_SUBCLASS; projede başka alt sınıf yok).
 // Bildirim içeriği sunucudadır (push-apns: günde en çok 1 haber + veli seçimiyle en çok 3 hatırlatma, sessiz saatler, genel metin);
@@ -415,7 +415,7 @@ static void PofiRecordPushTap(NSDictionary *info)
 - (void)application:(UIApplication *)application didFailToRegisterForRemoteNotificationsWithError:(NSError *)error
 {
     NSLog(@"PofiPush: cihaz anahtarı alınamadı: %@", error);
-    PofiPushSend(@"OnPushFail", @"failed");
+    PofiPushSend(@"OnPushFail", @"nokey");      // izin var, Apple anahtar vermedi
 }
 
 @end
@@ -437,12 +437,13 @@ extern "C" char *PofiPushTakeTap()
     }
 }
 
-extern "C" void PofiPushRequest(const char *receiver, int ask)
+extern "C" void PofiPushRequest(const char *receiver, int ask, int key)
 {
     strlcpy(gPofiPushReceiver, (receiver != NULL && receiver[0] != 0) ? receiver : "PofiPush", sizeof(gPofiPushReceiver));
-    BOOL mayAsk = ask != 0;
+    BOOL mayAsk = ask != 0, wantKey = key != 0;      // anahtar yalnız ebeveyn açtıysa istenir
     UNUserNotificationCenter *center = [UNUserNotificationCenter currentNotificationCenter];
     void (^registerNow)(void) = ^{
+        if (!wantKey) { PofiPushSend(@"OnPushGranted", @""); return; }
         dispatch_async(dispatch_get_main_queue(), ^{
             [[UIApplication sharedApplication] registerForRemoteNotifications];
         });

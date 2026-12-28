@@ -49,13 +49,17 @@ namespace Pofi.Screens
             await app.RefreshGifts();
             if (this == null) return;
             if (list == null && App.PendingGifts.Count == 0) { _status.text = T("mail.offline"); return; }
-            if (turn > _shownTurn) { _shownTurn = turn; Render(list ?? new List<MailMessage>()); }   // daha yeni liste ekrana geldiyse eskisi üstüne yazılmaz
-            if (list == null) return;
+            if (turn <= _shownTurn) return;      // daha yeni liste ekrana geldi: eskisi ne çizilir ne okundu sayılır
+            _shownTurn = turn; Render(list ?? new List<MailMessage>()); Read(list, st);
+        }
+
+        /// <summary>Ekranda çizilen mektuplar okundu olur (hepsi çizilir: <see cref="MailBox.Shown"/> en eski okunmamıştan başlar).</summary>
+        private async void Read(List<MailMessage> list, Logic.State.GameState st)
+        {
+            var app = App; if (list == null) return;
             if (MailBox.UnreadCount(list) > 0)
             {
-                // Yalnız ekranda gösterilen (en yeni 60) mesajlar okundu olur: gösterilen en yeni mesajın zamanına kadar
-                var shown = list.Skip(System.Math.Max(0, list.Count - 60)).ToList();
-                var until = shown.Count > 0 ? shown.Max(m => m.CreatedAt) : (System.DateTime?)null;
+                var until = (System.DateTime?)MailBox.Shown(list).Max(m => m.CreatedAt);
                 int? n;
                 try { n = await app.Mail.MarkReadAsync(until); } catch (System.Exception) { return; }   // çevrimdışı: sonra yeniden denenir
                 if (n == null || app == null || !ReferenceEquals(st, app.State)) return;   // hata ya da başka çocuk: sayaç değişmez
@@ -70,7 +74,7 @@ namespace Pofi.Screens
             _status.gameObject.SetActive(list.Count == 0 && gifts.Count == 0);
             if (list.Count == 0) _status.text = T("mail.empty");
             foreach (var g in gifts) GiftCard(g);   // ebeveynin hediye paketleri en üstte (ParentApp, 27 Ekim 2026)
-            foreach (var m in list.Skip(System.Math.Max(0, list.Count - 60))) Bubble(m);
+            foreach (var m in MailBox.Shown(list)) Bubble(m);
             Canvas.ForceUpdateCanvases();
             var sr = _list.GetComponentInParent<ScrollRect>();
             if (sr != null) sr.verticalNormalizedPosition = gifts.Count > 0 ? 1f : 0f;   // en yeni altta; açılmamış hediye varsa liste ondan başlar (26 Aralık 2026: paket üstte, ekranın dışında kalıyordu)
@@ -247,7 +251,7 @@ namespace Pofi.Screens
             App.RecordActivity("mail_sent");
             var turn = ++_loadTurn;
             var list = await App.RefreshMail();
-            if (this != null && list != null && turn > _shownTurn) { _shownTurn = turn; Render(list); }
+            if (this != null && list != null && turn > _shownTurn) { _shownTurn = turn; Render(list); Read(list, App.State); }
         }
 
         private async void LoadPhoto(string path, RawImage img, Text hint)
@@ -258,6 +262,7 @@ namespace Pofi.Screens
                 var rt = img.rectTransform; var k = Mathf.Min(rt.sizeDelta.x / tex.width, rt.sizeDelta.y / tex.height);
                 rt.sizeDelta = new Vector2(tex.width * k, tex.height * k);
             }
+            if (string.IsNullOrEmpty(path)) { hint.text = T("mail.photo_later"); return; }      // yolu boş gelen fotoğraf
             if (_media.TryGetValue(path, out var had) && had is Texture old) { Put(old); return; }      // liste yeniden çizilince aynı fotoğraf yeniden inmez
             var url = await App.Mail.MediaUrlAsync(path);
             if (this == null || img == null) return;

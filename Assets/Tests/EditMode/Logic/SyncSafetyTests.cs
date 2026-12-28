@@ -5,6 +5,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Newtonsoft.Json.Linq;
 using NUnit.Framework;
+using Pofi.Logic.Economy;
 using Pofi.Logic.Services;
 using Pofi.Logic.Services.Supabase;
 using Pofi.Logic.State;
@@ -630,8 +631,71 @@ namespace Pofi.Tests.Logic
             string spare = null; GameState Open(string main) => SaveMend.Open(main, spare, v => spare = v, () => spare = null);
             var good = SaveCodec.Serialize(Kid(80, "hat_y"), Utc); var newer = good.Replace("\"Schema\":1", "\"Schema\":99"); Assert.AreNotEqual(good, newer);
             Assert.IsNull(Open(newer)); Assert.AreEqual(newer, spare); spare = good;      // sürüm güncellendi, kopya artık okunuyor
-            var s = Open(SaveCodec.Serialize(Kid(5, "hat_z"), Utc)); Assert.AreEqual(80, s.Xp.TotalXp); Assert.IsTrue(s.Inventory.Owns("hat_z") && s.Inventory.Owns("hat_y")); Assert.IsNull(spare);
+            var s = Open(SaveCodec.Serialize(Kid(5, "hat_z"), Utc)); Assert.AreEqual(80, s.Xp.TotalXp); Assert.IsTrue(s.Inventory.Owns("hat_z") && s.Inventory.Owns("hat_y"));
+            Assert.AreEqual(good, spare, "ana kayda yazıldığı görülmeden kopya silinmez");
+            Assert.AreEqual(80, Open(SaveCodec.Serialize(s, Utc)).Xp.TotalXp); Assert.IsNull(spare, "ana kayıt kopya kadar ileride: kopya artık gereksiz");
+            spare = newer; Assert.IsNull(Open("{bozuk")); Assert.AreEqual(newer, spare, "yeni sürümün kaydının üstüne bozuk kayıt yazılmaz"); spare = null;
             Assert.AreEqual(5, Open(SaveCodec.Serialize(Kid(5), Utc)).Xp.TotalXp); Assert.IsNull(Open(null));
+        }
+
+        /// <summary>Ötekinin ödemesi bitmemiş alışverişi ödemesiyle birlikte gelir: eşya bedava kalmaz (Astra incelemesi, 28 Aralık 2026).</summary>
+        [Test]
+        public void Oteki_cihazin_bekleyen_odemesi_esyayla_gelir()
+        {
+            var other = Kid(10, "hat_y"); other.Wallet.Pending.Add(new PendingSpend { TxId = "tx1", ItemId = "hat_y", Quantity = 1 });
+            var mine = Kid(10); SaveMend.Carry(other, mine, false); SaveMend.Carry(other, mine, false);
+            Assert.IsTrue(mine.Inventory.Owns("hat_y")); Assert.AreEqual(1, mine.Wallet.Pending.Count(p => p.TxId == "tx1"));
+        }
+
+        /// <summary>Onarım beklerken alınan görev ödülü ve açılan sandık yedekle birleşir, yeniden alınamaz.</summary>
+        [Test]
+        public void Onarilan_gunluk_gorevlerde_alinan_odul_kalir()
+        {
+            var s = Kid(1); s.MendParts = nameof(GameState.DailyQuests); s.DailyQuests.Day = 7; s.DailyQuests.Ids.Add("a"); s.DailyQuests.Claimed.Add("a"); s.DailyQuests.ChestOpened = true;
+            var old = Kid(1); old.DailyQuests.Day = 7; old.DailyQuests.Ids.Add("a"); SaveMend.From(s, old);
+            Assert.IsTrue(s.DailyQuests.ChestOpened && s.DailyQuests.Claimed.Contains("a"));
+            s.MendParts = nameof(GameState.DailyQuests); s.DailyQuests.Day = 8; SaveMend.From(s, old); Assert.AreEqual(8, s.DailyQuests.Day, "yeni günün listesi eskisiyle değişmez");
+        }
+
+        /// <summary>Ağ yokken kapatılan bildirimin anahtarı sunucu silene kadar sırada kalır; izin sorusu yanıtsız kaldıysa izin verilmiş sayılmaz.</summary>
+        [Test]
+        public async Task Bildirim_anahtari_silinene_kadar_beklenir()
+        {
+            var status = 0; var calls = 0; var token = new string('a', 64);
+            var svc = new SupabaseGameService("https://p", "ANON", new Http { ServerClock = true, Handler = (fn, a) => { calls++; return R(status, "true"); } }, () => "A", new MemorySecureStore());
+            var st = new Pofi.Logic.App.ChildPushState { Allowed = true, Token = token };
+            Pofi.Logic.App.ChildPush.Refuse(st); Pofi.Logic.App.ChildPush.Forget(st); Pofi.Logic.App.ChildPush.Forget(st); Pofi.Logic.App.ChildPush.Forget(null);
+            Assert.IsNull(st.Token); Assert.AreEqual(1, st.Drop.Count);
+            foreach (var s in new[] { 0, 500, 401, 429 }) { status = s; Assert.IsFalse(await Pofi.Logic.App.ChildPush.DropAsync(st, svc)); Assert.AreEqual(1, st.Drop.Count, "yanıt " + s); }
+            status = 200; Assert.IsTrue(await Pofi.Logic.App.ChildPush.DropAsync(st, svc)); Assert.AreEqual(0, st.Drop.Count); Assert.AreEqual(5, calls);
+            Assert.IsFalse(await Pofi.Logic.App.ChildPush.DropAsync(st, svc)); Assert.IsFalse(await Pofi.Logic.App.ChildPush.DropAsync(st, null)); Assert.AreEqual(5, calls);
+
+            var ask = new Pofi.Logic.App.ChildPushState { Known = true }; Pofi.Logic.App.ChildPush.Unanswered(ask); Assert.IsFalse(ask.Allowed); Assert.IsFalse(ask.Known);
+            Assert.IsTrue(Pofi.Logic.App.ChildPush.Check(ask, null)); Assert.IsTrue(ask.Allowed, "izin geç verilmiş"); Assert.IsFalse(ask.Unsure);
+            var never = new Pofi.Logic.App.ChildPushState(); Assert.IsTrue(Pofi.Logic.App.ChildPush.Check(never, null)); Assert.IsFalse(never.Allowed, "cihazda izin açık olsa da çocuğa sorulmadıysa sorulur");
+        }
+
+        /// <summary>Ekranda çizilen mektuplar en eski okunmamıştan başlar; sayılan ödül isteği kayıtta kalır.</summary>
+        [Test]
+        public void Okunmamis_eski_mektup_da_cizilir()
+        {
+            var all = Enumerable.Range(0, 100).Select(i => new Pofi.Logic.Mail.MailMessage { Id = "m" + i }).ToList();
+            foreach (var m in all) { m.Sender = "parent"; m.ReadAt = Utc; }
+            Assert.AreEqual(60, Pofi.Logic.Mail.MailBox.Shown(all).Count); all[90].ReadAt = null; Assert.AreEqual(60, Pofi.Logic.Mail.MailBox.Shown(all).Count);
+            all[12].ReadAt = null; Assert.AreEqual("m12", Pofi.Logic.Mail.MailBox.Shown(all)[0].Id); Assert.AreEqual(0, Pofi.Logic.Mail.MailBox.Shown(new List<Pofi.Logic.Mail.MailMessage>()).Count);
+            var s = Kid(1); s.Rewards = new Pofi.Logic.Rewards.RewardBook(); Assert.IsTrue(s.Rewards.CountOnce("r1"));
+            Assert.IsFalse(SaveCodec.Deserialize(SaveCodec.Serialize(s, Utc)).Rewards.CountOnce("r1"), "oyun kapanıp açılsa da aynı istek yeniden sayılmaz");
+        }
+
+        /// <summary>Yarım gelen yanıt "bakiye 0", "ödül yok", "mektup yok" sayılmaz.</summary>
+        [Test]
+        public async Task Yarim_yanit_bos_sayilmaz()
+        {
+            string me = "{\"age_band\":\"A\"}", list = "[{\"id\":";
+            var svc = new SupabaseGameService("https://p", "ANON", new Http { ServerClock = true, Handler = (fn, a) => R(200, fn.Contains("child_me") && !fn.Contains("messages") ? me : list) }, () => "A", new MemorySecureStore());
+            Assert.ThrowsAsync<OperationCanceledException>(() => svc.GetBalancesAsync()); Assert.ThrowsAsync<OperationCanceledException>(() => svc.GetAsync());
+            Assert.IsNull(await svc.MessagesAsync()); list = "[]"; Assert.AreEqual(0, (await svc.MessagesAsync()).Count);
+            me = "{\"balance\":12}"; Assert.AreEqual(12, (await svc.GetBalancesAsync()).Coins);
         }
 
         /// <summary>Otel ya da okul ağının giriş sayfası "gönderildi" sayılmaz.</summary>

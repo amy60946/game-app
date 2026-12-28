@@ -41,7 +41,7 @@ namespace Pofi.Screens
             if (def == null) { FriendArrivals.MarkGreeted(App.State, id); App.Save(); return false; }
             if (!_built || _cine || _world == null || _world.Walker == null || !gameObject.activeInHierarchy) return false;
             _friendWait = 0f;
-            StartCoroutine(SafeScene(_ => FriendArrival(def), null));
+            StartCoroutine(SafeScene(_ => FriendArrival(def), () => { FriendArrivals.MarkGreeted(App.State, id); App.Save(); }));      // sahne hata verirse arkadaş yine geldi sayılır, aynı sahne durmadan yeniden denenmez
             return true;
         }
 

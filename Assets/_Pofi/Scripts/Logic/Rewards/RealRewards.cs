@@ -139,9 +139,10 @@ namespace Pofi.Logic.Rewards
             SpendableKnown = true;
         }
         public int GoalQuantity = 1;                            // hedefteki adet
-        private string _counted;
+        /// <summary>Son sayılan istek: kayıtta tutulur, oyun kapanıp açılınca aynı istek ikinci kez sayılmaz.</summary>
+        public string Counted;
         /// <summary>Sunucu aynı ödül için bekleyen isteği geri döndürebilir: aynı istek bir kez sayılır.</summary>
-        public bool CountOnce(string requestId) { if (requestId != null && requestId == _counted) return false; _counted = requestId; return true; }
+        public bool CountOnce(string requestId) { if (requestId != null && requestId == Counted) return false; Counted = requestId; return true; }
         public string GoalId;                                   // çocuğun hedef seçtiği ödül ("N taş kaldı")
 
         public RewardRequest Pending => Requests.FirstOrDefault(r => r.Status == RewardStatus.Pending);

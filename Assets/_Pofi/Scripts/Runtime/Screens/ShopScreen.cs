@@ -528,7 +528,7 @@ namespace Pofi.Screens
                 Candy.Pill(sheet, Candy.White, ">", new Vector2(0.5f, 0.5f), new Vector2(110f, 110f), new Vector2(ax, 160f), () => { _page = (_page + 1) % pages; _selected = 0; Fill(); }, null, 56);
             }
             var cur = list[start + _selected];
-            if (_qtyFor != cur.Id) { _qtyFor = cur.Id; _qty = 1; }
+            if (_qtyFor != cur.Id) { _qtyFor = cur.Id; _qty = book.GoalId == cur.Id ? Mathf.Max(1, book.GoalQuantity) : 1; }      // hedefe dönünce seçtiği adet durur
             _qty = Mathf.Clamp(_qty, 1, cur.MaxQuantity);
             var total = cur.Cost * _qty;
             var title = cur.IsExchange ? Logic.Rewards.RewardText.Label(cur.Title, cur.Unit, cur.UnitAmount * _qty) : cur.Title;

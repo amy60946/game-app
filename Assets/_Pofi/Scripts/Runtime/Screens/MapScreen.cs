@@ -1241,7 +1241,7 @@ namespace Pofi.Screens
             // eski Okti döner, altında altın ışık büyür
             if (!w.Show("dance2")) w.Cheer();
             Audio.Sfx.Play(Audio.SfxKind.Chime);
-            var glow = GainFx.Glow(_world.transform, GainFx.StoneColor, 1f, false);
+            var glow = GainFx.Glow(_world.transform, GainFx.StoneColor, 1f, false); _growGlow = glow;
             glow.position = p + Vector3.up * hgt * 0.5f;
             for (var t = 0f; t < 1f; t += Time.deltaTime / 1.3f) { glow.localScale = Vector3.one * Mathf.Lerp(0.3f, hgt * 2.2f, t * t); yield return null; }
             // beyaz parlama; en parlak anda yeni evrenin modeli
@@ -1265,10 +1265,11 @@ namespace Pofi.Screens
             GrowUpCard.Show(App, stage, () => closed = true);
             // kartın ortasında arkadaşın kendisi var: arkasında ikinci bir kopyası görünmesin (27 Aralık 2026)
             for (var t = 0f; t < 0.6f && !closed; t += Time.deltaTime) yield return null;
-            var hidden = new List<Renderer>();
+            var hidden = _growHidden; hidden.Clear();
             if (_world.Walker != null) foreach (var r in _world.Walker.GetComponentsInChildren<Renderer>()) if (r.enabled) { r.enabled = false; hidden.Add(r); }
             while (!closed) yield return null;
             foreach (var r in hidden) if (r != null) r.enabled = true;
+            hidden.Clear();
             if (_world.Walker != null) _world.Walker.Celebrate();
             for (var t = 0f; t < 1f; t += Time.deltaTime / 0.4f)
             {

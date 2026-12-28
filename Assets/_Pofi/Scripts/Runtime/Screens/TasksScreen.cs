@@ -432,6 +432,8 @@ namespace Pofi.Screens
 
         private void OpenChest()
         {
+            Activity.EnsureQuests(App.State, App.Data, App.Levels, App.LocalNow);      // pencere gece yarısını geçtiyse dünün sandığı bugün açılmaz
+            if (!Logic.Meta.DailyChest.Ready(App.State.DailyQuests)) { Fill(); return; }
             var level = App.Levels.Level(App.State.Xp);
             var prize = Logic.Meta.DailyChest.Open(App.State.DailyQuests, App.Data, App.State.Inventory, level, App.State.ChildId ?? "");
             App.Save();

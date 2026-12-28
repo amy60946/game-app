@@ -142,6 +142,14 @@ namespace Pofi.Logic.State
             return JsonConvert.SerializeObject(s, Settings);
         }
 
+        /// <summary>Kayıt bozuk değil, daha yeni bir sürümün mü.</summary>
+        public static bool Newer(string json)
+        {
+            if (string.IsNullOrWhiteSpace(json)) return false;
+            try { return (JObject.Parse(json).Value<int?>("Schema") ?? 0) > GameState.CurrentSchema; }
+            catch (Exception) { return false; }
+        }
+
         public static GameState Deserialize(string json)
         {
             if (string.IsNullOrWhiteSpace(json)) return null;

@@ -283,7 +283,8 @@ namespace Pofi.Screens
 
                 {
                     var at = RectTransformUtility.WorldToScreenPoint(null, al.transform.position);
-                    if (App.ClaimQuest(id)) { PartyBits.Burst(Root, at, PartyBits.Green, 8, new Vector2(-60f, 240f), 300f, 1.6f); Audio.Sfx.Harp(3); Audio.Sfx.Harp(5, 0.8f); Fill(); }
+                    if (App.ClaimQuest(id)) { PartyBits.Burst(Root, at, PartyBits.Green, 8, new Vector2(-60f, 240f), 300f, 1.6f); Audio.Sfx.Harp(3); Audio.Sfx.Harp(5, 0.8f); }
+                    Fill();      // alınamadıysa da (gün döndü) liste bugünküyle yenilenir
                 }, null, 30);
                 Hover.On(al, 4f);
                 if (_firstClaim == null) _firstClaim = (RectTransform)al.transform;

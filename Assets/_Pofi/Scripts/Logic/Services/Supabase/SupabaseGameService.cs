@@ -59,16 +59,29 @@ namespace Pofi.Logic.Services.Supabase
         public async Task<int> GetBalanceAsync(CancellationToken ct = default)
         {
             var r = await Rpc("child_me", null, ct);
-            if (!Ok(r)) throw new OperationCanceledException(r.Status == 0 ? "çevrimdışı" : "sunucu: " + r.Status);
-            return (int?)JObject.Parse(r.Body)["balance"] ?? 0;
+            return (int)Me(r)["balance"];
+        }
+
+        /// <summary>child_me yanıtı; bakiyesi olmayan yanıt "0 inci" sayılmaz (sayaç sıfırlanıp sonra yeniden kazanılmış gibi kutlanıyordu, 28 Aralık 2026).</summary>
+        private static JObject Me(HttpReply r)
+        {
+            Need(r); JObject o = null;
+            try { o = JToken.Parse(string.IsNullOrWhiteSpace(r.Body) ? "null" : r.Body) as JObject; } catch (JsonException) { }
+            if (o == null || o["balance"] == null || o["balance"].Type != JTokenType.Integer) throw new OperationCanceledException("sunucu: bakiye okunamadı");
+            return o;
+        }
+
+        /// <summary>Yanıt gerçekten liste mi (boş gövde ve null da boş listedir). Yarım gelen yanıt "liste boşaldı" sayılmaz.</summary>
+        private static bool IsList(string body)
+        {
+            if (string.IsNullOrWhiteSpace(body) || body.Trim() == "null") return true;
+            try { return JToken.Parse(body) is JArray; } catch (JsonException) { return false; }
         }
 
         public async Task<BalanceSnapshot> GetBalancesAsync(CancellationToken ct = default)
         {
-            var r = await Rpc("child_me", null, ct);
-            if (!Ok(r)) throw new OperationCanceledException(r.Status == 0 ? "çevrimdışı" : "sunucu: " + r.Status);
-            var o = JObject.Parse(r.Body);
-            return new BalanceSnapshot { Coins = (int?)o["balance"] ?? 0, SunStones = (int?)o["sun_stones"], SunStonesSpendable = (int?)o["sun_stones_spendable"], AgeBand = (string)o["age_band"] };
+            var o = Me(await Rpc("child_me", null, ct));
+            return new BalanceSnapshot { Coins = (int)o["balance"], SunStones = (int?)o["sun_stones"], SunStonesSpendable = (int?)o["sun_stones_spendable"], AgeBand = (string)o["age_band"] };
         }
 
         public async Task<SpendResponse> SpendAsync(string txId, string itemId, int quantity, CancellationToken ct = default)
@@ -228,7 +241,7 @@ namespace Pofi.Logic.Services.Supabase
         {
             if (App.ChildPush.PlatformOf(token) == null) return ServiceError.Rejected;      // iki platformun anahtarı da silinir (Android kalıyordu, 27 Aralık 2026)
             var r = await Rpc("unregister_push_token", new { p_token = token }, ct);
-            if (r.Status == 0 || r.Status >= 500) return ServiceError.Network;
+            if (r.Status == 0 || r.Status >= 500 || r.Status == 401 || r.Status == 408 || r.Status == 429) return ServiceError.Network;      // silindiği kesin değil: yeniden denenir
             return Ok(r) ? ServiceError.None : ServiceError.Rejected;
         }
 
@@ -310,9 +323,9 @@ namespace Pofi.Logic.Services.Supabase
             var pen = await Get("sun_stone_ledger?select=id,amount,note,created_at&reason=eq.penalty&order=created_at.desc&limit=10", ct);
             Need(pen);
             var me = await Rpc("child_me", null, ct);
-            Need(me);
+            if (!IsList(rw.Body) || !IsList(rq.Body) || !IsList(pen.Body)) throw new OperationCanceledException("sunucu: ödül listesi okunamadı");      // son geçerli liste ve hedef kalır
             var snap = ParseRewards(rw.Body, rq.Body, pen.Body);
-            snap.Spendable = (int?)JObject.Parse(me.Body)["sun_stones_spendable"] ?? 0;
+            snap.Spendable = (int?)Me(me)["sun_stones_spendable"] ?? 0;
             return snap;
         }
 
@@ -412,7 +425,7 @@ namespace Pofi.Logic.Services.Supabase
         public async Task<List<Mail.MailMessage>> MessagesAsync(int limit = 100, CancellationToken ct = default)
         {
             var r = await Rpc("child_messages", new { p_limit = Math.Max(1, Math.Min(200, limit)) }, ct);
-            return Ok(r) ? Mail.MailBox.Parse(r.Body) : null;   // null: ağ yok / fonksiyon yok
+            return Ok(r) && IsList(r.Body) ? Mail.MailBox.Parse(r.Body) : null;   // null: ağ yok / fonksiyon yok / yanıt yarım
         }
 
         // ------------------------------------------------------------ ebeveyn hediyesi (ortak 20261027140000_parent_tasks_gifts)

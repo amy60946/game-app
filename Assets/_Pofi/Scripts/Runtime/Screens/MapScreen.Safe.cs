@@ -30,11 +30,19 @@ namespace Pofi.Screens
         /// <summary>Adanın kilidi (deneme): sahne sürüyor mu, düğmeler basılıyor mu.</summary>
         public string DebugLock => $"sahne {_cine} düğmeler {_hudGroup == null || _hudGroup.blocksRaycasts} film {_set != null} perde {App.Overlay.GetComponentsInChildren<FilmVeil>().Length}";
 
+        private Transform _growGlow;      // büyüme sahnesinin ışığı ve kart açıkken gizlenen arkadaş: sahne yarıda kalırsa geri alınır
+        private readonly System.Collections.Generic.List<Renderer> _growHidden = new System.Collections.Generic.List<Renderer>();
+
         private void SceneOff()
         {
             _cine = false; _cineFov = 48f; World.CameraClear.Focus = null; World.CameraClear.Faces.Clear();
             if (_hudGroup != null) { _hudGroup.alpha = 1f; _hudGroup.blocksRaycasts = true; }
-            foreach (var n in new[] { "BarTop", "BarBottom" }) for (var i = Root.childCount - 1; i >= 0; i--) if (Root.GetChild(i).name == n) Destroy(Root.GetChild(i).gameObject);
+            for (var i = App.Overlay.transform.childCount - 1; i >= 0; i--) if (App.Overlay.transform.GetChild(i).name == "GrowFlash") Destroy(App.Overlay.transform.GetChild(i).gameObject);      // tam ekran parlama dokunuşu tutuyordu
+            if (_growGlow != null) Destroy(_growGlow.gameObject);
+            foreach (var r in _growHidden) if (r != null) r.enabled = true;
+            _growHidden.Clear();
+            if (_friendGuest != null) { Audio.Voice.Stop(); World.PetModels.Release(_friendGuest); Destroy(_friendGuest.gameObject); _friendGuest = null; }
+            foreach (var n in new[] { "BarTop", "BarBottom", "FriendArrival" }) for (var i = Root.childCount - 1; i >= 0; i--) if (Root.GetChild(i).name == n) Destroy(Root.GetChild(i).gameObject);
         }
 
         /// <summary>Hikâye filmi: kurulamazsa ya da başlamadan hata verirse <paramref name="ok"/> false alır (konuşma kutusu oynar); konuşma başladıysa hareketsiz sürer.</summary>

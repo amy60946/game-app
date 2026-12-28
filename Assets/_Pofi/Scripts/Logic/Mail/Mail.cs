@@ -67,6 +67,13 @@ namespace Pofi.Logic.Mail
 
         public static int UnreadCount(IEnumerable<MailMessage> all) => all?.Count(m => m.Unread) ?? 0;
 
+        /// <summary>Ekranda çizilecek mektuplar: en yeni 60; daha eskide okunmamış varsa oradan başlar (görülmeyen mektup okundu sayılmasın).</summary>
+        public static List<MailMessage> Shown(List<MailMessage> all, int newest = 60)
+        {
+            var from = Math.Max(0, all.Count - newest); var first = all.FindIndex(m => m.Unread);
+            return all.Skip(first >= 0 && first < from ? first : from).ToList();
+        }
+
         /// <summary>
         /// Haberi henüz verilmemiş okunmamış ebeveyn mektupları (1 Aralık listesi, Moyo Oyun 5: yeni mektubu adada Mavi haber verir).
         /// Her mektubun haberi bir kez; listede artık olmayan kimlikler kayıttan düşer (kayıt büyümez).
