@@ -116,7 +116,7 @@ namespace Pofi.Screens
             BuildVoyage();      // keşif teknesi (22 Aralık 2026)
             _world.gameObject.AddComponent<World.SeaLife>().Init(_world, id => App.State.Counters.Total("friend_" + id) > 0,
                 () => _overview || _cine || StoryPlayer.Playing);   // tanışılan deniz dostları açıkta görünür
-            _labelLayer = Ui.Fill(Root, "Labels");
+            _labelLayer = Ui.Fill(Root, "Labels"); _rootGroup = Root.gameObject.GetComponent<CanvasGroup>(); if (_rootGroup == null) _rootGroup = Root.gameObject.AddComponent<CanvasGroup>(); _rootGroup.alpha = 0f;   // ilk karede yer adları daha yerine konmadı: köşede üst üste görünüyordu (28 Aralık 2026)
             BuildRequests();   // H4: adalı istekleri (kapıda baloncuk)
             foreach (var v in _views) _labels[v.Region.Id] = Label(v);
             BuildPlaceLabels();

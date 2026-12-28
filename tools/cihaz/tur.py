@@ -2,7 +2,9 @@
 Senaryo satırı: ad | komut ; komut … | bekleme(sn) | bitiş ifadesi (düzenli ifade) | en uzun(sn). ✗: bitmedi ya da günlükte hata var."""
 import os, re, sys, time
 import cihaz as c
-out = os.path.join(c.K, "tur_" + c.C); os.makedirs(out, exist_ok=True); pos = c.boy()
+out = os.path.join(c.K, "tur_" + c.C); os.makedirs(out, exist_ok=True); c.hazirla()
+if c.ekran() in ("Login", "PetSelect", "?"): sys.exit("✗ oyun giriş ekranında, tur yapılmadı")
+pos = c.boy()
 for satir in open(sys.argv[1], encoding="utf-8"):
     if not satir.strip() or satir.startswith("#"): continue
     ad, cmd, bek, bitis, uzun = [x.strip() for x in satir.split("|")]

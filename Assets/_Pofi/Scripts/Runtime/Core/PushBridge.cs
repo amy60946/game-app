@@ -53,7 +53,7 @@ namespace Pofi.Core
         private static AndroidJavaClass Java() => new AndroidJavaClass("com.gameapp.pofi.PofiPush");
         private const string NotifyPermission = "android.permission.POST_NOTIFICATIONS";
         private readonly System.Collections.Concurrent.ConcurrentQueue<Action> _main = new System.Collections.Concurrent.ConcurrentQueue<Action>();
-        private void Update() { while (_main.TryDequeue(out var a)) a(); }
+        private void Update() { while (Foreground.Ready && _main.TryDequeue(out var a)) a(); }
         private sealed class AndroidToken : AndroidJavaProxy
         {
             private readonly PushBridge _owner;

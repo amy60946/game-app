@@ -166,7 +166,8 @@ namespace Pofi.World
             if (Cuts > 0) Cuts--;
         }
 
-        private static bool Inside(Entry e, Vector3 a) => e.Parts == null && a.y > e.Y0 && a.y < e.Y1 && new Vector2(a.x - e.C.x, a.z - e.C.y).sqrMagnitude < e.Rad * e.Rad;
+        /// <summary>Kamera yapının içinde ya da duvarına bir adımdan yakın: yarı saydam duvar bütün ekranı noktalarla kaplar, tam kalkar.</summary>
+        private static bool Inside(Entry e, Vector3 a) => e.Parts == null && a.y > e.Y0 && a.y < e.Y1 && new Vector2(a.x - e.C.x, a.z - e.C.y).sqrMagnitude < (e.Rad + 1f) * (e.Rad + 1f);
 
         private static bool HidesFace(Entry e, Vector3 a) { foreach (var f in Faces) if (Blocks(e, a, f)) return true; return false; }
 

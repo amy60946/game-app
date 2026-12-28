@@ -8,7 +8,7 @@ import json, os, re, sys, time
 import cihaz as c, dugmeler as d
 
 KOD = sys.argv[1] if len(sys.argv) > 1 else "B2B2B2"
-ADA = ["tap Harika", "dismiss", "story", "open Home", 1, "open Map", 3.5, "dismiss", "story"]
+ADA = ["tap Harika!", "dismiss", "story", "open Home", 1, "open Map", 3.5, "dismiss", "story"]
 S = lambda ad: "Counters.Totals." + ad
 GOR = lambda k, sn=1.5, son=4: ["acik", k, sn, "acik", son]                         # önce / sonra: ekranda ne açıldı
 ILERI = lambda sn: f"parmak 0.25 0.35 0.25 0.65 {sn}"                               # yürütme yerinden ileri it
@@ -51,7 +51,7 @@ def satirlar():
     e("esitleme", "Güneş Taşı eşitlenir", ADA + ["stones 2", 3], "~SunStones")
     e("esitleme", "Mavi yeni macera haberi", ADA + GOR("news", 2, 4), "^")
     # --- bahçe
-    e("bahce", "Tohum ek", ["xp 2500", 3, "tap Harika", "dismiss", "open Garden", 2.5, "garden seeds", 0.6, "garden sow", 2], "~Garden")
+    e("bahce", "Tohum ek", ["xp 2500", 3, "tap Harika!", "dismiss", "open Garden", 2.5, "garden seeds", 0.6, "garden sow", 2], "~Garden")
     e("bahce", "Sula", ["garden water", 3], "~Garden")
     e("bahce", "Büyür", ["garden grow", 2], "~Garden")
     e("bahce", "Yağmur", ["garden rain", 4], "/garden \\S+/")
@@ -76,6 +76,8 @@ def satirlar():
 
 KAT = float(os.environ.get("KAT", 1)); YALNIZ = {int(x) for x in os.environ.get("YALNIZ", "").split(",") if x}   # KAT: bekleme çarpanı (aygıt yavaşsa) · YALNIZ: satır numaraları
 
+KART = {"GrowUp", "LevelUp", "ChestMoment", "DayPath", "StoneReveal", "TidySession"}
+
 def calistir(komut):
     for k in komut:
         if isinstance(k, (int, float)): time.sleep(k * KAT)
@@ -99,14 +101,16 @@ def uyar(b, k0, k1, sayfa, y):
     return any(k0.get(k) != k1.get(k) for k in set(k0) | set(k1) if k.startswith(b[1:]))
 
 if __name__ == "__main__":
-    out = os.path.join(c.K, "ozellik_" + c.C); os.makedirs(out, exist_ok=True); iyi = kotu = 0; c.hazirla(KOD)      # yeni kurulumda giriş ve arkadaş seçimi
+    out = os.path.join(c.K, "ozellik_" + c.C); os.makedirs(out, exist_ok=True); iyi = kotu = 0; onceki = set(); c.hazirla(KOD)      # yeni kurulumda giriş ve arkadaş seçimi
     with open(out + ".jsonl", "a", encoding="utf-8") as f:
         for no, (grup, ad, komut, bekle) in enumerate(satirlar()):
             if len(sys.argv) > 2 and grup not in sys.argv[2:]: continue
             if YALNIZ and no not in YALNIZ: continue
             s, k0 = d.kayit()
             if s in ("?", "Login"): c.yolla(["login " + KOD]); time.sleep(5); s, k0 = d.kayit()
-            pos = c.boy(); canli = calistir(komut); c.resim(f"{no:03d}", out); s1, k1 = d.kayit(); y = c.oku(pos)[0]; h = [x for x in c.hatalar(y) if "bilerek" not in x and not re.search(r"Safe(Film|Scene)>b__", x)]; eksik = [b for b in bekle if not uyar(b, k0, k1, s1, y)]
+            pos = c.boy(); canli = calistir(komut) and c.yolla(["acik"]); time.sleep(0.4); c.resim(f"{no:03d}", out); s1, k1 = d.kayit(); y = c.oku(pos)[0]; h = [x for x in c.hatalar(y) if "bilerek" not in x and not re.search(r"Safe(Film|Scene)>b__", x)]; eksik = [b for b in bekle if not uyar(b, k0, k1, s1, y)]
+            ust = set((re.findall(r"üstte=(\S*)", y) or [""])[-1].split(",")) & KART; kalan = ust & onceki; onceki = ust      # iki satır boyunca duran kart arkasındaki her şeyi örter (Android, 28 Aralık 2026: 155 satır "büyüdü" kartının arkasında geçti)
+            if kalan: eksik.append("kapanmayan kart: " + ",".join(sorted(kalan))); c.yolla(["tap Harika!"]); time.sleep(1)
             ok = canli and not eksik and not h; iyi += ok; kotu += not ok
             f.write(json.dumps({"no": no, "grup": grup, "ad": ad, "ok": ok, "eksik": eksik, "hata": h[:3], "sayfa": s1, "not": [l[12:150] for l in y.splitlines() if l.startswith("[PofiDebug]") and " ok " not in l][-2:]}, ensure_ascii=False) + "\n"); f.flush()
             if not ok: print(f"OLMADI {no} {grup} · {ad} · eksik {eksik} · hata {h[:2]}", flush=True)

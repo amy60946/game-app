@@ -249,12 +249,14 @@ namespace Pofi.Core
                         Object.FindAnyObjectByType<Screens.MapScreen>()?.PlayGrowUp(arg == "yetiskin" ? Logic.Progression.GrowthStage.Yetiskin : Logic.Progression.GrowthStage.Genc, null);
                         break;
                     case "tap":
-                        // Etiketi verilen metne eşit olan ilk etkin düğmeye bas (ör. "tap Başla")
+                        // Etiketi verilen metne eşit olan ilk etkin düğmeye bas (ör. "tap Başla"); sondaki ünlem ayırt edilmez
+                        var tapped = false;
                         foreach (var b in Object.FindObjectsByType<UnityEngine.UI.Button>(FindObjectsSortMode.None))
                         {
                             var t = b.GetComponentInChildren<UnityEngine.UI.Text>();
-                            if (b.isActiveAndEnabled && b.interactable && t != null && t.text == arg) { b.onClick.Invoke(); break; }
+                            if (b.isActiveAndEnabled && b.interactable && t != null && t.text.TrimEnd('!') == arg.TrimEnd('!')) { tapped = true; b.onClick.Invoke(); break; }
                         }
+                        if (!tapped) Debug.Log("[PofiDebug] tap yok: " + arg);
                         break;
                     case "layout":      // yerleşim denetimi: örtülen, küçük kalan ya da ekrandan taşan düğme, kesilen yazı (Core/LayoutCheck)
                         Debug.Log(LayoutCheck.Run(app.Page.ToString()));

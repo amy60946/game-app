@@ -446,6 +446,7 @@ namespace Pofi.Core
             Overlay = Ui.CreateCanvas("Overlay", 10);
             Audio.Haptics.InitAudioSession();                        // iOS: sessiz düğmesine rağmen ses (WebGL'de index.html yapar)
             Audio.AudioGuard.Begin();                                // görüşme, Siri, kulaklık değişimi: ses kendiliğinden geri gelir
+            Foreground.Init(gameObject);                             // öne dönüşte gelen iş ekran oturunca çalışır
             DeepLink.Init();                                         // pofiadasi://baglan?kod= (QR; giriş ekranı kodu kutuya yazar)
             Audio.Music.Init(Audio.Music.DefaultVolume);           // arka plan müziği (ilk dokunuşta duyulur)
             var safeOverlay = Ui.Fill(Overlay.transform, "Safe");     // iPhone çentiği: köşe düğmeleri güvenli alanda
@@ -1191,7 +1192,7 @@ namespace Pofi.Core
         {
             if (paused) { Save(); Telemetry.Pause(); _ = FlushTelemetry(); return; }
             Telemetry.Resume();                 // uzun aradan sonra yeni oturum (sonraki gönderimde bildirilir), açık ekran yeniden yazılır
-            if (State != null && State.HasPet) _ = SyncNow();   // öne gelince yeni görev/mesaj hemen gelsin
+            Foreground.Run(() => { if (State != null && State.HasPet) _ = SyncNow(); });   // öne gelince yeni görev/mesaj hemen gelsin
             Audio.Haptics.InitAudioSession();   // iOS: Unity öne gelince oturumu "ambient"e çeviriyor; playback'e geri al
             Audio.Music.Resume();
         }

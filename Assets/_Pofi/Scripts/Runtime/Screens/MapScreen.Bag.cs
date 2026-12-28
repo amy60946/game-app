@@ -418,8 +418,8 @@ namespace Pofi.Screens
                 _pitir = PlaceResident("pitir", new Vector2(gx, gz) + side * 2.8f - d * 0.4f, 2.55f, yaw - 14f, ground, pet);
                 Furniture("ad_hammock", _pitir, side * 1.5f - d * 1.9f, yaw + 14f);   // Pıtır'ın gölgesinde hamak
                 _hisir = PlaceResident("hisir", new Vector2(gx, gz) - side * 2.6f - d * 0.2f, 2.1f, yaw + 14f, ground, pet);
-                // boylu adalılar Seki ile kameranın arasına girince yarı saydam olur (28 Aralık 2026: bahçeden dönen Seki, Pıtır'ın arkasında kayboluyordu); filmde soldurulmaz
-                if (_world.GetComponent<World.CameraClear>() is { } clear) foreach (var r in new[] { _pitir, _hisir }) if (r != null) clear.Add(r.transform, 0.25f);
+                // boylu adalılar Seki ile kameranın arasına girince kalkar (28 Aralık 2026: bahçeden dönen Seki, Pıtır'ın arkasında kayboluyordu; yarı saydam bırakınca yaprakları yüzünde nokta nokta kalıyordu); filmde soldurulmaz
+                if (_world.GetComponent<World.CameraClear>() is { } clear) foreach (var r in new[] { _pitir, _hisir }) if (r != null) clear.Add(r.transform, 0.001f);
             }
             SpawnStoryResidents();
         }

@@ -95,8 +95,13 @@ namespace Pofi.World
                 var sp = _spots[i];
                 var h = _world.Terrain.Height(sp.X, sp.Z);
                 if (h < -0.05f) { a.gameObject.SetActive(false); continue; }   // denizde ok yok
-                a.localPosition = new Vector3(sp.X, h + 0.09f, sp.Z);
-                a.localRotation = Quaternion.Euler(90f, Mathf.Atan2(sp.Dx, sp.Dz) * Mathf.Rad2Deg, 0f);   // ok yürüme yönüne bakar
+                // ok yürüme yönüne bakar ve yere yatar: yamaçta düz duran okun bir ucu toprağa gömülüyor, öteki havada kalıyordu (28 Aralık 2026)
+                var dir = new Vector2(sp.Dx, sp.Dz); dir = dir.sqrMagnitude > 1e-6f ? dir.normalized : Vector2.up; var g = _world.Terrain; const float R = 0.42f * ArrowSize;
+                float front = g.Height(sp.X + dir.x * R, sp.Z + dir.y * R), back = g.Height(sp.X - dir.x * R, sp.Z - dir.y * R), right = g.Height(sp.X + dir.y * R, sp.Z - dir.x * R), left = g.Height(sp.X - dir.y * R, sp.Z + dir.x * R);
+                var along = new Vector3(dir.x * 2f * R, Mathf.Clamp(front - back, -1.6f * R, 1.6f * R), dir.y * 2f * R); var side = new Vector3(dir.y * 2f * R, Mathf.Clamp(right - left, -1.6f * R, 1.6f * R), -dir.x * 2f * R);
+                var up = Vector3.Cross(along, side).normalized; if (up.y < 0f) up = -up;
+                a.localPosition = new Vector3(sp.X, Mathf.Max(h, (front + back) * 0.5f, (right + left) * 0.5f), sp.Z) + up * 0.09f;
+                a.localRotation = Quaternion.LookRotation(-up, along);
                 a.localScale = Vector3.one * ArrowSize;
                 // ışık dalgası: arkadan öne akar (1,4 sn)
                 var ph = Mathf.Repeat(_t / 1.4f - i * 0.11f, 1f);
