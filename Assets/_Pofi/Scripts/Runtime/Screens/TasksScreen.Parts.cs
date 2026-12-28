@@ -12,7 +12,7 @@ namespace Pofi.Screens
     public sealed partial class TasksScreen
     {
         // kart sütunları (taslak D: 76 | 1fr | 112 | 200 px, ×1,5; sağdaki eylem sütunu dar pencereye göre biraz kısa)
-        private const float CardPadL = 18f, SealD = 114f, ColGap = 20f, CardPadR = 22f, CardMinH = 186f, CardR = 33f;
+        private const float CardPadL = 18f, SealD = 114f, ColGap = 20f, CardPadR = 22f, CardMinH = 212f, CardR = 33f;
         // dar pencerede (iPad 4:3) ödül ve eylem sütunu daralır: başlık sütunu 116 birime düşüp kelimeler ortasından bölünüyordu
         // ("Dişlerin / i fırçala", tasarım turu 24 Ekim 2026)
         private float RewardW => _narrow ? 112f : 140f;
@@ -97,13 +97,13 @@ namespace Pofi.Screens
             else if (from == null || Ui.ParentAvatar(seal, task.FromAvatar, new Vector2(0.5f, 0.5f), SealD - 22f, new Vector2(0f, 6f)) == null)
                 Ui.IconImage(seal, "ui_home", new Vector2(0.5f, 0.5f), 78f, new Vector2(0f, 10f));
             var ribbon = welcome ? T("welcome_task.from") : from ?? T("tasks.from_family");
-            GoldKit.Ribbon(seal, ribbon, welcome ? GoldKit.Tone.Blue : GoldKit.Tone.Red, 36f, from != null && from.Length > 8 ? 18 : 21, new Vector2(0.5f, 0f), new Vector2(0f, 3f));
+            GoldKit.Ribbon(seal, ribbon, welcome ? GoldKit.Tone.Blue : GoldKit.Tone.Red, 40f, from != null && from.Length > 8 ? 21 : 25, new Vector2(0.5f, 0f), new Vector2(0f, 3f));
 
             // sağda ödül: büyük Güneş Taşı × zorluk (kolay 1 / orta 2 / zor 3), altında küçük coin
             Reward(row, welcome ? 1 : RealTaskRewards.Stones(task.Difficulty), task.RewardCoins);
 
             // en sağda eylemler
-            var act = Ui.Rect(row, "Act", new Vector2(1f, 0.5f), new Vector2(ActW, 154f), new Vector2(-(CardPadR + ActW * 0.5f), 2f));
+            var act = Ui.Rect(row, "Act", new Vector2(1f, 0.5f), new Vector2(ActW, 182f), new Vector2(-(CardPadR + ActW * 0.5f), 2f));
             if (welcome)
             {
                 var wd = GoBtn(act, T("task.done"), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(ActW, 78f), Vector2.zero, WelcomeDone, 34);
@@ -115,9 +115,9 @@ namespace Pofi.Screens
                 switch (s)
                 {
                     case ChildTaskStatus.Assigned:
-                        var done = GoBtn(act, T("task.done"), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(ActW, 78f), Vector2.zero, () => Mark(task, ChildTaskStatus.ChildDone), 34);
+                        var done = GoBtn(act, T("task.done"), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(ActW, 92f), Vector2.zero, () => Mark(task, ChildTaskStatus.ChildDone), 34);
                         if (_firstDone == null) _firstDone = (RectTransform)done.transform;
-                        SoftBtn(act, T("task.decline"), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(204f, 66f), Vector2.zero, () => Mark(task, ChildTaskStatus.DeclinedByChild), 24);
+                        SoftBtn(act, T("task.decline"), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(214f, 72f), Vector2.zero, () => Mark(task, ChildTaskStatus.DeclinedByChild), 24);
                         break;
                     case ChildTaskStatus.ChildDone:
                         WaitChip(act, task);
@@ -172,9 +172,9 @@ namespace Pofi.Screens
                     PanelKit.Grad(Ui.Rect(holder, "Dot", new Vector2(0.5f, 0.5f), new Vector2(StepD, StepD)), Theme.Hex("#FFF0A0"), Theme.Hex("#F2A81C"), StepD * 0.5f);
                     holder.gameObject.AddComponent<SoftPulse>();
                 }
-                else PanelKit.Flat(Ui.Rect(holder, "Dot", new Vector2(0.5f, 0.5f), new Vector2(StepD, StepD)), i < current ? Theme.Hex("#F7D27A") : Theme.Hex("#EADBB5"), StepD * 0.5f);
+                else PanelKit.Flat(Ui.Rect(holder, "Dot", new Vector2(0.5f, 0.5f), new Vector2(StepD, StepD)), i < current ? Theme.Hex("#F7D27A") : Theme.Hex("#D8BF8A"), StepD * 0.5f);
                 var pic = Pic(holder, icons[i], "Icon", new Vector2(0.5f, 0.5f), new Vector2(31f, i == 1 ? 38f : 31f), Vector2.zero);
-                if (pic != null && i > current) pic.color = new Color(1f, 1f, 1f, 0.4f);
+                if (pic != null && i > current) pic.color = new Color(1f, 1f, 1f, 0.72f);
             }
         }
 
@@ -238,7 +238,7 @@ namespace Pofi.Screens
         private float QuestRow(RectTransform parent, float y, DailyQuestDef q, bool done, int prog)
         {
             var w = _oyContentW;
-            const float textX = 18f + 57f + 14f, rightW = 84f;
+            const float textX = 18f + 57f + 14f, rightW = 100f;
             var textW = w - textX - 16f - rightW - 6f;
             var rt = Ui.Rect(parent, "Quest " + q.Id, Vector2.zero, Vector2.zero);
             rt.anchorMin = new Vector2(0f, 1f); rt.anchorMax = new Vector2(1f, 1f); rt.pivot = new Vector2(0.5f, 1f);
@@ -260,7 +260,7 @@ namespace Pofi.Screens
             var trt = txt.rectTransform;
             trt.pivot = new Vector2(0f, 1f); trt.sizeDelta = new Vector2(textW, th); trt.anchoredPosition = new Vector2(textX, -14f);
 
-            var xp = Ui.Label(rt, T("xp.star", Logic.App.Activity.QuestXp(App.State, App.Levels, q)), F(27), Theme.Hex("#B8751A"), new Vector2(1f, 1f), new Vector2(rightW, 38f), FontStyle.Bold, TextAnchor.MiddleRight, new Vector2(-16f, -12f));
+            var xp = Ui.Label(rt, T("xp.gain", Logic.App.Activity.QuestXp(App.State, App.Levels, q)), F(25), Theme.Hex("#B8751A"), new Vector2(1f, 1f), new Vector2(rightW, 38f), FontStyle.Bold, TextAnchor.MiddleRight, new Vector2(-16f, -12f));
             xp.rectTransform.pivot = new Vector2(1f, 1f);
             var bar = Ui.Bar(rt, new Vector2(0f, 0f), new Vector2(ready ? textW - 36f : goes ? textW - 20f : textW, 16f), Theme.Hex("#D9E5F5"), Color.white, 8f);
             var brt = (RectTransform)bar.transform.parent;

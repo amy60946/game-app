@@ -1111,6 +1111,8 @@ namespace Pofi.Screens
             if (key == "hud.jump" && _world.Walker.Swimming) { key = "hud.dive"; icon = "act_dive"; act = Dive; }      // suda tuş "Dalış" (23 Aralık 2026)
             if (key == "hud.jump" && SiteFogAction(p, out var hact)) { key = "hud.place"; icon = "ui_sunstone"; act = hact; }   // GB19 kulübe sisi
             if (key == "hud.jump" && SpotAction(p, out var sact)) { key = "hud.place"; icon = "ui_sunstone"; act = sact; }
+            // koyacak taşı yoksa tuş ne yapacağını söyler: "Taş kazan" Maceralar'ı açar (28 Aralık 2026; "Taşı koy" açık görünüyor, basınca olmuyordu)
+            if (key == "hud.place" && SunStoneBook.Available(App.State.SunStones) <= 0) { key = "hud.earn"; act = () => App.Open(AppPage.Tasks); }
             if (key == "hud.jump" && SandAction(p, out var sand)) { key = "hud.sand"; icon = "tool_bucket"; act = sand; }      // kumsaldaki kova
             if (key == "hud.jump" && BellAction(p, out var bell)) { key = "hud.bell"; icon = "act_bell"; act = bell; }        // tapınak çanı
             if (key == "hud.jump" && CampfireAction(p, out var fact)) { key = "hud.stoke"; icon = "mat_wood"; act = fact; }   // kamp ateşini harla (GB18)
@@ -1338,7 +1340,7 @@ namespace Pofi.Screens
         private CanvasGroup _stickGroup;
         private bool _stickHeld;
         private static readonly Vector2 StickRest = new Vector2(215f, 225f);   // sol alt köşe (taban 250 px, kenar payı ≈ 90)
-        private const float StickRestAlpha = 0.4f, StickHeldAlpha = 0.85f;
+        private const float StickRestAlpha = 0.58f, StickHeldAlpha = 0.85f;
 
         private Vector2 _stickLast;   // joystick parmağının son yeri (ekran pikseli)
         private float StickRadius => Screen.height * 0.11f;

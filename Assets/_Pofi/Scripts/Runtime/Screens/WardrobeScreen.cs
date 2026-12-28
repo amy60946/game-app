@@ -53,6 +53,7 @@ namespace Pofi.Screens
                 _spots[i] = (RectTransform)b.transform; LongPressInfo.Add(b.gameObject, T("wardrobe.slot." + slot));
             }
             _ring = Ui.Rect(Root, "Ring", Vector2.zero, new Vector2(230f, 230f)); _ringImg = _ring.gameObject.AddComponent<Image>(); _ringImg.sprite = GoldKit.Annulus; _ringImg.raycastTarget = false; _ringImg.color = Color.clear;
+            var coins = Candy.Badge(Root, "ui_coin", App.State.Wallet.Available.ToString(), new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(CoinRight, -24f), 84f, 250f); coins.gameObject.AddComponent<CoinLive>().Init(App, coins);      // fiyatların yanında incisi de görünür
             _items = Ui.Fill(_sheet, "Items"); _bubble = Bubble();
             NavBar(AppPage.Wardrobe);
             _guideVisit = Guide.Is(App.State, App.Level, "wear");
@@ -186,7 +187,7 @@ namespace Pofi.Screens
                 if (!have || !ok) foreach (var img in cell.GetComponentsInChildren<Image>()) if (img != bg) img.color *= new Color(1f, 1f, 1f, locked || !ok ? 0.5f : 0.88f);      // alınabilen eşya kilitliden belirgin canlı
                 if (locked) Candy.Badge(cell, "ui_star", T("wardrobe.level", item.Level), new Vector2(0.5f, 0f), new Vector2(0.5f, 0.5f), new Vector2(0f, 12f), 46f, 128f); else if (!have) Candy.Badge(cell, "ui_coin", item.Price.ToString(), new Vector2(0.5f, 0f), new Vector2(0.5f, 0.5f), new Vector2(0f, 12f), 46f, 128f);
                 foreach (var g in cell.GetComponentsInChildren<Graphic>()) if (g != bg) g.raycastTarget = false;
-                var d = cell.gameObject.AddComponent<DragItem>(); d.Layer = Root; d.Tapped = () => { if (have) Toggle(item, on); else if (locked) _bubble.Say(T("wardrobe.locked", item.Level)); else App.Open(AppPage.Shop); };
+                var d = cell.gameObject.AddComponent<DragItem>(); d.Layer = Root; d.Tapped = () => { if (have) Toggle(item, on); else if (locked) _bubble.Say(T("wardrobe.locked", item.Level)); else { ShopScreen.ShowItem(item); App.Open(AppPage.Shop); } };
                 if (have) { d.IconId = item.Id; d.Dragging = p => _dragging = true; d.Cancelled = () => _dragging = false; d.Dropped = p => { _dragging = false; if (on || !App.Stage.PetHit(p)) return false; Toggle(item, false); return true; }; }
                 cell.gameObject.AddComponent<PressBounce>(); LongPressInfo.Add(cell.gameObject, item.Name); _cells[item.Id] = cell;
             }

@@ -17,6 +17,8 @@ namespace Pofi.UI
         public static float Floor;
         /// <summary>Sağ alt köşede düğmesi olan ekran (Evim'in bakım düğmeleri): yazılar bu kadar genişliğe girmez, gerekirse sola kayar.</summary>
         public static float RightRoom;
+        /// <summary>Küçülen ipucu hapının yatay yeri (0,5 = orta). Dükkân'da ürün kâğıdının dışına alınır: fiyatı örtüyordu (28 Aralık 2026).</summary>
+        public static float PillX = 0.5f;
         public static float Shift(float width, float box) => RightRoom <= 0f ? 0f : Mathf.Min(0f, width * 0.5f - RightRoom - box * 0.5f);
         private const float Edge = 16f, Gap = 10f;
 

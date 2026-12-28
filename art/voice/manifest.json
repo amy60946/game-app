@@ -5911,8 +5911,8 @@
    "tts": "Bana 2 balık getirirsen sana bir şey anlatacağım."
   },
   {
-   "key": "342041033c38978e",
-   "text": "Tezgâhıma 2 hindistan cevizi koyalım mı?",
+   "key": "ac70f508397f45ee",
+   "text": "Tezgâhıma 2 Hindistan cevizi koyalım mı?",
    "role": "adali",
    "src": "request:req_kiskac_coconut",
    "who": "kiskac",
@@ -6010,8 +6010,8 @@
    "tts": "...kuşlara yuva yapacağız. 4 dal lazım."
   },
   {
-   "key": "6f21d86e8ee28211",
-   "text": "...yengeçlere 3 hindistan cevizi versek sevinirler.",
+   "key": "6812b38fac6dbab1",
+   "text": "...yengeçlere 3 Hindistan cevizi versek sevinirler.",
    "role": "adali",
    "src": "request:req_hisir_coconut",
    "who": "hisir",
@@ -6417,8 +6417,8 @@
    "tts": "Kulübenin oraya ilerle ve yapımına başla."
   },
   {
-   "key": "19cc35099b517b5b",
-   "text": "2 hindistan cevizi bul: kumsalda ara ya da bahçede oyna.",
+   "key": "f2c0ac11814f763b",
+   "text": "2 Hindistan cevizi bul: kumsalda ara ya da bahçede oyna.",
    "role": "anlatici",
    "src": "tr:guide.coconut",
    "who": "narrator",
@@ -7220,8 +7220,8 @@
    "tts": "Kıskaç'tan hoş geldin hediyesi: 20 tane inci! İlk aksesuarını alabilirsin."
   },
   {
-   "key": "d0d374892a320aeb",
-   "text": "Bir hindistan cevizi buldun!",
+   "key": "28087d239b370b8b",
+   "text": "Bir Hindistan cevizi buldun!",
    "role": "anlatici",
    "src": "tr:gather.coconut_got",
    "who": "narrator",
@@ -7231,8 +7231,8 @@
    "tts": "Bir hindistan cevizi buldun!"
   },
   {
-   "key": "1a1ea375f8122f0c",
-   "text": "2 hindistan cevizin oldu! Kıskaç'a götür.",
+   "key": "3fdaf475e541516c",
+   "text": "2 Hindistan cevizin oldu! Kıskaç'a götür.",
    "role": "anlatici",
    "src": "tr:gather.coconut_ready",
    "who": "narrator",
@@ -8408,8 +8408,8 @@
    "tts": "Tekne nereye gitsin? Dönünce sana bir hatıra getirir."
   },
   {
-   "key": "39b65b714eef30f4",
-   "text": "Tekneye bir atıştırmalık gerek. Kumsalda hindistan cevizi bulabilirsin.",
+   "key": "1c59342cfa518494",
+   "text": "Tekneye bir atıştırmalık gerek. Kumsalda Hindistan cevizi bulabilirsin.",
    "role": "anlatici",
    "src": "tr:voyage.no_snack",
    "who": "narrator",

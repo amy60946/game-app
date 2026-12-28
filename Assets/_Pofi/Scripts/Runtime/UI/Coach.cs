@@ -105,7 +105,7 @@ namespace Pofi.UI
             c._readFor = spoke ? 1.2f : Mathf.Clamp(words * 0.42f, 2.2f, 4.5f);
             if (c._collapsible)
             {
-                var pill = Candy.Round(rt, Candy.Blue, "ui_hand", 96f, new Vector2(0.5f, 0f), new Vector2(0f, BannerY + BottomStack.Floor), c.Expand);
+                var pill = Candy.Round(rt, Candy.Blue, "ui_hand", 96f, new Vector2(BottomStack.PillX, 0f), new Vector2(0f, BannerY + BottomStack.Floor), c.Expand);
                 c._pill = (RectTransform)pill.transform;
                 c._pillCg = pill.gameObject.AddComponent<CanvasGroup>();
                 c._pillCg.ignoreParentGroups = true;   // ipucu katmanı dokunmayı kapatır; hap dokunulur kalır (görünürlüğü üst grupları izler)

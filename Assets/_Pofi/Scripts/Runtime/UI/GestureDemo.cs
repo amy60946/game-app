@@ -18,7 +18,7 @@ namespace Pofi.UI
         {
             var rt = Ui.Rect(box, "GestureDemo", new Vector2(0.5f, 0.46f), new Vector2(W, H)); var back = Ui.Panel(rt, new Color(0.42f, 0.27f, 0.12f, 0.13f), 34f); back.raycastTarget = false;
             var d = rt.gameObject.AddComponent<GestureDemo>(); d._move = move; d._t0 = Time.unscaledTime; var n = targets.Length; d._at = new RectTransform[n];
-            if (move == Move.Beat) for (var i = 0; i < n; i++) Pic(rt, GoldKit.Annulus, Spot(move, i, n), 104f, new Color(0.45f, 0.28f, 0.12f, 0.7f));
+            if (move == Move.Beat) for (var i = 0; i < n; i++) Pic(rt, Ui.Icon("yer_davul") ?? GoldKit.Annulus, Spot(move, i, n), 128f, Color.white);      // boş çember değil, oyundaki davul
             for (var i = 0; i < n; i++) d._at[i] = Pic(rt, targets[i].Art, Spot(move, i, n), move == Move.Hold ? 128f : 96f, targets[i].Tint);
             if (move == Move.Hold) d._grow = Pic(rt, GoldKit.Annulus, Vector2.zero, 60f, new Color(1f, 0.80f, 0.25f, 0.95f));
             if (runner != null) d._runner = Pic(rt, runner, Vector2.zero, move == Move.Catch ? 142f : 112f, Color.white); if (runner != null && move == Move.Hold) d._runner.SetSiblingIndex(d._at[0].GetSiblingIndex());

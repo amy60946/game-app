@@ -32,6 +32,14 @@ namespace Pofi.Screens
         /// <summary>Dükkân "Gerçek ödüller" sekmesiyle açılsın (adadaki Güneş Taşı sayacı, 1 Aralık listesi Moyo Oyun 6).</summary>
         public static void ShowRewards() => _tab = RealTab;
 
+        private static string _want;
+
+        /// <summary>Dükkân bu eşya seçili açılsın (dolapta fiyatlı eşyaya dokununca; 28 Aralık 2026).</summary>
+        public static void ShowItem(ItemDef item)
+        {
+            foreach (var t in Tabs) if (t != RealTab && InTab(item.Category, t)) { _tab = t; _want = item.Id; return; }
+        }
+
         private RectTransform _shelf;
         private Text _coins;
         private Button[] _tabButtons;
@@ -42,7 +50,7 @@ namespace Pofi.Screens
         {
             // Sahne (23 Aralık 2026): Kıskaç'ın dükkânının içi; Okti solda, seçilen ürün tezgâhtaki döner tablada, ürün listesi önde parşömende
             var def = App.Data.Pet(App.State.PetId);
-            App.Stage.AllowDrag = false;
+            App.Stage.AllowDrag = false; BottomStack.PillX = 0.24f;
             PetCamera(0.2f, 0.08f, 0.60f);
             App.Stage.ShowPet(def, App.Growth, App.State.Inventory.Equipped.Values);
             App.Stage.SetScene(t => { _set = World.ShopSet.Build(t, id => { var it = App.Data.Item(id); return it != null && Shelf.OnSale(it); }); return _set.transform; }, s => World.Nature.Room(s, World.ShopSet.WallZ));
@@ -50,7 +58,7 @@ namespace Pofi.Screens
             Candy.Caption(Root, T("shop.title"), 64, new Vector2(0.5f, 1f), new Vector2(600f, 90f), new Vector2(0f, -66f));
             _coins = Candy.Badge(Root, "ui_coin", "", new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(CoinRight, -24f), 84f, 250f);
             // "Coin nedir?" (hukuk/50 §8: coin para değildir, satın alınamaz; çocuğa kısa, sesli)
-            var info = Candy.Round(Root, Candy.White, null, 72f, new Vector2(1f, 1f), new Vector2(CoinRight - 250f - 56f, -66f), CoinInfo);
+            var info = Candy.Round(Root, Candy.White, null, 72f, new Vector2(1f, 1f), new Vector2(MusicButton.BesideClose - 88f, -66f), CoinInfo);      // müzik düğmesinin solunda: altında kalıyor, dokunulamıyordu (28 Aralık 2026)
             Candy.Caption(info.transform, "i", 48, new Vector2(0.5f, 0.52f), new Vector2(72f, 72f));
 
             // sekmeler halatla asılı tahtanın üstünde
@@ -117,13 +125,13 @@ namespace Pofi.Screens
         private void RewardsIntro()
         {
             if (_coach != null) { _coach.Done(); _coach = null; }      // pencere açıkken arkadaki ipucu susar
-            var root = Modal(640f, out var box);
+            var root = Modal(700f, out var box);
             ModalTitle(box, T("rewards.intro_title"));
             var rows = new[] { ("ui_board", "rewards.intro_1"), ("ui_gift", "rewards.intro_2"), ("ui_sunstone", "rewards.intro_3") };
             InfoSteps(box, rows);
             var say = string.Join(" ", rows.Select(r => T(r.Item2)));
             Audio.Voice.Say(say);
-            Ui.Button(box, Th, T("rewards.intro_ok"), new Vector2(0.5f, 0.1f), new Vector2(420f, 120f), () =>
+            Ui.Button(box, Th, T("rewards.intro_ok"), new Vector2(0.5f, 0.145f), new Vector2(420f, 112f), () =>
             {
                 Audio.Voice.StopIf(say);
                 Destroy(root.gameObject);
@@ -292,6 +300,7 @@ namespace Pofi.Screens
             if (_tab == RealTab) { FillRewards(); return; }
             var views = Views();
             var pages = Mathf.Max(1, (views.Count + PerPage - 1) / PerPage);
+            if (_want != null) { var at = views.FindIndex(v => v.Item.Id == _want); _want = null; if (at >= 0) { _page = at / PerPage; _selected = at % PerPage; } }
             _page = Mathf.Clamp(_page, 0, pages - 1);
             var start = _page * PerPage;
             var count = Mathf.Min(PerPage, views.Count - start);

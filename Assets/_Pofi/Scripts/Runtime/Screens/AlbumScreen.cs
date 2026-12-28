@@ -112,7 +112,7 @@ namespace Pofi.Screens
                     if (have) Ui.Panel(dot, new Color(RarityColor(e.Rarity).r, RarityColor(e.Rarity).g, RarityColor(e.Rarity).b, 0.32f), 56f).raycastTarget = false;      // nadirlik: arkadaki yumuşak leke
                     var pic = Ui.IconImage(dot, e.Id, new Vector2(0.5f, 0.5f), 132f, default, have ? (Color?)null : Page.Shade);   // bulunmayan: siluet
                     if (!have && pic == null) Ui.Label(dot, T("album.unknown"), Th.Font(60), Color.white, new Vector2(0.5f, 0.5f), new Vector2(110f, 110f), FontStyle.Bold);
-                    Ui.Label(cell, have ? e.Name : "Sv " + e.Level, Th.Font(27), have ? Page.Ink : Page.InkSoft, new Vector2(0.5f, 0.19f), new Vector2(220f, 70f), FontStyle.Bold);
+                    Ui.Label(cell, have ? e.Name : App.Level >= e.Level ? T("album.not_yet") : T("album.at_level", e.Level), Th.Font(27), have ? Page.Ink : Page.InkSoft, new Vector2(0.5f, 0.19f), new Vector2(220f, 70f), FontStyle.Bold);
                 }
             }
         }

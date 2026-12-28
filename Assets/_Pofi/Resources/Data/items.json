@@ -50,7 +50,7 @@
 
     { "id": "home_bed",          "name": "Yumuşak yatak",      "category": "home",     "price": 60,  "level": 4, "effects": { "home": 25 } },
     { "id": "home_rug",          "name": "Halı",               "category": "home",     "price": 40,  "level": 4, "effects": { "home": 15 } },
-    { "id": "home_lamp",         "name": "Deniz kabuğu lamba", "category": "home",     "price": 45,  "level": 4, "effects": { "home": 15 } },
+    { "id": "home_lamp",         "name": "Deniz kabuğu lambası", "category": "home",     "price": 45,  "level": 4, "effects": { "home": 15 } },
     { "id": "home_bookshelf",    "name": "Kitaplık",           "category": "home",     "price": 80,  "level": 6, "effects": { "home": 20 } },
     { "id": "home_aquarium",     "name": "Akvaryum",           "category": "home",     "price": 100, "level": 8, "effects": { "home": 30, "happiness": 5 } },
     { "id": "home_desk",             "name": "Çalışma masası",        "category": "home",      "price": 75, "level": 5, "effects": { "home": 20 }, "fresh": true },

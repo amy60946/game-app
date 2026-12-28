@@ -51,7 +51,7 @@ namespace Pofi.Screens
             _coins = GoldKit.CurrencyPill(Root, "ui_coin", new Vector2(1f, 1f), new Vector2(CoinRight - 120f * GoldKit.K, -(24f + 24f) * GoldKit.K));
 
             var row = new List<(string key, string icon, string ex, System.Action act)>
-                { ("home.daily", "ui_star", "#C26A08", () => QuestPanel()), ("album.button", "ui_album", "#7A4A12", () => App.Open(AppPage.Album)) };
+                { ("hud.tasks", "ui_star", "#C26A08", () => QuestPanel()), ("album.button", "ui_album", "#7A4A12", () => App.Open(AppPage.Album)) };
             // hediye gelen ev eşyası seviyesi gelmeden de yerleştirilir (kullanıcı kararı 27 Ekim 2026: hediye hemen kullanılsın)
             if (App.Levels.IsUnlocked("home_decor", App.Level) || Logic.Mail.GiftBook.HasPlaceable(App.State.Gifts, App.Data)) row.Add(("decor.button", "home_lamp", "#7A4A12", () =>
             {

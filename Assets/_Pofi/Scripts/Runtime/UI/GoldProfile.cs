@@ -107,8 +107,8 @@ namespace Pofi.UI
                 var shi = shine.gameObject.AddComponent<Image>(); shi.sprite = GoldKit.Capsule(new Color(1f, 1f, 1f, 0.5f), new Color(1f, 1f, 1f, 0.15f)); shi.raycastTarget = false;
                 shine.gameObject.AddComponent<ShineSweep>();
             }
-            p.XpText = Ui.Label(p.XpBar, "", Mathf.RoundToInt(15f * G), Color.white, new Vector2(0.5f, 0.5f), new Vector2(250f * G, 28f * G), FontStyle.Bold);
-            SoftShade.On(p.XpText, 0.7f);
+            p.XpText = Ui.Label(p.XpBar, "", Mathf.RoundToInt(17.5f * G), Color.white, new Vector2(0.5f, 0.5f), new Vector2(250f * G, 28f * G), FontStyle.Bold);
+            SoftShade.On(p.XpText, 0.7f).Alpha = 0.3f;
             p.XpText.raycastTarget = false;
 
             // 4 ihtiyaç değeri (24 Ekim 2026, kullanıcı: "biraz daha büyüt, okunmuyor"): simge 24 → 34, yazı 15 → 22 (taslak px)
@@ -116,6 +116,9 @@ namespace Pofi.UI
             {
                 var cell = Ui.Rect(det, "Need" + i, new Vector2(0f, 1f), new Vector2(80f * G, 34f * G));
                 cell.pivot = new Vector2(0f, 1f); cell.anchoredPosition = new Vector2(i * 84f * G, -(38f + 6f + 28f + 5f) * G);
+                // sayının arkasında koyu ahşap zemin: kar, kum ve açık kayada beyaz sayı kayboluyordu (28 Aralık 2026)
+                var back = Ui.Rect(cell, "Back", new Vector2(0f, 0.5f), new Vector2(60f * G, 27f * G), new Vector2(46f * G, 0f)); var bi = back.gameObject.AddComponent<Image>();
+                bi.sprite = GoldKit.Capsule(new Color(0.25f, 0.15f, 0.08f, 0.62f), new Color(0.17f, 0.10f, 0.05f, 0.62f)); bi.type = Image.Type.Sliced; bi.pixelsPerUnitMultiplier = 96f / (27f * G); bi.raycastTarget = false;
                 var ic = Ui.IconImage(cell, needIcons[i], new Vector2(0f, 0.5f), 34f * G, new Vector2(17f * G, 0f));
                 if (ic != null) GoldKit.Frame3D(ic.GetComponent<Image>(), 0.5f);
                 p.Values[i] = Ui.Label(cell, "", Mathf.RoundToInt(22f * G), Color.white, new Vector2(0f, 0.5f), new Vector2(46f * G, 34f * G), FontStyle.Bold, TextAnchor.MiddleLeft, new Vector2((36f + 23f) * G, 0f));

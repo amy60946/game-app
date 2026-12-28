@@ -535,7 +535,7 @@ f9aee071cdc13cef	adali	Hepimiz düğüm olduk!
 9905c2d26bee0297	adali	Posta çantamı onarmak için 2 dal lazım.
 cb0d9b5a755e788f	adali	Yanımıza bir oturak yapar mısın? 4 odun yeter.
 baed8c409a68650a	adali	Bana 2 balık getirirsen sana bir şey anlatacağım.
-342041033c38978e	adali	Tezgâhıma 2 hindistan cevizi koyalım mı?
+ac70f508397f45ee	adali	Tezgâhıma 2 Hindistan cevizi koyalım mı?
 b3ef9d6fb897e531	adali	...bir havuç alabilir miyiz?
 02e6dd3b1242ef10	adali	Tezgâhın gölgeliği uçtu! 3 dal bulur musun?
 f97daa71e884ac0d	adali	Bugün çorba günü! Bahçenden 2 domates verir misin?
@@ -544,7 +544,7 @@ a853f15401a9478e	adali	Rüzgâr posta direğimi eğdi. 3 odunla düzeltelim mi?
 7e6486039b2ddedd	adali	Köklerimizin çevresine 4 taş dizelim mi? Çok şık olur!
 1fe0536a7fcc20dc	adali	Rüzgâr mısır kokusu getirdi. 1 mısır tadabilir miyiz?
 f95f653f47314ca7	adali	...kuşlara yuva yapacağız. 4 dal lazım.
-6f21d86e8ee28211	adali	...yengeçlere 3 hindistan cevizi versek sevinirler.
+6812b38fac6dbab1	adali	...yengeçlere 3 Hindistan cevizi versek sevinirler.
 7cb7b1671b1149bc	adali	İskelede oturacak düz bir yer yapalım. 5 taş yeter.
 f18921fa9394a4bd	adali	Nur ile hep karpuz yerdik. 1 karpuz bulur muyuz?
 9f104dce31e2dc11	anlatici	Evde tamamladığın maceralar onu buraya getirdi.
@@ -581,7 +581,7 @@ bf34ad2751ded534	anlatici	Okti'nin üstüne dokun, aksesuarını tak.
 f2833786660bee53	anlatici	Maceralar panosuna git: yeni taşlar burada!
 384353bbc381e0a8	anlatici	Kulübe için odun, dal ve taş topla.
 943286e24c75987c	anlatici	Kulübenin oraya ilerle ve yapımına başla.
-19cc35099b517b5b	anlatici	2 hindistan cevizi bul: kumsalda ara ya da bahçede oyna.
+f2c0ac11814f763b	anlatici	2 Hindistan cevizi bul: kumsalda ara ya da bahçede oyna.
 9c50bb1715dc8ca3	anlatici	Dükkâna git: ilk aksesuarını al!
 21e4e3a1f6bf231f	anlatici	Maceradan kazandığın taşı koydaki sise götür!
 3e42622012a522ba	anlatici	Sağ alttaki Gir tuşuna bas!
@@ -654,8 +654,8 @@ ee0eff24158bcc01	anlatici	Bir görevin bitti! Yıldıza dokun, ödülünü al.
 e3a06c0eda726064	anlatici	Hindistan cevizlerini Kıskaç'a götür!
 a1beb4eeba77c751	anlatici	Adayı biraz dolaş, keşfet!
 ea89dad54371fb86	anlatici	Kıskaç'tan hoş geldin hediyesi: 20 tane inci! İlk aksesuarını alabilirsin.
-d0d374892a320aeb	anlatici	Bir hindistan cevizi buldun!
-1a1ea375f8122f0c	anlatici	2 hindistan cevizin oldu! Kıskaç'a götür.
+28087d239b370b8b	anlatici	Bir Hindistan cevizi buldun!
+3fdaf475e541516c	anlatici	2 Hindistan cevizin oldu! Kıskaç'a götür.
 009649398cc7a21d	anlatici	Hindistan cevizi! Topla'ya bas.
 79972de144eb410f	anlatici	Bir ödüle dokun, sonra İste'ye bas!
 bc46eaf845ecadc7	anlatici	İlk isteğin ailene gitti! Onaylayınca sana haber gelir.
@@ -762,7 +762,7 @@ d33c855685d33a6b	anlatici	Ateş için odun getir!
 8ed77d6df36d7a7f	anlatici	Sis orada. Oklar yolu gösteriyor!
 778065f717d748a2	anlatici	Tekne kulübe bitince kıyıya gelecek.
 26ebcd99e84fc5ec	anlatici	Tekne nereye gitsin? Dönünce sana bir hatıra getirir.
-39b65b714eef30f4	anlatici	Tekneye bir atıştırmalık gerek. Kumsalda hindistan cevizi bulabilirsin.
+1c59342cfa518494	anlatici	Tekneye bir atıştırmalık gerek. Kumsalda Hindistan cevizi bulabilirsin.
 4a7ec8f042988424	anlatici	Buradaki hatıraların hepsi sende. Başka bir yer seç!
 b77a133fab59c11b	anlatici	Tekne ufukta göründü! Az kaldı.
 5eab84167d236914	anlatici	Keşif teknesi kıyıya döndü!

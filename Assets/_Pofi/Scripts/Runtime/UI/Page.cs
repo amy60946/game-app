@@ -77,7 +77,7 @@ namespace Pofi.UI
         }
 
         /// <summary>Bulunmayan eşyanın gölgesi: kâğıda çizilmiş sepya siluet.</summary>
-        public static readonly Color Shade = new Color(0.36f, 0.24f, 0.12f, 0.34f);
+        public static readonly Color Shade = new Color(0.33f, 0.21f, 0.10f, 0.52f);
 
         private static void Lift(Image img, float d, float a) { var s = img.gameObject.AddComponent<Shadow>(); s.effectColor = new Color(0.16f, 0.08f, 0.02f, a); s.effectDistance = new Vector2(0f, -d); }
     }

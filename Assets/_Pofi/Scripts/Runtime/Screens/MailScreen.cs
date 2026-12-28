@@ -210,7 +210,7 @@ namespace Pofi.Screens
 
         private void BuildReply(bool write)
         {
-            var bar = Ui.Rect(Root, "Reply", new Vector2(0.5f, 0f), new Vector2(Mathf.Min(1500f, Ui.CanvasWidth(Root) - 60f), write ? 290f : 180f), new Vector2(0f, write ? 169f : 114f));
+            var bar = Ui.Rect(Root, "Reply", new Vector2(0.5f, 0f), new Vector2(Mathf.Min(1500f, Ui.CanvasWidth(Root) - 60f), write ? 312f : 180f), new Vector2(0f, write ? 180f : 114f));
             Page.Sheet(bar).raycastTarget = true;
             for (var i = 0; i < MailBox.Stickers.Length; i++)
             {
@@ -225,9 +225,9 @@ namespace Pofi.Screens
                 b.onClick.AddListener(() => Send(MailBox.Sticker, key));
             }
             if (!write) return;
-            _input = Ui.Input(bar, Th, T("mail.write"), new Vector2(0.4f, 0.24f), new Vector2(1000f, 96f), MailBox.ChildTextMax, InputField.ContentType.Standard, 40);
+            _input = Ui.Input(bar, Th, T("mail.write"), new Vector2(0.4f, 0.25f), new Vector2(1000f, 118f), MailBox.ChildTextMax, InputField.ContentType.Standard, 40);
             KeyboardLift.On(bar, (RectTransform)_input.transform);
-            Ui.Button(bar, Th, T("mail.send"), new Vector2(0.86f, 0.24f), new Vector2(260f, 96f), () => Send(MailBox.Text, _input.text), true, default, 40, false);
+            Ui.Button(bar, Th, T("mail.send"), new Vector2(0.86f, 0.25f), new Vector2(260f, 118f), () => Send(MailBox.Text, _input.text), true, default, 40, false);
         }
 
         private async void Send(string kind, string body)

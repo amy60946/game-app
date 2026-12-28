@@ -303,6 +303,24 @@ namespace Pofi.Screens
             return Mathf.Lerp(282f, 257f * G + 72f, Mathf.InverseLerp(left - 120f, left, x));
         }
 
+        private readonly Dictionary<string, Vector2> _tagOff = new Dictionary<string, Vector2>();
+
+        /// <summary>Yer adının üst kenarı (adın ortasından): üstündeki "Oyna!" ve "Yeni!" ile birlikte.</summary>
+        private static float TagTop(RectTransform tag) { var play = tag.Find("Play") != null; return tag.Find("New") != null ? (play ? 185f : 83f) : play ? 130f : 32f; }
+
+        /// <summary>
+        /// Yer adı, üstündeki düğmelerle birlikte göstergelerin yanına kayar (28 Aralık 2026: "Acıktım" etiketi yeşil "Oyna!"yı örtüyordu).
+        /// false: yakında boş yer yok, ad o an gizlenir.
+        /// </summary>
+        private bool ClearTag(string id, RectTransform rt, ref Vector2 tag)
+        {
+            HudRects(); var up = TagTop(rt); float hw = Mathf.Max(rt.sizeDelta.x * 0.5f, up > 100f ? 110f : 0f) + 6f, hh = (up + 32f) * 0.5f + 4f;
+            float x = tag.x, y = tag.y + (up - 32f) * 0.5f, x0 = x, y0 = y;
+            if (!HudClear.Push(ref x, ref y, hw, hh, _hudRects, Root.rect.width, Root.rect.height) || Mathf.Abs(x - x0) + Mathf.Abs(y - y0) > 280f) { _tagOff.Remove(id); return false; }
+            var to = new Vector2(x - x0, y - y0); var off = _tagOff.TryGetValue(id, out var was) ? Vector2.Lerp(was, to, 1f - Mathf.Exp(-9f * Time.deltaTime)) : to;
+            _tagOff[id] = off; tag += off; return true;
+        }
+
         private static bool TagsMeet(RectTransform a, RectTransform b)
         {
             var d = a.anchoredPosition - b.anchoredPosition;
@@ -335,6 +353,15 @@ namespace Pofi.Screens
                 GoldKit.RimCapsule(play, Theme.Hex("#58B63E"), Theme.Hex("#2B7D2A"));
                 GoldKit.Caption(play, T("hud.play"), 84f, 44, new Vector2(0.5f, 0.5f), Vector2.zero);
                 Hover.On(play, 7f, 0.07f);
+                // düğme gibi görünüyor, düğme gibi de çalışır: dokununca arkadaş kapıya yürür ve girer (28 Aralık 2026; eskiden arkadaki nesneye dokunulmuş sayılıyordu)
+                var hit = Ui.Fill(play, "Hit").gameObject.AddComponent<Image>(); hit.color = new Color(1f, 1f, 1f, 0.004f); hit.raycastTarget = true;
+                var pb = play.gameObject.AddComponent<Button>(); pb.targetGraphic = hit; pb.transition = Selectable.Transition.None;
+                pb.onClick.AddListener(() =>
+                {
+                    if (_overview) { _toast.Say(T("map.overview_walk", v.Region.Name)); return; }
+                    if (_cine || _world.Walker == null) return;
+                    Audio.Sfx.Play(Audio.SfxKind.Tap); var (dx, dz) = _terrain.Door(v.Region); GoTo(dx, dz, () => EnterRegion(v));
+                });
             }
             if (v.IsNew)
             {
@@ -586,6 +613,7 @@ namespace Pofi.Screens
                 {
                     var wide = Root.rect.width; var half = Mathf.Min(kv.Value.sizeDelta.x * 0.5f + 16f, wide * 0.5f); fits = tag.x > 0f && tag.x < wide; tag.x = Mathf.Clamp(tag.x, half, wide - half);
                 }
+                if (!_overview && fits && near && sp.z > 0f) fits = ClearTag(kv.Key, kv.Value, ref tag); else _tagOff.Remove(kv.Key);
                 kv.Value.anchoredPosition = tag;
                 _tags.Add((kv.Value, sp.z, near && sp.z > 0f && fits));
             }
@@ -942,6 +970,15 @@ namespace Pofi.Screens
         {
             r.GetWorldCorners(Corners); var a = Root.InverseTransformPoint(Corners[0]); var b = Root.InverseTransformPoint(Corners[2]); var o = Root.rect.min;
             return new HudRect(Mathf.Min(a.x, b.x) - o.x, Mathf.Min(a.y, b.y) - o.y, Mathf.Max(a.x, b.x) - o.x, Mathf.Max(a.y, b.y) - o.y);
+        }
+
+        private static readonly Vector2 DotShift = new Vector2(-10f, -22f);
+
+        /// <summary>Yer adının üstündeki düğmelerle birlikte kapladığı yer.</summary>
+        private HudRect TagBox(RectTransform tag)
+        {
+            var r = RectOn(tag); var up = TagTop(tag) - 32f; if (up <= 0f) return r;
+            var mid = (r.X0 + r.X1) * 0.5f; return new HudRect(Mathf.Min(r.X0, mid - 110f), r.Y0, Mathf.Max(r.X1, mid + 110f), r.Y1 + up);
         }
 
         private void HudRects()
@@ -1514,7 +1551,7 @@ namespace Pofi.Screens
                             for (var i = 0; i < 2; i++)
                             {
                                 var dot = Ui.Rect(_needBubble.transform, "Dot", new Vector2(0.2f, 0f), new Vector2(i == 0 ? 30f : 18f, i == 0 ? 30f : 18f), new Vector2(-14f - i * 22f, -12f - i * 26f));
-                                Ui.Panel(dot, Color.white, 15f).raycastTarget = false;
+                                Ui.Panel(dot, new Color(1f, 0.97f, 0.88f), 15f).raycastTarget = false;
                             }
                             _needIcon = _needBubble.transform.Find("Icon food_apple")?.GetComponent<Image>();
                         }
@@ -1531,8 +1568,10 @@ namespace Pofi.Screens
             if (sp.z <= 0f) return;
             // düşünce baloncuğu başın hemen üstünde durur; sayaçların ve yer adının üstüne binmez, yanına kayar (iPad, 28 Aralık 2026: Güneş Taşı sayacının arkasında kalıyordu)
             var ui = new UiFrame(Root); var at = new Vector2(ui.X(sp.x) + 104f, ui.Y(sp.y) + 96f); var to = at;
-            HudRects(); _needRects.Clear(); _needRects.AddRange(_hudRects); foreach (var (rt, _, on) in _tags) if (on && rt != null && rt.gameObject.activeInHierarchy) _needRects.Add(RectOn(rt));
-            if (HudClear.Push(ref to.x, ref to.y, 60f, _needRects, Root.rect.width, Root.rect.height)) _needOff = fresh ? to - at : Vector2.Lerp(_needOff, to - at, 1f - Mathf.Exp(-9f * Time.deltaTime));
+            HudRects(); _needRects.Clear(); _needRects.AddRange(_hudRects); foreach (var (rt, _, on) in _tags) if (on && rt != null && rt.gameObject.activeInHierarchy) _needRects.Add(TagBox(rt));
+            // kutuya düşünce noktaları da girer (sol altta): noktalar "Oyna!" yazısının üstüne düşüyordu (28 Aralık 2026)
+            to += DotShift; var clear = HudClear.Push(ref to.x, ref to.y, 70f, 82f, _needRects, Root.rect.width, Root.rect.height); to -= DotShift;
+            if (clear) _needOff = fresh ? to - at : Vector2.Lerp(_needOff, to - at, 1f - Mathf.Exp(-9f * Time.deltaTime));
             ((RectTransform)_needBubble.transform).anchoredPosition = at + _needOff;
         }
 

@@ -366,7 +366,7 @@ namespace Pofi.Screens
             var total = Mathf.Clamp(g.Target.Value, 1, 10);
             var pips = PanelKit.Pips(row, total, Mathf.Min(g.Done, total), 0, 30f, 18f, 5f, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(x, 0f));
             x -= pips.sizeDelta.x + 16f;
-            var text = g.Claimed ? T("goal.claimed", g.Target.Value) : g.Reached ? T("goal.reached", g.Target.Value) : T("goal.short", g.Target.Value, g.Done);
+            var text = g.Claimed ? T("goal.claimed", g.Target.Value) : g.Reached ? T("goal.reached", g.Target.Value) : g.Done > 0 ? T("goal.short", g.Target.Value, g.Done) : T("goal.none", g.Target.Value);
             var w = _evContentW - 90f + x;
             var t = Ui.Label(row, text, F(26), InkTan, new Vector2(0f, 0.5f), new Vector2(w, WeekH - 8f), FontStyle.Bold, TextAnchor.MiddleLeft, new Vector2(90f, 0f));
             t.rectTransform.pivot = new Vector2(0f, 0.5f);

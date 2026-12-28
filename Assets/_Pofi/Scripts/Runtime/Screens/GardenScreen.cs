@@ -119,7 +119,7 @@ namespace Pofi.Screens
             var cell = Mathf.Min(176f, 850f / seeds.Count); for (var i = 0; i < seeds.Count; i++)
             {
                 var it = seeds[i]; var r = Ui.Rect(_tray, it.Id, new Vector2(0.5f, 0.5f), new Vector2(cell - 8f, 186f), new Vector2((i - (seeds.Count - 1) * 0.5f) * cell, 0f)); var hit = r.gameObject.AddComponent<Image>(); hit.color = new Color(1f, 1f, 1f, 0.004f); Ui.IconImage(r, it.Id, new Vector2(0.5f, 0.60f), 132f); var n = Candy.Count(r); n.text = App.State.Inventory.CountOf(it.Id).ToString();
-                Ui.IconImage(r, "ui_clock", new Vector2(0.24f, 0.12f), 40f); var time = Ui.Label(r, T("garden.growing", it.GrowMinutes), Th.Font(23), InfoBar.Ink, new Vector2(0.62f, 0.12f), new Vector2(cell * 0.66f, 36f), FontStyle.Bold); time.raycastTarget = false;
+                Ui.IconImage(r, "ui_clock", new Vector2(0.18f, 0.12f), 38f); var time = Ui.Label(r, T("garden.growing", it.GrowMinutes), Th.Font(27), InfoBar.Ink, new Vector2(0.62f, 0.12f), new Vector2(cell * 0.7f, 40f), FontStyle.Bold); time.resizeTextForBestFit = true; time.resizeTextMinSize = 20; time.resizeTextMaxSize = Th.Font(27); time.raycastTarget = false;
                 var d = r.gameObject.AddComponent<DragItem>(); d.Layer = Root; d.Dragging = pos => { if (_hold == Hold.None) TakePack(it); if (_hold == Hold.Pack && _seed == it) _pos = pos; }; d.Dropped = pos => { if (_seed == it) DropPack(); return true; }; d.Cancelled = () => { if (_hold == Hold.Pack && _seed == it) { _hold = Hold.None; if (_pack != null) Destroy(_pack.gameObject); _pack = null; } }; d.Tapped = () => _bubble.Say(T("tip.plant"), 4f); if (i == 0) _firstSeed = r;
             }
         }

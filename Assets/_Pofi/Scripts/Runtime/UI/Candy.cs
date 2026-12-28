@@ -361,7 +361,7 @@ namespace Pofi.UI
         /// </summary>
         public static GameObject OffSlash(Transform button, float length)
         {
-            var t = Mathf.Max(8f, length * 0.14f);   // kırmızı çizgi kalınlığı
+            var t = Mathf.Max(7f, length * 0.095f);   // kırmızı çizgi kalınlığı
             var root = Ui.Rect(button, "Off", new Vector2(0.5f, 0.52f), new Vector2(length + 10f, t + 10f));
             root.localRotation = Quaternion.Euler(0f, 0f, -45f);
             var rim = root.gameObject.AddComponent<Image>();   // beyaz kenar
