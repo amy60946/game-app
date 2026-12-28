@@ -151,7 +151,7 @@ namespace Pofi.Logic.Island
         public static BakedIsland Load(byte[] field, string layoutJson)
         {
             var b = new BakedIsland { Field = BakedField.Parse(field), Layout = BakedLayout.Parse(layoutJson) };
-            if (b.Layout.Lake != null && b.Layout.Lake.R > 0f) { b.Stream = new Stream(); b.Field = b.Stream.Carve(b.Field); }
+            if (b.Layout.Lake != null && b.Layout.Lake.R > 0f) { b.Stream = new Stream(); b.Field = TemplePath.Smooth(b.Stream.Carve(b.Field)); }
             return b;
         }
     }

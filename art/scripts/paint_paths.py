@@ -32,7 +32,8 @@ def vnoise(x, z):
 
 def main():
     lay = json.load(open(LAY))
-    paths = (lay.get("extra_paths") or [])[int(sys.argv[1]) if len(sys.argv) > 1 else 0:]
+    # --tapinak: tapınak patikasını kesen kaya bandı (28 Aralık 2026; rampası Logic/Island/TemplePath). Bir kez çalıştırıldı.
+    paths = [[(32.0, 20.0), (29.2, 24.2)]] if "--tapinak" in sys.argv else (lay.get("extra_paths") or [])[int(sys.argv[1]) if len(sys.argv) > 1 else 0:]
     im = Image.open(TEX).convert("RGBA")
     a = np.asarray(im).astype(np.float32)
     H, W = a.shape[:2]
@@ -63,7 +64,12 @@ def main():
             if d > CORE and np.abs(new - CORE_RGB).sum() > np.abs(cur - CORE_RGB).sum(): continue
             a[j, i, :3] = new
             done += 1
-    Image.fromarray(np.clip(a, 0, 255).astype(np.uint8), "RGBA").save(TEX, optimize=True)
+    if "--tapinak" in sys.argv:      # yalnız gri kaya pikselleri değişir: eski patikanın üstünde halka kalmaz
+        from PIL import ImageFilter
+        o = np.asarray(im).astype(np.float32)[..., :3]; gri = (o.max(2) - o.min(2) < 34).astype(np.uint8) * 255
+        m_ = np.asarray(Image.fromarray(gri).filter(ImageFilter.MaxFilter(9)).filter(ImageFilter.GaussianBlur(2.2))).astype(np.float32)[..., None] / 255
+        a[..., :3] = o * (1 - m_) + a[..., :3] * m_
+    Image.fromarray(np.clip(a + 0.5, 0, 255).astype(np.uint8)).save(TEX, optimize=True)
     print("boyandı", len(paths), "patika,", done, "piksel")
 
 
