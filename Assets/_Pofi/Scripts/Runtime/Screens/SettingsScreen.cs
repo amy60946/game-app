@@ -139,10 +139,13 @@ namespace Pofi.Screens
                 () => OpenLegal(SupportUrl), false, default, 28, false);
             Ui.Label(Ui.Row(list, "Version", 60f), T("info.version", App.BuildLabel), Th.Font(26), Th.SubtleText, new Vector2(0.5f, 0.5f), new Vector2(w, 56f));
             // sesli okuma atfı (seslerin yapay olduğu belirtilir): Ayarlar'ın altından buraya taşındı
-            var credits = T("settings.voice_credits");
-            var crh = TextHeight(credits, Th.Font(24), w - 40f) + 16f;
-            Ui.Label(Ui.Row(list, "Credits", crh), credits, Th.Font(24), Th.SubtleText, new Vector2(0.5f, 0.5f), new Vector2(w - 40f, crh),
-                FontStyle.Normal, TextAnchor.UpperLeft);
+            // ve bahçe modellerini üreten aracın lisans metni (MIT: metin ürünle birlikte verilir; docs/lisans/TreeGen-MIT.txt)
+            foreach (var credits in new[] { T("settings.voice_credits"), T("settings.model_credits") })
+            {
+                var crh = TextHeight(credits, Th.Font(24), w - 40f) + 16f;
+                Ui.Label(Ui.Row(list, "Credits", crh), credits, Th.Font(24), Th.SubtleText, new Vector2(0.5f, 0.5f), new Vector2(w - 40f, crh),
+                    FontStyle.Normal, TextAnchor.UpperLeft);
+            }
         }
 
         /// <summary>Bağlantı tarayıcıda açılır; önce haber verilir (hukuk/50 §10).</summary>

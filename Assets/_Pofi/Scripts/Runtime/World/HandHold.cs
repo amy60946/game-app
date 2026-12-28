@@ -1,0 +1,97 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Pofi.World
+{
+    /// <summary>
+    /// Filmde taşınan eşya gerçekten elde durur (28 Aralık 2026): arkadaşın kolları eşyaya uzanır (iki kemikli çözüm), eşya da kolun
+    /// yetiştiği yere çekilir. Yana taşınan eşya o taraftaki elde, önde taşınan iki el arasında. Kıskaç'ta eşya kıskacın ucuna oturur.
+    /// Animasyon, yürüyüş yumuşatması ve FilmActor'dan sonra çalışır.
+    /// </summary>
+    [DefaultExecutionOrder(80)]
+    public sealed class HandHold : MonoBehaviour
+    {
+        private sealed class Arm { public Transform A, B, C; public float W; public Vector3 Goal; public bool Want; }
+        private readonly List<FilmActor> _items = new List<FilmActor>();
+        private FilmActor _who; private Arm _r, _l; private Transform _clawR, _clawL;
+
+        public static void Add(FilmActor who, Transform body, FilmActor item)
+        {
+            if (who == null || body == null || item == null || !item.Prop) return;
+            var h = who.GetComponent<HandHold>(); if (h == null) { h = who.gameObject.AddComponent<HandHold>(); h._who = who; h.Find(body); }
+            if (!h._items.Contains(item)) h._items.Add(item);
+        }
+
+        private void Find(Transform body)
+        {
+            var n = new Dictionary<string, Transform>();
+            foreach (var t in body.GetComponentsInChildren<Transform>(true)) { var k = t.name; var i = k.LastIndexOf(':'); if (i >= 0) k = k.Substring(i + 1); if (!n.ContainsKey(k)) n[k] = t; }
+            Arm Of(string s) => n.TryGetValue(s + "Arm", out var a) && n.TryGetValue(s + "ForeArm", out var b) && n.TryGetValue(s + "Hand", out var c) ? new Arm { A = a, B = b, C = c } : null;
+            _r = Of("Right"); _l = Of("Left"); n.TryGetValue("claw_r", out _clawR); n.TryGetValue("claw_l", out _clawL);
+        }
+
+        private void LateUpdate()
+        {
+            if (_who == null) return;
+            if (_r != null) _r.Want = false; if (_l != null) _l.Want = false;
+            for (var i = _items.Count - 1; i >= 0; i--)
+            {
+                var it = _items[i]; if (it == null || !it.RidesOn(_who)) { _items.RemoveAt(i); continue; }
+                if (it.Off || _who.Off) continue;
+                if (_r != null && _l != null) Carry(it); else if (_clawR != null && _clawL != null) Pinch(it);
+            }
+            Reach(_r); Reach(_l);
+        }
+
+        private static Bounds Size(FilmActor it)
+        {
+            var b = new Bounds(it.transform.position, Vector3.one * 0.1f); var ilk = true;
+            foreach (var r in it.GetComponentsInChildren<MeshRenderer>()) { if (ilk) { b = r.bounds; ilk = false; } else b.Encapsulate(r.bounds); }
+            return b;
+        }
+        private static void Shift(FilmActor it, Vector3 by) { it.transform.position += by; it.At = it.transform.localPosition; }
+        private static float Len(Arm a) => Vector3.Distance(a.A.position, a.B.position) + Vector3.Distance(a.B.position, a.C.position);
+
+        private void Carry(FilmActor it)
+        {
+            var b = Size(it); var fwd = Quaternion.Euler(0f, _who.Yaw, 0f) * Vector3.forward; var right = Vector3.Cross(Vector3.up, fwd);
+            var chest = (_r.A.position + _l.A.position) * 0.5f; var side = it.RideSide; var reach = Mathf.Min(Len(_r), Len(_l)); var thick = Mathf.Min(b.extents.x, b.extents.z);
+            if (Mathf.Abs(side) > 0.2f)
+            {
+                // tek elde: avuç belin önünde yana açık, eşya üstünde
+                var arm = side > 0f ? _r : _l; var s = Mathf.Sign(side);
+                var palm = arm.A.position + right * (s * reach * 0.30f) + fwd * (reach * 0.62f) - Vector3.up * (reach * 0.42f);
+                arm.Goal = palm; arm.Want = true;
+                Shift(it, Vector3.Lerp(b.center, Vector3.Lerp(arm.C.position, palm, arm.W) + Vector3.up * (b.extents.y * 0.75f) + fwd * (thick * 0.35f), 1f) - b.center); return;
+            }
+            // iki elde: eşya göğsün önünde, eller iki kenarında
+            var wide = Mathf.Min(Mathf.Sqrt(b.extents.x * b.extents.x + b.extents.z * b.extents.z), reach * 0.8f); var y = Mathf.Clamp(b.center.y, chest.y - reach * 0.55f, chest.y + reach * 0.1f);
+            var at = new Vector3(chest.x, y, chest.z) + fwd * (reach * 0.72f);
+            Shift(it, at - b.center);
+            _r.Goal = at + right * (wide * 0.85f) - fwd * (reach * 0.06f); _l.Goal = at - right * (wide * 0.85f) - fwd * (reach * 0.06f); _r.Want = _l.Want = true;
+        }
+
+        private void Pinch(FilmActor it)
+        {
+            if (Mathf.Abs(it.RideSide) <= 0.3f) return;
+            var c = it.RideSide > 0f == Vector3.Dot(_clawR.position - _clawL.position, Quaternion.Euler(0f, _who.Yaw, 0f) * Vector3.right) > 0f ? _clawR : _clawL;
+            var b = Size(it); var tip = c.position; var far = 0f;
+            foreach (Transform k in c) { var d = (k.position - c.position).sqrMagnitude; if (d > far) { far = d; tip = k.position; } }
+            var dir = tip - c.position; if (dir.sqrMagnitude < 1e-5f) dir = c.position - c.parent.position; dir = dir.normalized;
+            Shift(it, c.position + dir * (_who.Height * 0.17f + b.extents.y * 0.5f) - b.center);
+        }
+
+        private static void Reach(Arm m)
+        {
+            if (m == null) return;
+            m.W = Mathf.MoveTowards(m.W, m.Want ? 1f : 0f, Time.deltaTime * 4f); if (m.W <= 0f) return;
+            Vector3 a = m.A.position, b = m.B.position, c = m.C.position; float l1 = Vector3.Distance(a, b), l2 = Vector3.Distance(b, c); if (l1 < 1e-4f || l2 < 1e-4f) return;
+            var k = Mathf.SmoothStep(0f, 1f, m.W); var to = Vector3.Lerp(c, m.Goal, k) - a; var d = Mathf.Clamp(to.magnitude, Mathf.Abs(l1 - l2) + 0.01f, (l1 + l2) * 0.985f); var dir = to.normalized;
+            // dirsek: bugünkü dirseğin tarafına, hafif aşağı
+            var pole = (b - a) + Vector3.down * (l1 * 0.6f * k); pole -= dir * Vector3.Dot(pole, dir); if (pole.sqrMagnitude < 1e-6f) return;
+            var x = (l1 * l1 - l2 * l2 + d * d) / (2f * d); var e = a + dir * x + pole.normalized * Mathf.Sqrt(Mathf.Max(0f, l1 * l1 - x * x));
+            m.A.rotation = Quaternion.FromToRotation(b - a, e - a) * m.A.rotation;
+            m.B.rotation = Quaternion.FromToRotation(m.C.position - m.B.position, a + dir * d - m.B.position) * m.B.rotation;
+        }
+    }
+}

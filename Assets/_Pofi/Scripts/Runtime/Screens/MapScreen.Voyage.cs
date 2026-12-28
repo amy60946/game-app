@@ -18,7 +18,6 @@ namespace Pofi.Screens
     {
         private Transform _boat, _boatGlow;
         private Vector3 _boatHome, _boatSea;
-        private static Material _poleWood, _poleRed;
         private bool _boatMoving;
         private float _boatCheck;
         private VoyageState Trip => App.State.Story.Voyage ?? (App.State.Story.Voyage = new VoyageState());
@@ -32,12 +31,16 @@ namespace Pofi.Screens
             var root = new GameObject("voyage").transform; root.SetParent(_world.transform, false);
             root.localPosition = new Vector3(v.X, _terrain.Height(v.X, v.Z), v.Z);
             // kazık ve ip: teknenin yeri uzaktan da belli
-            if (_poleWood == null) _poleWood = PetModels.NewMaterial(new Color(0.55f, 0.37f, 0.23f), 0.2f); if (_poleRed == null) _poleRed = PetModels.NewMaterial(new Color(0.89f, 0.35f, 0.28f), 0.3f);
-            var wood = _poleWood; var red = _poleRed;   // her ada kuruluşunda yenisi birikmesin
             var side = new Vector3(-dir.z, 0f, dir.x);
-            void Bit(PrimitiveType t, Vector3 p, Vector3 sc, Material m) { var g = GameObject.CreatePrimitive(t); Destroy(g.GetComponent<Collider>()); g.transform.SetParent(root, false); g.transform.localPosition = p; g.transform.localScale = sc; g.GetComponent<Renderer>().sharedMaterial = m; }
-            Bit(PrimitiveType.Cylinder, dir * 1.2f + side * 1.1f + Vector3.up * 0.45f, new Vector3(0.18f, 0.6f, 0.18f), wood);
-            Bit(PrimitiveType.Sphere, dir * 1.2f + side * 1.1f + Vector3.up * 1.08f, Vector3.one * 0.26f, red);
+            Craft.Put(root, "mooring_post", c =>
+            {
+                var rope = new Vector3[22];      // kazıktan kuma sarkan ip ucu: önce düşer, sonra kumda kıvrılır
+                for (var k = 0; k < rope.Length; k++) { var u = k / 21f; var on = Mathf.Clamp01((u - 0.45f) / 0.55f); rope[k] = new Vector3(0.13f + 0.09f * Mathf.Sin(u * 2.4f) + 0.34f * on * on, Mathf.Max(0.02f, 0.62f * Mathf.Pow(Mathf.Max(0f, 1f - u * 1.7f), 0.8f)), 0.13f * Mathf.Sin(on * 5f)); }
+                c.With("#9A6B42", Craft.Wood).Lathe(new[] { new Vector2(0.001f, -0.5f), new Vector2(0.125f, -0.5f), new Vector2(0.120f, 0.2f), new Vector2(0.108f, 0.86f), new Vector2(0.092f, 0.93f), new Vector2(0.001f, 0.94f) }, 18);
+                for (var k = 0; k < 4; k++) c.With(k % 2 == 0 ? "#D9BE8A" : "#CDB07A", Craft.Weave).Push(Vector3.up * (0.60f + 0.045f * k), Quaternion.Euler(90f, 0f, 0f)).Ring(0.122f, 0.026f, 24, 7).Pop();
+                c.With("#C9483C", Craft.Paint).Lathe(new[] { new Vector2(0.122f, 0.84f), new Vector2(0.124f, 0.93f), new Vector2(0.098f, 1.0f), new Vector2(0.05f, 1.035f), new Vector2(0.001f, 1.045f) }, 18);
+                c.With("#D9BE8A", Craft.Weave).Tube(rope, k => 0.022f, 7);
+            }).localPosition = dir * 1.2f + side * 1.1f;
             _boatHome = dir * v.Out; _boatSea = dir;
             var boat = RealAssets.EnvScaled("fn_boat_b", root, 1.05f);
             if (boat == null) { Destroy(root.gameObject); return; }   // model yoksa dokunulacak bir şey de kalmasın

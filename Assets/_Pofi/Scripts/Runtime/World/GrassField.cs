@@ -196,7 +196,7 @@ namespace Pofi.World
                 if (bare < 0.16f) continue;   // taslakta çimsiz açıklık az
                 var edge = Mathf.Clamp01((bare - 0.16f) / 0.14f);
                 if (Hash(gx + 3, gz - 5) > edge) continue;
-                if (t.BuildingAt(x, z) != null) continue;
+                if (t.BuildingAt(x, z) != null || t.InTemplePond(x, z)) continue;
                 var pos = _world.transform.TransformPoint(new Vector3(x, t.Height(x, z) - 0.01f, z));
                 var s = 0.85f + hsh * 0.4f;
                 // çiçek öbeği (taslaktaki çan çiçeği tarlaları ve turuncu benekler): yoğunluğa göre çimin yerine
@@ -239,7 +239,7 @@ namespace Pofi.World
                 var dx = x - c.x; var dz = z - c.y;
                 if (dx * dx + dz * dz > Radius * Radius) continue;
                 var mix = t.MixAt(x, z);
-                if (mix.Water > 0.3f || mix.Snow > 0.5f || t.BuildingAt(x, z) != null) continue;
+                if (mix.Water > 0.3f || mix.Snow > 0.5f || t.BuildingAt(x, z) != null || t.InTemplePond(x, z)) continue;
                 var path = mix.Path; var sand = mix.Sand;
                 var y = t.Height(x, z);
                 var yaw = Quaternion.Euler(0f, h1 * 360f, 0f);

@@ -346,7 +346,7 @@ namespace Pofi.Screens
                 case "at": a.Place(Spot(x.F(0), x.F(1))); break;
                 case "go": { var to = Spot(x.F(0), x.F(1)); a.Go(to, x.F(2, Mathf.Max(0.3f, (to - a.At).magnitude / 1.7f))); break; }
                 case "arc": a.Go(Spot(x.F(0), x.F(1), x.F(2)), x.F(3), x.F(4)); Audio.Sfx.Play(Audio.SfxKind.Whoosh); break;
-                case "ride": if (s.Cast.TryGetValue(x.A(0), out var on)) { a.Float = 0f; a.Ride(on, x.F(1), new Vector3(s.Dir.x, 0f, s.Dir.y) * x.F(2) + new Vector3(s.Side.x, 0f, s.Side.y) * x.F(3)); } break;
+                case "ride": if (s.Cast.TryGetValue(x.A(0), out var on)) { a.Float = 0f; a.Ride(on, x.F(1), new Vector3(s.Dir.x, 0f, s.Dir.y) * x.F(2) + new Vector3(s.Side.x, 0f, s.Side.y) * x.F(3), x.F(2) * Mathf.Sign(Vector3.Dot(Vector3.Cross(Vector3.up, new Vector3(s.Side.x, 0f, s.Side.y)), new Vector3(s.Dir.x, 0f, s.Dir.y)))); } break;
                 case "sail": if (Shore(s)) { var lane = new Vector2(-s.SeaDir.y, s.SeaDir.x) * x.F(1); var p0 = s.Sea + s.SeaDir * 24f + lane * 1.5f; var p1 = s.Sea + s.SeaDir * 9f + lane; a.Place(new Vector3(p0.x, Floor(p0.x, p0.y), p0.y)); a.Go(new Vector3(p1.x, Floor(p1.x, p1.y), p1.y), x.F(0)); } break;
                 case "drop": { var p = a.At; a.Go(new Vector3(p.x, Floor(p.x, p.z), p.z), 0.35f, 0.05f); break; }
                 case "react": if (_world.Walker != null) { if (x.A(0) == "jump") a.Hop(0.45f); else _world.Walker.React(x.A(0)); } break;
@@ -444,7 +444,7 @@ namespace Pofi.Screens
                     fov = kind == "low" ? 42f : 32f; var a = A(1); named.Add(a); s.Tight = true;
                     if (a.Prop) { var hp = (a.Height * a.Puff * 0.9f + 0.14f) * x.F(2, 1f); look = a.At + up * (a.Float + a.Height * a.Puff * 0.55f - hp * 0.07f); pos = look + v * Far(hp, fov) + up * hp * 0.25f; break; }
                     var f = Quaternion.Euler(0f, a.Yaw, 0f) * Vector3.forward; var d = (f * 0.55f + v * 0.85f).normalized; if (Vector3.Dot(d, v) < 0.3f) d = (d + v).normalized;
-                    d = Quaternion.AngleAxis(x.F(2, 0f), up) * d; var h = a.Height * a.Puff; var round = a.Id == "pus" || kind == "low"; var hero = a.Id == "okti"; var half = h * (round ? 0.66f : hero ? 0.55f : 0.5f) + 0.06f + a.Hat * 0.5f;   // Pus geniş ve yüzü altta: bütünü görünür
+                    d = Quaternion.AngleAxis(x.F(2, 0f), up) * d; var h = a.Height * a.Puff; var round = a.Id == "pus" || kind == "low"; var hero = a.Id == "okti"; var half = h * (round ? 0.68f : hero ? 0.58f : 0.56f) + 0.06f + a.Hat * 0.5f;   // Pus geniş ve yüzü altta: bütünü görünür
                     var mid = a.At + up * (a.Float + h * (round ? 0.53f : 0.64f) + a.Hat * 0.5f); look = mid - up * half * (hero ? 0.1f : 0.16f); pos = mid + d * Far(half, fov) + up * (kind == "low" ? -h * 0.32f : h * 0.12f); break;
                 }
                 case "over":

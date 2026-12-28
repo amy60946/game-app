@@ -33,13 +33,14 @@ def doku2():
     d = f'{R}/Env/gr_agac'; os.makedirs(d, exist_ok=True); Image.fromarray(np.clip(C, 0, 255).astype(np.uint8)).save(f'{d}/gr_agac_basecolor.png', optimize=True); Image.fromarray(((n * .5 + .5) * 255).astype(np.uint8)).resize((1024, 1024), Image.LANCZOS).save(f'{d}/gr_agac_normal.png', optimize=True)
 
 
-def kure(a, c, r, uv, sv, sb, ao, yan=9, hk=6, eks=None, bic=None, sal=.10):
-    """yumru: r (x, y, z) yarıçaplar; eks: uzun eksenin yönü"""
+def kure(a, c, r, uv, sv, sb, ao, yan=9, hk=6, eks=None, bic=None, sal=.10, kat=1):
+    """yumru: r (x, y, z) yarıçaplar; eks: uzun eksenin yönü; kat (çift): doku şeridi gidip gelerek bu kadar kez döşenir (dikiş yok, lif sık)"""
+    dolan = lambda x: 1 - abs(x * kat % 2 - 1) if kat > 1 else x
     e = bir(V3(0, 0, 1) if eks is None else V3(*eks)); q = bir(np.cross(e, V3(1, 0, .01))); w = np.cross(e, q); b = bic or (lambda t: math.sin(math.pi * t) ** .92); Hk = []
     for i in range(hk + 1):
         t = i / hk; R_ = max(b(t), .02); h = []
         for j in range(yan + 1):
-            an = j / yan * 2 * math.pi; d = q * math.cos(an) * r[0] + w * math.sin(an) * r[1]; n = q * math.cos(an) / r[0] + w * math.sin(an) / r[1]; h.append(a.k(V3(*c) + d * R_ - e * r[2] * math.cos(math.pi * t), bir(n) * max(R_, .05) - e * math.cos(math.pi * t) * (r[0] / r[2]) ** .5, (kar(uv[0] + .006, uv[1] - .006, j / yan), sv + sb * t), (ao, sal)))
+            an = j / yan * 2 * math.pi; d = q * math.cos(an) * r[0] + w * math.sin(an) * r[1]; n = q * math.cos(an) / r[0] + w * math.sin(an) / r[1]; h.append(a.k(V3(*c) + d * R_ - e * r[2] * math.cos(math.pi * t), bir(n) * max(R_, .05) - e * math.cos(math.pi * t) * (r[0] / r[2]) ** .5, (kar(uv[0] + .006, uv[1] - .006, dolan(j / yan)), sv + sb * t), (ao, sal)))
         Hk.append(h)
     for i in range(hk):
         for j in range(yan): p, s_, t_, u = Hk[i][j], Hk[i][j + 1], Hk[i + 1][j], Hk[i + 1][j + 1]; a.f += [(p, s_, t_), (s_, u, t_)]
@@ -125,7 +126,7 @@ def tac(no):
 def meyve(no):
     a = Ag(); r = np.random.default_rng(90 + no); g = G['koz']
     if no == 0:      # soyulmuş ceviz: lifli kabuk, üç göz, tepede püskül
-        kure(a, (0, 0, 0), (.185, .185, .196), g, .05, .80, 1, 26, 16, None, lambda t: math.sin(math.pi * t) ** 1.0, 0)
+        kure(a, (0, 0, 0), (.185, .185, .196), g, .05, .80, 1, 32, 18, None, lambda t: math.sin(math.pi * t) ** 1.0, 0, 4)
         for ex, ez in ((-.050, .088), (.050, .088), (0, .012)): y = -math.sqrt(.0342 - ex * ex - ez * ez * .9); kure(a, (ex, y + .004, ez), (.021, .021, .010), g, .95, .02, .8, 10, 6, (ex, y, ez), None, 0)
         for i in range(16): an = i * 2.4; d = V3(math.cos(an), math.sin(an), 0); b = r.uniform(.7, 1.2); a.boru([d * .012 + Z * .188, d * .035 * b + Z * (.215 + .02 * b), d * .075 * b + Z * (.222 + .035 * b * r.random())], lambda i: .007 * (1 - .4 * i), 4, g[0] + .02, g[0] + .03, lambda i: .3 + .05 * i, lambda i: (.9, 0))
         return a

@@ -154,6 +154,7 @@ namespace Pofi.Logic.Island
             _props = _field != null
                 ? BakedProps(baked.Layout).Where(p => !InLake(p.X, p.Z) && StreamClear(p) && !Regions.Any(r => !r.Water && Dist(p.X, p.Z, r.X, r.Z) < r.Size * 0.62f + 1f)).ToList()
                 : BuildProps();
+            _props.RemoveAll(p => p.Asset.StartsWith("r_boulder") && Steep(p.X, p.Z, p.Size) > 1.3f);      // yar yüzüne yapışık kaya boşlukta duruyor görünüyordu (28 Aralık 2026)
             foreach (var p in _props)
             {
                 if (p.Asset == "b_temple") { BlockTempleSolids(p.X, p.Z); continue; }   // teras yürünür; salon, köşk, duvar, taş, fener engel
@@ -272,6 +273,13 @@ namespace Pofi.Logic.Island
             new Deck { X = -29.3f, Z = -19.3f, Yaw = 7f, Length = 5.4f, Width = 2.6f, Y = 6.42f, Slope = -0.055f, Arc = 0.12f },
             new Deck { X = -25.85f, Z = -12.4f, Yaw = -6f, Length = 6.4f, Width = 1.5f, Y = 6.48f, Slope = -0.075f, Arc = -6.4f * NatureShape.RopeSag, Rope = true },
         };
+
+        /// <summary>Tapınak terasındaki küçük havuzun üstü mü? (çim ve ot dikilmez)</summary>
+        public bool InTemplePond(float x, float z)
+        {
+            if (!_temple.HasValue) return false;
+            float a = (x - _temple.Value.X - 8.2f) / 2.45f, b = (z - _temple.Value.Z + 7.5f) / 1.75f; return a * a + b * b < 1f;
+        }
 
         private bool TempleHeight(float x, float z, out float h)
         {
@@ -675,6 +683,18 @@ namespace Pofi.Logic.Island
         }
         private void Block(int k) { _walk[k] = false; _solid[k] = true; }
 
+        /// <summary>Ada kurulduktan sonra konan küçük engel (kum kalesi). Yalnız karada kullanılır: yüzme haritası yeniden kurulmaz.</summary>
+        public void BlockLate(float x, float z, float r)
+        {
+            for (var j = (int)Math.Ceiling((z - r - MinZ) / Cell); j <= (z + r - MinZ) / Cell; j++)
+                for (var i = (int)Math.Ceiling((x - r - MinX) / Cell); i <= (x + r - MinX) / Cell; i++)
+                {
+                    if (i < 0 || j < 0 || i >= _nx || j >= _nz) continue; float dx = MinX + i * Cell - x, dz = MinZ + j * Cell - z;
+                    if (dx * dx + dz * dz <= r * r && _walk[j * _nx + i]) Block(j * _nx + i);
+                }
+            _onFoot = null;      // yürüyerek varılan yerler yeniden bulunur
+        }
+
         /// <summary>
         /// Yüzülebilen yerler: yürünebilir bir kıyıdan suyun içinden <see cref="SwimReach"/> metreye kadar (göl dahil). Kıyıya
         /// bağlı olmayan su (yar dibi) dahil değildir; böylece Okti her girdiği sudan yürüyerek çıkabilir.
@@ -993,6 +1013,14 @@ namespace Pofi.Logic.Island
             var low = Height(x, z); var y = low; var r = size * 0.35f;
             for (var k = 0; k < 8; k++) low = Math.Min(low, Height(x + r * (float)Math.Cos(k * Math.PI / 4), z + r * (float)Math.Sin(k * Math.PI / 4)));
             return Math.Max(0f, Math.Min(y - low - size * 0.12f, size * 0.55f));
+        }
+
+        /// <summary>Nesnenin altındaki zeminin dikliği (yükseklik farkı / en).</summary>
+        public float Steep(float x, float z, float size)
+        {
+            var r = Math.Max(0.4f, size * 0.5f); float lo = float.MaxValue, hi = float.MinValue;
+            for (var k = 0; k < 8; k++) { var h = Height(x + r * (float)Math.Cos(k * Math.PI / 4), z + r * (float)Math.Sin(k * Math.PI / 4)); lo = Math.Min(lo, h); hi = Math.Max(hi, h); }
+            return (hi - lo) / (2f * r);
         }
 
         private List<PropSpot> BuildProps()

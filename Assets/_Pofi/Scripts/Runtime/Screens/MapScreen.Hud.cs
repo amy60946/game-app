@@ -531,8 +531,16 @@ namespace Pofi.Screens
         private Vector2 TipScreen(Vector3 world)
         {
             var sp = App.Stage.Camera.WorldToScreenPoint(world);
-            return sp.z <= 0.05f ? new Vector2(-9999f, -9999f) : (Vector2)sp;
+            return sp.z <= 0.05f || HiddenFar(world) ? new Vector2(-9999f, -9999f) : (Vector2)sp;
         }
+
+        /// <summary>Uzak hedef (28 Aralık 2026): el, kayanın ya da evin arkasındaki ateşi gösterip çocuğu yanlış yere yolluyordu. Uzakta yalnız yerdeki oklar konuşur.</summary>
+        private bool HiddenFar(Vector3 world)
+        {
+            if (_overview || _world == null || _world.Walker == null) return false;
+            var d = world - _world.Walker.transform.position; d.y = 0f; return d.sqrMagnitude > TipFar * TipFar;
+        }
+        private const float TipFar = 15f;
 
         private static Vector2 UiScreen(RectTransform rt) => RectTransformUtility.WorldToScreenPoint(null, rt.position);
         private Vector2 StickScreen() => (Vector2)RectTransformUtility.WorldToScreenPoint(null, _stickBase.position);
@@ -1000,7 +1008,7 @@ namespace Pofi.Screens
             else if (kind == Logic.Meta.QuestGo.Kind.Place)
             {
                 var me = _world.Walker.Position; Vector2? at = null;
-                if (arg == "sand") at = _sandAt; else if (arg == "leaves") { if (_leaves != null) at = _leaves.Centre; }
+                if (arg == "sand") at = _sandAt.HasValue ? BesideSand() : null; else if (arg == "leaves") { if (_leaves != null) at = _leaves.Centre; }
                 else if (arg == "voyage") { if (_boat != null) at = new Vector2(_boat.parent.localPosition.x, _boat.parent.localPosition.z); }
                 else { var s = NearSurprise(me, float.MaxValue); if (s != null) at = _world.Local(s.transform.position); }
                 if (at == null) { _toast.Say(T(arg == "voyage" ? "voyage.not_yet" : "surprise.none")); return; }

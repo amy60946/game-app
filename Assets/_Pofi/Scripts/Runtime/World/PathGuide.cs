@@ -104,7 +104,8 @@ namespace Pofi.World
             _marker.localPosition = new Vector3(_target.x, ty + 3.1f + bounce * 0.45f, _target.y);
             if (cam != null) _marker.rotation = Quaternion.LookRotation(_marker.position - cam.transform.position, Vector3.up);
             _marker.localScale = Vector3.one * (1.6f + 0.1f * bounce);
-            var mc = gold; mc.a = _fade; _markerMat.color = mc;
+            var mc = gold; mc.a = _fade * (cam == null ? 1f : Mathf.Clamp01((Vector3.Distance(cam.transform.position, _marker.position) - 5f) / 3f));   // dibine gelince göstergeleri örtmez
+            _markerMat.color = mc;
         }
 
         private static Transform Quad(Transform parent, string name, Texture2D tex, out Material mat)
