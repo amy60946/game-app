@@ -544,15 +544,33 @@ namespace Pofi.Screens
 
         private static Vector2 UiScreen(RectTransform rt) => RectTransformUtility.WorldToScreenPoint(null, rt.position);
         private Vector2 StickScreen() => (Vector2)RectTransformUtility.WorldToScreenPoint(null, _stickBase.position);
-        /// <summary>Okti'nin 6 m önündeki yerin ekran noktası (dokun-yürü ipucu).</summary>
+        private int _tapSpot = -1, _tapSpotAt = -1; private float _tapSpotNext;
+        /// <summary>Dokun-yürü ipucunun yeri: arkadaşın çaprazında, görünen ve yürünen boş zemin (<see cref="TapSpot"/>); yoksa ekran dışı.</summary>
         private Vector2 AheadScreen()
         {
-            var w = _world.Walker;
-            var f = Quaternion.Euler(0f, _camYaw, 0f) * Vector3.forward;
-            var at = w.transform.position + f * 6f;
-            var loc = _world.Local(at);
-            at.y = _world.World(loc.x, loc.y).y;
-            return TipScreen(at);
+            if (_tapSpotAt < 0 || Time.unscaledTime >= _tapSpotNext)
+            {
+                _tapSpotAt = Time.frameCount; _tapSpotNext = Time.unscaledTime + 0.25f;
+                var pet = PetScreenRect(); _tapSpot = TapSpot.Pick(_tapSpot, i => TapFits(i, pet));
+            }
+            return _tapSpot < 0 ? new Vector2(-9999f, -9999f) : TipScreen(TapWorld(_tapSpot));
+        }
+
+        private Vector3 TapWorld(int i)
+        {
+            var (a, d) = TapSpot.Tries[i];
+            var at = _world.Walker.transform.position + Quaternion.Euler(0f, _camYaw + _wallYaw + a, 0f) * Vector3.forward * d;
+            var loc = _world.Local(at); return _world.World(loc.x, loc.y);
+        }
+
+        private bool TapFits(int i, Rect pet)
+        {
+            var at = TapWorld(i); var loc = _world.Local(at); var from = _world.Walker.Position;
+            if (!_terrain.OnFoot(loc.x, loc.y) || !_terrain.LineWalkable(from.x, from.y, loc.x, loc.y)) return false;
+            var sp = TipScreen(at); float w = Screen.width, h = Screen.height;
+            if (!TapSpot.Clear(sp.x / w, sp.y / h, pet.xMin / w, pet.xMax / w, pet.yMin / h, pet.yMax / h, 0.07f * h / w, 0.07f)) return false;
+            // çocuğun parmağı da orada zemini bulmalı: önünde ağaç, kaya ya da yapı varsa başka yer
+            return Physics.Raycast(App.Stage.Camera.ScreenPointToRay(sp), out var hit, 200f) && hit.collider.gameObject.name == "ground" && (hit.point - at).sqrMagnitude < 1.5f * 1.5f;
         }
         private Vector2 PetScreen() => TipScreen(_world.Walker.transform.position + Vector3.up * 1.0f);
 
