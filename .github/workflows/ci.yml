@@ -99,6 +99,7 @@ jobs:
           testMode: editmode
           githubToken: ${{ secrets.GITHUB_TOKEN }}
           checkName: Unity EditMode testleri
+          cliVersion: v0.1.86   # sabit: 'latest' her işte GitHub'a kimliksiz soruyor, sınır dolunca iş 403 ile düşüyordu (28 Aralık 2026)
 
   # iPhone'da tarayıcıdan açılan önizleme. Çıktı `webgl-preview` dalına yazılır.
   build-webgl:
