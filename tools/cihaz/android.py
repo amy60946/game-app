@@ -13,6 +13,7 @@ def ondeki(): c.adb("shell", "monkey", "-p", "com.gameapp.oyun", "-c", "android.
 def satir(ad, ok, ek=""):
     n[0 if ok else 1] += 1; c.resim(f"{n[0] + n[1]:02d}", O); print(("OLDU   " if ok else "OLMADI ") + ad + (" · " + str(ek) if ek else ""), flush=True)
 
+c.hazirla()      # yeni kurulumda önce giriş ve arkadaş seçimi
 bas0 = c.boy()
 for s in SAYFA:
     c.yolla(["dismiss", "story", "open Map"]); time.sleep(3)
