@@ -118,6 +118,12 @@ namespace Pofi.World
                 Vector3 e1 = low + along * grip, e2 = low - along * grip; var straight = (_r.A.position - e1).magnitude + (_l.A.position - e2).magnitude <= (_r.A.position - e2).magnitude + (_l.A.position - e1).magnitude;
                 _r.Goal = straight ? e1 : e2; _l.Goal = straight ? e2 : e1; _r.Lay = straight ? along : -along; _l.Lay = -_r.Lay; _r.Want = _l.Want = true; return;
             }
+            if (wide < _who.Height * 0.17f)
+            {
+                // küçük eşya (Güneş Taşı, kristal) iki avucun İÇİNDE, üstte durur: yandaki el önünü kapatmaz (28 Aralık 2026)
+                var cup = at - Vector3.up * (b.extents.y * 0.6f); Shift(it, cup + Vector3.up * (_who.Height * 0.035f + b.extents.y * 0.95f) - at);
+                _r.Goal = cup + right * (_who.Height * 0.045f) - fwd * (_who.Height * 0.075f); _l.Goal = cup - right * (_who.Height * 0.045f) - fwd * (_who.Height * 0.075f); _r.Want = _l.Want = true; return;
+            }
             _r.Goal = at + right * (wide * 0.85f) - fwd * (reach * 0.06f); _l.Goal = at - right * (wide * 0.85f) - fwd * (reach * 0.06f); _r.Want = _l.Want = true;
         }
 

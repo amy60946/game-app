@@ -42,9 +42,13 @@ namespace Pofi.Screens
             public int CutFrame = -1;
             public bool Tight;                   // yakın plan: zıplama küçük kalır, baş kadrajdan çıkmaz
             public Vector2 Sea, SeaDir;          // en yakın açık deniz kıyısı (cam sea)
-            public readonly List<(FilmActor A, bool Feet)> Keep = new List<(FilmActor, bool)>();      // başı (ve ayağı) plan boyunca kadrajda kalacaklar
+            public readonly List<Kept> Keep = new List<Kept>();      // başı (ve ayağı ya da çenesi) plan boyunca kadrajda kalacaklar
+            public readonly Dictionary<string, Vector2> Ahead = new Dictionary<string, Vector2>();      // bu planda sıçrayacak oyuncular: kadraj baştan yer bırakır
+            public float Band = Logic.Story.FilmFrame.Bottom;      // altyazının üst kenarı, yumuşak geçişli
             public bool Wide;                    // baş sığsın diye görüş açıldı: kamera daha fazla yaklaşmaz
         }
+
+        private sealed class Kept { public FilmActor A; public bool Feet; public float Face = -1f, Rise; }
 
         private FilmSet _set;
         private Coroutine _filmLine;
@@ -317,6 +321,7 @@ namespace Pofi.Screens
                 {
                     var x = s.Script.Lines[i][n];
                     // plan kesilirken oyuncular yeni yönüne dönmüş olur: kadraj yüze göre hesaplanır
+                    if (x.Verb == "cam") Foresee(s, s.Script.Lines[i], n);
                     if (x.Verb == "cam") for (var j = n + 1; j < s.Script.Lines[i].Count && s.Script.Lines[i][j].Verb is var v && v != "wait" && v != "until" && v != "said" && v != "cam"; j++) if (v == "look") Act(s, s.Script.Lines[i][j]);
                     if (x.Verb == "wait") yield return new WaitForSeconds(x.F(0));
                     else if (x.Verb == "said") yield return Said();
@@ -325,6 +330,17 @@ namespace Pofi.Screens
                     if (_set != s) yield break;
                 }
             _filmHold = false;
+        }
+
+        /// <summary>Kesme sırasında planın devamına bakılır: sıçrayacak ya da alkışlayacak oyuncunun başına baştan yer bırakılır.</summary>
+        private static void Foresee(FilmSet s, List<FilmStep> line, int n)
+        {
+            s.Ahead.Clear();
+            for (var j = n + 1; j < line.Count && line[j].Verb != "cam"; j++)
+            {
+                var y = line[j]; if (y.Who == null) continue; var jump = y.Verb == "hop" ? y.F(0, 0.35f) : y.Verb == "react" && y.A(0) == "jump" ? 0.45f : 0f; var cheer = y.Verb == "react" && (y.A(0) == "clap" || y.A(0) == "ink_heart") ? 0.28f : 0f;
+                if (jump + cheer > 0f) { s.Ahead.TryGetValue(y.Who, out var had); s.Ahead[y.Who] = Vector2.Max(had, new Vector2(jump, cheer)); }      // x sıçrama (yakın planda alçalır), y alkışta başın kalkması
+            }
         }
 
         private void Act(FilmSet s, FilmStep x)
@@ -419,7 +435,7 @@ namespace Pofi.Screens
         /// Son sözcük "yumusak" ise kesme yerine kayar.
         /// </summary>
         /// <summary>Oyuncunun yarı eni, boyuna oranla. Pus boyundan geniştir: iPad'de kadrajın kenarında kesik kalıyordu.</summary>
-        private static float Girth(FilmActor a) => a.Id == "pus" ? 0.74f : 0.4f;
+        private static float Girth(FilmActor a) => a.Id == "pus" ? 0.74f : a.Id == "mavi" && a.Lift > 0.3f ? 0.95f : 0.4f;      // uçan Mavi'nin kanatları açık
 
         private void FilmShot(FilmStep x)
         {
@@ -490,7 +506,7 @@ namespace Pofi.Screens
             pos.y = Mathf.Max(pos.y, Floor(pos.x, pos.z) + 0.3f);
             s.Moves.Clear(); s.Keep.Clear(); s.Wide = false;
             if (kind != "sea" && kind != "up" && kind != "top" && kind != "show" && kind != "vista" && kind != "land" && kind != "high" && kind != "at")
-                for (var i = 0; i < named.Count; i++) if (!named[i].Prop) s.Keep.Add((named[i], !s.Tight && !(kind == "over" && i == 0)));
+                for (var i = 0; i < named.Count; i++) if (!named[i].Prop) { var who = named[i]; s.Ahead.TryGetValue(who.Id, out var ahead); s.Keep.Add(new Kept { A = who, Feet = !s.Tight && !(kind == "over" && i == 0), Face = !s.Tight ? -1f : who.Id == "pus" ? 0.18f : who.Id == "okti" ? 0.58f : 0.45f, Rise = Mathf.Max(ahead.x * (s.Tight ? 0.35f : 1f), ahead.y) }); }
             _cinePos = _world.transform.TransformPoint(pos); _cineLook = _world.transform.TransformPoint(look); _cineFov = fov; World.CameraClear.Focus = _cineLook;
             if (cut) { _cineCut = true; World.CameraClear.Cuts = 3; s.CutFrame = Time.frameCount; foreach (var a in s.Cast.Values) if (a != null && a.TurnFrame == s.CutFrame) a.SnapYaw(); }
             // kadrajın kenarında kesik duran ya da önü kapatan oyuncu bu planda çizilmez (kullanıcı, 23 Aralık: "kesilmemiş")
@@ -498,10 +514,11 @@ namespace Pofi.Screens
             float backZ = 0f, backC = 0f, backHalf = 0f; if (s.Tight && named.Count > 0) { var n0 = named[0]; var r0 = n0.At - pos; backZ = Vector3.Dot(r0, fwd); if (backZ > 0.3f) { backC = Vector3.Dot(r0, right) / (backZ * tan); backHalf = n0.Height * n0.Puff * Mathf.Max(0.5f, Girth(n0)) / (backZ * tan); } }
             foreach (var a in s.Cast.Values)
             {
-                if (a == null) continue; if (kind == "wide" || kind == "land" || kind == "high" || kind == "sea" || kind == "top" || kind == "show" || kind == "vista" || kind == "up" && (a.Prop || a.Float < 0.3f) || named.Contains(a) || named.Exists(n => n.Prop && n.Rider == a)) { a.Solo(false); continue; }
+                if (a == null) continue; if (kind == "wide" || kind == "land" || kind == "high" || kind == "sea" || kind == "top" || kind == "vista" || kind == "up" && (a.Prop || a.Float < 0.3f) || named.Contains(a) || named.Exists(n => n.Prop && n.Rider == a)) { a.Solo(false); continue; }
                 var r = a.At + up * (a.Float + a.Height * 0.5f) - pos; var z = Vector3.Dot(r, fwd); if (z < 0.3f) { a.Solo(false); continue; }
                 var c = Vector3.Dot(r, right) / (z * tan); var half = a.Height * a.Puff * Mathf.Max(0.5f, Girth(a)) / (z * tan);
                 var cy = Vector3.Dot(r, Vector3.Cross(fwd, right)) / (z * tan) * cam.aspect; var hy = a.Height * a.Puff * 0.5f / (z * tan) * cam.aspect;
+                if (kind == "show") { a.Solo(!a.Prop && Mathf.Abs(c) - half < 1f && cy - hy < -FilmFrame.Bottom && cy + hy > -FilmFrame.Bottom); continue; }      // yapı gösterilirken önünde yalnız başı ya da sırtı görünen oyuncu (iPad, 28 Aralık 2026)
                 a.Solo(Mathf.Abs(c) - half < 1f && Mathf.Abs(c) + half > 1f || !a.Prop && Mathf.Abs(c) < 1f && (a.Float > 0.3f || a.Height > 1.9f && a.Id != "okti") && cy - hy < 1f && cy + hy > 1f || !a.Prop && kind != "at" && z < subject * 0.8f && Mathf.Abs(c) < 1f
                     || !a.Prop && Mathf.Abs(c) < 1f && cy + hy > -FilmFrame.Bottom && cy + hy * (a.Id == "pus" ? -0.1f : 0.44f) < -0.5f && Vector3.Dot(Quaternion.Euler(0f, a.Yaw, 0f) * Vector3.forward, fwd) < 0.3f      // yüzü altyazının arkasında kalıp yalnız tepesi görünen (sırtı dönük olan omuz üstü plandır, kalır)
                     || !a.Prop && backHalf > 0f && z > backZ && Mathf.Abs(c - backC) < backHalf + half * 0.3f);      // yakın planda konuşanın arkasında kalıp yalnız şapkası görünen
@@ -549,17 +566,21 @@ namespace Pofi.Screens
         /// <summary>Plan kurulduktan sonra yokuşa yürüyen, yükselen ya da kabaran oyuncunun başı kadrajda kalır (Logic/Story/FilmFrame).</summary>
         private void FilmKeep(FilmSet s, Vector3 pos, ref Vector3 look, ref float fov)
         {
+            var band = StoryPlayer.Band; var fresh = Time.frameCount - s.CutFrame <= 1; s.Band = fresh ? band : Mathf.MoveTowards(s.Band, band, Time.deltaTime * 0.35f);
             s.Wide = false; if (s.Keep.Count == 0) return;
             var view = look - pos; if (view.sqrMagnitude < 0.01f) return; var fwd = view.normalized; var right = Vector3.Cross(Vector3.up, fwd); if (right.sqrMagnitude < 0.01f) return;
-            right.Normalize(); var up = Vector3.Cross(fwd, right); var tan = Mathf.Tan(fov * 0.5f * Mathf.Deg2Rad); float hi = -9f, lo = 9f;
+            right.Normalize(); var up = Vector3.Cross(fwd, right); var tan = Mathf.Tan(fov * 0.5f * Mathf.Deg2Rad); float hi = -9f, lo = 9f; var face = false;
             foreach (var k in s.Keep)
             {
                 var a = k.A; if (a == null || !a.Shown) continue;
-                var head = _world.transform.TransformPoint(a.At + Vector3.up * (a.Lift + a.Height * a.Puff + a.Hat)) - pos; var z = Vector3.Dot(head, fwd); if (z < 0.4f || Mathf.Abs(Vector3.Dot(head, right)) > z * tan * App.Stage.Camera.aspect) continue;
-                hi = Mathf.Max(hi, Mathf.Atan2(Vector3.Dot(head, up), z)); if (!k.Feet) continue;
+                k.Rise = Mathf.Max(k.Rise, fresh ? a.HeadUp : Mathf.MoveTowards(k.Rise, a.HeadUp, Time.deltaTime * 2.5f));      // en yüksek an tutulur: kamera her sıçramada inip kalkmaz
+                var head = _world.transform.TransformPoint(a.At + Vector3.up * (a.Lift + a.Height * a.Puff + a.Hat + k.Rise)) - pos; var z = Vector3.Dot(head, fwd); if (z < 0.4f || Mathf.Abs(Vector3.Dot(head, right)) > z * tan * App.Stage.Camera.aspect) continue;
+                hi = Mathf.Max(hi, FilmFrame.Head(Vector3.Dot(head, up), z, a.Height));
+                if (k.Face >= 0f) { var chin = _world.transform.TransformPoint(a.At + Vector3.up * (a.Lift + a.Height * a.Puff * k.Face)) - pos; lo = Mathf.Min(lo, Mathf.Atan2(Vector3.Dot(chin, up), Mathf.Max(0.4f, Vector3.Dot(chin, fwd) - a.Height * a.Puff * 0.15f))); face = true; }
+                if (!k.Feet) continue;
                 var foot = _world.transform.TransformPoint(a.At + Vector3.up * a.Lift) - pos; lo = Mathf.Min(lo, Mathf.Atan2(Vector3.Dot(foot, up), Mathf.Max(0.4f, Vector3.Dot(foot, fwd))));
             }
-            if (hi < -8f || !FilmFrame.Fit(hi, Mathf.Min(lo, hi), tan, out var tilt, out var wide)) return;
+            if (hi < -8f || !FilmFrame.Fit(hi, Mathf.Min(lo, hi), tan, out var tilt, out var wide, s.Band, face)) return;
             look = pos + Quaternion.AngleAxis(-tilt * Mathf.Rad2Deg, right) * view; s.Wide = wide > tan * 1.01f; fov = Mathf.Atan(wide) * 2f * Mathf.Rad2Deg;
         }
 
@@ -581,7 +602,7 @@ namespace Pofi.Screens
         {
             foreach (var l in s.Lights) if (l.L != null) { l.L.color = Nature.On ? Nature.DuskSun(l.C, k) : Color.Lerp(l.C, new Color(0.62f, 0.68f, 1f), k); l.L.intensity = l.I * Mathf.Lerp(1f, Nature.On ? 0.5f : 0.42f, k); }
             RenderSettings.ambientSkyColor = Color.Lerp(s.AmbSky, new Color(0.36f, 0.4f, 0.72f), k); RenderSettings.ambientEquatorColor = Color.Lerp(s.AmbEq, new Color(0.46f, 0.38f, 0.58f), k); RenderSettings.ambientGroundColor = Color.Lerp(s.AmbGround, new Color(0.24f, 0.26f, 0.44f), k);
-            Nature.Dusk(k);
+            Nature.Dusk(k); HullFoam.Dusk(k);
             if (k <= 0f) { App.Stage.SetSky(Th.Sky); return; }
             App.Stage.SetSkyTones(Color.Lerp(new Color(0.23f, 0.56f, 0.94f), new Color(0.09f, 0.12f, 0.34f), k), Color.Lerp(new Color(0.43f, 0.74f, 0.99f), new Color(0.27f, 0.25f, 0.55f), k),
                 Color.Lerp(new Color(0.76f, 0.92f, 1f), new Color(0.98f, 0.6f, 0.46f), k), Color.Lerp(new Color(0.45f, 0.75f, 0.95f), new Color(0.2f, 0.24f, 0.46f), k), Mathf.Lerp(0.62f, 0.3f, k), 1f - k);

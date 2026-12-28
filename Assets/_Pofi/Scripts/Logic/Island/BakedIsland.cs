@@ -54,6 +54,12 @@ namespace Pofi.Logic.Island
             return true;
         }
 
+        /// <summary>
+        /// Zemin karesi hangi köşegenden bölünür: iki karşı köşesi birbirine yakın yükseklikte olandan (true: 00–11). Hep aynı köşegenle
+        /// bölününce çapraz giden yar dibi testere dişi gibi sivri üçgenlere ayrılıyordu (28 Aralık 2026).
+        /// </summary>
+        public static bool Slash(float h00, float h10, float h01, float h11) => Math.Abs(h00 - h11) < Math.Abs(h10 - h01);
+
         public float Height(float x, float z)
         {
             if (!Cell(x, z, out var i, out var j, out var tx, out var tz)) return SeaFloor;

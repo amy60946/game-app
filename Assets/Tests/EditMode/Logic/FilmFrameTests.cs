@@ -34,6 +34,29 @@ namespace Pofi.Tests.Logic
         }
 
         [Test]
+        public void One_tasan_kafanin_payi_yalniz_yukaridaki_basa_eklenir()
+        {
+            // iPhone, ch7_found: Seki 4,2 m uzakta, 2,05 m boyunda; burnu kameraya dönük, tepesi eksenden hesaplanandan yukarıda çiziliyordu
+            var axis = (float)Math.Atan2(1.25, 4.2); var head = FilmFrame.Head(1.25f, 4.2f, 2.05f);
+            Assert.That(Math.Tan(head) / Math.Tan(axis), Is.InRange(1.08, 1.15));
+            Assert.That(FilmFrame.Head(-0.4f, 4.2f, 2.05f), Is.EqualTo((float)Math.Atan2(-0.4, 4.2)).Within(1e-6f), "eksenin altı");
+            Assert.That(FilmFrame.Head(0.5f, 0.6f, 2.05f), Is.EqualTo((float)Math.Atan2(0.5, 0.42)).Within(1e-5f), "çok yakında pay sınırlı");
+        }
+
+        [Test]
+        public void Yakin_planda_cene_altyazinin_ustunde_kalir()
+        {
+            // iPad, ch7_truth: Pus kabarınca iki satırlık altyazı ağzını kapatıyordu; baş üstte zaten sığıyor
+            float hi = At(0.6f, Tan), chin = At(-0.68f, Tan); const float band = 0.58f;
+            Assert.That(FilmFrame.Fit(hi, chin, Tan, out _, out _, band), Is.False, "ayak için kadraj değişmez");
+            Assert.That(FilmFrame.Fit(hi, chin, Tan, out var tilt, out var wide, band, true), Is.True); Assert.That(tilt, Is.LessThan(0f)); Assert.That(wide, Is.EqualTo(Tan));
+            Assert.That(Math.Tan(chin - tilt), Is.EqualTo(-band * Tan).Within(1e-3)); Assert.That(Math.Tan(hi - tilt), Is.LessThan(FilmFrame.Top * Tan));
+            // ikisi birden sığmıyorsa görüş açılır, ikisi de içeride kalır
+            hi = At(1.1f, Tan); Assert.That(FilmFrame.Fit(hi, chin, Tan, out tilt, out wide, band, true), Is.True); Assert.That(wide, Is.GreaterThan(Tan));
+            Assert.That(Math.Tan(chin - tilt), Is.GreaterThanOrEqualTo(-band * wide - 1e-3)); Assert.That(Math.Tan(hi - tilt), Is.LessThanOrEqualTo(FilmFrame.Top * wide + 1e-3));
+        }
+
+        [Test]
         public void Sigmayacak_kadar_uzunsa_once_bas_gorunur()
         {
             var hi = At(4f, Tan); FilmFrame.Fit(hi, At(-0.7f, Tan), Tan, out var tilt, out var wide);

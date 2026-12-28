@@ -15,6 +15,13 @@ namespace Pofi.Tests.Logic
         }
 
         [Test]
+        public void Capraz_giden_yar_dibi_duz_bolunur()
+        {
+            // 00 alçak, ötekiler yüksek ya da tersi: köşegen aynı yükseklikteki iki köşeyi birleştirir, sivri üçgen kalmaz
+            Assert.That(BakedField.Slash(1f, 0f, 4f, 1f), Is.True); Assert.That(BakedField.Slash(0f, 1f, 1f, 4f), Is.False); Assert.That(BakedField.Slash(2f, 2f, 2f, 2f), Is.False, "düzlükte eski bölünme");
+        }
+
+        [Test]
         public void Tek_kose_ucu_iner_yar_ve_yokus_kalir()
         {
             var tip = Field(9, (i, j) => i == 4 && j == 4 ? 3f : 0f).Blunt(); Assert.That(tip.Height(4f, 4f), Is.EqualTo(0.2f).Within(1e-5f));

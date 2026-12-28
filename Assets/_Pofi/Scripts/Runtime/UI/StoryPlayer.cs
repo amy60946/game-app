@@ -24,6 +24,18 @@ namespace Pofi.UI
         public static bool Playing { get; private set; }
         /// <summary>Cümlenin ne kadarı söylendi (0..1): kaydı varsa sese, yoksa yazıya göre.</summary>
         public static float Progress => _current == null ? 1f : Audio.Voice.IsSpeaking(_current._full) ? Audio.Voice.PlayedPartOf(_current._full) : _current._typing && !_current._spoke ? Mathf.Clamp01(_current._shown / Mathf.Max(1f, _current._full.Length)) : 1f;
+        /// <summary>Film: altyazı bandının üst kenarı, ekranın ortasından aşağı (yarım yüksekliğe oran). iPad'de iki satırlık cümlede bant yükselir.</summary>
+        public static float Band
+        {
+            get
+            {
+                var p = _current; if (p == null || p._mode != Mode.Film || p._barBottom == null || p._box == null || Screen.height < 2) return Logic.Story.FilmFrame.Bottom;
+                var canvas = p._barBottom.GetComponentInParent<Canvas>(); var cam = canvas != null && canvas.renderMode != RenderMode.ScreenSpaceOverlay ? canvas.worldCamera : null;
+                var edge = RectTransformUtility.WorldToScreenPoint(cam, p._barBottom.position + p._barBottom.up * (FilmBar(p._box.sizeDelta.y) * p._barBottom.lossyScale.y));
+                return Mathf.Clamp(1f - 2f * edge.y / Screen.height, 0.45f, Logic.Story.FilmFrame.Bottom);
+            }
+        }
+        private static float FilmBar(float box) => Mathf.Max(144f, box + 8f);
         /// <summary>Şu an cümlesi okunan (yazılan) kişi; sustuysa null.</summary>
         public static string Talker => _current != null && !LineSaid ? _current._lastWho : null;
         /// <summary>Konuşan değişince (K: adadaki 3B adalı kendisi tepki verir).</summary>
@@ -234,7 +246,7 @@ namespace Pofi.UI
         {
             var dt = Time.unscaledDeltaTime;
             _bars = Mathf.MoveTowards(_bars, 1f, dt / 0.35f);
-            if (_barTop != null) { var h = Mathf.SmoothStep(0f, 120f, _bars); _barTop.sizeDelta = new Vector2(0f, h * (_mode == Mode.Film ? 0.6f : 1f)); _barBottom.sizeDelta = new Vector2(0f, _mode == Mode.Film ? h / 120f * Mathf.Max(144f, _box.sizeDelta.y + 8f) : h); }
+            if (_barTop != null) { var h = Mathf.SmoothStep(0f, 120f, _bars); _barTop.sizeDelta = new Vector2(0f, h * (_mode == Mode.Film ? 0.6f : 1f)); _barBottom.sizeDelta = new Vector2(0f, _mode == Mode.Film ? h / 120f * FilmBar(_box.sizeDelta.y) : h); }
             _rise = Mathf.MoveTowards(_rise, 1f, dt / 0.35f);
             var k = 1f - Mathf.Pow(1f - _rise, 3f);
             var okti = _lastWho == "okti";

@@ -45,6 +45,9 @@ namespace Pofi.World
         public void PointAt(Vector3 dir) => HandHold.Point(this, Body, dir);
         public Vector3 Point(float k) => transform.parent.TransformPoint(At + Vector3.up * (Lift + Height * _puff * k));
         public float Lift => _float;
+        private Transform _head; private float _headRest;
+        /// <summary>Baş, ayakta duruşundan ne kadar yukarıda (sıçrama, alkış, dans): kadraj payı buna göre açılır (28 Aralık 2026).</summary>
+        public float HeadUp => _head == null || _okti == null ? Mathf.Max(0f, _lastUp) : Mathf.Clamp(_head.position.y - transform.parent.TransformPoint(At + Vector3.up * _float).y - _headRest, 0f, Height * 0.5f);
         /// <summary>Elindeki fener (Bekçi Nur); yoksa null.</summary>
         public Transform Lamp { get; private set; }
         private Quaternion _slope = Quaternion.identity;
@@ -85,6 +88,9 @@ namespace Pofi.World
             var on = new List<Renderer>(); foreach (var r in a._rends) if (r.enabled) on.Add(r); a._rends = on.ToArray();   // zaten kapalı parçalar (gizli tişört) açılmasın
             a._mood = w.GetComponentInChildren<IMood>(true);
             a.Hat = HatOf(w, on, height);
+            foreach (var t in w.GetComponentsInChildren<Transform>(true)) if (t.name == "Head" || t.name.EndsWith(":Head")) { a._head = t; break; }
+            var rest = w.GetComponentInChildren<RestPose>(true); if (rest == null) a._head = null;
+            if (a._head != null) using (rest.Hold()) a._headRest = a._head.position.y - w.transform.position.y;
             return a;
         }
 

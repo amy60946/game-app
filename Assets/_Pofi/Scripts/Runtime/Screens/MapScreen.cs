@@ -937,6 +937,13 @@ namespace Pofi.Screens
             p = to; return true;
         }
 
+        /// <summary>Arayüz parçasının tuvaldeki yeri (sol alt köşeden).</summary>
+        private HudRect RectOn(RectTransform r)
+        {
+            r.GetWorldCorners(Corners); var a = Root.InverseTransformPoint(Corners[0]); var b = Root.InverseTransformPoint(Corners[2]); var o = Root.rect.min;
+            return new HudRect(Mathf.Min(a.x, b.x) - o.x, Mathf.Min(a.y, b.y) - o.y, Mathf.Max(a.x, b.x) - o.x, Mathf.Max(a.y, b.y) - o.y);
+        }
+
         private void HudRects()
         {
             if (Time.unscaledTime - _hudRectsAt > 0.25f || _hudRectsAt < 0f)
@@ -945,8 +952,7 @@ namespace Pofi.Screens
                 void Add(RectTransform r)
                 {
                     if (r == null || !r.gameObject.activeInHierarchy) return;
-                    r.GetWorldCorners(Corners); var a = Root.InverseTransformPoint(Corners[0]); var b = Root.InverseTransformPoint(Corners[2]); var o = Root.rect.min;
-                    _hudRects.Add(new HudRect(Mathf.Min(a.x, b.x) - o.x, Mathf.Min(a.y, b.y) - o.y, Mathf.Max(a.x, b.x) - o.x, Mathf.Max(a.y, b.y) - o.y));
+                    _hudRects.Add(RectOn(r));
                 }
                 if (_prof != null) { Add(_prof.Ring); Add(_prof.XpBar); if (_hideT < 0.5f) Add(_prof.Detail); }
                 Add(_curRow); Add(_hutChip); Add(_needChip); foreach (var w in _hudShrink) Add(w);
@@ -1293,6 +1299,8 @@ namespace Pofi.Screens
         private readonly List<(Button B, Vector2 Off)> _careBubbles = new List<(Button, Vector2)>();
         private float _careFor;
         private Button _needBubble;
+        private Vector2 _needOff;
+        private readonly List<HudRect> _needRects = new List<HudRect>();
         private Image _needIcon;
         private Logic.Pet.StatKind? _need;
         private float _needCheck;
@@ -1516,12 +1524,15 @@ namespace Pofi.Screens
             }
             var show = _need != null && !_overview && !_cine && _tray == null && (_careBubbles.Count == 0 || !_careBubbles[0].B.gameObject.activeSelf);
             if (_needBubble == null) return;
-            if (_needBubble.gameObject.activeSelf != show) _needBubble.gameObject.SetActive(show);
+            var fresh = !_needBubble.gameObject.activeSelf; if (fresh == show) _needBubble.gameObject.SetActive(show);
             if (!show) return;
-            var sp = App.Stage.Camera.WorldToScreenPoint(PetHeadWorld + Vector3.up * 0.35f);
+            var w = _world.Walker.transform; var sp = App.Stage.Camera.WorldToScreenPoint(w.position + Vector3.up * (PetModels.RealHeight * w.localScale.y + 0.1f));
             if (sp.z <= 0f) return;
-            var ui = new UiFrame(Root);
-            ((RectTransform)_needBubble.transform).anchoredPosition = new Vector2(ui.X(sp.x) + 110f, ui.Y(sp.y) + 40f);
+            // düşünce baloncuğu başın hemen üstünde durur; sayaçların ve yer adının üstüne binmez, yanına kayar (iPad, 28 Aralık 2026: Güneş Taşı sayacının arkasında kalıyordu)
+            var ui = new UiFrame(Root); var at = new Vector2(ui.X(sp.x) + 104f, ui.Y(sp.y) + 96f); var to = at;
+            HudRects(); _needRects.Clear(); _needRects.AddRange(_hudRects); foreach (var (rt, _, on) in _tags) if (on && rt != null && rt.gameObject.activeInHierarchy) _needRects.Add(RectOn(rt));
+            if (HudClear.Push(ref to.x, ref to.y, 60f, _needRects, Root.rect.width, Root.rect.height)) _needOff = fresh ? to - at : Vector2.Lerp(_needOff, to - at, 1f - Mathf.Exp(-9f * Time.deltaTime));
+            ((RectTransform)_needBubble.transform).anchoredPosition = at + _needOff;
         }
 
         /// <summary>Dokunma ışınına en yakın süs (ağaç, palmiye, çalı, deniz yıldızı) dürtülür; yakındaki yengeçler kaçar.</summary>

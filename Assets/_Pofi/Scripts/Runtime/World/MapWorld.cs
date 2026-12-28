@@ -181,6 +181,11 @@ namespace Pofi.World
             for (var i = 0; i < nx - 1; i++)
             {
                 var a = j * nx + i;
+                if (BakedField.Slash(verts[a].y, verts[a + 1].y, verts[a + nx].y, verts[a + nx + 1].y))
+                {
+                    tris[k++] = a; tris[k++] = a + nx; tris[k++] = a + nx + 1;
+                    tris[k++] = a; tris[k++] = a + nx + 1; tris[k++] = a + 1; continue;
+                }
                 tris[k++] = a; tris[k++] = a + nx; tris[k++] = a + 1;
                 tris[k++] = a + 1; tris[k++] = a + nx; tris[k++] = a + nx + 1;
             }
@@ -323,6 +328,11 @@ namespace Pofi.World
             for (var i = 0; i < nx - 1; i++)
             {
                 var a = j * nx + i;
+                if (BakedField.Slash(verts[a].y, verts[a + 1].y, verts[a + nx].y, verts[a + nx + 1].y))
+                {
+                    tris[k++] = a; tris[k++] = a + nx; tris[k++] = a + nx + 1;
+                    tris[k++] = a; tris[k++] = a + nx + 1; tris[k++] = a + 1; continue;
+                }
                 tris[k++] = a; tris[k++] = a + nx; tris[k++] = a + 1;
                 tris[k++] = a + 1; tris[k++] = a + nx; tris[k++] = a + nx + 1;
             }
