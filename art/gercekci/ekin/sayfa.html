@@ -1,0 +1,18 @@
+<!doctype html><meta charset=utf-8><style>body{margin:0;background:#cfd8c8}</style>
+<script type=importmap>{"imports":{"three":"/npm/package/build/three.module.js","three/addons/":"/npm/package/examples/jsm/"}}</script>
+<script type=module>
+import * as T from 'three'; import {GLTFExporter} from 'three/addons/exporters/GLTFExporter.js'; import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+import * as P from '/ptt/src/index.js';
+const r=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true}); r.setSize(700,700); r.toneMapping=T.ACESFilmicToneMapping; r.shadowMap.enabled=true; document.body.append(r.domElement);
+const env=new T.PMREMGenerator(r).fromScene(new RoomEnvironment(),0.04).texture;
+window.P=P; window.T=T;
+window.yap=async(o,az=0.5,el=0.35)=>{
+  const s=new T.Scene(); s.background=new T.Color('#cfd8c8'); s.environment=env; s.environmentIntensity=0.55; const sun=new T.DirectionalLight('#fff2dc',2.6); sun.position.set(2,3,2); s.add(sun);
+  const t=P.createTree(o); const g=t.isObject3D?t:(t.group||t.object||t.mesh||t.root); s.add(g); g.updateMatrixWorld(true);
+  let tri=0,mesh=0,tex=new Map(); g.traverse(m=>{ if(m.isMesh&&m.visible){ mesh++; const n=(m.geometry.index?m.geometry.index.count:m.geometry.attributes.position.count)/3*(m.isInstancedMesh?m.count:1); tri+=n; for(const mat of [].concat(m.material)) for(const k in mat){const v=mat[k]; if(v&&v.isTexture&&v.image) tex.set(v.uuid,[k,v.image.width,v.image.height]);}}});
+  const b=new T.Box3().setFromObject(g), c=b.getCenter(new T.Vector3()), z=b.getSize(new T.Vector3()); const R=z.length()*0.5; const cam=new T.PerspectiveCamera(28,1,R*0.02,R*40); const d=R/Math.sin(14*Math.PI/180); cam.position.set(c.x+d*Math.sin(az)*Math.cos(el),c.y+d*Math.sin(el),c.z+d*Math.cos(az)*Math.cos(el)); cam.lookAt(c); if(t.update) try{t.update(0,cam)}catch(e){} r.render(s,cam); window.son=g;
+  return {tri:Math.round(tri),mesh,size:[z.x,z.y,z.z].map(v=>+v.toFixed(2)),tex:[...tex.values()]};
+};
+window.glb=async()=>{ const b=await new GLTFExporter().parseAsync(window.son,{binary:true,onlyVisible:true}); let s='';const u=new Uint8Array(b);for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode(...u.subarray(i,i+32768));return btoa(s); };
+window.hazir=true;
+</script>

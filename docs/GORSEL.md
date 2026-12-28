@@ -26,6 +26,7 @@ Ton eşlemesi gölgelendiricinin içinde (`PofiTon`).
 | Ne | Nerede |
 |---|---|
 | Kaya, ağaç kabuğu, çimen, balina, deniz canlıları, fener, mağara, Ay | `art/gercekci/model/` |
+| Bahçedeki mısır, çilek, domates | `art/gercekci/ekin/` (BENIOKU) |
 | Palmiye, koru, ceviz bahçesi | `art/gercekci/oyun/` (PIL gerekir, doğrudan python) |
 | Pişmiş gök, uzak adalar, manzara | `art/gercekci/pisir/` |
 | Pencere, düğme, simge, kutlama resimleri | `art/gercekci/arayuz/` (kurulum `kur.py --pencere / --simge`, `kutlama.py --kur`) |

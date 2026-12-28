@@ -1,0 +1,2 @@
+const http=require('http'),fs=require('fs'),path=require('path'); const R=process.argv[2]; const M={'.js':'text/javascript','.html':'text/html','.json':'application/json','.wasm':'application/wasm'};
+http.createServer((q,s)=>{ const f=path.normalize(path.join(R,decodeURIComponent(q.url.split('?')[0]))); if(!f.startsWith(R)){s.writeHead(403);return s.end();} fs.readFile(f,(e,d)=>{ if(e){console.log('404',q.url); s.writeHead(404);return s.end();} s.writeHead(200,{'content-type':M[path.extname(f)]||'application/octet-stream'}); s.end(d); }); }).listen(8797,'127.0.0.1');

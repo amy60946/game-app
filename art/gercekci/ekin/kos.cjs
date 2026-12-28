@@ -1,0 +1,5 @@
+const {chromium}=require(process.env.PW||'playwright-core'); const fs=require('fs'); const isler=JSON.parse(fs.readFileSync(process.argv[2])); const out=process.argv[3];
+(async()=>{ const b=await chromium.launch({executablePath:'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',args:['--use-angle=metal','--ignore-gpu-blocklist']}); const p=await b.newPage({viewport:{width:700,height:700}}); p.on('pageerror',e=>console.log('HATA',e.message.slice(0,200))); p.on('console',m=>{if(m.type()=='error')console.log('konsol',m.text().slice(0,200))});
+ await p.goto('http://127.0.0.1:8797/kit/sayfa.html'); await p.waitForFunction('window.hazir',null,{timeout:30000});
+ for(const [ad,o,g] of isler){ const t0=Date.now(); try{ const r=await p.evaluate(o=>window.yap(o),o); await p.screenshot({path:`${out}/${ad}.png`}); let n=0; if(g){const s=await p.evaluate(()=>window.glb()); const u=Buffer.from(s,'base64'); fs.writeFileSync(`${out}/${ad}.glb`,u); n=u.length;} console.log(ad,JSON.stringify(r),(n/1024|0)+'K',(Date.now()-t0)+'ms'); }catch(e){console.log(ad,'OLMADI',e.message.slice(0,260))} }
+ await b.close(); })();
