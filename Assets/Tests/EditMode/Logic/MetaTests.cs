@@ -193,7 +193,8 @@ namespace Pofi.Tests.Logic
             var d = TestData.Load();
             var map = new Pofi.Logic.Island.IslandMap(TestData.ReadText("regions.json"), new LevelTable(d.Levels));
             Assert.AreEqual((QuestGo.Kind.Pet, "food"), QuestGo.For("pet_fed", map.Regions));
-            Assert.AreEqual((QuestGo.Kind.Region, "region_home"), QuestGo.For("pet_played", map.Regions));
+            Assert.AreEqual((QuestGo.Kind.Pet, "ball"), QuestGo.For("pet_played", map.Regions));
+            Assert.AreEqual((QuestGo.Kind.Region, "region_home"), QuestGo.For("home_tidied", map.Regions));
             Assert.AreEqual(QuestGo.Kind.Region, QuestGo.For("coconuts_caught", map.Regions).Kind);
             Assert.AreEqual(QuestGo.Kind.Region, QuestGo.For("runner_finished", map.Regions).Kind);
             Assert.AreEqual(QuestGo.Kind.None, QuestGo.For("unknown_counter", map.Regions).Kind);

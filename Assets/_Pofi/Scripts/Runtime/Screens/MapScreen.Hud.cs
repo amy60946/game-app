@@ -1001,9 +1001,8 @@ namespace Pofi.Screens
             if (kind == Logic.Meta.QuestGo.Kind.Pet)
             {
                 if (_coach != null) { _coach.Done(); _coach = null; }
-                var food = arg == "food";
-                _coach = Coach.Show(Root, "quest_go", T(food ? "guide.feed" : "guide.wash", PetDat), TipGesture.Tap, PetScreen, null, 4,
-                    null, null, null, null, new[] { Ui.Icon(food ? "food_apple" : "clean_soap") });
+                _coach = Coach.Show(Root, "quest_go", T(arg == "food" ? "guide.feed" : arg == "ball" ? "guide.play_pet" : "guide.wash", PetDat), TipGesture.Tap, PetScreen, null, 4,
+                    null, null, null, null, new[] { Ui.Icon(arg == "food" ? "food_apple" : arg == "ball" ? "act_play" : "clean_soap") });
             }
             else if (kind == Logic.Meta.QuestGo.Kind.Place)
             {

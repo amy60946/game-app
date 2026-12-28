@@ -33,9 +33,25 @@ namespace Pofi.World
             }
         }
         private static Mesh Drop => _drop != null ? _drop : _drop = Sphere(8, 6, new Vector3(0.12f, 0.5f, 0.12f));
-        private static Mesh Leaf => _leaf != null ? _leaf : _leaf = Sphere(10, 6, new Vector3(0.24f, 0.03f, 0.5f));
-        private static Mesh Petal => _petal != null ? _petal : _petal = Sphere(8, 6, new Vector3(0.3f, 0.04f, 0.4f));
-        private static Mesh Paper => _paper != null ? _paper : _paper = Sphere(6, 4, new Vector3(0.36f, 0.03f, 0.26f));
+        private static Mesh Leaf => _leaf != null ? _leaf : _leaf = Blade("film_leaf", 0.21f, 0.5f, 0.16f, 0.30f, u => u < 0.12f ? 0.10f : Mathf.Pow(Mathf.Max(0f, Mathf.Sin(Mathf.PI * Mathf.Pow((u - 0.12f) / 0.88f, 0.72f))), 0.85f) + 0.02f);
+        private static Mesh Petal => _petal != null ? _petal : _petal = Blade("film_petal", 0.27f, 0.38f, 0.22f, -0.35f, u => Mathf.Pow(Mathf.Sin(Mathf.PI * Mathf.Clamp(u * 0.94f + 0.03f, 0f, 1f)), 0.55f) * (0.72f + 0.28f * u));
+        private static Mesh Paper => _paper != null ? _paper : _paper = Blade("film_paper", 0.24f, 0.34f, 0.20f, 0.04f, u => 1f);
+
+        /// <summary>İki yüzlü ince parça (yaprak, taç yaprağı, kâğıt; 28 Aralık 2026: düz yassı yuvarlak kameranın önünden geçerken köşeli pul gibi görünüyordu).
+        /// Boy z ekseninde ±<paramref name="len"/>, en ±<paramref name="wide"/> × profil; <paramref name="curl"/> boyuna kıvrım, <paramref name="crease"/> orta damardan yukarı kırım.</summary>
+        private static Mesh Blade(string name, float wide, float len, float curl, float crease, System.Func<float, float> profile)
+        {
+            const int L = 12, W = 6; var v = new List<Vector3>(); var t = new List<int>();
+            for (var face = 0; face < 2; face++)
+                for (var i = 0; i <= L; i++) for (var j = 0; j <= W; j++)
+                {
+                    var u = i / (float)L; var x = (j / (float)W * 2f - 1f) * wide * profile(u); var z = (u - 0.5f) * 2f;
+                    v.Add(new Vector3(x, curl * (0.5f - z * z) * 0.6f + crease * Mathf.Abs(x) - (face == 1 ? 0.004f : 0f), z * len));
+                    if (i == L || j == W) continue; var a = face * (L + 1) * (W + 1) + i * (W + 1) + j; int up = a + W + 1, r = a + 1, ur = up + 1;
+                    if (face == 0) t.AddRange(new[] { a, up, r, r, up, ur }); else t.AddRange(new[] { a, r, up, r, ur, up });
+                }
+            var m = new Mesh { name = name }; m.SetVertices(v); m.SetTriangles(t, 0); m.RecalculateNormals(); m.RecalculateBounds(); return m;
+        }
 
         private static Mesh Sphere(int seg, int rows, Vector3 r)
         {
@@ -100,7 +116,7 @@ namespace Pofi.World
         public void Splash(Vector3 at) => StartCoroutine(Throw(Ball, new[] { "#BFEFFF", "#FFFFFF" }, 18, at, Vector3.zero, 0.04f, 0.12f, 9f, 0.9f, 0.9f, 0f, 1f));
         public void Petals(Vector3 at) => StartCoroutine(Throw(Petal, new[] { "#FF9EC0", "#FFD1E0", "#FFE58A" }, 22, at, Vector3.zero, 0.16f, 0.28f, 1.6f, 3f, 0.6f, 200f, 1f));
         public void Paperbits(Vector3 at) => StartCoroutine(Throw(Paper, new[] { "#FFB52E", "#E5484D", "#37A6E6", "#6FB04A" }, 26, at, Vector3.zero, 0.14f, 0.24f, 2.4f, 2.8f, 1f, 300f, 1f));
-        public void LeavesOut(Vector3 at, Vector3 dir) => StartCoroutine(Throw(Leaf, new[] { "#6FB04A", "#9CC74E", "#E8B33A", "#D9793A" }, 26, at, dir, 0.22f, 0.42f, 1.8f, 2.6f, 1.5f, 320f, 0.8f));
+        public void LeavesOut(Vector3 at, Vector3 dir) => StartCoroutine(Throw(Leaf, new[] { "#5E9440", "#86AE48", "#D49A34", "#C0662F" }, 30, at, dir, 0.17f, 0.32f, 1.8f, 2.6f, 1.5f, 320f, 0.8f));
 
         private IEnumerator Throw(Mesh mesh, string[] hex, int n, Vector3 at, Vector3 dir, float s0, float s1, float gravity, float life, float power, float spin, float fan)
         {

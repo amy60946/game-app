@@ -14,13 +14,14 @@ namespace Pofi.Logic.Meta
     {
         public enum Kind { None, Pet, Region, Place }
 
-        /// <summary>Sayaç → nereye: Pet ("food" / "soap") ya da Region (bölge kimliği). Bölge haritada yoksa None.</summary>
+        /// <summary>Sayaç → nereye: Pet ("food" / "soap" / "ball") ya da Region (bölge kimliği). Bölge haritada yoksa None.</summary>
         public static (Kind Kind, string Arg) For(string counter, IEnumerable<RegionDef> regions)
         {
             switch (counter)
             {
                 case "pet_fed": return (Kind.Pet, "food");
                 case "pet_washed": return (Kind.Pet, "soap");
+                case "pet_played": return (Kind.Pet, "ball");      // oyun her yerde oynanır (Okti'ye dokun → top): çocuk eve kadar yürütülmez (28 Aralık 2026)
                 case "voyage_sent": return (Kind.Place, "voyage");          // kıyıdaki keşif teknesi
                 case "sand_played": return (Kind.Place, "sand");            // kumsaldaki kova
                 case "leaves_danced": return (Kind.Place, "leaves");        // tapınak avlusu
@@ -29,7 +30,6 @@ namespace Pofi.Logic.Meta
             var list = regions as IList<RegionDef> ?? regions.ToList();
             string id = counter switch
             {
-                "pet_played" => "region_home",
                 "home_tidied" => "region_home",
                 "harvests" => "region_garden",
                 "plants_watered" => "region_garden",

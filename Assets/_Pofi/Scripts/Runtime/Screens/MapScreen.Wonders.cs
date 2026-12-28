@@ -20,7 +20,7 @@ namespace Pofi.Screens
         private void BuildWonders()
         {
             Toast.Cheered -= OnCheered; Toast.Cheered += OnCheered;
-            var ok = _world.Walker != null ? _world.Walker.transform : null; var w = _terrain.NearestWalkable(-8f, -46f, 10f);
+            var ok = _world.Walker != null ? _world.Walker.transform : null; var w = _terrain.NearestWalkable(-13f, -47.5f, 10f);
             if (_terrain.Baked != null)
             {
                 _sandAt = new Vector2(w.x, w.z); var root = new GameObject("sand_spot").transform; root.SetParent(_world.transform, false); root.localPosition = new Vector3(w.x, _terrain.Height(w.x, w.z) - 0.04f, w.z); root.localRotation = Quaternion.Euler(0f, 150f, 0f);

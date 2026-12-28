@@ -53,7 +53,8 @@ namespace Pofi.World
                 {
                     float u = i / (float)nu, w = j / (float)nv; var p = f(u, w);
                     float u0 = Mathf.Max(0f, u - e), u1 = Mathf.Min(1f, u + e), w0 = Mathf.Max(0f, w - e), w1 = Mathf.Min(1f, w + e);
-                    var n = Vector3.Cross(f(u, w1) - f(u, w0), f(u1, w) - f(u0, w)); if (n.sqrMagnitude < 1e-14f) n = Vector3.up; if (flip) n = -n;
+                    var n = Vector3.Cross(f(u, w1) - f(u, w0), f(u1, w) - f(u0, w)); if (n.sqrMagnitude < 1e-14f) { float uu = Mathf.Clamp(u, 0.01f, 0.99f), ww = Mathf.Clamp(w, 0.02f, 0.98f); n = Vector3.Cross(f(uu, ww + e) - f(uu, ww - e), f(uu + e, ww) - f(uu - e, ww)); if (n.sqrMagnitude < 1e-16f) n = flip ? Vector3.down : Vector3.up; }   // uç nokta: yön komşusundan (28 Aralık 2026: havuzun ortası ters bakıp mavi leke oluyordu)
+                    if (flip) n = -n;
                     if (tint != null) Tint = tint(u, w);
                     Add(p, n, new Vector2(u * size.x, w * size.y), shade != null ? shade(u, w) : 1f);
                 }
