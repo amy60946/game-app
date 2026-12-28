@@ -64,7 +64,7 @@ namespace Pofi.UI
             var root = Ui.Fill(overlay, "Film");
             root.SetAsLastSibling();
             var p = root.gameObject.AddComponent<FilmPlayer>();
-            p._root = root; p._th = th; p._scene = intro; p._band = band; p._petName = petName ?? ""; p._done = done;
+            p._root = root; p._th = th; p._scene = intro; p._band = band; p._petName = petName ?? ""; p._done = done ?? (() => { });   // Defter'den yeniden izlerken bitişte yapılacak iş yok; film yine kapanır
             p.Build(skipText, goText);
             p.Layout();
             Playing = true; _current = p; Audio.Music.Scene(true);
@@ -170,6 +170,7 @@ namespace Pofi.UI
 
         private void SetShot(int i)
         {
+            if (_shot >= 0) _fades[_layer].alpha = 1f;   // çocuk hızlı geçerse yarım kalan geçiş ekranı karartmasın
             _shot = i; _shotT = 0f; _layer ^= 1;
             _layerShot[_layer] = i; _layerT[_layer] = 0f;
             var art = Ui.Art("Art/" + Shots[i].Img);
@@ -195,12 +196,12 @@ namespace Pofi.UI
             var crop = _areaW > _areaH * aspect ? WideCrop : MaxCrop; var limit = Mathf.Min(_areaW, _areaH * aspect) / (1f - crop);
             var baseW = Mathf.Min(cover, limit);
             // Ken Burns yakınlaşması kırpma sınırını aşmaz (en çok %14)
-            var zoom = Mathf.Lerp(s.S0, s.S1, Mathf.Min(e, 1.4f));
+            var zoom = Mathf.LerpUnclamped(s.S0, s.S1, Mathf.Min(e, 1.4f));
             var w = Mathf.Min(baseW * Mathf.Lerp(1f, zoom, 0.6f), Mathf.Min(_areaW, _areaH * aspect) / (1f - crop - 0.04f));
             var h = w / aspect;
             var mx = Mathf.Abs(w - _areaW) * 0.5f; var my = Mathf.Abs(h - _areaH) * 0.5f;
-            var x = Mathf.Clamp(Mathf.Lerp(s.X0, s.X1, e) / 100f * w, -mx, mx);
-            var y = Mathf.Clamp(Mathf.Lerp(s.Y0, s.Y1, e) / 100f * h, -my, my);
+            var x = Mathf.Clamp(Mathf.LerpUnclamped(s.X0, s.X1, e) / 100f * w, -mx, mx);
+            var y = Mathf.Clamp(Mathf.LerpUnclamped(s.Y0, s.Y1, e) / 100f * h, -my, my);
             var rt = _imgs[layer].rectTransform;
             rt.sizeDelta = new Vector2(w, h);
             rt.anchoredPosition = _areaC + new Vector2(x, y);
@@ -230,7 +231,7 @@ namespace Pofi.UI
             {
                 _shown += dt * 36f;
                 var n = Mathf.Min(_full.Length, (int)_shown);
-                _sub.text = _full.Substring(0, n);
+                if (_sub.text.Length != n) _sub.text = _full.Substring(0, n);
                 if (n >= _full.Length) _typing = false;
                 return;
             }

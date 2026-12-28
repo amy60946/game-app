@@ -543,7 +543,7 @@ namespace Pofi.Screens
         private const float TipFar = 15f;
 
         private static Vector2 UiScreen(RectTransform rt) => RectTransformUtility.WorldToScreenPoint(null, rt.position);
-        private Vector2 StickScreen() => (Vector2)RectTransformUtility.WorldToScreenPoint(null, _stickBase.position);
+        private Vector2 StickScreen() => Ui.ScreenOf(_stickBase);
         private int _tapSpot = -1, _tapSpotAt = -1; private float _tapSpotNext;
         /// <summary>Dokun-yürü ipucunun yeri: arkadaşın çaprazında, görünen ve yürünen boş zemin (<see cref="TapSpot"/>); yoksa ekran dışı.</summary>
         private Vector2 AheadScreen()

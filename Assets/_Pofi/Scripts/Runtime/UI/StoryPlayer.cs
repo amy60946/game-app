@@ -182,7 +182,7 @@ namespace Pofi.UI
         {
             if (_mode == Mode.Film && Hold != null && Hold()) { _queued = true; return; }   // sahnedeki hareket yarıda kesilmez
             if (_typing) { _typing = false; _shown = _full.Length; _text.text = _full; _wait = 0f; return; }
-            if (_go != null && _go.gameObject.activeSelf) return;   // son satır: tek düğme
+            if (_go != null && _i == _scene.Lines.Count - 1) return;   // son satır: tek düğme (ses sürerken düğme henüz görünmese de)
             if (_lineT < (_spoke ? StoryDirector.VoicedMinLine : StoryDirector.MinLineGap)) { _queued = true; return; }   // sessiz cümlede en az 3 sn
             Next();
         }
@@ -262,7 +262,7 @@ namespace Pofi.UI
             {
                 _shown += dt * 32f;   // saniyede 32 harf (konuşma hızına yakın)
                 var n = Mathf.Min(_full.Length, (int)_shown);
-                _text.text = _full.Substring(0, n);
+                if (_text.text.Length != n) _text.text = _full.Substring(0, n);
                 if (n >= _full.Length) _typing = false;
             }
             else

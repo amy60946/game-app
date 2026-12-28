@@ -70,7 +70,7 @@ namespace Pofi.World
                     if (g.K <= 0f && far > Calm) { g.Mode = Mode.Land; g.K = 0f; g.From = g.T.localPosition; g.To = g.Home; g.Mid = g.Home + Vector3.up * 2.2f + (g.From - g.Home).normalized * 2.4f; } break;
                 case Mode.Land:
                     if (far < Near) { g.Mode = Mode.Circle; g.K = 6f; break; }
-                    g.K += dt / 2.6f; var k = Mathf.Clamp01(g.K); Move(g, Bend(g, 1f - (1f - k) * (1f - k)), dt); Wings(g, 1f - Mathf.SmoothStep(0.88f, 1f, k), k > 0.6f ? 30f * Mathf.Sin(Time.time * 17f + g.Phase) : 12f);
+                    g.K += dt / 2.6f; var k = Mathf.Clamp01(g.K); Move(g, Bend(g, 1f - (1f - k) * (1f - k)), dt); Wings(g, 1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.88f, 1f, k)), k > 0.6f ? 30f * Mathf.Sin(Time.time * 17f + g.Phase) : 12f);
                     if (g.K >= 1f) { g.Mode = Mode.Rest; g.Wait = 0f; g.Yaw = g.T.localEulerAngles.y; g.T.localPosition = g.Home; } break;
             }
         }

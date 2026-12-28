@@ -130,7 +130,7 @@ namespace Pofi.Screens
         {
             if (began) { _hold0 = pos; _aim0 = new Vector2(_run.X, _run.Y); }
             var unit = 2f * 9.5f * Mathf.Tan(Cam.fieldOfView * 0.5f * Mathf.Deg2Rad) / Mathf.Max(1, Screen.height); _aim = _aim0 + (pos - _hold0) * unit * 1.45f;
-            var mid = SoarRun.PathX(_run.Z / _run.Length, _run.Phase); var lim = SoarRun.HalfW + 1f; if (Mathf.Abs(_aim.x - mid) > lim) { var c = mid + Mathf.Sign(_aim.x - mid) * lim; _aim0.x += c - _aim.x; _aim.x = c; }      // sınırda parmak geri dönünce taşıt da hemen döner
+            var mid = SoarRun.PathX(_run.Z / _run.Length, _run.Phase); var lim = SoarRun.HalfW + 1f; if (Mathf.Abs(_aim.x - mid) > lim) { var c = mid + Mathf.Sign(_aim.x - mid) * lim; _aim0.x += c - _aim.x; _aim.x = c; } var py = SoarRun.PathY(_run.Z / _run.Length); var cy = Mathf.Clamp(_aim.y, Mathf.Max(1.4f, py - 6f) - 1f, py + 7f); _aim0.y += cy - _aim.y; _aim.y = cy;      // sınırda parmak geri dönünce taşıt da hemen döner
             var n = NextRing(); var a = _aim; if (n >= 0) { var g = _run.Rings[n]; var d = new Vector2(g.X, g.Y) - a; var dz = g.Z - _run.Z; if (dz < 26f && d.magnitude < g.R * 1.9f) a += d * 0.55f * Mathf.InverseLerp(26f, 8f, dz); }
             tx = a.x; ty = a.y; if (((pos - _hold0) / Mathf.Max(1, Screen.height)).sqrMagnitude > 0.0009f) _moved = true;
         }

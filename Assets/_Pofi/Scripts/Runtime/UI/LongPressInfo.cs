@@ -31,7 +31,9 @@ namespace Pofi.UI
             if (l == null) l = go.AddComponent<LongPressInfo>();
             l.Text = text;
             var g = go.GetComponent<Graphic>();
-            if (g != null) g.raycastTarget = true;   // salt gösterge (coin rozeti) de basılı tutmayı duysun
+            // salt gösterge (inci ve Güneş Taşı hapı) da basılı tutmayı ve dokunmayı duysun: üstünde çizim yoksa saydam bir yüzey konur
+            if (g == null) { var hit = go.AddComponent<Image>(); hit.color = new Color(1f, 1f, 1f, 0f); g = hit; }
+            g.raycastTarget = true;
             return l;
         }
 

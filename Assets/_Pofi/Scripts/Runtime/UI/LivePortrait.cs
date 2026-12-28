@@ -38,7 +38,7 @@ namespace Pofi.UI
         private Camera _cam;
         private Transform _set, _turn, _model;
         private Vector3 _base = Vector3.one;
-        private string _who;
+        private string _who, _look;
         private float _t, _hop = -1f, _talk, _greet, _yaw;
         private bool _okti, _cropped;
         private float _height, _dist;
@@ -73,9 +73,11 @@ namespace Pofi.UI
         public bool Show(string who)
         {
             if (_app == null || _app.State == null || !Has(who)) { Clear(); return false; }
-            if (_who == who && _model != null) { Greet(); return true; }
+            // arkadaşın kendisi değiştiyse (kıyafet, büyüme, başka arkadaş ya da başka çocuk) portre yeniden kurulur
+            var look = who == "okti" ? _app.State.ChildId + "|" + _app.State.PetId + "|" + _app.Growth + "|" + string.Join(",", _app.State.Inventory.Equipped.OrderBy(e => e.Key).Select(e => e.Key + ":" + e.Value)) : "";
+            if (_who == who && _look == look && _model != null) { Greet(); return true; }
             Clear();
-            _who = who; _okti = who == "okti";
+            _who = who; _look = look; _okti = who == "okti";
             _set = new GameObject("PortraitBooth").transform;
             _slot = Booth(); _set.position = new Vector3(40f * _slot, -420f, 900f);
             _turn = new GameObject("Turn").transform; _turn.SetParent(_set, false);

@@ -148,7 +148,7 @@ namespace Pofi.Screens
             {
                 var go = _go;
                 Coach.Show(_root, TipId, _app.Loc.Get("guide.levelup_ok"), Logic.App.TipGesture.Tap,
-                    () => RectTransformUtility.WorldToScreenPoint(null, go.position), null, 99).HandOnly();
+                    () => Ui.ScreenOf(go), null, 99).HandOnly();
             }
         }
 

@@ -125,7 +125,7 @@ namespace Pofi.Screens
         {
             if (_coach != null) { _coach.Done(); _coach = null; } if (!_tour) return; if (_firstItem == null) { _bubble.Say(T("decor.tour_none"), 6f); return; }
             var it = _firstItem; Transform to = null; var best = float.MaxValue; foreach (var c in _cells) if (HomeLayout.At(App.State, c.Key.Item1, c.Key.Item2) == null) { var d = (c.Value.position - new Vector3(-1.4f, 0f, 0.4f)).sqrMagnitude; if (d < best) { best = d; to = c.Value; } } if (to == null) return; var cam = App.Stage.Camera; var target = to.position;
-            _coach = Coach.Show(Root, "tour_decor_place", T("decor.tour_pick"), TipGesture.Drag, () => RectTransformUtility.WorldToScreenPoint(null, it.position), () => cam.WorldToScreenPoint(target), 99, null, null, T("decor.tour_pick"), Ui.Icon(it.name)); Spotlight.ForDrag(_coach, () => RectTransformUtility.WorldToScreenPoint(null, it.position), () => cam.WorldToScreenPoint(target), 150f);
+            _coach = Coach.Show(Root, "tour_decor_place", T("decor.tour_pick"), TipGesture.Drag, () => Ui.ScreenOf(it), () => cam.WorldToScreenPoint(target), 99, null, null, T("decor.tour_pick"), Ui.Icon(it.name)); Spotlight.ForDrag(_coach, () => Ui.ScreenOf(it), () => cam.WorldToScreenPoint(target), 150f);
         }
 
         private void OnDisable() { if (_coach != null) _coach.Done(); if (_cellRoot != null) Destroy(_cellRoot.gameObject); if (_fromTray && _ghost != null) Destroy(_ghost.gameObject); if (App != null && App.Stage != null) App.Stage.EndPerform(); }

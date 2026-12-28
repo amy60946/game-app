@@ -23,7 +23,7 @@ namespace Pofi.World
         private bool _hideAtEnd;
         private Color _chip;
 
-        private static Material _chipWood, _chipLeaf, _chipStone, _dust, _husk, _flesh;
+        private static Material _chipWood, _chipLeaf, _chipStone, _chipNut, _dust, _husk, _flesh;
 
         public static GatherSpot Create(Transform parent, GatherNode n, Vector3 local)
         {
@@ -252,6 +252,7 @@ namespace Pofi.World
             {
                 case GatherKind.Bush: return _chipLeaf != null ? _chipLeaf : _chipLeaf = PetModels.NewMaterial(_chip, 0.2f);
                 case GatherKind.Rock: return _chipStone != null ? _chipStone : _chipStone = PetModels.NewMaterial(_chip, 0.2f);
+                case GatherKind.Coconut: return _chipNut != null ? _chipNut : _chipNut = PetModels.NewMaterial(_chip, 0.2f);
                 default: return _chipWood != null ? _chipWood : _chipWood = PetModels.NewMaterial(_chip, 0.2f);
             }
         }

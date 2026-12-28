@@ -69,6 +69,7 @@ namespace Pofi.Screens
         {
             if (this == null) return;
             Fill();
+            if (r != null && !r.Offline && r.TaskEvents.Count > 0) LoadGoal();   // ebeveyn pano açıkken onayladıysa haftalık hedef de ilerler
         }
 
         // ------------------------------------------------------------------ pencere iskeleti (bir kez)

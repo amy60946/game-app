@@ -126,11 +126,11 @@ namespace Pofi.Screens
             if (_slot != item.Slot && slotIdx >= 0)
             {
                 var spot = _spots[slotIdx];
-                key = "guide_wear_slot"; say = T("guide.wear_slot"); at = () => RectTransformUtility.WorldToScreenPoint(null, spot.position);
+                key = "guide_wear_slot"; say = T("guide.wear_slot"); at = () => Ui.ScreenOf(spot);
             }
             else if (_cells.TryGetValue(item.Id, out var cell) && cell != null)
             {
-                key = "guide_wear_item"; say = T("guide.wear_item", item.Name); at = () => RectTransformUtility.WorldToScreenPoint(null, cell.position);
+                key = "guide_wear_item"; say = T("guide.wear_item", item.Name); var id = item.Id; at = () => Ui.ScreenOf(_cells.TryGetValue(id, out var c) ? c : null);   // yuvaya yeniden dokununca hücreler yeniden kurulur: el yenisini izler
             }
             else return;
             if (_coach != null && _coach.Id == key) return;

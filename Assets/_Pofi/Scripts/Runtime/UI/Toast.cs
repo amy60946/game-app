@@ -29,6 +29,13 @@ namespace Pofi.UI
         /// <summary>Kutlama anı (adada Okti'nin kendisi de sevinir: MapScreen dinler).</summary>
         public static event System.Action<bool> Cheered;
 
+        /// <summary>Oturum kapandı: ekrandaki ve sıradaki haberler sonraki çocuğa gösterilmez.</summary>
+        public static void Clear()
+        {
+            if (_instance == null) return;
+            _instance._queue.Clear(); if (_instance._bar.Showing) _instance._bar.Hide();
+        }
+
         private static void Push(Transform overlay, Theme th, string text, int joy)
         {
             if (string.IsNullOrEmpty(text) || overlay == null) return;

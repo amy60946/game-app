@@ -262,11 +262,12 @@ namespace Pofi.UI
         }
 
         /// <summary>Dokunulur parçalar (Geç, Kapat/Vazgeç) üst grupların görünürlüğünü izler (hikâye sahnesi arayüzü gizlerken ortada kalmasın).</summary>
+        private static readonly System.Collections.Generic.List<CanvasGroup> Groups = new System.Collections.Generic.List<CanvasGroup>();
         private void FollowParents(CanvasGroup g)
         {
             if (g == null) return;
             var a = 1f;
-            foreach (var p in g.transform.parent.GetComponentsInParent<CanvasGroup>()) { a *= p.alpha; if (p.ignoreParentGroups) break; }
+            g.transform.parent.GetComponentsInParent(false, Groups); foreach (var p in Groups) { a *= p.alpha; if (p.ignoreParentGroups) break; }
             g.alpha = a;
             g.blocksRaycasts = g.interactable = a > 0.5f;
         }
@@ -494,7 +495,7 @@ namespace Pofi.UI
                 if (!_collapsed && sc <= 0.001f) _pill.gameObject.SetActive(false);
                 // üst grupları izle (hikâye sahnesi adanın arayüzünü gizlerken hap ortada kalmasın)
                 var a = 1f;
-                foreach (var g in GetComponentsInParent<CanvasGroup>()) { if (g == _pillCg) continue; a *= g.alpha; if (g.ignoreParentGroups) break; }
+                GetComponentsInParent(false, Groups); foreach (var g in Groups) { if (g == _pillCg) continue; a *= g.alpha; if (g.ignoreParentGroups) break; }
                 _pillCg.alpha = a;
                 _pillCg.blocksRaycasts = _pillCg.interactable = a > 0.5f && _collapsed;
             }

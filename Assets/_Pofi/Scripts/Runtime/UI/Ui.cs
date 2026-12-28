@@ -195,6 +195,12 @@ namespace Pofi.UI
         }
 
         /// <summary>Çapa noktası (0–1) ve piksel boyutuyla yerleştirilmiş dikdörtgen.</summary>
+        /// <summary>
+        /// Arayüz öğesinin ekran noktası; öğe silindiyse ekran dışı (el görünmez). Sayfa yenilenince ipucu eli silinmiş hücreyi okumaya
+        /// devam ediyordu (29 Aralık 2026): web sürümünde oyunu durdurur, telefonda ipucunu dondurur.
+        /// </summary>
+        public static Vector2 ScreenOf(RectTransform rt) => rt != null ? RectTransformUtility.WorldToScreenPoint(null, rt.position) : new Vector2(-9999f, -9999f);
+
         public static RectTransform Rect(Transform parent, string name, Vector2 anchor, Vector2 size, Vector2 offset = default)
         {
             var go = new GameObject(name, typeof(RectTransform));

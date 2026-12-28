@@ -61,6 +61,8 @@ namespace Pofi.Logic.Rewards
         public string Status;
         public string Note;            // ebeveynin notu
         public string CreatedAt;
+        /// <summary>Bu cihazdan az önce gönderildi, sunucunun listesinde henüz görülmedi (kayda yazılmaz).</summary>
+        [Newtonsoft.Json.JsonIgnore] public bool JustSent;
     }
 
     /// <summary>Ebeveynin taş düşürmesi (sun_stone_ledger reason = penalty): neden çocuğa sakin dille gösterilir.</summary>
@@ -147,7 +149,7 @@ namespace Pofi.Logic.Rewards
         public void Sent(string requestId, RealReward reward, int quantity)
         {
             if (string.IsNullOrEmpty(requestId) || reward == null || Requests.Any(r => r.Id == requestId)) return;
-            Requests.Add(new RewardRequest { Id = requestId, RewardId = reward.Id, Title = reward.Title, Quantity = Math.Max(1, quantity), Cost = reward.Cost * Math.Max(1, quantity), Unit = reward.Unit, Amount = reward.UnitAmount * Math.Max(1, quantity), Source = "child", Status = RewardStatus.Pending });
+            Requests.Add(new RewardRequest { JustSent = true, Id = requestId, RewardId = reward.Id, Title = reward.Title, Quantity = Math.Max(1, quantity), Cost = reward.Cost * Math.Max(1, quantity), Unit = reward.Unit, Amount = reward.UnitAmount * Math.Max(1, quantity), Source = "child", Status = RewardStatus.Pending });
         }
         public string GoalId;                                   // çocuğun hedef seçtiği ödül ("N taş kaldı")
 
@@ -191,6 +193,8 @@ namespace Pofi.Logic.Rewards
                 foreach (var d in deductions) Seen.Add("d:" + d.Id);
             }
             Rewards = (snap.Rewards ?? new List<RealReward>()).Where(x => x != null && !string.IsNullOrEmpty(x.Id)).ToList();
+            // istek gönderilmeden önce yola çıkmış eski yanıt onu içermez: bir kez korunur, sonraki eşitleme gerçeği getirir
+            foreach (var r in Requests.Where(x => x.JustSent && x.Status == RewardStatus.Pending && requests.All(y => y.Id != x.Id)).ToList()) { r.JustSent = false; requests.Add(r); }
             Requests = requests;
             Spendable = Math.Max(0, snap.Spendable);
             SpendableKnown = true;

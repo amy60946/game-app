@@ -60,7 +60,7 @@ namespace Pofi.World
     /// </summary>
     public sealed class CameraClear : MonoBehaviour
     {
-        private sealed class Entry { public Renderer[] R; public Vector2 C, Foot; public float Rad, Y0, Y1, Fade = 1f, Target = 1f, Min; public bool Rooted; public Vector4[] Parts; }
+        private sealed class Entry { public Renderer[] R; public Vector2 C, Foot; public float Rad, Y0, Y1, Fade = 1f, Target = 1f, Min; public bool Rooted, Tinted; public Vector4[] Parts; }
         private const float Cell = 8f;
         private readonly Dictionary<long, List<Entry>> _grid = new Dictionary<long, List<Entry>>();
         private readonly List<Entry> _active = new List<Entry>();
@@ -143,7 +143,7 @@ namespace Pofi.World
                     if (e.R[0] == null || !e.R[0].gameObject.activeInHierarchy) continue;   // yeniden kurulan bölgenin eski parçası
                     if (Focus.HasValue && e.Min > 0f || !Blocks(e, a, b) && !HidesFace(e, a)) continue;
                     e.Target = e.Min > 0f && Inside(e, a) ? 0f : e.Min;   // ağaç tam kaybolur (0,15 bırakınca yaprak kartları noktalı karo gibi kalıyordu); kamera yapının içindeyse yapı da (28 Aralık 2026)
-                    if (!_active.Contains(e)) _active.Add(e);
+                    if (!_active.Contains(e)) { e.Tinted = e.R[0].HasPropertyBlock(); _active.Add(e); }      // kilitli yapının sönük rengi de bu blokta durur
                 }
             }
             var k = 1f - Mathf.Exp(-9f * Time.deltaTime);
@@ -154,20 +154,21 @@ namespace Pofi.World
                 e.Fade = Cuts > 0 || Mathf.Abs(e.Fade - e.Target) < 0.01f ? e.Target : Mathf.Lerp(e.Fade, e.Target, k);
                 if (e.Fade >= 0.999f)
                 {
-                    foreach (var r in e.R) if (r != null) r.SetPropertyBlock(null);
+                    foreach (var r in e.R) if (r != null) { if (e.Tinted) Put(r, 1f); else r.SetPropertyBlock(null); }
                     _active.RemoveAt(n);
                     continue;
                 }
-                _mpb.SetFloat(FadeId, e.Fade);
-                foreach (var r in e.R) if (r != null) r.SetPropertyBlock(_mpb);
+                foreach (var r in e.R) if (r != null) Put(r, e.Fade);
                 if (e.Rooted && roots < _roots.Length) _roots[roots++] = new Vector4(e.Foot.x, e.Foot.y, e.Fade, 1f);
             }
             PushRoots(roots);
             if (Cuts > 0) Cuts--;
         }
 
-        /// <summary>Kamera yapının içinde ya da duvarına bir adımdan yakın: yarı saydam duvar bütün ekranı noktalarla kaplar, tam kalkar.</summary>
-        private static bool Inside(Entry e, Vector3 a) => e.Parts == null && a.y > e.Y0 && a.y < e.Y1 && new Vector2(a.x - e.C.x, a.z - e.C.y).sqrMagnitude < (e.Rad + 1f) * (e.Rad + 1f);
+        /// <summary>Kamera yapının içinde ya da duvarına üç adımdan yakın: yarı saydam duvar ekranın yarısını noktalarla kaplar, tam kalkar.</summary>
+        private static bool Inside(Entry e, Vector3 a) => e.Parts == null && a.y > e.Y0 && a.y < e.Y1 + 1f && new Vector2(a.x - e.C.x, a.z - e.C.y).sqrMagnitude < (e.Rad + 3f) * (e.Rad + 3f);
+
+        private void Put(Renderer r, float fade) { r.GetPropertyBlock(_mpb); _mpb.SetFloat(FadeId, fade); r.SetPropertyBlock(_mpb); }
 
         private static bool HidesFace(Entry e, Vector3 a) { foreach (var f in Faces) if (Blocks(e, a, f)) return true; return false; }
 

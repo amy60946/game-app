@@ -1025,7 +1025,7 @@ namespace Pofi.Core
         {
             // Çıkışta bu çocuğun sunucu yedek zamanı da unutulur (yeniden girişte sunucu ile baştan karşılaştırılır)
             if (Session?.ChildId != null) Store.Delete(SupabaseGameService.SeenKeyPrefix + Session.ChildId);
-            NewSessionScope(); Telemetry.Restart();      // oturum kapandı: bekleyen kullanım olayları sonraki çocuğun hesabıyla gönderilmez
+            Toast.Clear(); NewSessionScope(); Telemetry.Restart();      // oturum kapandı: bekleyen kullanım olayları sonraki çocuğun hesabıyla gönderilmez
             _deferredUp = null; PartyQueue.CancelAll(Overlay != null ? Overlay.transform : null);      // önceki çocuğun kutlaması sonrakine geçmez
             Session = null;
             State = null;

@@ -80,7 +80,7 @@ namespace Pofi.UI
 
         private void Pick()
         {
-            var layer = Ui.Fill(_root, "Pick");
+            var layer = Ui.Fill(_root, "Pick"); var picked = false;      // iki parmak iki oyunu birden açmasın
             var order = PlayToys.Order((int)(_app.LocalNow.Date - new DateTime(2026, 1, 1)).TotalDays);
             Candy.Ribbon(layer, T("play.pick"), new Vector2(0.5f, 1f), new Vector2(0f, -96f), 88f, 38);      // üstte: ortadayken arkadaşın yüzünü kapatıyordu (28 Aralık 2026)
             for (var i = 0; i < order.Length; i++)
@@ -89,7 +89,7 @@ namespace Pofi.UI
                 // günün önerisi ortada ve biraz büyük
                 var x = i == 0 ? 0f : i == 1 ? -330f : 330f;
                 var (b, _, _) = GoldKit.Icon3D(layer, IconOf(toy), i == 0 ? 210f : 170f, new Vector2(0.5f, 0f), new Vector2(x, 200f), Theme.Hex("#27467E"),
-                    () => { Destroy(layer.gameObject); Play(toy); }, T(KeyOf(toy)), GoldKit.Tone.Green, i * 0.3f);
+                    () => { if (picked) return; picked = true; Destroy(layer.gameObject); Play(toy); }, T(KeyOf(toy)), GoldKit.Tone.Green, i * 0.3f);
                 Bump.Play(b.transform, 0.3f + i * 0.08f);
             }
             StartCoroutine(Wait());
@@ -448,12 +448,12 @@ namespace Pofi.UI
             var wand = Keep(HoopProp.Make(0.16f)).transform; wand.localScale = Vector3.one * h * 0.17f;
             Tray(game.Wish.Count, i => BubIcons[game.Wish[i]]);
             shown = 0;
-            var last = Vector2.zero;
-            _pad.Down = (id, p) => { last = p; Try(p); };
+            var last = new Dictionary<int, Vector2>();      // her parmağın kendi izi: iki parmak birbirinin savurması sayılmasın
+            _pad.Down = (id, p) => { last[id] = p; Try(p); };
             _pad.Move = (id, p) =>
             {
                 // parmakla savrulan hava: yakındaki baloncuklar esintiyle itilir
-                var d = p - last; last = p; if (d.sqrMagnitude < 4f) return;
+                var d = last.TryGetValue(id, out var was) ? p - was : Vector2.zero; last[id] = p; if (d.sqrMagnitude < 4f) return;
                 foreach (var b in _bubs)
                 {
                     var c = (Vector2)_cam.WorldToScreenPoint(b.T.position);
@@ -471,9 +471,9 @@ namespace Pofi.UI
                 var dt = Time.deltaTime; _idle += dt; wandT += dt; puff = Mathf.MoveTowards(puff, 0f, dt / 0.8f);
                 if (shown != game.Round && !game.Done)
                 {
-                    shown = game.Round;
-                    yield return Hold(0.55f);                               // dolan tepsi bir an görünsün
+                    yield return Hold(0.66f);                               // dolan tepsi görünsün, son baloncuk yuvasına varsın (uçuş 0,6 sn)
                     Tray(game.Wish.Count, i => BubIcons[game.Wish[i]]);
+                    shown = game.Round;                                     // yeni tepsi hazır: dokunuşlar yeniden sayılır
                     if (game.Ordered) Say("play.bubble_order");
                 }
                 var wantedOne = Wanted();
@@ -504,7 +504,7 @@ namespace Pofi.UI
 
             void Try(Vector2 p)
             {
-                var b = At(p); if (b == null || game.Done) return;
+                var b = At(p); if (b == null || game.Done || shown != game.Round) return;
                 NoHint();
                 var slot = game.Tap(b.Kind);
                 if (slot >= 0)

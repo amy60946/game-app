@@ -27,6 +27,7 @@ namespace Pofi.Screens
         private (float x, float z) _sitePos;
         private RectTransform _gLayer, _tracker;
         private RectTransform _req;                         // E3 gereksinim kartı (kulübe yerinde)
+        private float _reqSide;                             // kart arkadaşın hangi yanında (+1 sağ, −1 sol)
         private readonly Text[] _reqNum = new Text[3];
         private readonly Outline[] _reqEdge = new Outline[3];
         private readonly GameObject[] _reqOk = new GameObject[3];
@@ -313,7 +314,14 @@ namespace Pofi.Screens
             var half = _req.sizeDelta.x * 0.5f;
             var x = Mathf.Clamp(ui.X(sp.x), half + 40f, Root.rect.width - half - 40f);
             var y = Mathf.Clamp(ui.Y(sp.y), 160f, Root.rect.height - _req.sizeDelta.y - 190f);
-            _req.anchoredPosition = new Vector2(x, y);
+            // kart arkadaşın üstüne binmesin: hangi yandaysa oraya, yanına kayar (29 Aralık 2026, iPad)
+            var pet = PetBox(); var open = _req.gameObject.activeSelf;
+            if (pet.X1 > pet.X0 && pet.Hits(x, y + _req.sizeDelta.y * 0.5f, half, _req.sizeDelta.y * 0.5f))
+            {
+                var mid = (pet.X0 + pet.X1) * 0.5f; if (!open || Mathf.Abs(x - mid) > 120f || _reqSide == 0f) _reqSide = x > mid ? 1f : -1f;
+                x = Mathf.Clamp(_reqSide > 0f ? pet.X1 + half + 12f : pet.X0 - half - 12f, half + 40f, Root.rect.width - half - 40f);
+            }
+            var to = new Vector2(x, y); _req.anchoredPosition = open ? Vector2.Lerp(_req.anchoredPosition, to, 1f - Mathf.Exp(-12f * Time.unscaledDeltaTime)) : to;
             return true;
         }
 

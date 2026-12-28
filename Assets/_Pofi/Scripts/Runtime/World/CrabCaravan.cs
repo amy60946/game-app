@@ -130,8 +130,8 @@ namespace Pofi.World
             {
                 _s += _dir * Speed * dt;
                 var tail = (_row.Count + 0.5f) * Gap;
-                if (_dir > 0f && _s > Total) { _s = Total - tail; _dir = -1f; _rest = 2.5f; }        // uçta soluklanır, sıra ters döner
-                else if (_dir < 0f && _s < 0f) { _s = tail; _dir = 1f; _rest = 2.5f; }
+                if (_dir > 0f && _s > Total) { _s = Total - tail; _dir = -1f; _rest = 2.5f; _row.Reverse(); }        // uçta soluklanır, sıra ters döner
+                else if (_dir < 0f && _s < 0f) { _s = tail; _dir = 1f; _rest = 2.5f; _row.Reverse(); }
             }
             for (var i = 0; i < _row.Count; i++)
             {

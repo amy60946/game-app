@@ -1782,7 +1782,7 @@ namespace Pofi.Screens
         private void UpdateDive()
         {
             if (_diveT <= 0f) return; _diveT -= Time.deltaTime; if (_diveT > 0f && !_world.Walker.Under) return; _diveT = 0f; if (!_world.Walker.Swimming && !_world.Walker.Under) return;
-            var id = _diveLake ? "dive_lake" : "dive"; var app = App; WaterCover.Play(app.Overlay.transform, Theme.Hex(_diveLake ? "#2C7A5E" : "#1F7F93"), false, () => app.OpenMiniGame(id));
+            var id = _diveLake ? "dive_lake" : "dive"; var app = App; WaterCover.Play(app.Overlay.transform, Theme.Hex(_diveLake ? "#2C7A5E" : "#1F7F93"), false, () => { if (this != null && isActiveAndEnabled) app.OpenMiniGame(id); });      // arada başka sayfa açıldıysa dalınmaz
         }
 
         public string DebugWind(string arg)

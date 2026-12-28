@@ -34,8 +34,8 @@ namespace Pofi.World
         /// <summary>Ekim çukuru; dolunca üstü kapanır (tümsek).</summary>
         public static Transform Dimple(Transform parent, bool sown) => Craft.Put(parent, sown ? "garden_sown" : "garden_dimple", c =>
         {
-            if (sown) { c.With("#7A5436", Craft.Stone).Ball(P(0.115f, 0.050f, 0.100f), 16, 7, q => 1f + 0.08f * Mathf.Sin(q.x * 11f) * Mathf.Cos(q.z * 9f)); return; }
-            c.With("#5A3A24", Craft.Stone, 0.75f).Push(P(0f, 0.008f)).Ball(P(0.092f, 0.010f, 0.080f), 18, 5).Pop(); c.With("#B08258", Craft.Stone).Push(P(0f, 0.010f), Flat).Ring(0.108f, 0.026f, 20, 6).Pop();
+            if (sown) { c.With("#7A5436", Craft.Soil).Ball(P(0.115f, 0.050f, 0.100f), 16, 7, q => 1f + 0.08f * Mathf.Sin(q.x * 11f) * Mathf.Cos(q.z * 9f)); return; }
+            c.With("#5A3A24", Craft.Soil, 0.75f).Push(P(0f, 0.008f)).Ball(P(0.092f, 0.010f, 0.080f), 18, 5).Pop(); c.With("#B08258", Craft.Soil).Push(P(0f, 0.010f), Flat).Ring(0.108f, 0.026f, 20, 6).Pop();
         }, null, false);
 
         private static void Frond(Craft c, Vector3 at, Vector3 dir, float len, float leaf, int n, string a, string b)

@@ -110,8 +110,8 @@ namespace Pofi.Screens
             Refresh();
             if (Onboarding.Pending(App.State, Onboarding.Home))
             {
-                _coach = Coach.Show(Root, Onboarding.Home, T("tip.home"), TipGesture.Tap, () => RectTransformUtility.WorldToScreenPoint(null, _tidyBtn.position));
-                Spotlight.For(_coach, () => RectTransformUtility.WorldToScreenPoint(null, _tidyBtn.position), 130f);   // GB21-8
+                _coach = Coach.Show(Root, Onboarding.Home, T("tip.home"), TipGesture.Tap, () => Ui.ScreenOf(_tidyBtn));
+                Spotlight.For(_coach, () => Ui.ScreenOf(_tidyBtn), 130f);   // GB21-8
             }
             else if (!GuideCoach() && !DecorCoach()) _bubble.Say(T("pet.welcome", App.State.PetName), 4f);
             App.Stage.SetSky(Th.Sky); App.Stage.Idle();
@@ -192,9 +192,9 @@ namespace Pofi.Screens
             if (Guide.Current(App.State, App.Level) != null) return false;
             if (!Logic.App.FeatureTours.DecorPending(App.State, id => App.Levels.IsUnlocked(id, App.Level))) return false;
             var btn = _decorBtn;
-            _coach = Coach.Show(Root, "tour_decor", T("decor.tour_open"), TipGesture.Tap, () => RectTransformUtility.WorldToScreenPoint(null, btn.position),
+            _coach = Coach.Show(Root, "tour_decor", T("decor.tour_open"), TipGesture.Tap, () => Ui.ScreenOf(btn),
                 null, 99, null, null, T("decor.tour_open"));
-            Spotlight.For(_coach, () => RectTransformUtility.WorldToScreenPoint(null, btn.position), 130f);
+            Spotlight.For(_coach, () => Ui.ScreenOf(btn), 130f);
             return true;
         }
 
@@ -212,9 +212,9 @@ namespace Pofi.Screens
             var btn = g == null ? null : g.Id == "tidy" ? _careBtns[3] : g.Id == "play" ? _careBtns[2] : g.Id == "quests" ? _questBtn : null;
             if (btn == null) return GuideToClose(ref _coach, id => id == "home" || id == "tidy" || id == "play" || id == "quests");   // sıradaki iş adada: çarpı
             _coach = Coach.Show(Root, "guide_" + g.Id, T(g.TextKey, App.State.PetName) + "  " + T("guide.reward", g.Xp), TipGesture.Tap,
-                () => RectTransformUtility.WorldToScreenPoint(null, btn.position), null, 3, Guide.Label(App.State),
+                () => Ui.ScreenOf(btn), null, 3, Guide.Label(App.State),
                 null, T(g.TextKey, App.State.PetName));
-            Spotlight.For(_coach, () => RectTransformUtility.WorldToScreenPoint(null, btn.position), 130f);   // GB21-8
+            Spotlight.For(_coach, () => Ui.ScreenOf(btn), 130f);   // GB21-8
             return true;
         }
 
