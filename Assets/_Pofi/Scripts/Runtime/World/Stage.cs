@@ -243,7 +243,6 @@ namespace Pofi.World
             _petDef = def;
             Pet = PetModels.Build(def, _holder, stage);
             _life = Pet.gameObject.AddComponent<PetLife>();
-            _life.Sleeping = _sleeping;
             SetCosmetics(equipped);
             _baseScale = PetModels.StageScale(stage);
             _appear = 0f;
@@ -393,15 +392,8 @@ namespace Pofi.World
         }
 
         private PetLife _life;
-        private bool _sleeping;
-
-        /// <summary>Gece: pet uyur (gözler kapalı, yavaş nefes).</summary>
-        public void SetSleeping(bool sleeping)
-        {
-            _sleeping = sleeping;
-            if (_life != null) _life.Sleeping = sleeping;
-            RealAssets.Play(Pet, sleeping ? "sleep" : "idle", false);
-        }
+        /// <summary>Arkadaş bekleme hareketine döner (sayfa değişince önceki hareket yarıda kalmasın).</summary>
+        public void Idle() => RealAssets.Play(Pet, "idle", false);
 
         public void Hop()
         {
@@ -517,8 +509,8 @@ namespace Pofi.World
 
             _appear = Mathf.Min(1f, _appear + dt * 3.5f);
             var pop = 1f + Mathf.Sin(_appear * Mathf.PI) * 0.12f * (1f - _appear * 0.3f);
-            _breath += dt * (_sleeping ? 0.9f : 2.2f);
-            var breath = UI.Theme.ReduceMotion ? 1f : 1f + Mathf.Sin(_breath) * (_sleeping ? 0.03f : 0.015f);
+            _breath += dt * 2.2f;
+            var breath = UI.Theme.ReduceMotion ? 1f : 1f + Mathf.Sin(_breath) * 0.015f;
             _hop = Mathf.Max(0f, _hop - dt * 1.6f);
             var hopY = Mathf.Sin(_hop * Mathf.PI) * 0.35f * _hop;
 

@@ -142,7 +142,7 @@ namespace Pofi.Tests.Logic
             var loc = new Localization(TestData.ReadText("tr.json"));
             foreach (CareAction a in Enum.GetValues(typeof(CareAction)))
                 StringAssert.DoesNotStartWith("[", CareFeedback.Message(loc, a, CareResult.Ok, "Pofi"));
-            StringAssert.Contains("Pofi", CareFeedback.Message(loc, CareAction.Play, CareResult.Sleeping, "Pofi"));
+            StringAssert.Contains("Pofi", CareFeedback.Message(loc, CareAction.Play, CareResult.Resting, "Pofi"));
 
             var stats = PetStats.New(Now);
             Assert.AreEqual("", CareFeedback.Idle(loc, stats, StatDecayConfig.Default));

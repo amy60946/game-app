@@ -332,9 +332,8 @@ namespace Pofi.World
                 Materials[texBase] = mat;
                 // görsel stil çalışması: petler/eşyalar "vinyl" (daha parlak), çevre mat; dış çizgi petlerde biraz kalın
                 var pet = texBase.StartsWith("Pets/");
-                var info = new LookInfo { LitSmooth = smoothness, ToonSmooth = pet ? 0.6f : texBase.StartsWith("Items/") ? 0.45f : 0.12f, Outline = pet ? 1.6f : 1.3f };
-                LookInfos[mat] = info;
-                SetLook(mat, info, Look.Stylized);
+                var info = new LookInfo { ToonSmooth = pet ? 0.6f : texBase.StartsWith("Items/") ? 0.45f : 0.12f, Outline = pet ? 1.6f : 1.3f };
+                SetLook(mat, info);
             }
             if (go == null) return;
             foreach (var r in go.GetComponentsInChildren<Renderer>(true))
@@ -358,7 +357,7 @@ namespace Pofi.World
             }
             var drop = new List<string>();
             foreach (var kv in Materials) if (kv.Value == null || !used.Contains(kv.Value)) drop.Add(kv.Key);
-            foreach (var k in drop) { if (!ReferenceEquals(Materials[k], null)) LookInfos.Remove(Materials[k]); Materials.Remove(k); }
+            foreach (var k in drop) Materials.Remove(k);
             LodPrefab.Clear();
         }
 
@@ -374,14 +373,7 @@ namespace Pofi.World
             { "sf_fish", new Vector4(0.085f, 0f, 0.02f, 7.5f) }, { "sf_fish_b", new Vector4(0.080f, 0f, 0.02f, 7f) }, { "sf_seahorse", new Vector4(0.03f, 0f, 0.03f, 3f) }, { "rf_kelp", new Vector4(0.13f, 0f, 0f, 1.3f) },
         };
 
-        private struct LookInfo { public float LitSmooth, ToonSmooth, Outline; }
-        private static readonly Dictionary<Material, LookInfo> LookInfos = new Dictionary<Material, LookInfo>();
-
-        /// <summary>Önbellekteki tüm Meshy malzemelerini yeni stile (Pofi/Toon) ya da eski görünüme (URP Lit) geçirir.</summary>
-        internal static void ApplyLook(bool stylized)
-        {
-            foreach (var kv in LookInfos) SetLook(kv.Key, kv.Value, stylized);
-        }
+        private struct LookInfo { public float ToonSmooth, Outline; }
 
         /// <summary>Ay toprağıyla örtülen modeller: (dokunun boyu m, 1 = modelin kendi yerinden, 1 = saydamlık boyalı parça). Dokunun boyu 40 m'lik zemin parçasını tam böler.</summary>
         private static readonly Dictionary<string, Vector3> Moons = new Dictionary<string, Vector3>
@@ -390,21 +382,21 @@ namespace Pofi.World
             ["rs_ridge"] = new Vector3(90f, 1f, 0f), ["rs_rocks"] = new Vector3(2.6f, 1f, 0f),
         };
 
-        private static void SetLook(Material m, LookInfo info, bool stylized)
+        private static void SetLook(Material m, LookInfo info)
         {
-            var sh = stylized ? Look.ToonShader : _base != null ? _base.shader : null;
+            var sh = Look.ToonShader;
             if (m == null || sh == null) return;
-            if (stylized && m.name == "Env/sf_jelly/sf_jelly") { var jel = Shader.Find("Pofi/Jelly"); if (jel != null) { m.shader = jel; m.renderQueue = -1; return; } }      // saydam çan, nabız ve dokunaçlar gölgelendiricide
-            if (stylized && Moons.TryGetValue(m.name.Substring(m.name.LastIndexOf('/') + 1), out var ay))
+            if (m.name == "Env/sf_jelly/sf_jelly") { var jel = Shader.Find("Pofi/Jelly"); if (jel != null) { m.shader = jel; m.renderQueue = -1; return; } }      // saydam çan, nabız ve dokunaçlar gölgelendiricide
+            if (Moons.TryGetValue(m.name.Substring(m.name.LastIndexOf('/') + 1), out var ay))
             {
                 // Ay toprağı ve taşı: dokusu dünyadan (zemin) ya da modelin kendi yerinden (dağ, taş); boyalı parça payı renk dokusunun saydamlığında
                 var mn = Shader.Find("Pofi/Moon"); if (mn != null) { m.shader = mn; m.renderQueue = -1; m.SetFloat("_Boy", ay.x); m.SetFloat("_Yerel", ay.y); m.SetFloat("_Boya", ay.z); return; }
             }
-            if (stylized && (m.name.StartsWith("Env/kr_") || m.name.StartsWith("Env/fn_") || m.name.StartsWith("Env/rs_block/") || m.name.StartsWith("Env/rs_crystal") || m.name.StartsWith("Env/rs_comet/"))) { var kr = Shader.Find(m.name.StartsWith("Env/kr_cavern/") ? "Pofi/Cave" : "Pofi/Crystal"); if (kr != null) { m.shader = kr; m.renderQueue = -1; return; } }      // mağara ve fener takımı: kristalin içi, ayna, ıslak taş, metal, ışıyan cam
+            if ((m.name.StartsWith("Env/kr_") || m.name.StartsWith("Env/fn_") || m.name.StartsWith("Env/rs_block/") || m.name.StartsWith("Env/rs_crystal") || m.name.StartsWith("Env/rs_comet/"))) { var kr = Shader.Find(m.name.StartsWith("Env/kr_cavern/") ? "Pofi/Cave" : "Pofi/Crystal"); if (kr != null) { m.shader = kr; m.renderQueue = -1; return; } }      // mağara ve fener takımı: kristalin içi, ayna, ıslak taş, metal, ışıyan cam
             if (m.shader != sh) m.shader = sh;
-            m.SetFloat("_Smoothness", stylized ? info.ToonSmooth : info.LitSmooth);
-            if (stylized) m.SetFloat("_OutlineWidth", info.Outline);
-            if (stylized && m.name.StartsWith("Env/"))
+            m.SetFloat("_Smoothness", info.ToonSmooth);
+            m.SetFloat("_OutlineWidth", info.Outline);
+            if (m.name.StartsWith("Env/"))
             {
                 // çevre: kenar ışığı az (soluk kaya "saydam" görünüyordu), taslaktan pişmiş normal tam güçte (22 Ekim 2026)
                 m.SetFloat("_Rim", 0.3f);
@@ -414,8 +406,8 @@ namespace Pofi.World
                 if (Swims.TryGetValue(m.name.Substring(m.name.LastIndexOf('/') + 1), out var swim)) { m.SetVector("_Swim", swim); m.SetFloat("_Rim", 0f); if (swim.z > 0f || swim.x > 0f) m.SetFloat("_Cull", 0f); }      // yüzgeçler ince: iki yüzü de çizilir
                 if (m.name == "Env/palm/palm" || m.name == "Env/gr_agac/gr_agac") { m.SetFloat("_Frond", 1f); m.SetFloat("_Cull", 0f); }      // yaprakçıklar tek kat: iki yüzü de çizilir
             }
-            if (stylized && m.name.StartsWith("Items/")) { ItemWeave.Kind(m, m.name); m.SetFloat("_BumpScale", 1f); }      // kumaş, hasır, cila: boyanın üstünde yakından görünen doku
-            if (stylized && m.name.StartsWith("Pets/"))
+            if (m.name.StartsWith("Items/")) { ItemWeave.Kind(m, m.name); m.SetFloat("_BumpScale", 1f); }      // kumaş, hasır, cila: boyanın üstünde yakından görünen doku
+            if (m.name.StartsWith("Pets/"))
             {
                 // gerçekçi arkadaş (25 Aralık 2026): pul pul deri tam güçte, göz ve ağız ıslak parlar
                 var face = PetFace.Track(m.name.Substring(m.name.LastIndexOf('/') + 1));

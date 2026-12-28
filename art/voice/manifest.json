@@ -11081,17 +11081,6 @@
    "tts": "Evimizi biraz düzenleyelim mi?"
   },
   {
-   "key": "6f4f0bdbbb306421",
-   "text": "Şşş... Okti uyuyor. Sabah görüşürüz!",
-   "role": "okti",
-   "src": "tr:care.sleeping",
-   "who": "okti",
-   "sec": 4.01,
-   "seed": "film",
-   "cer": 0.185,
-   "tts": "Şşş... Okti uyuyor. Sabah görüşürüz!"
-  },
-  {
    "key": "9b684fde3db6161c",
    "text": "Merhaba, ben Okti! Hadi adayı keşfedelim.",
    "role": "okti",
@@ -13796,50 +13785,6 @@
    "seed": "film",
    "cer": 0.0,
    "tts": "Hazırız! Kömür'ü tam yerine göre giydirdin."
-  },
-  {
-   "key": "44f22c98b31f0583",
-   "text": "Şşş... Çıt uyuyor. Sabah görüşürüz!",
-   "role": "okti",
-   "src": "tr:care.sleeping:cit",
-   "who": "cit",
-   "sec": 4.14,
-   "seed": "film",
-   "cer": 0.269,
-   "tts": "Şşş... Çıt uyuyor. Sabah görüşürüz!"
-  },
-  {
-   "key": "17b085e617d188f4",
-   "text": "Şşş... Seki uyuyor. Sabah görüşürüz!",
-   "role": "okti",
-   "src": "tr:care.sleeping:seki",
-   "who": "seki",
-   "sec": 2.3,
-   "seed": "film",
-   "cer": 0.037,
-   "tts": "Şşş... Seki uyuyor. Sabah görüşürüz!"
-  },
-  {
-   "key": "e2d2277ad139b540",
-   "text": "Şşş... Tını uyuyor. Sabah görüşürüz!",
-   "role": "okti",
-   "src": "tr:care.sleeping:tini",
-   "who": "tini",
-   "sec": 4.38,
-   "seed": "film",
-   "cer": 0.037,
-   "tts": "Şşş... Tını uyuyor. Sabah görüşürüz!"
-  },
-  {
-   "key": "09ae8868285e7e22",
-   "text": "Şşş... Kömür uyuyor. Sabah görüşürüz!",
-   "role": "okti",
-   "src": "tr:care.sleeping:komur",
-   "who": "komur",
-   "sec": 3.47,
-   "seed": "film",
-   "cer": 0.071,
-   "tts": "Şşş... Kömür uyuyor. Sabah görüşürüz!"
   },
   {
    "key": "b40bebe8b1507cee",

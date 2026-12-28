@@ -77,7 +77,7 @@ namespace Pofi.Screens
             if (App.Levels.IsUnlocked(Sparkles.UnlockId, App.Level))
             {
                 _sparkles = Sparkles.Open(App.State.Sparkles, Day, Sparkles.ForDay(Day, App.State.ChildId, App.Level,
-                    Logic.Pet.PetCare.CollectTime(App.LocalNow), App.Data.Collection, _terrain));
+                    App.Data.Collection, _terrain));
                 foreach (var sp in _sparkles) _sparkleObjs[sp.Index] = _world.AddSparkle(sp.Index, sp.X, sp.Z, !App.State.Collection.Contains(sp.EntryId));
             }
 

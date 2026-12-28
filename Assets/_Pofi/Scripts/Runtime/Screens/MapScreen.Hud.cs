@@ -1293,8 +1293,7 @@ namespace Pofi.Screens
         {
             CloseTray();
             var st = App.State;
-            var local = App.LocalNow;
-            var r = a == CareAction.Feed ? PetCare.Feed(st.Stats, st.Inventory, item, local) : PetCare.Wash(st.Stats, st.Inventory, item, local);
+            var r = a == CareAction.Feed ? PetCare.Feed(st.Stats, st.Inventory, item) : PetCare.Wash(st.Stats, st.Inventory, item);
             if (r == CareResult.Ok)
             {
                 TipDone(a == CareAction.Feed ? Onboarding.Feed : Onboarding.Wash);

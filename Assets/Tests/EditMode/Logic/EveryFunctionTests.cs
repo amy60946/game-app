@@ -126,7 +126,7 @@ namespace Pofi.Tests.Logic
         public void Bakim_ve_arkadas_islevleri()
         {
             var stats = new PetStats(); stats.Add(StatKind.Happiness, -100f); var was = stats[StatKind.Happiness]; PetCare.Pet(stats, 3f); Assert.AreEqual(was + 3f, stats[StatKind.Happiness], 0.01f);
-            stats.Add(StatKind.Home, -100f); Assert.AreNotEqual(CareResult.AlreadyClean, PetCare.Tidy(stats)); Assert.Greater(stats[StatKind.Home], 0f); Assert.IsNull(PetCare.CollectTime(Utc), "gece döngüsü kapalı: her şey hep bulunur");
+            stats.Add(StatKind.Home, -100f); Assert.AreNotEqual(CareResult.AlreadyClean, PetCare.Tidy(stats)); Assert.Greater(stats[StatKind.Home], 0f);
             var c = new Companion { Side = -3f }; Assert.AreEqual(-1f, c.Side); c.Side = 0.2f; Assert.AreEqual(1f, c.Side);
             var face = FaceTrack.Parse(File.ReadAllText(Path.Combine(TestData.PathOfData(), "..", "Pets", "pet_15", "pet_15_yuz.json"))); var into = new float[face.Shapes.Length]; Assert.IsTrue(face.Add(face.Clips.Keys.First(), 0.2f, true, 1f, into)); Assert.IsFalse(face.Add("yok", 0f, true, 1f, into));
         }

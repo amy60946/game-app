@@ -198,8 +198,8 @@ namespace Pofi.Tests.Logic
         {
             var data = TestData.Load();
             var terrain = TestData.Terrain();
-            var a = Sparkles.ForDay(20000, "child_a", 8, false, data.Collection, terrain);
-            var b = Sparkles.ForDay(20000, "child_a", 8, false, data.Collection, terrain);
+            var a = Sparkles.ForDay(20000, "child_a", 8, data.Collection, terrain);
+            var b = Sparkles.ForDay(20000, "child_a", 8, data.Collection, terrain);
             Assert.AreEqual(Sparkles.PerDay, a.Count);
             foreach (var s in a) Assert.IsTrue(terrain.Walkable(s.X, s.Z), "parıltıya yürünebilmeli");
             CollectionAssert.AreEqual(a.Select(s => s.EntryId), b.Select(s => s.EntryId));
@@ -207,7 +207,6 @@ namespace Pofi.Tests.Logic
             {
                 var e = data.Collection.First(x => x.Id == s.EntryId);
                 Assert.AreNotEqual("fish", e.Category);
-                Assert.AreNotEqual("night", e.Time);
                 Assert.LessOrEqual(e.Level, 8);
             }
             var st = new SparkleState();

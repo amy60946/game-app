@@ -31,7 +31,6 @@ namespace Pofi.Screens
         private Image _xpBar;
         private SpeechBubble _bubble;
         private float _tick, _idle;
-        private bool _night;
 
         protected override void Build()
         {
@@ -114,7 +113,7 @@ namespace Pofi.Screens
                 Spotlight.For(_coach, () => RectTransformUtility.WorldToScreenPoint(null, _tidyBtn.position), 130f);   // GB21-8
             }
             else if (!GuideCoach() && !DecorCoach()) _bubble.Say(T("pet.welcome", App.State.PetName), 4f);
-            ApplyNight(true);
+            App.Stage.SetSky(Th.Sky); App.Stage.Idle();
         }
 
         /// <summary>
@@ -227,7 +226,6 @@ namespace Pofi.Screens
                 if (_play == null && _tidy == null && !GuideCoach()) DecorCoach();   // oyun ve toplama sürerken ipucu yeniden konuşmaz
                 App.State.Stats.Tick(App.UtcNow, App.Decay);
                 Refresh();
-                ApplyNight(false);
             }
             if (_play == null && _tidy == null) _idle += Time.deltaTime;
             if (_idle > 18f)
@@ -235,15 +233,6 @@ namespace Pofi.Screens
                 _idle = 0f;
                 _bubble.Say(CareFeedback.Idle(App.Loc, App.State.Stats, App.Decay));
             }
-        }
-
-        private void ApplyNight(bool force)
-        {
-            var night = PetCare.IsNight(App.LocalNow);
-            if (!force && night == _night) return;
-            _night = night;
-            App.Stage.SetSky(night ? Theme.Hex("#22306B") : Th.Sky);
-            App.Stage.SetSleeping(night);
         }
 
         private void Refresh()
@@ -316,7 +305,7 @@ namespace Pofi.Screens
         private void CareWith(CareAction a, ItemDef item)
         {
             var st = App.State;
-            var r = a == CareAction.Feed ? PetCare.Feed(st.Stats, st.Inventory, item, App.LocalNow) : PetCare.Wash(st.Stats, st.Inventory, item, App.LocalNow);
+            var r = a == CareAction.Feed ? PetCare.Feed(st.Stats, st.Inventory, item) : PetCare.Wash(st.Stats, st.Inventory, item);
             if (r == CareResult.Ok)
             {
                 var tip = a == CareAction.Feed ? Onboarding.Feed : Onboarding.Wash;
@@ -338,19 +327,18 @@ namespace Pofi.Screens
         private void Care(CareAction a)
         {
             var st = App.State;
-            var local = App.LocalNow;
             CareResult r;
             switch (a)
             {
                 case CareAction.Feed:
                     var food = First(ItemCategory.Food);
-                    r = food == null ? (PetCare.IsNight(local) ? CareResult.Sleeping : CareResult.NoItem) : PetCare.Feed(st.Stats, st.Inventory, food, local);
+                    r = food == null ? CareResult.NoItem : PetCare.Feed(st.Stats, st.Inventory, food);
                     break;
                 case CareAction.Wash:
                     var soap = First(ItemCategory.Cleaning);
-                    r = soap == null ? (PetCare.IsNight(local) ? CareResult.Sleeping : CareResult.NoItem) : PetCare.Wash(st.Stats, st.Inventory, soap, local);
+                    r = soap == null ? CareResult.NoItem : PetCare.Wash(st.Stats, st.Inventory, soap);
                     break;
-                case CareAction.Play: r = PetCare.Play(st.Stats, local); break;
+                case CareAction.Play: r = PetCare.Play(st.Stats); break;
                 default:
                     r = PetCare.Tidy(st.Stats);
                     if (Onboarding.Pending(st, Onboarding.Home)) { Onboarding.Done(st, Onboarding.Home); if (_coach != null) { _coach.Done(); _coach = null; } }

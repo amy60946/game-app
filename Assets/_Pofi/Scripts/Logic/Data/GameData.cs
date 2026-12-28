@@ -99,8 +99,6 @@ namespace Pofi.Logic.Data
             Dup(Collection, c => c.Id, "koleksiyon");
             Dup(Badges, b => b.Id, "rozet");
             Dup(DailyQuests, q => q.Id, "günlük görev");
-            foreach (var c in Collection)
-                if (c.Time != "day" && c.Time != "night" && c.Time != "any") errors.Add($"{c.Id}: zaman day|night|any olmalı");
             var fishCount = Collection.Count(c => c.Category == "fish");
             var fishBadge = Badges.FirstOrDefault(b => b.Counter == "fish_species");
             if (fishBadge != null && fishBadge.Target != fishCount) errors.Add($"'Bütün balıklar' rozeti {fishBadge.Target} diyor, {fishCount} balık var");

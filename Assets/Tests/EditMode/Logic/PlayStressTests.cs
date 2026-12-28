@@ -53,8 +53,8 @@ namespace Pofi.Tests.Logic
                     void Count(string c) { today.TryGetValue(c, out var n); today[c] = n + 1; Activity.Record(s, data, levels, c, 1, local); }
                     switch (rng.Next(9))
                     {
-                        case 0: { var food = s.Inventory.Counts.Keys.Select(data.Item).FirstOrDefault(i => i != null && i.Category == Pofi.Logic.Data.ItemCategory.Food); if (food != null && PetCare.Feed(s.Stats, s.Inventory, food, local) == CareResult.Ok) Count("pet_fed"); break; }
-                        case 1: { var soap = s.Inventory.Counts.Keys.Select(data.Item).FirstOrDefault(i => i != null && i.Category == Pofi.Logic.Data.ItemCategory.Cleaning); if (soap != null && PetCare.Wash(s.Stats, s.Inventory, soap, local) == CareResult.Ok) Count("pet_washed"); break; }
+                        case 0: { var food = s.Inventory.Counts.Keys.Select(data.Item).FirstOrDefault(i => i != null && i.Category == Pofi.Logic.Data.ItemCategory.Food); if (food != null && PetCare.Feed(s.Stats, s.Inventory, food) == CareResult.Ok) Count("pet_fed"); break; }
+                        case 1: { var soap = s.Inventory.Counts.Keys.Select(data.Item).FirstOrDefault(i => i != null && i.Category == Pofi.Logic.Data.ItemCategory.Cleaning); if (soap != null && PetCare.Wash(s.Stats, s.Inventory, soap) == CareResult.Ok) Count("pet_washed"); break; }
                         case 2:
                         {
                             var item = data.Items[rng.Next(data.Items.Count)]; var qty = rng.Next(-1, 12); if (!item.IsConsumable && qty > 0) Assert.AreEqual(item.Price, ShopRules.View(item, level, s.Wallet, s.Inventory, pet, qty).Total, "kalıcı eşyanın fiyatı bir tanedir"); var before = s.Wallet.Available; var had = Have(s, item);

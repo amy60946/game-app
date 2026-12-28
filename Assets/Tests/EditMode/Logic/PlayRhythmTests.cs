@@ -29,9 +29,9 @@ namespace Pofi.Tests.Logic
         {
             var stats = new PetStats();
             var before = stats[StatKind.Happiness];
-            Assert.AreEqual(CareResult.Resting, PetCare.Play(stats, T0, 0f));
+            Assert.AreEqual(CareResult.Resting, PetCare.Play(stats, 0f));
             Assert.AreEqual(before, stats[StatKind.Happiness]);
-            Assert.AreEqual(CareResult.Ok, PetCare.Play(stats, T0, 8f));
+            Assert.AreEqual(CareResult.Ok, PetCare.Play(stats, 8f));
             Assert.Greater(stats[StatKind.Happiness], before);
         }
 

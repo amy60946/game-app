@@ -1005,7 +1005,6 @@ d6d207c0389f4a68	okti	Evimiz pırıl pırıl oldu!
 b31125884ca340c3	okti	Biraz yıkansam iyi olur.
 f8889c1ad8c01d5f	okti	Benimle oynar mısın?
 c55dd239eb4e7b52	okti	Evimizi biraz düzenleyelim mi?
-6f4f0bdbbb306421	okti	Şşş... Okti uyuyor. Sabah görüşürüz!
 9b684fde3db6161c	okti	Merhaba, ben Okti! Hadi adayı keşfedelim.
 d70ad867fa2ce083	okti	Çok yakıştı!
 135539ec9a1d9270	okti	Biraz soluklanayım...
@@ -1252,10 +1251,6 @@ a5c5b4d57536dd2a	anlatici	Hazırız! Çıt'ı tam yerine göre giydirdin.
 46547044ba5405bc	anlatici	Hazırız! Seki'yi tam yerine göre giydirdin.
 be6074f9b637acb2	anlatici	Hazırız! Tını'yı tam yerine göre giydirdin.
 0f9452d01a5747a9	anlatici	Hazırız! Kömür'ü tam yerine göre giydirdin.
-44f22c98b31f0583	okti	Şşş... Çıt uyuyor. Sabah görüşürüz!
-17b085e617d188f4	okti	Şşş... Seki uyuyor. Sabah görüşürüz!
-e2d2277ad139b540	okti	Şşş... Tını uyuyor. Sabah görüşürüz!
-09ae8868285e7e22	okti	Şşş... Kömür uyuyor. Sabah görüşürüz!
 b40bebe8b1507cee	okti	Merhaba, ben Çıt! Hadi adayı keşfedelim.
 00667a7eb097873d	okti	Merhaba, ben Seki! Hadi adayı keşfedelim.
 02da11e95e910f65	okti	Merhaba, ben Tını! Hadi adayı keşfedelim.

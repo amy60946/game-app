@@ -452,7 +452,6 @@ namespace Pofi.Core
             safeOverlay.gameObject.AddComponent<SafeArea>();
             MusicButton.Create(safeOverlay, this);
             LongPressInfo.UseLayer(Overlay.transform);              // E4 uzun bas bilgi baloncukları en üstte
-            LookToggle.Create(safeOverlay);                          // görsel stil çalışması (kapalı: Look.StudyToggle)
 #if !UNITY_WEBGL || UNITY_EDITOR
             var cover = ShowLoadingCover();                          // Y1–Y5 (WebGL'de index.html gösterir)
 #endif
@@ -934,7 +933,7 @@ namespace Pofi.Core
         public CareResult FinishBallGame()
         {
             if (State == null) return CareResult.Resting;
-            var r = PetCare.Play(State.Stats, LocalNow, PlayRhythm.Take(UtcNow));
+            var r = PetCare.Play(State.Stats, PlayRhythm.Take(UtcNow));
             if (r == CareResult.Ok) { Save(); RecordActivity("pet_played"); }
             return r;
         }
@@ -1083,7 +1082,7 @@ namespace Pofi.Core
             if (_memory != null) _memory.ScreenChanging(next == AppScreen.Home ? Page : next == AppScreen.PetSelect ? AppPage.Friend : AppPage.Settings);
             Stage.SetPetVisible(true);
             Stage.SetHomeItems(null, false);   // ev eşyaları yalnızca ev ekranında
-            Stage.SetSleeping(false);
+            Stage.Idle();
             Stage.SetBackdrop(null);
             Stage.SetRoom(false); Stage.SetScene(null); World.SeasonLook.Clear();      // kış karı yalnız adada: bahçe, dükkân ve oyunlar kendi rengiyle
             Stage.Swiped = null;
