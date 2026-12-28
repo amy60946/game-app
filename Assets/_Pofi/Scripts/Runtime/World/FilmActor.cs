@@ -131,7 +131,7 @@ namespace Pofi.World
         }
 
         public void Place(Vector3 at) { _ride = null; _move = -1f; At = at; }
-        public void Ride(FilmActor on, float up, Vector3 off, float side = 0f) { _ride = on; _rideUp = up; _rideOff = off; RideSide = side; _move = -1f; if (on != null) { At = RideAt(); if (up > 0.05f) HandHold.Add(on, on._okti != null ? on._okti.transform : on._model, this); } }   // aynı anda kurulan kadraj eşyanın yeni yerini görsün
+        public void Ride(FilmActor on, float up, Vector3 off, float side = 0f) { HeldYaw = float.NaN; _ride = on; _rideUp = up; _rideOff = off; RideSide = side; _move = -1f; if (on != null) { At = RideAt(); if (up > 0.05f) HandHold.Add(on, on._okti != null ? on._okti.transform : on._model, this); } }   // aynı anda kurulan kadraj eşyanın yeni yerini görsün
         private Vector3 RideAt() => _ride.At + Vector3.up * (_ride._float + _ride.Height * _ride._puff * _rideUp + Mathf.Max(0f, _ride._lastUp)) + _rideOff * _ride._puff;
         private Vector3 _rideOff;
         /// <summary>Taşıyanın hangi yanında (+ sağ eli, − sol eli); 0'a yakınsa iki elde.</summary>
@@ -139,6 +139,9 @@ namespace Pofi.World
         public bool RidesOn(FilmActor a) => _ride == a;
         /// <summary>Taşıyan (yoksa null): taşıyan bu planda çizilmiyorsa eşyası da çizilmez (28 Aralık 2026: mektup havada tek başına kalıyordu).</summary>
         public FilmActor Rider => _ride;
+        /// <summary>Eldeki eşya yerine konurken taşıyanın yönü. Aynı anda "dön" ve "kes" denince eşya bir sonraki karede döner: kadraj dönmüş yerini kullanır (28 Aralık 2026: listenin yıldızları ekran dışında kalıyordu).</summary>
+        public float HeldYaw = float.NaN;
+        public Vector3 HeldAt => _ride == null || float.IsNaN(HeldYaw) ? At : _ride.At + Quaternion.Euler(0f, _ride.Yaw - HeldYaw, 0f) * (At - _ride.At);
         public bool Shown => !_off && !_solo;
 
         private void LateUpdate()

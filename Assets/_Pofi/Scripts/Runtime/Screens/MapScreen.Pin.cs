@@ -17,7 +17,7 @@ namespace Pofi.Screens
     public sealed partial class MapScreen
     {
         private const float PinFar = 35f;
-        private RectTransform _pin, _pinBob, _pinHead, _pinRing;
+        private RectTransform _pin, _pinBob, _pinHead, _pinRing, _pinName;
         private Image _pinIcon, _pinRingImg;
         private string _pinIconName;
         private bool _pinGo;   // ime dokunuldu: rehber yoksa da oklar bu hedefe
@@ -39,7 +39,7 @@ namespace Pofi.Screens
             var face = Ui.Rect(rim, "Face", new Vector2(0.5f, 0.5f), new Vector2(92f, 92f));
             GoldKit.RimDisc(face, Theme.Hex("#FFFDF2"), Theme.Hex("#FBE6B0"), 4f);
             _pinIcon = Ui.IconImage(face, "ui_star", new Vector2(0.5f, 0.5f), 70f).GetComponent<Image>();
-            GoldKit.Ribbon(_pinBob, T("map.pin"), GoldKit.Tone.Green, 50f, 28, new Vector2(0.5f, 0f), new Vector2(0f, 168f));   // "Buradasın" kırmızı, hedef yeşil
+            _pinName = (RectTransform)GoldKit.Ribbon(_pinBob, T("map.pin"), GoldKit.Tone.Green, 50f, 28, new Vector2(0.5f, 0f), new Vector2(0f, 168f)).transform.parent;   // "Buradasın" kırmızı, hedef yeşil
             var hit = _pin.gameObject.AddComponent<Image>(); hit.color = new Color(1f, 1f, 1f, 0f);
             var b = _pin.gameObject.AddComponent<Button>(); b.targetGraphic = hit; b.transition = Selectable.Transition.None;
             b.onClick.AddListener(PinTapped);
@@ -109,6 +109,9 @@ namespace Pofi.Screens
                 var px = foot.z > 0f ? ui.X(head.x) : w * 0.5f;
                 var py = foot.z > 0f ? ui.Y(head.y) : 80f;
                 _pin.anchoredPosition = new Vector2(Mathf.Clamp(px, 90f, w - 90f), Mathf.Clamp(py, 40f, h - 300f));
+                // "Buraya git" yazısı Görev ve Harita düğmelerinin arkasında kalmaz, yanlarına kayar (28 Aralık 2026)
+                HudRects(); var c = _pin.anchoredPosition + new Vector2(0f, 168f); float nx = c.x, ny = c.y;
+                _pinName.anchoredPosition = HudClear.Push(ref nx, ref ny, _pinName.rect.width * 0.5f + 6f, 46f, _hudRects, w, h) ? new Vector2(nx - c.x, 168f + ny - c.y) : new Vector2(0f, 168f);
                 _pinRing.gameObject.SetActive(inView);
                 _pinRing.anchoredPosition = new Vector2(ui.X(foot.x), ui.Y(foot.y));
                 var t = Mathf.Repeat(Time.unscaledTime + 0.7f, 1.4f) / 1.4f;

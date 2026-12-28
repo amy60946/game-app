@@ -70,6 +70,8 @@ namespace Pofi.World
             // kütüklerin arasından içerisi görünür: koyu iç kaplama olmadan aralıktan karşıdaki sis ve çimen parlıyordu (28 Aralık 2026)
             if (built && _model != null && _model.childCount > 0) { var ic = Craft.Put(_model, "hut_ic", c => c.With("#2B1D13", Craft.Wood).Push(new Vector3(0f, 0.63f, 0f)).Box(new Vector3(1.70f, 1.22f, 1.40f), 0.01f).Pop(), null, false); var m = _model.GetChild(0); var mf = _model.GetComponentInChildren<MeshFilter>(); var e = _model.InverseTransformVector(mf.transform.TransformVector(mf.sharedMesh.bounds.size)); ic.localScale = Vector3.one * (Mathf.Max(Mathf.Abs(e.x), Mathf.Abs(e.z)) / 2.822f); ic.localPosition = new Vector3(m.localPosition.x, 0f, m.localPosition.z); }
             if (_model == null) _model = Placeholder(transform, GatherKind.Log);
+            // öteki yapılar gibi kulübe de kameranın önüne girince yarı saydam solar (28 Aralık 2026: çatısı arkadaşı örtüyordu)
+            if (built && GetComponentInParent<CameraClear>() is { } clear) clear.Add(_model, 0.3f);
             Radius = built ? 2.1f : 0f;          // inşaat alanından geçilebilir, kulübeden geçilmez
             Fit();
         }

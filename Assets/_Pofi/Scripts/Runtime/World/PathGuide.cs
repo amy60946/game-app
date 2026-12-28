@@ -54,6 +54,13 @@ namespace Pofi.World
         public void Show(Vector2 target) { if (!_on) { _route.Clear(); _planWait = 0f; } _target = target; _on = true; }
         public void Hide() { _on = false; }
 
+        /// <summary>Okları o anda kaldırır: film başlayınca bu sınıf işlemez, sönmesi yarıda kalan ok çimende donup kalıyordu (28 Aralık 2026).</summary>
+        public void Vanish()
+        {
+            _on = false; if (_fade <= 0f) return; _fade = 0f;
+            foreach (var a in _arrows) if (a != null) a.gameObject.SetActive(false); if (_marker != null) _marker.gameObject.SetActive(false);
+        }
+
         /// <summary>Okların izlediği rota (ayıklama: PofiDebug).</summary>
         public Pofi.Logic.Island.GuideRoute Route => _route;
 

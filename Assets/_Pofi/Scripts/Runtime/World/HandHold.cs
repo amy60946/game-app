@@ -83,7 +83,7 @@ namespace Pofi.World
             foreach (var r in it.GetComponentsInChildren<MeshRenderer>()) { if (r.name == "Glow" || r.name == "Ring") continue; if (ilk) { b = r.bounds; ilk = false; } else b.Encapsulate(r.bounds); }
             return b;
         }
-        private static void Shift(FilmActor it, Vector3 by) { it.transform.position += by; it.At = it.transform.localPosition; }
+        private static void Shift(FilmActor it, Vector3 by) { it.transform.position += by; it.At = it.transform.localPosition; if (it.Rider != null) it.HeldYaw = it.Rider.Yaw; }
         private static float Len(Arm a) => a.B == null ? Vector3.Distance(a.A.position, a.C.position) : Vector3.Distance(a.A.position, a.B.position) + Vector3.Distance(a.B.position, a.C.position);
 
         private void Carry(FilmActor it)

@@ -268,7 +268,7 @@ Shader "Pofi/Toon"
                 [branch] if (_PofiSky.w > 0.5)      // gerçekçi ışık (PofiDoga)
                 {
                     if (_Frond > 0.5) return half4(PofiReal(albedo, n, i.positionWS, lerp(0.88, 0.42, leaf), 0.04, leaf * 0.9, i.fog.y - leaf * 0.999, light.color, light.direction, light.shadowAttenuation), 1);
-                    if (_Skin + _Tuy > 0.5) return half4(PofiDeri(albedo * (_Tuy > 0.5 ? lerp(0.42, 1.0, smoothstep(0.015, 0.08, ham.a)) : 1.0), n, i.positionWS, _Tuy > 0.5 ? smoothstep(0.08, 1.0, ham.a) : saturate(i.fog.y), lerp(0.70, 1.0, saturate(n.y * 0.5 + 0.7)), light.color, light.direction, light.shadowAttenuation), 1);
+                    if (_Skin + _Tuy > 0.5) return half4(PofiDeriIc(albedo * (_Tuy > 0.5 ? lerp(0.42, 1.0, smoothstep(0.015, 0.08, ham.a)) : 1.0), n, i.positionWS, _Tuy > 0.5 ? smoothstep(0.08, 1.0, ham.a) : saturate(i.fog.y), lerp(0.70, 1.0, saturate(n.y * 0.5 + 0.7)), light.color, light.direction, light.shadowAttenuation, _Tuy > 0.5 ? 0.0 : smoothstep(0.40, 0.55, i.fog.y) * (1.0 - smoothstep(0.65, 0.80, i.fog.y))), 1);
                     half3 r = PofiReal(lerp(albedo, PofiGreen(albedo) * 1.20, _Foliage), n, i.positionWS, pur, 0.04, max(_Foliage * 0.8, arka), kuytu, light.color, light.direction, light.shadowAttenuation);
                     return half4(lerp(r, dot(r, half3(0.3, 0.55, 0.15)) * half3(0.80, 0.86, 0.90) + 0.06, _Pale), 1);
                 }

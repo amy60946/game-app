@@ -98,7 +98,7 @@ namespace Pofi.World
             for (var i = 0; i < n; i++)
             {
                 s[i] = Random.Range(0.18f, 0.5f); to[i] = (dir * Random.Range(0.5f, 2.9f) + side * Random.Range(-0.9f, 0.9f) + Vector3.up * Random.Range(-0.25f, 0.8f)) * power;
-                b[i] = Bit(Tuft, Mat(i % 2 == 0 ? "#FFFFFF" : "#EEF4FF"), at, 0f); b[i].localRotation = Quaternion.Euler(0f, Random.value * 360f, 0f);
+                b[i] = Bit(Tuft, Mat(i % 2 == 0 ? "#DDE2EA" : "#D0D9E6"), at, 0f); b[i].localRotation = Quaternion.Euler(0f, Random.value * 360f, 0f);
             }
             for (var t = 0f; t < 1f; t += Time.deltaTime / 1.9f)
             {

@@ -152,7 +152,7 @@ namespace Pofi.UI
                 var r = Mathf.Min(pipH, pipW) * 0.42f;
                 if (i < full) Grad(p, Theme.Hex("#FFF0A0"), Theme.Hex("#F2A81C"), r);
                 else if (i < full + soft) Grad(p, Theme.Hex("#FFF8D2"), Theme.Hex("#FFD45C"), r);
-                else Flat(p, Theme.Hex("#E3CB92"), r);
+                else Flat(p, Theme.Hex("#C9AC72"), r);      // boş göz kâğıdın üstünde seçilsin
             }
             return rt;
         }

@@ -35,7 +35,7 @@ namespace Pofi.UI
         {
             var img = rt.gameObject.AddComponent<Image>(); var sp = Skin.Load9("card", 84f);
             img.type = Image.Type.Sliced; img.raycastTarget = false; img.color = tint;
-            if (sp != null) { img.sprite = sp; img.pixelsPerUnitMultiplier = 2.3f; } else { img.sprite = Ui.Rounded; img.pixelsPerUnitMultiplier = 2f; }
+            if (sp != null) { img.sprite = sp; img.pixelsPerUnitMultiplier = 2.3f; rt.gameObject.AddComponent<NoteFrame>(); } else { img.sprite = Ui.Rounded; img.pixelsPerUnitMultiplier = 2f; }
             Lift(img, 7f, 0.24f); return img;
         }
 
@@ -80,5 +80,23 @@ namespace Pofi.UI
         public static readonly Color Shade = new Color(0.33f, 0.21f, 0.10f, 0.52f);
 
         private static void Lift(Image img, float d, float a) { var s = img.gameObject.AddComponent<Shadow>(); s.effectColor = new Color(0.16f, 0.08f, 0.02f, a); s.effectDistance = new Vector2(0f, -d); }
+    }
+
+    /// <summary>
+    /// Alçak fişte (haftanın hedefi gibi) çerçevenin köşe payı küçülür. Orta dilim birkaç piksele inince resmin en bulanık
+    /// hâlinden okunuyor, yandaki çıtanın ortası kopuk görünüyordu (28 Aralık 2026).
+    /// </summary>
+    [RequireComponent(typeof(Image))]
+    public sealed class NoteFrame : UnityEngine.EventSystems.UIBehaviour
+    {
+        protected override void OnEnable() { base.OnEnable(); Fit(); }
+        protected override void OnRectTransformDimensionsChange() { base.OnRectTransformDimensionsChange(); Fit(); }
+
+        private void Fit()
+        {
+            var h = Mathf.Min(((RectTransform)transform).rect.height, ((RectTransform)transform).rect.width); if (h < 20f || !TryGetComponent<Image>(out var img)) return;
+            var m = Mathf.Clamp(Mathf.Max(2.3f, 168f / (h * 0.70f)), 2.3f, 4f);      // köşeler 84 birim: yüksekliğin en az %30'u ortaya kalır
+            if (Mathf.Abs(img.pixelsPerUnitMultiplier - m) > 0.01f) img.pixelsPerUnitMultiplier = m;
+        }
     }
 }

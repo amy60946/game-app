@@ -315,9 +315,12 @@ namespace Pofi.Screens
         private bool ClearTag(string id, RectTransform rt, ref Vector2 tag)
         {
             HudRects(); var up = TagTop(rt); float hw = Mathf.Max(rt.sizeDelta.x * 0.5f, up > 100f ? 110f : 0f) + 6f, hh = (up + 32f) * 0.5f + 4f;
-            float x = tag.x, y = tag.y + (up - 32f) * 0.5f, x0 = x, y0 = y;
+            // yere arkadan yaklaşırken ad ve "Oyna!" arkadaşın yüzüne binmez, başının üstüne çıkar (28 Aralık 2026); sınırda gidip gelmesin diye çıkmış ad biraz geç iner
+            var pet = PetBox(); var had = _tagOff.TryGetValue(id, out var before) && before.y > 40f ? 24f : -14f;
+            var lift = pet.X1 > pet.X0 && tag.x + hw + had > pet.X0 && tag.x - hw - had < pet.X1 && tag.y - 32f < pet.Y1 && tag.y + up > pet.Y0 ? pet.Y1 + 38f - tag.y : 0f;
+            float x = tag.x, y = tag.y + lift + (up - 32f) * 0.5f, x0 = x, y0 = y;
             if (!HudClear.Push(ref x, ref y, hw, hh, _hudRects, Root.rect.width, Root.rect.height) || Mathf.Abs(x - x0) + Mathf.Abs(y - y0) > 280f) { _tagOff.Remove(id); return false; }
-            var to = new Vector2(x - x0, y - y0); var off = _tagOff.TryGetValue(id, out var was) ? Vector2.Lerp(was, to, 1f - Mathf.Exp(-9f * Time.deltaTime)) : to;
+            var to = new Vector2(x - x0, y - y0 + lift); var off = _tagOff.TryGetValue(id, out var was) ? Vector2.Lerp(was, to, 1f - Mathf.Exp(-9f * Time.deltaTime)) : to;
             _tagOff[id] = off; tag += off; return true;
         }
 
@@ -574,7 +577,7 @@ namespace Pofi.Screens
             if (_set != null)
             {
                 // hikâye filmi: Okti başka yere götürülmüş olabilir; toplama, akış, keşif ve göstergeler sahne bitene kadar bakmaz
-                FilmTick(Time.deltaTime); UpdateHaze(1f);
+                if (_path != null) _path.Vanish(); FilmTick(Time.deltaTime); UpdateHaze(1f);
                 TargetCamera(out var fp, out var fl, out var ff); FilmCamera(ref fp, ff);
                 _camPos = Vector3.SmoothDamp(_camPos, fp, ref _camVel, 0.16f); _camLook = Vector3.SmoothDamp(_camLook, fl, ref _lookVel, 0.12f);
                 ApplyCamera(ff); return;
@@ -973,6 +976,15 @@ namespace Pofi.Screens
         }
 
         private static readonly Vector2 DotShift = new Vector2(-10f, -22f);
+        private HudRect _petBox; private int _petBoxAt = -1;
+
+        /// <summary>Arkadaşın tuvalde kapladığı yer (karede bir kez; kuyruk ve açık kol payı düşülür).</summary>
+        private HudRect PetBox()
+        {
+            if (_petBoxAt == Time.frameCount) return _petBox;
+            _petBoxAt = Time.frameCount; var r = PetScreenRect(); if (r.width <= 0f) return _petBox = default;
+            var ui = new UiFrame(Root); var cut = r.width * 0.16f; return _petBox = new HudRect(ui.X(r.xMin + cut), ui.Y(r.yMin), ui.X(r.xMax - cut), ui.Y(r.yMax - r.height * 0.07f));
+        }
 
         /// <summary>Yer adının üstündeki düğmelerle birlikte kapladığı yer.</summary>
         private HudRect TagBox(RectTransform tag)
@@ -1569,6 +1581,9 @@ namespace Pofi.Screens
             // düşünce baloncuğu başın hemen üstünde durur; sayaçların ve yer adının üstüne binmez, yanına kayar (iPad, 28 Aralık 2026: Güneş Taşı sayacının arkasında kalıyordu)
             var ui = new UiFrame(Root); var at = new Vector2(ui.X(sp.x) + 104f, ui.Y(sp.y) + 96f); var to = at;
             HudRects(); _needRects.Clear(); _needRects.AddRange(_hudRects); foreach (var (rt, _, on) in _tags) if (on && rt != null && rt.gameObject.activeInHierarchy) _needRects.Add(TagBox(rt));
+            // panonun, isteğin ve toplanacak şeyin baloncuğunun üstüne de binmez (28 Aralık 2026)
+            void Also(Component b) { if (b != null && b.gameObject.activeInHierarchy) _needRects.Add(RectOn((RectTransform)b.transform)); }
+            Also(_boardBalloon); foreach (var q in _reqBubbles) Also(q.B); foreach (var g in _gBubbles.Values) Also(g);
             // kutuya düşünce noktaları da girer (sol altta): noktalar "Oyna!" yazısının üstüne düşüyordu (28 Aralık 2026)
             to += DotShift; var clear = HudClear.Push(ref to.x, ref to.y, 70f, 82f, _needRects, Root.rect.width, Root.rect.height); to -= DotShift;
             if (clear) _needOff = fresh ? to - at : Vector2.Lerp(_needOff, to - at, 1f - Mathf.Exp(-9f * Time.deltaTime));

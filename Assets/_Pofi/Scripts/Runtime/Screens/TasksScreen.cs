@@ -355,8 +355,8 @@ namespace Pofi.Screens
             if (!show) return;
             var row = Ui.Fill(_week, "Row");
             Page.Note(row, Page.Plain);
-            Ui.IconImage(row, "ui_gift", new Vector2(0f, 0.5f), 66f, new Vector2(12f + 33f, 0f));
-            var x = -16f;
+            Ui.IconImage(row, "ui_gift", new Vector2(0f, 0.5f), 66f, new Vector2(20f + 33f, 0f));
+            var x = -30f;
             if (g.CanClaim)
             {
                 var b = GoBtn(row, T("goal.claim"), new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(230f, 64f), new Vector2(x, 2f), ClaimGoal, 28);
@@ -367,8 +367,8 @@ namespace Pofi.Screens
             var pips = PanelKit.Pips(row, total, Mathf.Min(g.Done, total), 0, 30f, 18f, 5f, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(x, 0f));
             x -= pips.sizeDelta.x + 16f;
             var text = g.Claimed ? T("goal.claimed", g.Target.Value) : g.Reached ? T("goal.reached", g.Target.Value) : g.Done > 0 ? T("goal.short", g.Target.Value, g.Done) : T("goal.none", g.Target.Value);
-            var w = _evContentW - 90f + x;
-            var t = Ui.Label(row, text, F(26), InkTan, new Vector2(0f, 0.5f), new Vector2(w, WeekH - 8f), FontStyle.Bold, TextAnchor.MiddleLeft, new Vector2(90f, 0f));
+            var w = _evContentW - 98f + x;
+            var t = Ui.Label(row, text, F(26), InkTan, new Vector2(0f, 0.5f), new Vector2(w, WeekH - 8f), FontStyle.Bold, TextAnchor.MiddleLeft, new Vector2(98f, 0f));
             t.rectTransform.pivot = new Vector2(0f, 0.5f);
             Fit(t, F(26));
         }

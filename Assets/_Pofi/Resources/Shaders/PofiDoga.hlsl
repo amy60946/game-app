@@ -231,7 +231,8 @@ float3 PofiReal(float3 c, float3 n, float3 ws, float rough, float f0, float tran
 
 // canlı deri: gölge sınırında kızıl geçiş (deri altı ışık), kenarda gökten gelen ince ışık; ıslak yer ve göz parlar.
 // isl: 0 deri, 0,6 ağız içi, 1 göz
-float3 PofiDeri(float3 c, float3 n, float3 ws, float isl, float ao, float3 lightColor, float3 L, float sh)
+// ic: ağzın içi (1) gökyüzünü görmez; yansıması kısılmazsa dil gri-mavi lekeli görünüyordu (28 Aralık 2026)
+float3 PofiDeriIc(float3 c, float3 n, float3 ws, float isl, float ao, float3 lightColor, float3 L, float sh, float ic)
 {
     [branch] if (_PofiOda.w > 1.5) sh *= PofiDelik(ws, L);
     lightColor *= ws.y < -300.0 ? 0.66 : 1.0;      // canlı portrenin stüdyosu: gölgesiz öğle güneşi rengi sarartmasın
@@ -240,7 +241,7 @@ float3 PofiDeri(float3 c, float3 n, float3 ws, float isl, float ao, float3 light
     float3 col = c * (sun * nd / 3.14159 + PofiAmbient(n) * ao * (1.35 - 0.35 * sh)); float w = 0.42;
     col += c * sun / 3.14159 * (saturate((nl + w) / (1.0 + w)) - saturate(nl)) * float3(0.68, 0.21, 0.09) * deri * lerp(0.30, 1.0, sh);
     col += c * PofiAmbient(float3(0.0, 1.0, 0.0)) * pow(1.0 - ndv, 3.0) * 0.55 * deri * ao;
-    float3 H = normalize(V + L); float f0 = 0.035, F = (f0 + (max(1.0 - rough, f0) - f0) * pow(1.0 - ndv, 5.0)) * ao;
+    float3 H = normalize(V + L); float f0 = 0.035, F = (f0 + (max(1.0 - rough, f0) - f0) * pow(1.0 - ndv, 5.0)) * ao * lerp(1.0, 0.15, ic);
     col += sun * min(PofiGGX(saturate(dot(n, H)), rough) * 0.25 / max(ndv, 0.25), 14.0) * nd * (f0 + (1.0 - f0) * pow(1.0 - saturate(dot(V, H)), 5.0));
     float3 R = reflect(-V, n); col = lerp(col, PofiSkyColor(normalize(R + float3(0.0, 0.05, 0.0)), 1.0 + rough * 6.0) * lerp(0.35 + 0.65 * sh, 1.0, isl) * lerp(1.0, saturate(R.y * 2.0 + 0.7), isl), F);
     [branch] if (_PofiLamN > 0.5) { float3 par = float3(0.0, 0.0, 0.0), lam = PofiLambalar(ws, n, V, rough, 0.35, par); col += (c * lam + par * 0.05) * ao; }
@@ -248,6 +249,7 @@ float3 PofiDeri(float3 c, float3 n, float3 ws, float isl, float ao, float3 light
     float3 K = normalize(V + float3(0.0, 0.62, 0.0) - normalize(cross(float3(0.0, 1.0, 0.0), V)) * 0.42); col += lerp(float3(1.0, 1.0, 1.0), PofiSkyColor(float3(0.0, 1.0, 0.0), 4.0), 0.25) * 1.1 * smoothstep(0.905, 0.985, dot(R, K)) * smoothstep(0.88, 0.97, isl);
     return PofiTon(PofiAir(PofiSubmerged(col, ws, V.y), ws));
 }
+float3 PofiDeri(float3 c, float3 n, float3 ws, float isl, float ao, float3 lightColor, float3 L, float sh) { return PofiDeriIc(c, n, ws, isl, ao, lightColor, L, sh, 0.0); }
 
 #ifdef POFI_KUM
 // kum: iki ayrı açı ve boyda döşenen gerçek kum, kıyıda ıslanan cilalı bant, suyun altında ışık ağı
