@@ -99,7 +99,7 @@ def uyar(b, k0, k1, sayfa, y):
     return any(k0.get(k) != k1.get(k) for k in set(k0) | set(k1) if k.startswith(b[1:]))
 
 if __name__ == "__main__":
-    out = os.path.join(c.K, "ozellik_" + c.C); os.makedirs(out, exist_ok=True); iyi = kotu = 0
+    out = os.path.join(c.K, "ozellik_" + c.C); os.makedirs(out, exist_ok=True); iyi = kotu = 0; c.hazirla(KOD)      # yeni kurulumda giriş ve arkadaş seçimi
     with open(out + ".jsonl", "a", encoding="utf-8") as f:
         for no, (grup, ad, komut, bekle) in enumerate(satirlar()):
             if len(sys.argv) > 2 and grup not in sys.argv[2:]: continue
