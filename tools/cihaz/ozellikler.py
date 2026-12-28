@@ -75,7 +75,8 @@ def satirlar():
     for s in VERI("sun_spots.json")["spots"]: e("tas", "Taşı koy: " + s["id"], ADA + ["gather stone", 2] + ["gather", 2.4] * s["cost"] + [9, "break state"], "/taş yeri spot_/", "~SunStones.Placed", "/kilit sahne False/")
     e("tas", "Bütün seviyeler", ["open Home", "xp 14000", 3, "open Map", 4] + ["tap Harika!", 3] * 4, "~Xp")
     for b in bolge: e("bolge", b["id"], ADA + GOR("region " + b["id"], 4.5, 0.5), "^")
-    for h in hikaye["scenes"]: e("hikaye", h["id"], ADA[-3:] + ["story scene " + h["id"], 2.5, "acik", 2.5], "/hikâye=True/")
+    # ilkinde adaya dönülür: 29 Aralık 2026'da 62 sahne Fener Nöbeti kartının üstünde oynamıştı
+    for n, h in enumerate(hikaye["scenes"]): e("hikaye", h["id"], (ADA if n == 0 else ADA[-3:]) + ["story scene " + h["id"], 2.5, "acik", 2.5], "/hikâye=True/")
     # --- 29 Aralık 2026: "tap" düğmeyi doğrudan çağırır, dokunuşu duymayan düğmeyi göstermez; bunlar olay sisteminden geçer
     e("arayuz", "Güneş Taşı sayacına dokun: ödüller", ADA + ["press Pill ui_sunstone", 3, "acik"], "@Shop")
     e("arayuz", "Giriş filmi Defter'den yeniden izlenir ve kapanır", ADA + ["open Album", 2, "tap Hikâye", 1.2, "tap intro/Oku", 5, "acik", "tap Atla »", 3, "acik"], r"/\[açık\] Album[^\n]*Film[\s\S]*\[açık\] Album(?![^\n]*Film)/")

@@ -270,8 +270,8 @@ namespace Pofi.Screens
             // Sol blok (başlık + alt yazı) ne kadar yer kaplıyor: sağdaki taş bilgisi onun üstüne binmesin. Moyo Oyun 2 (iPad 4:3'te
             // sayaç "Maceralar"ın son harfini ve alt yazıyı örtüyordu): sağ blok bir yer bütçesiyle kurulur. Taş sayısı her zaman;
             // "Adaya götür" sığmazsa yalnız simgeli düğme; ilerleme noktaları ve yer adı sığdıkça eklenir, sığmazsa düşer.
-            var room = _evContentW - (110f + Mathf.Max(_evTitle.sizeDelta.x, _evSub.preferredWidth) + 24f) - 14f;
-            var x = -14f;   // sağ kenardan sola doğru dizilir
+            var room = _evContentW - (110f + Mathf.Max(_evTitle.sizeDelta.x, _evSub.preferredWidth) + 24f) - 28f;
+            var x = -28f;   // sağ kenardan sola doğru dizilir
 
             // elindeki taş sayısı (simge + sayı) her zaman; en son, en solda
             var count = Ui.Label(_evRight, have.ToString(), 36, Page.Cream, new Vector2(1f, 0.5f), new Vector2(80f, 50f), FontStyle.Bold, TextAnchor.MiddleRight);
@@ -426,7 +426,7 @@ namespace Pofi.Screens
             var room = _quests.rect.height - ChestRow(_quests, open) - 18f;
             if (y - 12f > room && room > 0f)
             {
-                var k = Mathf.Max(0.86f, room / (y - 12f));
+                var k = Mathf.Max(0.76f, room / (y - 12f));
                 rows.localScale = new Vector3(k, k, 1f); rows.sizeDelta = new Vector2(_oyContentW / k, 0f);
             }
         }

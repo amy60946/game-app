@@ -108,7 +108,7 @@ namespace Pofi.Screens
             Ui.ParentAvatar(box, g.FromAvatar, new Vector2(0f, 1f), face, new Vector2(250f + face * 0.5f, -50f));
             var fl = Ui.Label(box, T("mailgift.from", App.FromLabel(g.FromName)), Th.Font(36), Theme.Hex("#8A4F0E"), new Vector2(0f, 1f), new Vector2(fromW, 56f),
                 FontStyle.Bold, TextAnchor.MiddleLeft, new Vector2(250f + face + 12f + fromW * 0.5f, -50f));
-            fl.resizeTextForBestFit = true; fl.resizeTextMinSize = 20; fl.resizeTextMaxSize = Th.Font(36);
+            Ui.FitDown(fl, 20);      // tek satır: iPad'de iki satıra taşıp eşya adına biniyordu
             Ui.Label(box, item.Name, Th.Font(44), Theme.Hex("#3A2508"), new Vector2(0f, 1f), new Vector2(textW, 64f),
                 FontStyle.Bold, TextAnchor.MiddleLeft, new Vector2(250f + textW * 0.5f, -110f));
             if (note != null)

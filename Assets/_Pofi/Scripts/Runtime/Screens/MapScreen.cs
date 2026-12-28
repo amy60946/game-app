@@ -110,6 +110,7 @@ namespace Pofi.Screens
                 var mx = hx + side.x; var mz = hz + side.y;
                 _mailbox = Mailbox.Create(_world.transform, new Vector3(mx, _terrain.Height(mx, mz), mz), Mathf.Atan2(d.x, d.y) * Mathf.Rad2Deg);
                 _mailbox.Unread = App.MailUnread > 0 || App.PendingGifts.Count > 0;   // ebeveyn mesajı ya da hediye paketi
+                _terrain.BlockLate(mx, mz, 0.5f);      // direğin içinden geçilmez
             }
 
             BuildResidents();   // K: Kıskaç, Mavi, Pus (3B)
@@ -315,7 +316,7 @@ namespace Pofi.Screens
         /// </summary>
         private bool ClearTag(string id, RectTransform rt, ref Vector2 tag)
         {
-            HudRects(); var up = TagTop(rt); float hw = Mathf.Max(rt.sizeDelta.x * 0.5f, up > 100f ? 110f : 0f) + 6f, hh = (up + 32f) * 0.5f + 4f;
+            HudRects(); var up = TagTop(rt); float hw = Mathf.Max(rt.sizeDelta.x * 0.5f, up > 100f ? 126f : 0f) + 6f, hh = (up + 32f) * 0.5f + 4f;
             // yere arkadan yaklaşırken ad ve "Oyna!" arkadaşın yüzüne binmez, başının üstüne çıkar (28 Aralık 2026); sınırda gidip gelmesin diye çıkmış ad biraz geç iner
             var pet = PetBox(); var had = _tagOff.TryGetValue(id, out var before) && before.y > 40f ? 24f : -14f;
             var lift = pet.X1 > pet.X0 && tag.x + hw + had > pet.X0 && tag.x - hw - had < pet.X1 && tag.y < pet.Y1 && tag.y + 32f + up > pet.Y0 ? pet.Y1 + 6f - tag.y : 0f;
@@ -1912,8 +1913,8 @@ namespace Pofi.Screens
 
         private void TapMailbox()
         {
-            var spot = _world.Local(_mailbox.transform.position);
-            GoTo(spot.x, spot.y, () => { Audio.Sfx.Play(Audio.SfxKind.Pop); App.Open(AppPage.Mail); });
+            var spot = _mailbox.transform.localPosition + _mailbox.transform.localRotation * Vector3.forward * 1.3f;      // kutunun önü: direğin içine yürüyordu (29 Aralık 2026)
+            GoTo(spot.x, spot.z, () => { Audio.Sfx.Play(Audio.SfxKind.Pop); App.Open(AppPage.Mail); });
         }
 
         /// <summary>Test: posta kutusunun önüne ışınlan (tap: kutuya dokunulmuş gibi yürü ve aç).</summary>

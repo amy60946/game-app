@@ -136,8 +136,8 @@ namespace Pofi.Screens
             var root = Modal(760f, out var box); ModalTitle(box, T("voyage.title"));
             var foods = App.Data.Items.Where(i => i.Id.StartsWith("food_")).ToDictionary(i => i.Id, i => App.State.Inventory.CountOf(i.Id));
             var snack = Voyage.Snack(foods); var text = T(snack != null ? "voyage.pick" : "voyage.no_snack");
-            var lab = Ui.Label(box, text, Th.Font(38), Th.Text, new Vector2(0.5f, 0.8f), new Vector2(860f, 110f), FontStyle.Bold);
-            VoiceButton.Attach(lab.rectTransform, new Vector2(-862f, 0f)).SetText(text); Audio.Voice.Say(text);      // solda: sağ üst köşe kapatma çarpısının
+            var lab = Ui.Label(box, text, Th.Font(38), Th.Text, new Vector2(0.5f, 0.8f), new Vector2(800f, 110f), FontStyle.Bold, TextAnchor.MiddleCenter, new Vector2(35f, 0f));
+            VoiceButton.Attach(lab.rectTransform, new Vector2(-867f, 0f)).SetText(text); Audio.Voice.Say(text);      // solda: sağ üst köşe kapatma çarpısının
             ModalClose(box, () => { Audio.Voice.StopIf(text); Destroy(root.gameObject); });
             var places = book.Places; var open = Voyage.Places(book, App.Level);
             for (var i = 0; i < places.Count; i++)
