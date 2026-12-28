@@ -60,7 +60,7 @@ namespace Pofi.Tests.Logic
         {
             var b = new MockBackend(TestData.Load()) { Today = new DateTime(2026, 12, 27) }; b.AgeBand = "K"; Assert.AreEqual("K", b.AgeBand);
             var w = await b.ClaimWelcomeAsync(); Assert.IsTrue(w.Ok); Assert.AreEqual(MockBackend.WelcomeCoins, w.Coins); Assert.IsTrue((await b.ClaimWelcomeAsync()).AlreadyClaimed, "ikinci kez verilmez"); Assert.AreEqual(w.Balance, await b.GetBalanceAsync());
-            b.Offline = true; Assert.AreEqual(ServiceError.Network, (await b.ClaimWelcomeAsync()).Error); Assert.ThrowsAsync<OperationCanceledException>(() => b.GetBalanceAsync()); Assert.IsNull(await b.WeeklyGoalAsync()); Assert.IsNull(await b.LoadRemoteAsync()); b.Offline = false;
+            b.Offline = true; Assert.AreEqual(ServiceError.Network, (await b.ClaimWelcomeAsync()).Error); Assert.CatchAsync<OperationCanceledException>(() => b.GetBalanceAsync()); Assert.IsNull(await b.WeeklyGoalAsync()); Assert.IsNull(await b.LoadRemoteAsync()); b.Offline = false;
             await b.SaveLocalAsync("{\"a\":1}"); Assert.AreEqual("{\"a\":1}", await b.LoadLocalAsync()); Assert.IsNull(await b.MediaUrlAsync("x")); Assert.IsNotNull(await b.WeeklyGoalAsync());
             DemoParent.EnsureMail(b, Utc); var n = b.Messages.Count; Assert.Greater(n, 0); DemoParent.EnsureMail(b, Utc); Assert.AreEqual(n, b.Messages.Count, "mektuplar iki kez gelmez");
         }

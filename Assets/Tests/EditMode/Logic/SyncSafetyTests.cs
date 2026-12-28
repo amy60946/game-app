@@ -693,7 +693,7 @@ namespace Pofi.Tests.Logic
         {
             string me = "{\"age_band\":\"A\"}", list = "[{\"id\":";
             var svc = new SupabaseGameService("https://p", "ANON", new Http { ServerClock = true, Handler = (fn, a) => R(200, fn.Contains("child_me") && !fn.Contains("messages") ? me : list) }, () => "A", new MemorySecureStore());
-            Assert.ThrowsAsync<OperationCanceledException>(() => svc.GetBalancesAsync()); Assert.ThrowsAsync<OperationCanceledException>(() => svc.GetAsync());
+            Assert.CatchAsync<OperationCanceledException>(() => svc.GetBalancesAsync()); Assert.CatchAsync<OperationCanceledException>(() => svc.GetAsync());
             Assert.IsNull(await svc.MessagesAsync()); list = "[]"; Assert.AreEqual(0, (await svc.MessagesAsync()).Count);
             me = "{\"balance\":12}"; Assert.AreEqual(12, (await svc.GetBalancesAsync()).Coins);
         }
