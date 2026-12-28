@@ -359,7 +359,7 @@ namespace Pofi.Screens
         {
             if (_cine)
             {
-                pos = _cinePos; look = _cineLook; fov = _cineFov;
+                pos = _cinePos; look = _cineLook; fov = _cineFov; if (_set != null) FilmKeep(_set, pos, ref look, ref fov);
                 return;
             }
             if (_overview || _world.Walker == null)

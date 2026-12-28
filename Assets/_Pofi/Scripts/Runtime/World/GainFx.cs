@@ -66,6 +66,13 @@ namespace Pofi.World
             var b = new MaterialPropertyBlock(); r.GetPropertyBlock(b); b.SetFloat("_Pull", metres); r.SetPropertyBlock(b);
         }
 
+        /// <summary>Yerde duran ışığın lekesi zemine değdiği yerde düz bir çizgiyle kesilmez, yere doğru söner.</summary>
+        internal static void Fade(Transform glow, float lift)
+        {
+            var r = glow != null ? glow.GetComponent<MeshRenderer>() : null; if (r == null) return;
+            var b = new MaterialPropertyBlock(); r.GetPropertyBlock(b); b.SetFloat("_Lift", Mathf.Max(0.02f, lift)); r.SetPropertyBlock(b);
+        }
+
         /// <summary>Kameraya dönük ışık dörtgeni (leke ya da halka).</summary>
         internal static Transform Glow(Transform parent, Color c, float intensity, bool ring)
         {

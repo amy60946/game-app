@@ -69,6 +69,30 @@ namespace Pofi.Logic.Island
             return new BakedField(Nx, Nz, X0, Z0, Step, h, _layers);
         }
 
+        /// <summary>
+        /// Yar dibinde tek köşenin yarattığı sivri kum piramitleri (28 Aralık 2026): iki ızgara adımından dar uçlar çevresinin boyuna iner.
+        /// Yarın kendisi, düzlükler ve yumuşak tepeler değişmez.
+        /// </summary>
+        public BakedField Blunt(float keep = 0.2f)
+        {
+            var open = Around(Around(_h, true), false); var h = (float[])_h.Clone();
+            for (var i = 0; i < h.Length; i++) h[i] = open[i] + Math.Min(h[i] - open[i], keep);
+            return new BakedField(Nx, Nz, X0, Z0, Step, h, _layers);
+        }
+
+        private float[] Around(float[] h, bool low)
+        {
+            var o = new float[h.Length];
+            for (var j = 0; j < Nz; j++)
+            for (var i = 0; i < Nx; i++)
+            {
+                var v = h[j * Nx + i];
+                for (var b = Math.Max(0, j - 1); b <= Math.Min(Nz - 1, j + 1); b++) for (var a = Math.Max(0, i - 1); a <= Math.Min(Nx - 1, i + 1); a++) { var w = h[b * Nx + a]; if (low ? w < v : w > v) v = w; }
+                o[j * Nx + i] = v;
+            }
+            return o;
+        }
+
         public float Get(Layer layer, float x, float z)
         {
             if ((int)layer >= _layers.Length || !Cell(x, z, out var i, out var j, out var tx, out var tz)) return 0f;
@@ -151,6 +175,8 @@ namespace Pofi.Logic.Island
         public static BakedIsland Load(byte[] field, string layoutJson)
         {
             var b = new BakedIsland { Field = BakedField.Parse(field), Layout = BakedLayout.Parse(layoutJson) };
+            var raw = b.Field; b.Field = raw.Blunt();
+            foreach (var p in b.Layout.Props) p.Y -= raw.Height(p.X, p.Z) - b.Field.Height(p.X, p.Z);      // ucu alınan yerdeki çalı da onunla iner
             if (b.Layout.Lake != null && b.Layout.Lake.R > 0f) { b.Stream = new Stream(); b.Field = TemplePath.Smooth(b.Stream.Carve(b.Field)); }
             return b;
         }

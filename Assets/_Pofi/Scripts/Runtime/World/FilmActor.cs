@@ -45,6 +45,18 @@ namespace Pofi.World
         public void PointAt(Vector3 dir) => HandHold.Point(this, Body, dir);
         public Vector3 Point(float k) => transform.parent.TransformPoint(At + Vector3.up * (Lift + Height * _puff * k));
         public float Lift => _float;
+        /// <summary>Elindeki fener (Bekçi Nur); yoksa null.</summary>
+        public Transform Lamp { get; private set; }
+        private Quaternion _slope = Quaternion.identity;
+        /// <summary>Yerde yatan uzun parça yokuşa uyar: bir ucu kuma gömülüp öteki ucu havada kalmaz.</summary>
+        public void LieDown(float half)
+        {
+            if (Ground == null) return; var along = Quaternion.Euler(0f, _yaw, 0f) * Vector3.right; var over = Quaternion.Euler(0f, _yaw, 0f) * Vector3.forward;
+            float G(Vector3 d) { var p = At + d; return Ground(p.x, p.z); }
+            float a0 = G(-along * half), a1 = G(along * half), b0 = G(-over * 0.25f), b1 = G(over * 0.25f);
+            _slope = Quaternion.FromToRotation(Vector3.up, Vector3.Cross(over * 0.5f + Vector3.up * (b1 - b0), along * half * 2f + Vector3.up * (a1 - a0)).normalized);
+            At.y = Mathf.Max((a0 + a1) * 0.5f, G(Vector3.zero)) - 0.01f; transform.localPosition = At;
+        }
         public Func<float, float, float> Ground;
 
         public static FilmActor Create(Transform parent, string id, Transform model, Vector3 local, float height, float yaw, Func<float, float, float> ground)
@@ -59,7 +71,7 @@ namespace Pofi.World
                 model.SetParent(root, false);
                 a._model = model; a._pos0 = model.localPosition; a._scale0 = model.localScale; a._rends = model.GetComponentsInChildren<Renderer>(true);
                 a._mood = model.GetComponentInChildren<IMood>(true);
-                foreach (var t in model.GetComponentsInChildren<Transform>(true)) { if (t.name == "wing_l") a._wingL = t; else if (t.name == "wing_r") a._wingR = t; }
+                foreach (var t in model.GetComponentsInChildren<Transform>(true)) { if (t.name == "wing_l") a._wingL = t; else if (t.name == "wing_r") a._wingR = t; else if (t.name == "lantern") a.Lamp = t; }
                 if (a._wingL != null) a._wingL0 = a._wingL.localRotation; if (a._wingR != null) a._wingR0 = a._wingR.localRotation;
             }
             return a;
@@ -167,7 +179,7 @@ namespace Pofi.World
             var breathe = Prop ? 0f : Mathf.Sin(_t * 2.6f + _seed) * 0.015f + _talk * Mathf.Sin(_t * 15f) * 0.022f;
             transform.localPosition = At + Vector3.up * (up + hop) + new Vector3(Mathf.Sin(_t * 47f), 0f, Mathf.Cos(_t * 41f)) * Shiver * 0.03f;
             var sway = Prop ? 0f : Mathf.Sin(_t * 1.6f + _seed) * 2f + (walk ? Mathf.Sin(_t * 13f) * 6f * gait : 0f);
-            transform.localRotation = Quaternion.Euler(0f, _yaw + nodY + _roll, 0f) * Quaternion.Euler(_lean + nodX + _talk * Mathf.Sin(_t * 7.3f) * 2.5f, 0f, sway);
+            transform.localRotation = (_ride == null ? _slope : Quaternion.identity) * Quaternion.Euler(0f, _yaw + nodY + _roll, 0f) * Quaternion.Euler(_lean + nodX + _talk * Mathf.Sin(_t * 7.3f) * 2.5f, 0f, sway);
             var wide = _puff * (1f + squash * 0.6f - breathe * 0.5f);
             transform.localScale = new Vector3(wide, _puff * (1f - squash + breathe), wide);
             if (_model != null) { _model.localPosition = _pos0; _model.localScale = _scale0; }

@@ -29,12 +29,12 @@ namespace Pofi.World
             {
                 case "coconut": { var hold = new GameObject("film_nut").transform; hold.SetParent(parent, false); var t = GroveCraft.Fruit(0, hold); if (t != null) { t.localScale *= 0.72f; t.localPosition = V(0f, 0.14f, 0f); return hold; } return Craft.Put(parent, "film_coconut", c => c.With("#7A5030", Craft.Weave).Push(V(0f, 0.17f, 0f)).Ball(V(0.17f, 0.17f, 0.17f), 20, 12).Pop()); }
                 case "log": { var t = RealAssets.Env("p_log_v6", parent, 0.4f); return t; }
-                case "skiff": case "skiff2": case "skiff3": { var t = RealAssets.EnvScaled(kind == "skiff" ? "fn_boat_a" : kind == "skiff2" ? "fn_boat_b" : "fn_boat_c", parent, 1.25f); if (t != null) { var bob = t.gameObject.AddComponent<Screens.SwimBob>(); bob.Yaw = 3f; bob.Roll = 4f; bob.Rise = 0.05f; bob.Rate = 1.5f; bob.Phase = kind.Length * 1.7f + kind[kind.Length - 1]; } return t; }      // denizde yüzen yelkenli (kıyıdaki kayık otu ve kumuyla gelir: suda havada duruyordu, 28 Aralık 2026)
+                case "skiff": case "skiff2": case "skiff3": { var t = RealAssets.EnvScaled(kind == "skiff" ? "fn_boat_a" : kind == "skiff2" ? "fn_boat_b" : "fn_boat_c", parent, 1.25f); if (t != null) { t.localPosition += Vector3.down * 0.42f; var bob = t.gameObject.AddComponent<Screens.SwimBob>(); bob.Yaw = 3f; bob.Roll = 4f; bob.Rise = 0.05f; bob.Rate = 1.5f; bob.Phase = kind.Length * 1.7f + kind[kind.Length - 1]; } return t; }      // denizde yüzen yelkenli (kıyıdaki kayık otu ve kumuyla gelir: suda havada duruyordu, 28 Aralık 2026)
                 case "boat": { var t = RealAssets.EnvFootprint("p_boat", parent, 2.6f); return t; }
                 case "rock": { var t = NatureMeshes.Stone(parent, Logic.Island.RockKind.Boulder, 1, 0.72f, 40f) ?? RealAssets.EnvFootprint("r_boulder", parent, 1.5f); if (t != null) t.localPosition += V(0f, -0.10f, 0f); return t; }      // adadaki kayanın aynısı, tabanı toprağa gömülü (28 Aralık 2026: düz tabanı yamaçta havada görünüyordu)
                 case "mushroom": { var t = RealAssets.Env("kr_shroom", parent, 0.7f); return t; }
                 case "crystal": { var t = RealAssets.Env("kr_cluster_a", parent, 0.9f); Halo(t, new Color(0.6f, 0.95f, 1f), 1.6f, 0.45f); return t; }
-                case "smallcrystal": { var t = RealAssets.Env("kr_prism", parent, 0.42f); Halo(t, new Color(0.75f, 0.95f, 1f), 0.9f, 0.2f); return t; }
+                case "smallcrystal": { var t = RealAssets.Env("kr_cluster_a", parent, 0.4f); Halo(t, new Color(0.45f, 0.85f, 0.95f), 0.8f, 0.2f); return t; }      // mağaranın kristallerinden bir parça; renksiz mercek gündüz ışığında bembeyaz kalıyordu (28 Aralık 2026)
                 case "flower": return RealAssets.Env("p_flowers", parent, 0.4f);
                 case "stone":
                 {
@@ -50,7 +50,7 @@ namespace Pofi.World
                         c.With("#FFE0A0", Craft.Paint, 1f, 0.9f).Push(V(0f, 0.22f, 0f)).Ball(V(0.085f, 0.13f, 0.085f), 18, 12).Pop();
                         c.With("#8A6A44", Craft.Weave).Push(V(0f, 0.5f, 0f)).Ring(0.07f, 0.012f, 20, 8).Pop();      // kulp dik durur, kapağa değer
                     });
-                    Halo(t, new Color(1f, 0.8f, 0.45f), 1.5f, 0.22f); return t;
+                    Halo(t, new Color(1f, 0.8f, 0.45f), 1.5f, 0.22f, true); return t;
                 }
                 case "pot":
                     return Craft.Put(parent, "film_pot", c =>
@@ -213,10 +213,10 @@ namespace Pofi.World
             return t;
         }
 
-        private static void Halo(Transform t, Color c, float size, float y)
+        private static void Halo(Transform t, Color c, float size, float y, bool ground = false)
         {
             if (t == null) return;
-            var g = GainFx.Glow(t, c, 0.3f, false); g.localPosition = Vector3.up * y; g.localScale = Vector3.one * size; GainFx.Pull(g, size * 0.45f);
+            var g = GainFx.Glow(t, c, 0.3f, false); g.localPosition = Vector3.up * y; g.localScale = Vector3.one * size; GainFx.Pull(g, size * 0.45f); if (ground) GainFx.Fade(g, y);
         }
     }
 

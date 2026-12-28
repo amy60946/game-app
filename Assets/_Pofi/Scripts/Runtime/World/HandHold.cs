@@ -11,7 +11,7 @@ namespace Pofi.World
     [DefaultExecutionOrder(80)]
     public sealed class HandHold : MonoBehaviour
     {
-        private sealed class Arm { public Transform A, B, C; public float W; public Vector3 Goal; public bool Want; }
+        private sealed class Arm { public Transform A, B, C; public float W; public Vector3 Goal, Lay; public bool Want; }
         private readonly List<FilmActor> _items = new List<FilmActor>();
         private FilmActor _who; private Arm _r, _l; private Transform _clawR, _clawL;
 
@@ -88,7 +88,7 @@ namespace Pofi.World
 
         private void Carry(FilmActor it)
         {
-            var b = Size(it); var fwd = Quaternion.Euler(0f, _who.Yaw, 0f) * Vector3.forward; var right = Vector3.Cross(Vector3.up, fwd);
+            _r.Lay = _l.Lay = Vector3.zero; var b = Size(it); var fwd = Quaternion.Euler(0f, _who.Yaw, 0f) * Vector3.forward; var right = Vector3.Cross(Vector3.up, fwd);
             var chest = (_r.A.position + _l.A.position) * 0.5f; var side = it.RideSide; var reach = Mathf.Min(Len(_r), Len(_l)); var thick = Mathf.Min(b.extents.x, b.extents.z);
             if (Mathf.Abs(side) > 0.2f)
             {
@@ -113,10 +113,10 @@ namespace Pofi.World
             Shift(it, at - b.center);
             if (Sheet(it, out var half))
             {
-                // sayfa kameraya döner, gövde yana: eller sayfanın kendi iki kenarına, arkasından; yazının önünden kol geçmez (28 Aralık 2026)
-                var face = it.transform.forward; face.y = 0f; face.Normalize(); var along = Vector3.Cross(Vector3.up, face); var low = at - Vector3.up * (b.extents.y * 0.35f) - face * (_who.Height * 0.045f);
-                Vector3 e1 = low + along * (half + _who.Height * 0.03f), e2 = low - along * (half + _who.Height * 0.03f); var straight = (_r.A.position - e1).magnitude + (_l.A.position - e2).magnitude <= (_r.A.position - e2).magnitude + (_l.A.position - e1).magnitude;
-                _r.Goal = straight ? e1 : e2; _l.Goal = straight ? e2 : e1; _r.Want = _l.Want = true; return;
+                // sayfa kameraya döner, gövde yana: bilek sayfanın arkasında kalır, yalnız parmaklar iki kenardan görünür; yazının önünden kol geçmez (28 Aralık 2026)
+                var face = it.transform.forward; face.y = 0f; face.Normalize(); var along = Vector3.Cross(Vector3.up, face); var low = at - Vector3.up * (b.extents.y * 0.35f) - face * (_who.Height * 0.085f); var grip = Mathf.Max(half * 0.4f, half - _who.Height * 0.06f);
+                Vector3 e1 = low + along * grip, e2 = low - along * grip; var straight = (_r.A.position - e1).magnitude + (_l.A.position - e2).magnitude <= (_r.A.position - e2).magnitude + (_l.A.position - e1).magnitude;
+                _r.Goal = straight ? e1 : e2; _l.Goal = straight ? e2 : e1; _r.Lay = straight ? along : -along; _l.Lay = -_r.Lay; _r.Want = _l.Want = true; return;
             }
             _r.Goal = at + right * (wide * 0.85f) - fwd * (reach * 0.06f); _l.Goal = at - right * (wide * 0.85f) - fwd * (reach * 0.06f); _r.Want = _l.Want = true;
         }
@@ -151,6 +151,7 @@ namespace Pofi.World
             var x = (l1 * l1 - l2 * l2 + d * d) / (2f * d); var e = a + dir * x + pole.normalized * Mathf.Sqrt(Mathf.Max(0f, l1 * l1 - x * x));
             m.A.rotation = Quaternion.FromToRotation(b - a, e - a) * m.A.rotation;
             m.B.rotation = Quaternion.FromToRotation(m.C.position - m.B.position, a + dir * d - m.B.position) * m.B.rotation;
+            if (m.Lay != Vector3.zero) m.C.rotation = Quaternion.Slerp(Quaternion.identity, Quaternion.FromToRotation(m.C.position - m.B.position, m.Lay), k) * m.C.rotation;
         }
     }
 }

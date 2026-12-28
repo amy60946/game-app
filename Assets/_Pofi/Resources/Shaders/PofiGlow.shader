@@ -9,6 +9,7 @@ Shader "Pofi/Glow"
         _Ring ("Halka (0 leke, 1 halka)", Float) = 0
         _Radius ("Halka yarıçapı (0..1)", Float) = 0.7
         _Pull ("Derinlik payı (metre, kameraya doğru)", Float) = 0
+        _Lift ("Yerden yüksekliği (metre): leke zemine doğru söner", Float) = 1000
     }
     SubShader
     {
@@ -27,11 +28,11 @@ Shader "Pofi/Glow"
 
             CBUFFER_START(UnityPerMaterial)
                 float4 _Color;
-                float _Intensity, _Ring, _Radius, _Pull;
+                float _Intensity, _Ring, _Radius, _Pull, _Lift;
             CBUFFER_END
 
             struct Attributes { float4 positionOS : POSITION; float2 uv : TEXCOORD0; };
-            struct Varyings { float4 positionCS : SV_POSITION; float2 uv : TEXCOORD0; };
+            struct Varyings { float4 positionCS : SV_POSITION; float2 uv : TEXCOORD0; float above : TEXCOORD1; };
 
             Varyings vert(Attributes v)
             {
@@ -46,6 +47,7 @@ Shader "Pofi/Glow"
                     o.positionCS.z = n.z / n.w * o.positionCS.w;
                 }
                 o.uv = v.uv;
+                o.above = (ws.y - TransformObjectToWorld(float3(0.0, 0.0, 0.0)).y + _Lift) / (_Lift * 0.9);
                 return o;
             }
 
@@ -55,7 +57,7 @@ Shader "Pofi/Glow"
                 float blob = saturate(1.0 - r); blob *= blob;
                 float d = (r - _Radius) / 0.09;
                 float ring = exp(-d * d) * step(r, 1.0);
-                float a = lerp(blob, ring, saturate(_Ring)) * _Intensity;
+                float a = lerp(blob, ring, saturate(_Ring)) * _Intensity * smoothstep(0.0, 1.0, i.above);
                 return half4(_Color.rgb * a, 1);
             }
             ENDHLSL

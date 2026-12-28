@@ -198,7 +198,7 @@ namespace Pofi.World
         private IEnumerator Shine(System.Func<Vector3> at, float size, float seconds, Color c)
         {
             var g = GainFx.Glow(transform, c, 0.5f, false); GainFx.Pull(g, size * 0.6f);
-            for (var t = 0f; seconds <= 0f || t < seconds; t += Time.deltaTime) { g.localPosition = at(); g.localScale = Vector3.one * size * Mathf.Clamp01(t * 2.5f) * (seconds <= 0f ? 1f : Mathf.Clamp01((seconds - t) * 1.6f)) * (1f + 0.05f * Mathf.Sin(t * 5f)); yield return null; }
+            for (var t = 0f; seconds <= 0f || t < seconds; t += Time.deltaTime) { var p = at(); g.localPosition = p; if (Ground != null) { var up = p.y - Ground(p.x, p.z); GainFx.Fade(g, up > size ? 1000f : up); } g.localScale = Vector3.one * size * Mathf.Clamp01(t * 2.5f) * (seconds <= 0f ? 1f : Mathf.Clamp01((seconds - t) * 1.6f)) * (1f + 0.05f * Mathf.Sin(t * 5f)); yield return null; }
             Destroy(g.gameObject);
         }
 

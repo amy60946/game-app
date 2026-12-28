@@ -42,6 +42,8 @@ namespace Pofi.Screens
             public int CutFrame = -1;
             public bool Tight;                   // yakın plan: zıplama küçük kalır, baş kadrajdan çıkmaz
             public Vector2 Sea, SeaDir;          // en yakın açık deniz kıyısı (cam sea)
+            public readonly List<(FilmActor A, bool Feet)> Keep = new List<(FilmActor, bool)>();      // başı (ve ayağı) plan boyunca kadrajda kalacaklar
+            public bool Wide;                    // baş sığsın diye görüş açıldı: kamera daha fazla yaklaşmaz
         }
 
         private FilmSet _set;
@@ -275,7 +277,7 @@ namespace Pofi.Screens
                 if (m == null && c.Kind != "mark" && c.Kind != "tower") return false;
                 var a = FilmActor.Create(s.Root, c.Id, m, Spot(c.Along, c.Side), h, c.Kind == null ? Cheat(dirYaw + (c.Along > s.Script.OktiAlong ? 180f : 0f), 0.28f) : YawOf(s.Side), Floor);
                 a.Yaw = c.Kind == null ? LookYaw(s, a, c.Along > s.Script.OktiAlong ? "180" : "0") : a.Yaw; a.Prop = c.Kind != null; a.Float = c.Up; a.Snap(1f); if (c.Hidden) a.Hide(true);
-                if (c.Kind == "tower") Tower(a);
+                if (c.Kind == "tower") Tower(a); if (c.Kind == "plank") a.LieDown(0.75f);
                 s.Cast[c.Id] = a;
             }
             var ok = Spot(s.Script.OktiAlong, s.Script.OktiSide); var h0 = PetModels.RealHeight * w.transform.lossyScale.y;
@@ -401,7 +403,7 @@ namespace Pofi.Screens
                         case "ring": Ripple.Spawn(_world.transform.TransformPoint(a.At + Vector3.up * 0.05f), 2.2f, 2, new Color(1f, 1f, 1f, 0.8f)); break;
                         case "rain": s.Fx.Rain(() => Head(a, 0.1f), x.F(2, 3f)); break;
                         case "stars": s.Fx.Stars(() => a.At + Vector3.up * a.Lift, x.F(2, 2.5f), new Color(1f, 0.86f, 0.45f)); break;
-                        case "glow": s.Fx.Glow(() => Head(a), x.F(3, 2.4f), x.F(2, 2f), new Color(1f, 0.82f, 0.45f)); break;
+                        case "glow": s.Fx.Glow(() => a.Lamp != null ? s.Root.InverseTransformPoint(a.Lamp.position) + Vector3.down * a.Height * 0.12f : Head(a), x.F(3, 2.4f), x.F(2, 2f), new Color(1f, 0.82f, 0.45f)); break;
                         case "beams": s.Fx.Beams(() => a.At + Vector3.up * (a.Lift + 0.1f), x.F(2, 4f), Vector3.Cross(Vector3.up, (_world.transform.InverseTransformPoint(_cinePos) - a.At).normalized).normalized, x.F(3, 1f)); break;
                         case "path": if (x.A(1) == "sea") { if (Shore(s)) { var p = s.Sea + s.SeaDir * 1.5f; var q = s.Sea + s.SeaDir * 42f; s.Fx.Path(new Vector3(p.x, 0f, p.y), new Vector3(q.x, 0f, q.y), x.F(2, 2.5f)); } break; } else { var from = a.At; var to = s.Cast.TryGetValue(x.A(2), out var b) ? b.At : from - side3 * 26f; s.Fx.Path(from, to, x.F(3, 2.5f)); break; }
                     }
@@ -486,7 +488,9 @@ namespace Pofi.Screens
                 default: fov = 40f; named.AddRange(s.Cast.Values.Where(a => !a.Off && (!a.Prop || a.Height > 0.6f && a.Height < 1.05f || a.Id == "tabela"))); if (named.Count == 0) named.Add(s.Okti); Group(named, 0.75f * x.F(1, 1f), x.F(2, 0f), 0.55f, out pos, out look); break;
             }
             pos.y = Mathf.Max(pos.y, Floor(pos.x, pos.z) + 0.3f);
-            s.Moves.Clear();
+            s.Moves.Clear(); s.Keep.Clear(); s.Wide = false;
+            if (kind != "sea" && kind != "up" && kind != "top" && kind != "show" && kind != "vista" && kind != "land" && kind != "high" && kind != "at")
+                for (var i = 0; i < named.Count; i++) if (!named[i].Prop) s.Keep.Add((named[i], !s.Tight && !(kind == "over" && i == 0)));
             _cinePos = _world.transform.TransformPoint(pos); _cineLook = _world.transform.TransformPoint(look); _cineFov = fov; World.CameraClear.Focus = _cineLook;
             if (cut) { _cineCut = true; World.CameraClear.Cuts = 3; s.CutFrame = Time.frameCount; foreach (var a in s.Cast.Values) if (a != null && a.TurnFrame == s.CutFrame) a.SnapYaw(); }
             // kadrajın kenarında kesik duran ya da önü kapatan oyuncu bu planda çizilmez (kullanıcı, 23 Aralık: "kesilmemiş")
@@ -497,7 +501,9 @@ namespace Pofi.Screens
                 var r = a.At + up * (a.Float + a.Height * 0.5f) - pos; var z = Vector3.Dot(r, fwd); if (z < 0.3f) { a.Solo(false); continue; }
                 var c = Vector3.Dot(r, right) / (z * tan); var half = a.Height * a.Puff * Mathf.Max(0.5f, Girth(a)) / (z * tan);
                 var cy = Vector3.Dot(r, Vector3.Cross(fwd, right)) / (z * tan) * cam.aspect; var hy = a.Height * a.Puff * 0.5f / (z * tan) * cam.aspect;
-                a.Solo(Mathf.Abs(c) - half < 1f && Mathf.Abs(c) + half > 1f || !a.Prop && Mathf.Abs(c) < 1f && (a.Float > 0.3f || a.Height > 1.9f && a.Id != "okti") && cy - hy < 1f && cy + hy > 1f || !a.Prop && kind != "at" && z < subject * 0.8f && Mathf.Abs(c) < 1f);
+                a.Solo(Mathf.Abs(c) - half < 1f && Mathf.Abs(c) + half > 1f || !a.Prop && Mathf.Abs(c) < 1f && (a.Float > 0.3f || a.Height > 1.9f && a.Id != "okti") && cy - hy < 1f && cy + hy > 1f || !a.Prop && kind != "at" && z < subject * 0.8f && Mathf.Abs(c) < 1f
+                    || !a.Prop && Mathf.Abs(c) < 1f && cy + hy > -FilmFrame.Bottom && cy + hy * (a.Id == "pus" ? -0.1f : 0.44f) < -0.5f);      // yüzü altyazının arkasında kalıp yalnız tepesi görünen
+
             }
             foreach (var a in s.Cast.Values) if (a != null && a.Prop && a.Rider != null && !a.Rider.Shown && !named.Contains(a)) a.Solo(true);
             Faces(s);
@@ -529,7 +535,7 @@ namespace Pofi.Screens
                 if (m.Kind == "push")
                 {
                     var to = _cinePos + view.normalized * step;
-                    if (step > 0f && !s.Tight && !FilmCrops(s, _cinePos) && FilmCrops(s, to)) { m.T = 1f; continue; }      // yaklaşma, uzun arkadaşın başı üst banda değince durur
+                    if (step > 0f && !s.Tight && (s.Wide || !FilmCrops(s, _cinePos) && FilmCrops(s, to))) { m.T = 1f; continue; }      // yaklaşma, uzun arkadaşın başı üst banda değince durur
                     _cinePos = to;
                 }
                 else if (m.Kind == "rise") _cinePos += Vector3.up * step;
@@ -537,6 +543,23 @@ namespace Pofi.Screens
                 else if (m.Kind == "orbit") _cinePos = _cineLook + Quaternion.AngleAxis(step, Vector3.up) * -view;
             }
             var at = _world.transform.InverseTransformPoint(_cinePos); var low = Floor(at.x, at.z) + 0.25f; if (at.y < low) _cinePos += Vector3.up * (low - at.y);
+        }
+
+        /// <summary>Plan kurulduktan sonra yokuşa yürüyen, yükselen ya da kabaran oyuncunun başı kadrajda kalır (Logic/Story/FilmFrame).</summary>
+        private void FilmKeep(FilmSet s, Vector3 pos, ref Vector3 look, ref float fov)
+        {
+            s.Wide = false; if (s.Keep.Count == 0) return;
+            var view = look - pos; if (view.sqrMagnitude < 0.01f) return; var fwd = view.normalized; var right = Vector3.Cross(Vector3.up, fwd); if (right.sqrMagnitude < 0.01f) return;
+            right.Normalize(); var up = Vector3.Cross(fwd, right); var tan = Mathf.Tan(fov * 0.5f * Mathf.Deg2Rad); float hi = -9f, lo = 9f;
+            foreach (var k in s.Keep)
+            {
+                var a = k.A; if (a == null || !a.Shown) continue;
+                var head = _world.transform.TransformPoint(a.At + Vector3.up * (a.Lift + a.Height * a.Puff + a.Hat)) - pos; var z = Vector3.Dot(head, fwd); if (z < 0.4f || Mathf.Abs(Vector3.Dot(head, right)) > z * tan * App.Stage.Camera.aspect) continue;
+                hi = Mathf.Max(hi, Mathf.Atan2(Vector3.Dot(head, up), z)); if (!k.Feet) continue;
+                var foot = _world.transform.TransformPoint(a.At + Vector3.up * a.Lift) - pos; lo = Mathf.Min(lo, Mathf.Atan2(Vector3.Dot(foot, up), Mathf.Max(0.4f, Vector3.Dot(foot, fwd))));
+            }
+            if (hi < -8f || !FilmFrame.Fit(hi, Mathf.Min(lo, hi), tan, out var tilt, out var wide)) return;
+            look = pos + Quaternion.AngleAxis(-tilt * Mathf.Rad2Deg, right) * view; s.Wide = wide > tan * 1.01f; fov = Mathf.Atan(wide) * 2f * Mathf.Rad2Deg;
         }
 
         /// <summary>Kamera buradayken görünen bir oyuncunun tepesi üst film bandına giriyor mu?</summary>
