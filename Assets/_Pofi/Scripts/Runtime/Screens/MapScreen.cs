@@ -439,6 +439,8 @@ namespace Pofi.Screens
             float fx = pos.x - MapWorld.Origin.x, fz = pos.z - MapWorld.Origin.z;      // kamera ne yere ne suya girer
             var floor = _world.transform.TransformPoint(new Vector3(0f, Mathf.Max(_terrain.Height(fx, fz) + 0.8f, _terrain.WaterLevel(fx, fz) + 0.55f), 0f)).y;
             if (pos.y < floor) pos.y = floor;
+            var sight = pos - pivot; var far = sight.magnitude;      // yar dibinde: arkadaş kayanın ardında kalıyorsa kamera kayanın önüne geçer (28 Aralık 2026)
+            if (far > 1.7f && SightBlocked(pivot, sight / far, far, out var wall)) pos = pivot + sight / far * Mathf.Max(1.6f, wall - 0.3f);
             fov = Mathf.Lerp(52f, 54f, _runBlend) + CamFovAdd + 6f * gb;   // durunca görüş daralmasın (kullanıcı geri bildirimi)
             if (CamLookUp != 0f) look += Vector3.up * CamLookUp;
             // yokuş: tırmanırken bakış yola ve tepeye kalkar, inerken aşağıdaki manzaraya iner (yumuşak; adım adım sallanmaz)
@@ -501,6 +503,13 @@ namespace Pofi.Screens
                 if (h.distance < hitDist) hitDist = h.distance;
                 blocked = true;
             }
+            return blocked;
+        }
+
+        private static bool SightBlocked(Vector3 from, Vector3 dir, float dist, out float hitDist)
+        {
+            hitDist = dist; var n = Physics.RaycastNonAlloc(from, dir, _camHits, dist, ~0, QueryTriggerInteraction.Ignore); var blocked = false;
+            for (var i = 0; i < n; i++) if (_camHits[i].collider.gameObject.name == "ground" && _camHits[i].distance < hitDist) { hitDist = _camHits[i].distance; blocked = true; }
             return blocked;
         }
 
