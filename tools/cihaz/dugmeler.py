@@ -35,7 +35,7 @@ def kayit():
     o = {}
     def ac(x, k):
         if isinstance(x, dict): [ac(v, k + "." + str(a)) for a, v in x.items()]
-        elif isinstance(x, list): j = json.dumps(x, ensure_ascii=False); o[k + "#"] = f"{len(x)} {zlib.crc32(j.encode()):08x} {j[:200]}"
+        elif isinstance(x, list): j = json.dumps(x, ensure_ascii=False); o[k + "#"] = f"{len(x)} {zlib.crc32(j.encode()):08x} {j[:6000]}"
         else: o[k] = x
     ac(d, ""); return s, {k[1:]: v for k, v in o.items() if not GURULTU.search(k)}
 

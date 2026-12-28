@@ -35,41 +35,45 @@ def satirlar():
     e("ada", "Hindistan cevizi al", ADA + ["gather nut", 1.2, "gather near", 4, "gather", 2], "+" + S("coconut_picked"))
     e("ada", "Kulübe yap", ["guide hut", 5, "dismiss", "story", "gather give", 0.5, "gather site", 20, "gather", 8], "!Gather.HutBuilt")
     e("ada", "Posta kutusu", ADA + ["mailbox tap", 5], "@Mail")
-    for i in range(11): e("ada", f"Sürpriz {i + 1}", ADA + [f"surprise {i}", 2, ILERI(0.9), 1.6, "gather", 3], "+" + S("surprise_found"))
+    for i in range(11): e("ada", f"Sürpriz {i + 1}", ADA + [f"surprise {i}", 2, ILERI(0.9), 1.6, "gather", 3], "+" + S("surprise_found"), "/parmak. bitti ada/")
     for h in ("sand", "leaves 0", "bell ring", "rain"): e("ada", "Harika: " + h, ADA + ["wonder " + h, 5], "/wonder (?!yürüyen)\\S+/")
     for h in ("dolphin", "whale", "turtle", "fish"): e("ada", "Deniz dostu: " + h, ADA + ["voyage tp", 2, "sealife " + h, 5], "/sealife tamam/")
     for h in ("tortoise", "gull"): e("ada", "Hayvan: " + h, ADA + ["fauna " + h, 4], "/fauna \\S+/")
     e("ada", "Rüzgârda süzülme", ADA + ["wind 0", 2, ILERI(4)] + [0.5, "wind state"] * 9, "/süzülme=True/")
-    e("ada", "Keşif teknesi: kart", ADA + ["voyage tp", 2] + GOR("voyage card"), "^")
+    e("ada", "Keşif teknesi: kart", ADA + ["voyage tp", 2] + GOR("voyage card"), "/pencere=.*Tekne/")
     # --- anlar
-    for m in ("chest", "oyster", "path 1", "level", "place", "badge", "grow"): e("an", "Kutlama: " + m, ADA + GOR("moment " + m, 1.2, 6), "^")
-    for g in ("genc", "yetiskin"): e("an", "Büyüme: " + g, ADA + ["grow " + g, 1.5, "break state", 9, "break state"], SAHNE)
+    for m, ne in (("chest", "ChestMoment"), ("oyster", "OysterMoment"), ("path 1", "DayPath"), ("level", "LevelUp"), ("place", r"kutlama=\["), ("badge", r"kutlama=\["), ("grow", "GrowUp")): e("an", "Kutlama: " + m, ADA + GOR("moment " + m, 1.2, 6), "/" + ne + "/")
+    for g in ("genc", "yetiskin"): e("an", "Büyüme: " + g, ADA + ["grow " + g, 1.5, "break state", 9, "acik", "tap Harika!", 3, "break state"], SAHNE, "/GrowUp/")
     # --- ebeveynle eşitleme
     e("esitleme", "Rutin gelir", ["open Tasks", 2, "routine", 3], "~Tasks")
     e("esitleme", "Hediye gelir", ADA + ["gift", 4, "mailbox tap", 4], "~Gifts", "@Mail")
     e("esitleme", "İnci eşitlenir", ADA + ["coins 30", 3], "~Wallet")
     e("esitleme", "Güneş Taşı eşitlenir", ADA + ["stones 2", 3], "~SunStones")
-    e("esitleme", "Mavi yeni macera haberi", ADA + GOR("news", 2, 4), "^")
+    e("esitleme", "Mavi yeni macera haberi", ADA + GOR("news", 2, 4), "/haber=.*macera/")
     # --- bahçe
     e("bahce", "Tohum ek", ["xp 2500", 3, "tap Harika!", "dismiss", "open Garden", 2.5, "garden seeds", 0.6, "garden sow", 2], "~Garden")
     e("bahce", "Sula", ["garden water", 3], "~Garden")
     e("bahce", "Büyür", ["garden grow", 2], "~Garden")
     e("bahce", "Yağmur", ["garden rain", 4], "/garden \\S+/")
     # --- arkadaş
-    for p in ("pet_14", "pet_15", "pet_16", "pet_17"): e("arkadas", "Karşılama " + p, ADA + ["friend arrive " + p, 1.5, "break state", 10, "break state"], SAHNE)
+    for p in ("pet_14", "pet_15", "pet_16", "pet_17"): e("arkadas", "Karşılama " + p, ADA + ["friend arrive " + p, 1.5, "break state", 10, "tap Daha sonra", 3, "break state"], SAHNE)
     e("arkadas", "Maceralarla gelir", ADA + ["friend reset", 1, "friend add 3", 6, "friend state"], r"/met=pet_\d+,pet_\d+ /")
     # --- ses
     e("ses", "Müzik ve ses motoru", ADA + ["audio", 0.5], "/çalıyor=True/")
-    e("ses", "Arama gelince kesilir, sonra döner", ["audio cut", 2, "audio rebuild", 3, "audio"], r"/kurma=[1-9]/", "/çalıyor=True/")
+    e("ses", "Arama gelince kesilir, sonra döner", ["audio cut", 2, "audio rebuild", 3, "audio"], "/ses motoru yeniden kuruldu/", r"/konum=[1-9][\s\S]*$/", "/çalıyor=True/")
     e("ses", "Sesli okuma kapat / aç", ["voice off", 0.5, "voice on", 0.5], "/voice .*hoparlör/")
     # --- mevsimler
-    for m in ("autumn", "winter", "spring", "summer", "holiday", "auto"): e("gorunum", "Mevsim: " + m, ["season " + m] + ADA + ["acik", 1], {"autumn": r"/mevsim=(?!0\.00)/", "winter": r"/mevsim=0\.00.(?!0\.00)/", "auto": "/mevsim=/"}.get(m, r"/mevsim=0\.00.0\.00/"), "@Map")
+    for m in ("autumn", "winter", "spring", "summer", "holiday", "auto"): e("gorunum", "Mevsim: " + m, ["season " + m] + ADA + ["acik", 1], {"autumn": r"/mevsim=(?!0\.00)/", "winter": r"/mevsim=0\.00.(?!0\.00)/", "holiday": "/ışık=True/", "auto": "/mevsim=/"}.get(m, r"/mevsim=0\.00.0\.00/"), "@Map")
     for m in (0, 1, 2): e("gorunum", f"Görüntü kademesi {m}", ADA + [f"nature level {m}", 2], f"/kademe {m}/")
     # --- sesli okuma, yazı boyu, az hareket (erişilebilirlik) düğme turunda Ayarlar'da; burada veriden gelen uzun listeler
     esya = VERI("items.json")["items"]; bolge = VERI("regions.json")["regions"]; hikaye = VERI("story.json")
     for i in esya:
         if i["category"] in ("clothes", "accessory"): e("esya", "Giy: " + i["id"], ["wear " + i["id"], 1.3, "dismiss"], "=" + i["id"])
         if i["category"] in ("home", "decor"): e("esya", "Eve koy: " + i["id"], ["place " + i["id"], 1.2, "dismiss"], "=" + i["id"])
+    # --- sisli yerler: sıradaki yere taş konur, son taşta sis kalkar (sonra o bölgeye girilir)
+    e("tas", "Taşlar hazır", ADA + ["stones 30", 3], "~SunStones")
+    for s in VERI("sun_spots.json")["spots"]: e("tas", "Taşı koy: " + s["id"], ADA + ["gather stone", 2] + ["gather", 2.4] * s["cost"] + [9, "break state"], "/taş yeri spot_/", "~SunStones.Placed", "/kilit sahne False/")
+    e("tas", "Bütün seviyeler", ["open Home", "xp 14000", 3, "open Map", 4] + ["tap Harika!", 3] * 4, "~Xp")
     for b in bolge: e("bolge", b["id"], ADA + GOR("region " + b["id"], 4.5, 0.5), "^")
     for h in hikaye["scenes"]: e("hikaye", h["id"], ADA[-3:] + ["story scene " + h["id"], 2.5, "acik", 2.5], "/hikâye=True/")
     return r

@@ -669,9 +669,17 @@ namespace Pofi.Screens
 
         // ------------------------------------------------------------------ dokunma
 
+#if POFI_SIM
+        /// <summary>Deneme parmağı (<c>parmak</c> komutu): ada dokunuşu arayüz olaylarından değil buradan okur.</summary>
+        public static Vector2? SimPos;
+#endif
+
         private void HandleInput()
         {
             _alive.Clear();
+#if POFI_SIM
+            if (SimPos is { } sim) { const int simId = 77; if (_fingers.ContainsKey(simId)) FingerMove(simId, sim); else FingerDown(simId, sim, false); _alive.Add(simId); }
+#endif
             if (Input.touchCount > 0)
             {
                 _lastTouch = Time.unscaledTime;
@@ -1858,12 +1866,24 @@ namespace Pofi.Screens
             App.GrantXp(def.Xp, Logic.Economy.XpSource.Achievement);
         }
 
-        /// <summary>Test: i. sürprizin yanına ışınlan (kamera ona baksın); liste döner.</summary>
+        /// <summary>Test: listedeki i. sürprizin yanına ışınlan (kamera ona baksın). Bugün adada yoksa ya da alındıysa yakına yeniden konur; bugünün yerleri döner.</summary>
         public string DebugSurprise(int i)
         {
-            if (i >= 0 && i < _surprises.Count && _world.Walker != null)
+            var all = App.Data.Story.Surprises;
+            if (i >= 0 && i < all.Count && _world.Walker != null)
             {
-                var s = _surprises[i];
+                var k = _surprises.FindIndex(q => q.Def.Id == all[i].Id);
+                if (k < 0)
+                {
+                    var me = _world.Walker.transform.localPosition; var at = _terrain.NearestWalkable(me.x + 6f, me.z + 6f); if (float.IsNaN(at.x)) return "yer yok";
+                    k = _surprises.Count; _surprises.Add(new Logic.Story.SurpriseSpot { Def = all[i], X = at.x, Z = at.z });
+                }
+                var s = _surprises[k];
+                if (_world.transform.Find("surprise_" + k) == null)
+                {
+                    App.State.Story.SurprisesTaken?.Remove(s.Def.Id);
+                    SurpriseView.Create(_world.transform, k, s.Def.Kind, new Vector3(s.X, _terrain.Height(s.X, s.Z), s.Z));
+                }
                 var w = _terrain.NearestWalkable(s.X - 3f, s.Z - 3f);
                 if (!float.IsNaN(w.x)) { _world.Walker.Teleport(w.x, w.z, 45f); _camYaw = Mathf.Atan2(s.X - w.x, s.Z - w.z) * Mathf.Rad2Deg; }
             }

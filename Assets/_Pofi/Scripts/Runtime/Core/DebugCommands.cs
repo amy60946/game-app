@@ -110,10 +110,14 @@ namespace Pofi.Core
                         var (hw, hh) = Logic.Home.HomeLayout.Size(exp);
                         foreach (var it in Logic.Home.HomeLayout.Unplaced(app.State, app.Data))
                         {
-                            var done = false;
+                            var done = false; var asked = System.Array.IndexOf(arg.Split(' '), it.Id) >= 0;
+                            for (var again = 0; again < 2 && !done; again++)
+                            {
+                            if (again == 1) { if (!asked || app.State.Home.Count == 0) break; Logic.Home.HomeLayout.Remove(app.State, app.State.Home[0].ItemId); }     // ev dolu: istenen eşyaya en eski eşya yer açar
                             for (var yy = hh - 1; yy >= 0 && !done; yy--)
                             for (var xx = 0; xx < hw && !done; xx++)
                                 done = Logic.Home.HomeLayout.Place(app.State, it, xx, yy, exp) == Logic.Home.PlaceResult.Ok;
+                            }
                         }
                         app.Save(); app.Route();
                         break;

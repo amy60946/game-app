@@ -505,6 +505,13 @@ namespace Pofi.Screens
                 return n != null ? n.Kind + " " + n.Index : "yok";
             }
             if (arg == "site") { TapSite(); return "kulübe yeri"; }
+            if (arg == "stone")        // sıradaki sisin (taş konacak yer) kapısına ışınlan; ardından "gather" taşı koyar
+            {
+                var spot = App.Data.SunBook.Next(App.State.SunStones); if (spot == null) return "taş yeri kalmadı"; float sx = _sitePos.x, sz = _sitePos.z;
+                if (spot.Id != Logic.Island.SunStoneBook.HutSpot) { var v = _views.FirstOrDefault(x => x.Spot != null && x.Spot.Id == spot.Id); if (v == null) return "yer yok " + spot.Id; (sx, sz) = _terrain.Door(v.Region); }
+                var w = _terrain.NearestWalkable(sx, sz); if (float.IsNaN(w.x)) return "yol yok " + spot.Id; _world.Walker.Teleport(w.x, w.z, 0f);
+                return "taş yeri " + spot.Id + " " + SunStoneBook.PlacedIn(App.State.SunStones, spot.Id) + "/" + spot.Cost + " elde " + SunStoneBook.Available(App.State.SunStones);
+            }
             if (arg == "nut" || arg == "kiskac")   // GB17 çekimleri: en yakın yerdeki cevizin / Kıskaç'ın 3 m yanına ışınlan, ona dön
             {
                 Vector2 c;

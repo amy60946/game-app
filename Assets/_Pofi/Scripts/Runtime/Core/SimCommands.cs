@@ -55,7 +55,23 @@ namespace Pofi.Core
             s.Append(" | hikâye=").Append(UI.StoryPlayer.Playing).Append(" | oyun=").Append(play != null ? play.Debug("state") : "yok");
             s.Append(" | mevsim=").Append(Shader.GetGlobalFloat("_PofiAutumn").ToString("0.00")).Append('/').Append(Shader.GetGlobalFloat("_PofiSnow").ToString("0.00")).Append(" | üstte=");
             foreach (Transform t in app.Overlay.transform) if (t.gameObject.activeSelf) s.Append(t.name).Append(',');
+            s.Append(" | ışık=").Append(FindAnyObjectByType<World.HolidayLights>() != null);
+            s.Append(" | pencere="); foreach (var m in FindObjectsByType<UI.ModalMark>(FindObjectsSortMode.None)) s.Append(Read(m.transform));
+            s.Append(" | kutlama="); foreach (var q in FindObjectsByType<UI.PartyQueue>(FindObjectsSortMode.None)) if (q.transform.childCount > 0) s.Append(Read(q.transform.GetChild(0)));
+            s.Append(" | haber="); foreach (var b in FindObjectsByType<UI.InfoBar>(FindObjectsSortMode.None)) if (b.Showing) s.Append(Read(b.transform));
             return s.ToString();
+        }
+
+        /// <summary>Pencerede okunan ilk üç yazı (görünmeyenler sayılmaz): "[Keşif Teknesi; Tekne nereye gitsin?]".</summary>
+        private static string Read(Transform root)
+        {
+            var s = new System.Text.StringBuilder("["); var n = 0;
+            foreach (var t in root.GetComponentsInChildren<Text>())
+            {
+                if (n == 3) break; if (string.IsNullOrWhiteSpace(t.text) || t.color.a < 0.05f) continue; var alpha = 1f; for (var p = t.transform; p != null; p = p.parent) if (p.TryGetComponent<CanvasGroup>(out var g)) alpha *= g.alpha;
+                if (alpha < 0.05f) continue; var x = t.text.Replace('\n', ' '); if (n++ > 0) s.Append("; "); s.Append(x.Length > 40 ? x.Substring(0, 40) : x);
+            }
+            return s.Append(']').ToString();
         }
 
         /// <summary>O anki kaydın tamamı belge klasörüne yazılır: deneme betiği önceki kayıtla karşılaştırıp dokunuşun ne yaptığını okur.</summary>
@@ -108,7 +124,13 @@ namespace Pofi.Core
             for (var i = 0; i < 5; i++) if (i >= a.Length || !float.TryParse(a[i], System.Globalization.NumberStyles.Float, ci, out v[i])) { Debug.Log("[parmak] yazım: parmak x0 y0 x1 y1 sn"); yield break; }
             var from = new Vector2(v[0] * Screen.width, v[1] * Screen.height); var to = new Vector2(v[2] * Screen.width, v[3] * Screen.height); var events = EventSystem.current; if (events == null) yield break;
             var data = new PointerEventData(events) { pointerId = 7, position = from, pressPosition = from, button = PointerEventData.InputButton.Left, clickCount = 1, eligibleForClick = true, useDragThreshold = false };
-            var hits = new List<RaycastResult>(); events.RaycastAll(data, hits); if (hits.Count == 0) { Debug.Log("[parmak] boş yer"); yield break; }
+            var hits = new List<RaycastResult>(); events.RaycastAll(data, hits); 
+            if (hits.Count == 0)
+            {
+                if (Object.FindAnyObjectByType<Screens.MapScreen>() == null) { Debug.Log("[parmak] boş yer"); yield break; }
+                for (float t = 0f, end = v[4] + 0.25f; t < end; t += Time.unscaledDeltaTime) { Screens.MapScreen.SimPos = Vector2.Lerp(from, to, t / 0.25f); yield return null; }
+                Screens.MapScreen.SimPos = null; Debug.Log("[parmak] bitti ada"); yield break;
+            }
             data.pointerCurrentRaycast = data.pointerPressRaycast = hits[0]; var top = hits[0].gameObject; var down = ExecuteEvents.ExecuteHierarchy(top, data, ExecuteEvents.pointerDownHandler); var drag = ExecuteEvents.GetEventHandler<IDragHandler>(top);
             data.pointerPress = down; data.pointerDrag = drag; if (drag != null) { ExecuteEvents.Execute(drag, data, ExecuteEvents.beginDragHandler); data.dragging = true; }
             for (float t = 0f, end = v[4] + 0.25f; t < end; t += Time.unscaledDeltaTime)
