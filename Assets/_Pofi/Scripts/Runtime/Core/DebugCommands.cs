@@ -253,12 +253,12 @@ namespace Pofi.Core
                         Object.FindAnyObjectByType<Screens.MapScreen>()?.PlayGrowUp(arg == "yetiskin" ? Logic.Progression.GrowthStage.Yetiskin : Logic.Progression.GrowthStage.Genc, null);
                         break;
                     case "tap":
-                        // Etiketi verilen metne eşit olan ilk etkin düğmeye bas (ör. "tap Başla"); sondaki ünlem ayırt edilmez
-                        var tapped = false;
+                        // Etiketi verilen metne eşit olan ilk etkin düğmeye bas (ör. "tap Başla"; "tap intro/Oku" = intro satırındaki Oku); sondaki ünlem ayırt edilmez
+                        var tapped = false; var cut = arg.IndexOf('/'); var row = cut > 0 ? arg.Substring(0, cut) : null; var says = cut > 0 ? arg.Substring(cut + 1) : arg;
                         foreach (var b in Object.FindObjectsByType<UnityEngine.UI.Button>(FindObjectsSortMode.None))
                         {
                             var t = b.GetComponentInChildren<UnityEngine.UI.Text>();
-                            if (b.isActiveAndEnabled && b.interactable && t != null && t.text.TrimEnd('!') == arg.TrimEnd('!')) { tapped = true; b.onClick.Invoke(); break; }
+                            if (b.isActiveAndEnabled && b.interactable && t != null && t.text.TrimEnd('!') == says.TrimEnd('!') && (row == null || b.transform.parent != null && b.transform.parent.name == row)) { tapped = true; b.onClick.Invoke(); break; }
                         }
                         if (!tapped) Debug.Log("[PofiDebug] tap yok: " + arg);
                         break;

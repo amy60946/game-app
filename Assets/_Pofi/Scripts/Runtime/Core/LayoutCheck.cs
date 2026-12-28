@@ -37,6 +37,7 @@ namespace Pofi.Core
                         if (top.IsChildOf(b.transform) || ExecuteEvents.GetEventHandler<IPointerClickHandler>(top.gameObject) == b.gameObject) mine++;
                         else over = Path(top);
                     }
+                if (!Hears(b)) { bad.Add($"{Title(b)}: ölü düğme, dokunuşu duyan yüzeyi yok"); continue; }      // Güneş Taşı sayacı böyle günlerce çalışmadı: "tap" komutu düğmeyi doğrudan çağırdığı için görünmüyordu (29 Aralık 2026)
                 if (mine == 0) continue;                       // pencerenin arkasında ya da kaydırma alanının dışında
                 n++; var who = Title(b);
                 if (off > Grid) bad.Add($"{who}: %{off * 100 / (Grid * Grid)} ekran dışında");
@@ -68,6 +69,13 @@ namespace Pofi.Core
             var s = new StringBuilder($"[yerleşim] {name} {Screen.width}x{Screen.height} {dpi:0} dpi · {n} düğme, {bad.Count} sorun");
             foreach (var x in bad) s.Append("\n[yerleşim]   ").Append(x);
             return s.ToString();
+        }
+
+        /// <summary>Düğmenin kendisinde ya da içinde, dokunuşu ona ileten bir çizim var mı?</summary>
+        private static bool Hears(Button b)
+        {
+            foreach (var g in b.GetComponentsInChildren<Graphic>()) if (g.raycastTarget && g.isActiveAndEnabled && ExecuteEvents.GetEventHandler<IPointerClickHandler>(g.gameObject) == b.gameObject) return true;
+            return false;
         }
 
         /// <summary>Yazının ekranda gerçekten kapladığı yer (kutusu değil).</summary>

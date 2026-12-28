@@ -76,6 +76,9 @@ def satirlar():
     e("tas", "Bütün seviyeler", ["open Home", "xp 14000", 3, "open Map", 4] + ["tap Harika!", 3] * 4, "~Xp")
     for b in bolge: e("bolge", b["id"], ADA + GOR("region " + b["id"], 4.5, 0.5), "^")
     for h in hikaye["scenes"]: e("hikaye", h["id"], ADA[-3:] + ["story scene " + h["id"], 2.5, "acik", 2.5], "/hikâye=True/")
+    # --- 29 Aralık 2026: "tap" düğmeyi doğrudan çağırır, dokunuşu duymayan düğmeyi göstermez; bunlar olay sisteminden geçer
+    e("arayuz", "Güneş Taşı sayacına dokun: ödüller", ADA + ["press Pill ui_sunstone", 3, "acik"], "@Shop")
+    e("arayuz", "Giriş filmi Defter'den yeniden izlenir ve kapanır", ADA + ["open Album", 2, "tap Hikâye", 1.2, "tap intro/Oku", 5, "acik", "tap Atla »", 3, "acik"], r"/\[açık\] Album[^\n]*Film[\s\S]*\[açık\] Album(?![^\n]*Film)/")
     return r
 
 KAT = float(os.environ.get("KAT", 1)); YALNIZ = {int(x) for x in os.environ.get("YALNIZ", "").split(",") if x}   # KAT: bekleme çarpanı (aygıt yavaşsa) · YALNIZ: satır numaraları
