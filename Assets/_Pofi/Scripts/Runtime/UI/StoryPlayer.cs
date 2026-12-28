@@ -140,7 +140,9 @@ namespace Pofi.UI
             else Ui.Panel(_name, Theme.Hex("#E14652"), 18f).raycastTarget = false;
             _plate = plate != null;
             _nameText = Ui.Label(_name, "", _th.Font(38), Color.white, new Vector2(0.5f, 0.5f), new Vector2(300f, 60f), FontStyle.Bold);
-            var skip = Ui.Button(_root, _th, _skipText, new Vector2(1f, 1f), new Vector2(200f, 72f), Finish, false, new Vector2(-150f, _mode == Mode.Cinema ? -55f : -150f), 34, false);
+            // filmde üst bandın içinde durur: resmin üstündeyken konuşanın gözüne biniyordu (iPad, 28 Aralık 2026). Geniş ekranda ekranın yuvarlak köşesinden içeride
+            var film = _mode == Mode.Film; var skip = Ui.Button(_root, _th, _skipText, new Vector2(1f, 1f), new Vector2(200f, film ? 64f : 72f), Finish, false, film ? new Vector2(Screen.width > Screen.height * 1.7f ? -220f : -150f, -36f) : new Vector2(-150f, _mode == Mode.Cinema ? -55f : -150f), film ? 32 : 34, false);
+            if (film && skip.targetGraphic != null) skip.targetGraphic.raycastPadding = new Vector4(-24f, -56f, -24f, -8f);      // bant ince, dokunma yeri parmak boyunda
             skip.transform.SetAsLastSibling();
         }
 

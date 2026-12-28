@@ -1389,7 +1389,7 @@ namespace Pofi.Screens
                 // Moyo Oyun 6: kamera Okti'nin arkasına yerleşince tutulan yön "yukarı = ileri" olur (Logic.Island.StickAnchor);
                 // taban parmağın altına süzülür, Okti'nin yolu değişmez
                 float bx = _press.x, by = _press.y;
-                if (StickAnchor.Realign(_camYaw, _world.Walker.Heading, ref _stickYaw, ref bx, ref by, _stickLast.x, _stickLast.y, StickRadius, StickRadius * 0.5f))
+                if (StickAnchor.Realign(_camYaw + _wallYaw, _world.Walker.Heading, ref _stickYaw, ref bx, ref by, _stickLast.x, _stickLast.y, StickRadius, StickRadius * 0.5f))
                 {
                     _press = new Vector2(bx, by);
                     HandleStick(_stickLast);

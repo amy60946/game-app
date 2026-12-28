@@ -292,10 +292,11 @@ namespace Pofi.Screens
         {
             if (_needChip == null) return;
             var show = _need != null && !_cine;
-            if (_needChip.gameObject.activeSelf != show)
+            var chip = show && !_overview;      // haritada yer imlerinin üstünü kapatıyordu; ihtiyaç sol üstteki değerlerde zaten görünür (28 Aralık 2026)
+            if (_needChip.gameObject.activeSelf != chip)
             {
-                _needChip.gameObject.SetActive(show);
-                if (show) { Bump.Play(_needChip, 0.3f); _needBounce = 0f; }
+                _needChip.gameObject.SetActive(chip);
+                if (chip) { Bump.Play(_needChip, 0.3f); _needBounce = 0f; }
             }
             if (show)
             {
@@ -334,6 +335,7 @@ namespace Pofi.Screens
             const float m = 70f;
             var sx = (c.x - m) / Mathf.Max(0.001f, Mathf.Abs(d.x)); var sy = (c.y - m) / Mathf.Max(0.001f, Mathf.Abs(d.y));
             var p = c + d * Mathf.Min(sx, sy);
+            HudRects(); HudClear.Push(ref p.x, ref p.y, 66f, _hudRects, Root.rect.width, Root.rect.height);      // Görev ve Harita düğmelerinin üstüne binmez
             _edge.anchoredPosition = p;
             var tip = _edge.Find("Tip");
             if (tip != null) { var a = Mathf.Atan2(d.y, d.x); tip.localPosition = new Vector3(Mathf.Cos(a) * 52f, Mathf.Sin(a) * 52f, 0f); }

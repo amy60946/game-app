@@ -249,6 +249,6 @@ oyuncu: okti 0 0; pus 1.9 0; nur 3.5 0; c1@flower 0.9 -0.7; c2@flower 2.6 -0.8; 
 1: cam close pus; pus look okti; wait 0.8; until 0.6; pus look cam; pus mood kararli; pus puff 1.1; until 0.95
 2: cam wide 1.3; okti look pus; nur look pus; pus float 1.6; pus go 1.9 -0.5 1.1; wait 1; pus look cam; fx rain pus 9; sfx splash; pus puff 1.25; dusk 0.15 1; move push 0.7 4; wait 1; c1 puff 1.35; c2 puff 1.35; c3 puff 1.35; fx petals c2; until 0.95
 3: cam low pus; pus look cam; pus mood sevinc; pus hop 0.2; wait 0.9; until 0.95
-4: cam close nur; defter ride nur 0.2 0 0.5; defter show; sfx pop; nur look cam; nur nod; wait 0.9; until 0.95
+4: cam close nur; defter ride nur 0.2 0 0.66; defter show; sfx pop; nur look cam; nur nod; wait 0.9; until 0.95
 5: defter hide; liste ride okti 0.3 0 0.95; liste show; cam close liste 0.8; fx stars liste 2.5; sfx sparkle; okti mood sevinc; okti look cam; until 0.55; cam close okti; okti mood saskin; said; wait 0.4
 6: liste hide; cam wide 0.95; pus mood sevinc; fx rain pus 6; okti nod; until 0.45; okti hop 0.5; okti spin 1; pus spin 1; nur hop 0.15; fx confetti okti; until 0.95; okti react clap; okti hop 0.45; pus hop 0.3; wait 0.8

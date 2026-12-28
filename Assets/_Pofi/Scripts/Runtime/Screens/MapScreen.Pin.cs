@@ -109,8 +109,10 @@ namespace Pofi.Screens
                 var px = foot.z > 0f ? ui.X(head.x) : w * 0.5f;
                 var py = foot.z > 0f ? ui.Y(head.y) : 80f;
                 _pin.anchoredPosition = new Vector2(Mathf.Clamp(px, 90f, w - 90f), Mathf.Clamp(py, 40f, h - 300f));
+                // imin kendisi de göstergenin altında kalmaz: yakınına kayar, halka asıl yeri göstermeye devam eder (28 Aralık 2026)
+                HudRects(); float bx = _pin.anchoredPosition.x, by = _pin.anchoredPosition.y + 112f; if (HudClear.Push(ref bx, ref by, 68f, 112f, _hudRects, w, h)) _pin.anchoredPosition = new Vector2(bx, by - 112f);
                 // "Buraya git" yazısı Görev ve Harita düğmelerinin arkasında kalmaz, yanlarına kayar (28 Aralık 2026)
-                HudRects(); var c = _pin.anchoredPosition + new Vector2(0f, 168f); float nx = c.x, ny = c.y;
+                var c = _pin.anchoredPosition + new Vector2(0f, 168f); float nx = c.x, ny = c.y;
                 _pinName.anchoredPosition = HudClear.Push(ref nx, ref ny, _pinName.rect.width * 0.5f + 6f, 46f, _hudRects, w, h) ? new Vector2(nx - c.x, 168f + ny - c.y) : new Vector2(0f, 168f);
                 _pinRing.gameObject.SetActive(inView);
                 _pinRing.anchoredPosition = new Vector2(ui.X(foot.x), ui.Y(foot.y));

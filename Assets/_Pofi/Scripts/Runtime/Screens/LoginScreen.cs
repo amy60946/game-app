@@ -36,6 +36,7 @@ namespace Pofi.Screens
             App.Stage.AllowDrag = true; App.Stage.Tapped = pos => { if (App.Stage.PetHit(pos)) App.Stage.Dance(); };
             // Yatay: solda pet (kumda), sağda kod kartı
             PetCamera(0.3f, 0.13f, 0.8f);
+            MusicButton.Place(MusicButton.Corner);      // iPad'de logodaki arkadaşın üstüne biniyordu (28 Aralık 2026)
             App.Stage.ShowPet(Logic.App.PetRoster.PickList(App.Data)[0], Logic.Progression.GrowthStage.Yavru);   // ilk karşılaşılan arkadaş (Seki), çocuk boyunda
 
             var login = Ui.FitLayer(Root, "Login", 1920f);

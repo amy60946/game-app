@@ -317,8 +317,8 @@ namespace Pofi.Screens
             HudRects(); var up = TagTop(rt); float hw = Mathf.Max(rt.sizeDelta.x * 0.5f, up > 100f ? 110f : 0f) + 6f, hh = (up + 32f) * 0.5f + 4f;
             // yere arkadan yaklaşırken ad ve "Oyna!" arkadaşın yüzüne binmez, başının üstüne çıkar (28 Aralık 2026); sınırda gidip gelmesin diye çıkmış ad biraz geç iner
             var pet = PetBox(); var had = _tagOff.TryGetValue(id, out var before) && before.y > 40f ? 24f : -14f;
-            var lift = pet.X1 > pet.X0 && tag.x + hw + had > pet.X0 && tag.x - hw - had < pet.X1 && tag.y - 32f < pet.Y1 && tag.y + up > pet.Y0 ? pet.Y1 + 38f - tag.y : 0f;
-            float x = tag.x, y = tag.y + lift + (up - 32f) * 0.5f, x0 = x, y0 = y;
+            var lift = pet.X1 > pet.X0 && tag.x + hw + had > pet.X0 && tag.x - hw - had < pet.X1 && tag.y < pet.Y1 && tag.y + 32f + up > pet.Y0 ? pet.Y1 + 6f - tag.y : 0f;
+            float x = tag.x, y = tag.y + 32f + lift + (up - 32f) * 0.5f, x0 = x, y0 = y;      // adın dayanağı alt kenarıdır (kutu 32 birim aşağıda sayılınca ad "Acıktım"ın, "Yeni!" sayacın altında kalıyordu)
             if (!HudClear.Push(ref x, ref y, hw, hh, _hudRects, Root.rect.width, Root.rect.height) || Mathf.Abs(x - x0) + Mathf.Abs(y - y0) > 280f) { _tagOff.Remove(id); return false; }
             var to = new Vector2(x - x0, y - y0 + lift); var off = _tagOff.TryGetValue(id, out var was) ? Vector2.Lerp(was, to, 1f - Mathf.Exp(-9f * Time.deltaTime)) : to;
             _tagOff[id] = off; tag += off; return true;
@@ -427,7 +427,8 @@ namespace Pofi.Screens
             if (CountRole(Role.Look) > 0) _lookHold = LookReturnAfter;
             _backBlend = Mathf.MoveTowards(_backBlend, running && _follow.Back ? 1f : 0f, dt / 0.3f);
             _runBlend = Mathf.MoveTowards(_runBlend, running ? 1f : 0f, Time.deltaTime * 1.5f);
-            var fwd = Quaternion.Euler(0f, _camYaw, 0f) * Vector3.forward;
+            _wallYaw = Mathf.MoveTowards(_wallYaw, w.Swimming || w.Gliding || w.Performing ? 0f : WallSide(p + Vector3.up * (hgt * 0.9f), 5.2f * Mathf.Max(0.85f, scale)), Logic.Island.WallCam.Speed * dt);
+            var fwd = Quaternion.Euler(0f, _camYaw + _wallYaw, 0f) * Vector3.forward;
             _glideBlend = Mathf.MoveTowards(_glideBlend, w.Gliding ? 1f : 0f, dt / (w.Gliding ? 0.7f : 0.45f));
             var gb = Mathf.SmoothStep(0f, 1f, _glideBlend);      // süzülürken görüş açılır, ada ayakların altında kalır
             // durunca yakınlaşır (Okti çocuğa döner), dalarken suya iner
@@ -462,7 +463,7 @@ namespace Pofi.Screens
                 targetPitch = pitch; found = true; break;
             }
             _camPitch = Mathf.Lerp(_camPitch, found ? targetPitch : 42f, 1f - Mathf.Exp(-3f * dt));
-            fwd = Quaternion.Euler(0f, _camYaw, 0f) * Vector3.forward;
+            fwd = Quaternion.Euler(0f, _camYaw + _wallYaw, 0f) * Vector3.forward;
             var dir = Boom(_camPitch, fwd);
             if (CameraBlocked(pivot, dir, dist, out var hitDist)) dist = Mathf.Max(dist * 0.7f, hitDist - 0.3f);
             pos = pivot + dir * dist;
@@ -534,6 +535,16 @@ namespace Pofi.Screens
                 blocked = true;
             }
             return blocked;
+        }
+
+        private float _wallYaw, _wallFar; private Vector3 _wallFrom; private System.Func<float, float> _wallRoom;
+
+        /// <summary>Sırtı kayaya dayalı arkadaşta kamera kayanın içine girmez, açık yana kayar (<see cref="Logic.Island.WallCam"/>).</summary>
+        private float WallSide(Vector3 from, float far)
+        {
+            _wallFrom = from; _wallFar = far;
+            _wallRoom ??= turn => { SightBlocked(_wallFrom, Boom(_camPitch, Quaternion.Euler(0f, _camYaw + turn, 0f) * Vector3.forward), _wallFar, out var room); return room; };
+            return Logic.Island.WallCam.Side(_wallRoom, _wallYaw);
         }
 
         private static bool SightBlocked(Vector3 from, Vector3 dir, float dist, out float hitDist)
@@ -710,7 +721,7 @@ namespace Pofi.Screens
                 }
             }
             _fingers[id] = new Finger { Press = pos, Last = pos, Role = role };
-            if (role == Role.Stick) { _stickFinger = id; _press = pos; _moved = false; _stickYaw = _camYaw; _stickStart = Time.unscaledTime; }
+            if (role == Role.Stick) { _stickFinger = id; _press = pos; _moved = false; _stickYaw = _camYaw + _wallYaw; _stickStart = Time.unscaledTime; }
         }
 
         private void FingerMove(int id, Vector2 pos)
@@ -732,7 +743,7 @@ namespace Pofi.Screens
                     else if ((pos - f.Press).magnitude > Screen.height * 0.06f && _stickFinger == int.MinValue)
                     {
                         // Okti'den kaydı: bu parmak joystick olur (yürü)
-                        f.Role = Role.Stick; _stickFinger = id; _press = f.Press; _moved = false; _stickYaw = _camYaw; _stickStart = Time.unscaledTime;
+                        f.Role = Role.Stick; _stickFinger = id; _press = f.Press; _moved = false; _stickYaw = _camYaw + _wallYaw; _stickStart = Time.unscaledTime;
                         HandleStick(pos);
                     }
                     break;
@@ -953,7 +964,7 @@ namespace Pofi.Screens
             _mapRects.Clear(); if (!_overview) return;
             HudRects(); _mapRects.AddRange(_hudRects);
             void Mark(RectTransform r, float half, float y0, float y1) { if (r != null && r.gameObject.activeSelf) { var a = r.anchoredPosition; _mapRects.Add(new HudRect(a.x - half, a.y + y0, a.x + half, a.y + y1)); } }
-            Mark(_here, 62f, 0f, 210f); Mark(_pin, 66f, 0f, 230f); Mark(_boardBalloon, 66f, -10f, 150f);
+            Mark(_here, 62f, 0f, 210f); Mark(_pin, 66f, 0f, 230f); Mark(_edge, 62f, -62f, 62f); Mark(_boardBalloon, 66f, -10f, 150f);
         }
 
         /// <summary>Haritadaki ad göstergenin ya da imin yanına kayar; yeri belli olmayacak kadar uzağa kayacaksa o an görünmez (harita sürüklenince gelir).</summary>
@@ -1004,7 +1015,7 @@ namespace Pofi.Screens
                     _hudRects.Add(RectOn(r));
                 }
                 if (_prof != null) { Add(_prof.Ring); Add(_prof.XpBar); if (_hideT < 0.5f) Add(_prof.Detail); }
-                Add(_curRow); Add(_hutChip); Add(_needChip); foreach (var w in _hudShrink) Add(w);
+                Add(_curRow); Add(_hutChip); Add(_needChip); foreach (var w in _hudShrink) if (w != null && w.gameObject.activeInHierarchy) { var b = RectOn(w); _hudRects.Add(new HudRect(b.X0, b.Y0 - 48f, b.X1, b.Y1)); }      // altındaki yazısıyla birlikte ("Görev" yazısı yer adının üstüne biniyordu)
             }
         }
 
@@ -1584,6 +1595,8 @@ namespace Pofi.Screens
             // panonun, isteğin ve toplanacak şeyin baloncuğunun üstüne de binmez (28 Aralık 2026)
             void Also(Component b) { if (b != null && b.gameObject.activeInHierarchy) _needRects.Add(RectOn((RectTransform)b.transform)); }
             Also(_boardBalloon); foreach (var q in _reqBubbles) Also(q.B); foreach (var g in _gBubbles.Values) Also(g);
+            // yukarıda yer yoksa baloncuk aşağı iner ama noktaları arkadaşın yüzüne düşmez, yanına geçer (28 Aralık 2026)
+            var face = PetBox(); if (face.X1 > face.X0) _needRects.Add(new HudRect(face.X0, Mathf.Lerp(face.Y0, face.Y1, 0.45f), face.X1, face.Y1 - 6f));
             // kutuya düşünce noktaları da girer (sol altta): noktalar "Oyna!" yazısının üstüne düşüyordu (28 Aralık 2026)
             to += DotShift; var clear = HudClear.Push(ref to.x, ref to.y, 70f, 82f, _needRects, Root.rect.width, Root.rect.height); to -= DotShift;
             if (clear) _needOff = fresh ? to - at : Vector2.Lerp(_needOff, to - at, 1f - Mathf.Exp(-9f * Time.deltaTime));

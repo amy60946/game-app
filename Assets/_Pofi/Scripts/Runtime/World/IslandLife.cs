@@ -142,7 +142,7 @@ namespace Pofi.World
                 {
                     if (e.R[0] == null || !e.R[0].gameObject.activeInHierarchy) continue;   // yeniden kurulan bölgenin eski parçası
                     if (Focus.HasValue && e.Min > 0f || !Blocks(e, a, b) && !HidesFace(e, a)) continue;
-                    e.Target = e.Min;   // tam kaybolur: 0,15 bırakınca büyük yaprak kartları gökyüzünde noktalı karo gibi kalıyordu
+                    e.Target = e.Min > 0f && Inside(e, a) ? 0f : e.Min;   // ağaç tam kaybolur (0,15 bırakınca yaprak kartları noktalı karo gibi kalıyordu); kamera yapının içindeyse yapı da (28 Aralık 2026)
                     if (!_active.Contains(e)) _active.Add(e);
                 }
             }
@@ -166,6 +166,8 @@ namespace Pofi.World
             if (Cuts > 0) Cuts--;
         }
 
+        private static bool Inside(Entry e, Vector3 a) => e.Parts == null && a.y > e.Y0 && a.y < e.Y1 && new Vector2(a.x - e.C.x, a.z - e.C.y).sqrMagnitude < e.Rad * e.Rad;
+
         private static bool HidesFace(Entry e, Vector3 a) { foreach (var f in Faces) if (Blocks(e, a, f)) return true; return false; }
 
         /// <summary>Kamera–pet doğru parçası nesnenin dikey silindirinden (taban–tepe, yarıçap) geçiyor mu? Parçanın silindir
@@ -173,6 +175,8 @@ namespace Pofi.World
         /// kameraya yakın kısım tacı kesse de solmuyordu). Petin hemen yanı (son %8) sayılmaz: yanındaki çalı yerinde kalır.</summary>
         private static bool Blocks(Entry e, Vector3 a, Vector3 b)
         {
+            // göz hizasındaki küçük şey (fener, bayrak): gövdenin ortasına giden çizgiye değmese de yüzün yarısını kapatır
+            if (e.Parts == null && e.Rad < 0.6f) return Blocks(e.C, e.Rad + 0.3f, e.Y0 - 0.2f, e.Y1 + 0.2f, e.Min, a, b) || Blocks(e.C, e.Rad + 0.3f, e.Y0 - 0.2f, e.Y1 + 0.2f, e.Min, a, b + Vector3.up * 0.5f);
             if (e.Parts == null) return Blocks(e.C, e.Rad, e.Y0, e.Y1, e.Min, a, b);
             foreach (var p in e.Parts) if (Blocks(new Vector2(p.x, p.y), p.z, e.Y0, e.Y0 + p.w, e.Min, a, b)) return true;
             return false;

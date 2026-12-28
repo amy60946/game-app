@@ -81,7 +81,7 @@ namespace Pofi.UI
         {
             var layer = Ui.Fill(_root, "Pick");
             var order = PlayToys.Order((int)(_app.LocalNow.Date - new DateTime(2026, 1, 1)).TotalDays);
-            Candy.Ribbon(layer, T("play.pick"), new Vector2(0.5f, 0f), new Vector2(0f, 392f), 88f, 38);
+            Candy.Ribbon(layer, T("play.pick"), new Vector2(0.5f, 1f), new Vector2(0f, -96f), 88f, 38);      // üstte: ortadayken arkadaşın yüzünü kapatıyordu (28 Aralık 2026)
             for (var i = 0; i < order.Length; i++)
             {
                 var toy = order[i];

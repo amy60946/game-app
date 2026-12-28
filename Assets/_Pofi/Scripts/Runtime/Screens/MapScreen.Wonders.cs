@@ -28,7 +28,7 @@ namespace Pofi.Screens
             }
             if (_terrain.Temple.HasValue) { var tm = _terrain.Temple.Value; _temple = TempleGarden.Build(_world.transform, new Vector3(tm.X, tm.Y, tm.Z));
                 // göz hizasındaki fenerler ve bayraklar Okti'nin önüne gelince solar (26 Aralık 2026: yaprak dansında arkadaşın önünü kapatıyordu)
-                if (_world.GetComponent<World.CameraClear>() is { } clear) foreach (Transform c in _temple.GetComponentsInChildren<Transform>()) if (c.name.StartsWith("lantern") || c.name.StartsWith("banner")) clear.Add(c, 0.15f);
+                if (_world.GetComponent<World.CameraClear>() is { } clear) foreach (Transform c in _temple.GetComponentsInChildren<Transform>()) if (c.name.StartsWith("lantern") || c.name.StartsWith("banner")) clear.Add(c, 0f);
             }
             Delights.Create(_world, () => _overview || _cine || StoryPlayer.Playing);
             if (ok == null) return; _leaves = LeafDance.Create(_world, ok, App.State.Counters.Total("leaves_danced") + Day, () => _overview || _cine || StoryPlayer.Playing, OnLeafShape); if (_leaves != null) _leaves.First = () => { if (App.State.Counters.Total("leaves_danced") == 0) _toast.Say(T("leaves.pile")); };

@@ -42,15 +42,17 @@ namespace Pofi.Screens
                 c.With("#D9BE8A", Craft.Weave).Tube(rope, k => 0.022f, 7);
             }).localPosition = dir * 1.2f + side * 1.1f;
             _boatHome = dir * v.Out; _boatSea = dir;
-            var boat = RealAssets.EnvScaled("fn_boat_b", root, 1.05f);
-            if (boat == null) { Destroy(root.gameObject); return; }   // model yoksa dokunulacak bir şey de kalmasın
-            _boat = boat;
+            // su kesimine kadar suda, dalgayla kalkıp iner, çevresinde köpük (28 Aralık 2026: gövdenin tamamı suyun üstünde, havada duruyordu)
+            _boat = new GameObject("boat").transform; _boat.SetParent(root, false);
+            var boat = RealAssets.EnvScaled("fn_boat_b", HullFoam.Float(_boat, new Vector2(1.19f, 0.44f)), 1.05f);
+            if (boat == null) { Destroy(root.gameObject); _boat = null; return; }   // model yoksa dokunulacak bir şey de kalmasın
+            boat.localPosition += Vector3.down * 0.38f; var bob = boat.gameObject.AddComponent<SwimBob>(); bob.Yaw = 2f; bob.Roll = 4f; bob.Rise = 0.04f; bob.Rate = 1.5f;
             var col = root.gameObject.AddComponent<SphereCollider>(); col.radius = 2.1f; col.center = dir * v.Out + Vector3.up * 1.2f;
             _boatGlow = GainFx.Glow(root, Theme.Hex("#FFE27A"), 0.8f, false); _boatGlow.localPosition = _boatHome + Vector3.up * 1.6f; _boatGlow.localScale = Vector3.zero;
             PlaceBoat();
         }
 
-        private float SeaLocalY => -(_boat.parent.localPosition.y) - 0.05f;
+        private float SeaLocalY => Logic.Island.IslandTerrain.SeaLevel - _boat.parent.localPosition.y;
 
         private void PlaceBoat()
         {
@@ -63,8 +65,7 @@ namespace Pofi.Screens
             if (_boat == null) return;
             if (!_boatMoving && _boat.gameObject.activeSelf)
             {
-                var side = Quaternion.LookRotation(_boatSea) * Quaternion.Euler(Mathf.Sin(Time.time * 1.1f) * 2.5f, 62f, Mathf.Sin(Time.time * 1.5f) * 4f);
-                _boat.localRotation = side; _boat.localPosition = _boatHome + Vector3.up * (SeaLocalY + Mathf.Sin(Time.time * 1.3f) * 0.05f);
+                _boat.localRotation = Quaternion.LookRotation(_boatSea) * Quaternion.Euler(0f, 62f, 0f); _boat.localPosition = _boatHome + Vector3.up * SeaLocalY;
             }
             _boatCheck -= Time.deltaTime; if (_boatCheck > 0f) return; _boatCheck = 1f;
             var back = Voyage.Back(Trip, DateTime.UtcNow);
@@ -175,8 +176,8 @@ namespace Pofi.Screens
             {
                 if (_boat == null) yield break;
                 var turn = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t * 3.5f)); var go = t * t * 24f;
-                _boat.localRotation = Quaternion.Slerp(from, Quaternion.LookRotation(_boatSea), turn) * Quaternion.Euler(-2f, 0f, Mathf.Sin(Time.time * 1.8f) * 5f);
-                _boat.localPosition = _boatHome + _boatSea * go + Vector3.up * (SeaLocalY + Mathf.Sin(Time.time * 1.6f) * 0.06f);
+                _boat.localRotation = Quaternion.Slerp(from, Quaternion.LookRotation(_boatSea), turn);
+                _boat.localPosition = _boatHome + _boatSea * go + Vector3.up * SeaLocalY;
                 _boat.localScale = Vector3.one * Mathf.Lerp(1f, 0.15f, Mathf.InverseLerp(0.75f, 1f, t));
                 yield return null;
             }
