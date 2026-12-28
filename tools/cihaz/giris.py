@@ -45,4 +45,11 @@ if link("pofiadasi://baglan?kod=ZZZZZZ"): satir("oyundayken gelen bağlantı otu
 cik(); a = gir("A1A1A1")[1]; cik(); s, k = gir(KOD)      # aynı cihazda iki çocuk: biri çıkıp öteki girince ilerlemeler karışmaz
 satir("iki çocuğun ilerlemesi karışmaz", a.get("ChildId") == "child_a" and k.get("ChildId") == "child_b" and k.get("Xp.TotalXp") == xp, f"A1 {a.get('Xp.TotalXp')} · B2 {k.get('Xp.TotalXp')}")
 h1 = c.hatalar(c.oku(bas0)[0]); ok = c.ac(); time.sleep(6); s, k = ekran(); satir("kapatıp açınca oturum ve ilerleme durur", ok and s not in ("?", "Login", "LoginScreen") and k.get("Xp.TotalXp") == xp, f"{s} {k.get('Xp.TotalXp')}")
+if c.ANDROID:      # telefonun kamerasıyla ilk giriş: oyun yeni açılmışken gelen kodun harfleri boş kalıyordu (28 Aralık 2026); bağlantıyla SOĞUK açılış da denenir. Resimlere bakılır: altı kutuda Z ve "Kod hazır!" okunmalı
+    cik()
+    for ad in ("sicak", "soguk"):
+        c.adb("shell", "am", "force-stop", "com.gameapp.oyun")
+        if ad == "sicak": c.ac(); time.sleep(6)
+        c.adb("shell", "am start -a android.intent.action.VIEW -d 'pofiadasi://baglan?kod=ZZZZZZ'"); time.sleep(6 if ad == "sicak" else 25); c.resim("kod_" + ad, O); print("resme bak: kod_" + ad)
+    c.ac(); time.sleep(6); gir(KOD)
 h = h1 + c.hatalar(c.oku(0)[0]); print(f"TOPLAM oldu {n[0]} olmadı {n[1]} hata {len(h)}"); [print("   HATA", x[:200]) for x in h[:8]]

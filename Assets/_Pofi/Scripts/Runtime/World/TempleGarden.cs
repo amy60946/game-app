@@ -108,12 +108,18 @@ namespace Pofi.World
             var hex = FestivalProps.Lane[kind]; var t = Craft.Put(transform, "banner" + kind, c =>
             {
                 c.With("#8C2F22", Craft.Wood).Tube(new Vector3(0f, -0.2f, 0f), new Vector3(0f, 3.7f, 0f), 0.06f, 0.045f, 10).Tube(new Vector3(-0.08f, 3.45f, 0f), new Vector3(0.92f, 3.52f, 0f), 0.030f, 0.026f, 8); c.With("#E8B24A", Craft.Shine).Push(Vector3.up * 3.77f).Ball(Vector3.one * 0.085f, 14, 9).Pop(); c.With("#A9A296", Craft.Stone).Push(Vector3.up * 0.05f).Box(new Vector3(0.4f, 0.22f, 0.4f), 0.05f).Pop();
-                c.Kind = Craft.Cloth; c.Light = 0f; c.Shade = 1f; Color F(float u, float w)
+                c.Kind = Craft.Cloth; c.Light = 0f; c.Shade = 1f; Color red = UI.Theme.Hex(hex), cream = UI.Theme.Hex("#FFF1D2"), hem = UI.Theme.Hex("#F3D9A0"), wave = Color.Lerp(red, Color.white, 0.55f);
+                // desen kenarı bir ilmek boyunca yumuşak geçer: keskin eşik ağın karelerini basamak basamak gösteriyordu (28 Aralık 2026)
+                float In(float d) => Mathf.Clamp01(0.5f - d / 0.022f);
+                Color F(float u, float w)
                 {
-                    if (u < 0.07f || u > 0.93f || w < 0.03f || w > 0.97f) return UI.Theme.Hex("#F3D9A0"); float x = (u - 0.5f) * 0.78f, y = 1.2f - w * 2.5f; var r = Mathf.Sqrt(x * x + (y - 0.55f) * (y - 0.55f)); if (r < 0.26f && r > 0.20f) return UI.Theme.Hex("#FFF1D2"); if (r < 0.20f) { var wv = 0.55f + 0.045f * Mathf.Sin(x * 24f); return y < wv ? UI.Theme.Hex("#FFF1D2") : UI.Theme.Hex(hex); }
-                    if (w > 0.60f) { var q = Mathf.Repeat(w * 13f + 0.35f * Mathf.Sin(u * 12.566f), 1f); return q < 0.34f ? Color.Lerp(UI.Theme.Hex(hex), Color.white, 0.55f) : UI.Theme.Hex(hex); } return UI.Theme.Hex(hex);
+                    float x = (u - 0.5f) * 0.78f, y = 0.65f - w * 2.5f; var r = Mathf.Sqrt(x * x + y * y);
+                    var k = Mathf.Max(In(Mathf.Abs(r - 0.23f) - 0.03f), In(r - 0.23f) * In(y - 0.045f * Mathf.Sin(x * 24f)));
+                    var q = Mathf.Repeat(w * 13f + 0.35f * Mathf.Sin(u * 12.566f) + 0.33f, 1f) - 0.5f; var s = In((Mathf.Abs(q) - 0.17f) * 0.192f) * In((0.60f - w) * 2.5f);
+                    var side = Mathf.Min(Mathf.Min(u, 1f - u) * 0.78f - 0.055f, Mathf.Min(w, 1f - w) * 2.5f - 0.075f);
+                    return Color.Lerp(Color.Lerp(Color.Lerp(red, wave, s), cream, k), hem, In(side));
                 }
-                c.Sheet(40, 90, (u, w) => new Vector3(0.05f + u * 0.78f, 3.40f - w * 2.5f, 0.05f * Mathf.Sin(w * 5f + u * 2f) * w), new Vector2(0.78f, 2.5f), false, null, F);
+                c.Sheet(52, 130, (u, w) => new Vector3(0.05f + u * 0.78f, 3.40f - w * 2.5f, 0.05f * Mathf.Sin(w * 5f + u * 2f) * w), new Vector2(0.78f, 2.5f), false, null, F);
             }, Craft.Sail); t.localPosition = at; t.localRotation = Quaternion.Euler(0f, kind == 0 ? 180f : 0f, 0f);
         }
 
