@@ -7,7 +7,7 @@ namespace Pofi.Core
     /// <summary>
     /// Mağaza resmi ve videosu çekimi; yalnız Mac'teki benzetimde derlenir, telefona giden sürümde yoktur.
     /// "foto ad [kat]": oyunun kendi görüntüsü, belge klasörüne ad.png (kat 2 = iki kat büyük; saat, çentik ve alt çizgi girmez).
-    /// "kamera x y z hx hy hz [görüş]": kamera sabit yerden hedefe bakar, "kamera 0" oyuna geri verir. "oklar 0|1": yol gösterme işaretleri.
+    /// "kamera x y z hx hy hz [görüş]": kamera sabit yerden hedefe bakar, "kamera 0" oyuna geri verir. "oklar 0|1": yol gösterme işaretleri. "gizle yazı": üstünde bu yazı olan düğme (deneme düğmesi).
     /// </summary>
     [DefaultExecutionOrder(32000)]
     public sealed class SimStudio : MonoBehaviour
@@ -24,6 +24,10 @@ namespace Pofi.Core
                 case "kamera":
                     _on = p.Length > 6; if (!_on) break;
                     _at = new Vector3(F(p[1]), F(p[2]), F(p[3])); _to = new Vector3(F(p[4]), F(p[5]), F(p[6])); _fov = p.Length > 7 ? F(p[7]) : 40f; break;
+                case "gizle":
+                    var name = c.Substring(6).Trim();
+                    foreach (var t in FindObjectsByType<UnityEngine.UI.Text>(FindObjectsSortMode.None)) if (t.text == name) { var b = t.GetComponentInParent<UnityEngine.UI.Button>(); (b != null ? b.gameObject : t.gameObject).SetActive(false); }
+                    break;
                 default: return false;
             }
             if (!host.TryGetComponent<SimStudio>(out _)) host.AddComponent<SimStudio>();
