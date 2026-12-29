@@ -14,6 +14,7 @@ namespace Pofi.Core
 
         public Task<HttpReply> SendAsync(string method, string url, IDictionary<string, string> headers, string body, CancellationToken ct)
         {
+            if (ct.IsCancellationRequested) return Task.FromResult(new HttpReply { Status = 0 });   // iptal edilmiş oturumun isteği hiç gitmez
             var tcs = new TaskCompletionSource<HttpReply>();
             var req = new UnityWebRequest(url, method) { downloadHandler = new DownloadHandlerBuffer(), timeout = TimeoutSeconds };
             if (body != null) req.uploadHandler = new UploadHandlerRaw(Encoding.UTF8.GetBytes(body));

@@ -49,7 +49,11 @@ namespace Pofi.Logic.Services
 
         public async Task<ChildSession> RestoreAsync(CancellationToken ct = default)
         {
-            var side = _store.Get(ModeKey) == ServerMode && Server != null ? (IAuthService)Server : Mock;
+            Server?.DropOrphan();
+            // Mağaza sürümünde deneme oturumu yoktur: telefonda denemeden kalan varsa kapanır, saklı gerçek oturum varsa o açılır.
+            var server = Server != null && (!_demoCodes || _store.Get(ModeKey) == ServerMode);
+            if (server && _store.Get(ModeKey) != ServerMode) { await Mock.SignOutAsync(ct); _store.Set(ModeKey, ServerMode); }
+            var side = server ? (IAuthService)Server : Mock;
             var s = await side.RestoreAsync(ct);
             Active = s != null ? side : null;
             return s;
@@ -64,7 +68,7 @@ namespace Pofi.Logic.Services
             // (güvenlik denetimi M3: çevrimdışı açılışta giriş ekranına düşen çocuk deneme kodu yazarsa aile bağlantısı kopmasın;
             // ebeveynin yeni kod üretmesi gerekmesin).
             if (side == Server) await Mock.SignOutAsync(ct);
-            Active = side;
+            Active = side; _entry++;
             _store.Set(ModeKey, side == Server ? ServerMode : MockMode);
             return r;
         }
@@ -72,9 +76,12 @@ namespace Pofi.Logic.Services
         public Task<AuthErrorKind> ValidateAsync(CancellationToken ct = default) =>
             Active != null ? Active.ValidateAsync(ct) : Task.FromResult(AuthErrorKind.InvalidCode);
 
+        private int _entry;   // kaçıncı giriş
+
         public async Task SignOutAsync(CancellationToken ct = default)
         {
-            if (Active != null) await Active.SignOutAsync(ct);
+            var entry = _entry; if (Active != null) await Active.SignOutAsync(ct);
+            if (entry != _entry) return;      // çıkış yanıtı beklenirken yeni kodla girildi: yeni oturumun yolu silinmez (27 Aralık 2026)
             Active = null;
             _store.Delete(ModeKey);
         }

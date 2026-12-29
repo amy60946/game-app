@@ -28,18 +28,20 @@ namespace Pofi.Screens
         private RectTransform _demoHint;
         private readonly Image[] _tiles = new Image[ChildCode.Length]; private readonly Text[] _letters = new Text[ChildCode.Length];
         private bool _busy;
+        private string _refused;   // son reddedilen kod
 
         protected override void Build()
         {
-            App.Stage.SetScene(World.CoveSet.Build);   // canlı koy (23 Aralık 2026)
+            App.Stage.SetScene(World.CoveSet.Build, World.Nature.Begin);   // canlı koy (23 Aralık 2026)
             App.Stage.AllowDrag = true; App.Stage.Tapped = pos => { if (App.Stage.PetHit(pos)) App.Stage.Dance(); };
             // Yatay: solda pet (kumda), sağda kod kartı
             PetCamera(0.3f, 0.13f, 0.8f);
+            MusicButton.Place(MusicButton.Corner);      // iPad'de logodaki arkadaşın üstüne biniyordu (28 Aralık 2026)
             App.Stage.ShowPet(Logic.App.PetRoster.PickList(App.Data)[0], Logic.Progression.GrowthStage.Yavru);   // ilk karşılaşılan arkadaş (Seki), çocuk boyunda
 
             var login = Ui.FitLayer(Root, "Login", 1920f);
             // oyun adı: oyun yazı tarzında (tanışma ekranı başlığıyla aynı), müzik düğmesinin altında kalır
-            if (!Logo(login, new Vector2(0.72f, 0.84f), 270f)) Candy.Caption(login, T("auth.title"), 104, new Vector2(0.72f, 0.84f), new Vector2(1000f, 140f), Vector2.zero, Candy.Deep(Candy.Orange));
+            if (!Logo(login, new Vector2(0.72f, 0.866f), 258f)) Candy.Caption(login, T("auth.title"), 104, new Vector2(0.72f, 0.84f), new Vector2(1000f, 140f), Vector2.zero, Candy.Deep(Candy.Orange));
 
             // pencere: oyundaki pencerelerle aynı krem kart + mavi kurdele başlık
             var card = Ui.Rect(login, "Card", new Vector2(0.72f, 0.40f), new Vector2(880f, 600f));
@@ -49,8 +51,10 @@ namespace Pofi.Screens
 
             _code = CodeField(card, new Vector2(0.5f, 0.56f), new Vector2(790f, 158f));
             _code.onValueChanged.AddListener(OnTyped);
-            _code.onEndEdit.AddListener(_ => { if (ChildCode.IsWellFormed(ChildCode.Normalize(_code.text))) Submit(); });
-            _error = Ui.Label(card, "", 32, Error, new Vector2(0.5f, 0.345f), new Vector2(780f, 90f), FontStyle.Bold);
+            KeyboardLift.On(card, (RectTransform)_code.transform);
+            // kutudan çıkmak da bu olayı çağırır: az önce reddedilen kod "QR okut"a basınca yeniden gönderilip düğmeyi yutmasın
+            _code.onEndEdit.AddListener(_ => { var c = ChildCode.Normalize(_code.text); if (c != _refused && c != _linked && ChildCode.IsWellFormed(c)) Submit(); });
+            _error = Ui.Label(card, "", 30, Error, new Vector2(0.5f, 0.334f), new Vector2(780f, 84f), FontStyle.Bold);
 
             var qr = QrScanner.Available;
             _go = Candy.Pill(card, Candy.Green, T("auth.button"), new Vector2(0.5f, 0.14f), new Vector2(qr ? 460f : 560f, 128f), new Vector2(qr ? 150f : 0f, 0f), Submit, null, 54);
@@ -64,7 +68,14 @@ namespace Pofi.Screens
             // Önizleme Mock arka uçla çalışır: deneme kodlarını göster.
             if (App.Router.DemoCodesEnabled)
             {
-                _demoHint = Candy.Caption(login, T("auth.demo_hint"), 28, new Vector2(0.72f, 0.06f), new Vector2(1100f, 80f)).rectTransform;
+                // dokunulan kod yazılmış sayılır (26 Aralık 2026: telefondaki önizlemede klavye açılmayınca girilemiyordu)
+                _demoHint = Ui.Rect(login, "Deneme", new Vector2(0.72f, 0.06f), new Vector2(1100f, 80f));
+                var codes = new[] { ("K4K4K4", "5 ve altı"), ("A1A1A1", "6-8"), ("B2B2B2", "9-12"), ("C3C3C3", "13+") };
+                for (var i = 0; i < codes.Length; i++)
+                {
+                    var code = codes[i].Item1;
+                    Candy.Pill(_demoHint, Candy.Blue, code + "  " + codes[i].Item2, new Vector2(0.5f, 0.5f), new Vector2(268f, 66f), new Vector2((i - 1.5f) * 276f, 0f), () => { if (_busy) return; _code.text = code; Submit(); }, null, 26);
+                }
                 OnRectTransformDimensionsChange();
             }
             Footer();
@@ -128,7 +139,7 @@ namespace Pofi.Screens
             if (_busy) return;
             var code = ChildCode.Normalize(_code.text);
             if (!ChildCode.IsWellFormed(code)) return;
-            _busy = true;
+            _busy = true; _code.interactable = false;      // yanıt gelene kadar kod değişmez: gelen yanıt ekrandaki koda ait
             SetReady(false);
             AuthResult r;
             try { r = await App.Auth.SignInWithCodeAsync(code); }
@@ -140,9 +151,11 @@ namespace Pofi.Screens
                 App.OnSignedIn(r.Session);
                 return;
             }
+            _refused = code; _code.interactable = true;
             Note(ErrorText(r.Error), true);
             SetReady(true);
             App.Stage.Hop();
+            OnDeepLink();      // denerken gelen bağlantı
         }
 
         private void OnDisable() { DeepLink.Arrived -= OnDeepLink; if (App != null && App.Stage != null) App.Stage.Tapped = null; }
@@ -157,10 +170,12 @@ namespace Pofi.Screens
         /// <summary>Bağlantıdan gelen kod: kutuya yazılır, giriş başlamaz (çocuk basar).</summary>
         private void Prefill(string code)
         {
-            _code.text = code;   // OnTyped: harf yuvaları + düğme hazır
+            _linked = code; _code.text = code;   // OnTyped: harf yuvaları + düğme hazır
             Note(T("auth.qr_ready"), false);
             Bump.Play(_go.transform, 0.3f);
         }
+
+        private string _linked;      // bağlantıdan yazılan kod: kutudan çıkmak onu göndermez, çocuk düğmeye basar
 
         private const string QrGateKey = "pofi.qr.gate";
 

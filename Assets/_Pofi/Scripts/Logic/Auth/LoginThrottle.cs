@@ -21,7 +21,6 @@ namespace Pofi.Logic.Auth
             _maxDelay = TimeSpan.FromSeconds(maxDelaySeconds);
         }
 
-        public int Failures => _failures;
 
         public TimeSpan Remaining(DateTime nowUtc) =>
             nowUtc >= _lockedUntilUtc ? TimeSpan.Zero : _lockedUntilUtc - nowUtc;
@@ -70,15 +69,17 @@ namespace Pofi.Logic.Auth
         public const string Scheme = "pofiadasi://";
 
         /// <summary>
-        /// Moyo'daki kurulum kartının 1. adımındaki oyunu İNDİRME karesi mi (<c>https://moyoapp.com.tr/oyun/indir</c>)? Giriş kodu
-        /// taşımaz; çocuk onu okutunca hangi kareyi okutacağı söylenir (26 Aralık 2026).
+        /// Leikki'deki kurulum kartının 1. adımındaki oyunu İNDİRME karesi mi (<c>https://leikki.com.tr/oyun/indir</c>)? Giriş kodu
+        /// taşımaz; çocuk onu okutunca hangi kareyi okutacağı söylenir (26 Aralık 2026). Eski adresle (moyoapp.com.tr) basılmış ya da
+        /// kaydedilmiş kareler de tanınır (28 Aralık 2026).
         /// </summary>
         public static bool IsDownloadLink(string text)
         {
             if (string.IsNullOrWhiteSpace(text) || !System.Uri.TryCreate(text.Trim(), System.UriKind.Absolute, out var u)) return false;
             if (u.Scheme != "https" && u.Scheme != "http") return false;
             var host = u.Host.ToLowerInvariant();
-            if (host != "moyoapp.com.tr" && host != "www.moyoapp.com.tr") return false;
+            if (host.StartsWith("www.")) host = host.Substring(4);
+            if (host != "leikki.com.tr" && host != "moyoapp.com.tr") return false;
             var path = u.AbsolutePath.TrimEnd('/').ToLowerInvariant();
             return path == "/oyun" || path == "/oyun/indir";
         }

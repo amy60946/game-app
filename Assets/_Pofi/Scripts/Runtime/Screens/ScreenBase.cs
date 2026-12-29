@@ -47,7 +47,7 @@ namespace Pofi.Screens
 
         private WindowGrow _grow;
         private static readonly System.Collections.Generic.HashSet<AppPage> PeekPages = new System.Collections.Generic.HashSet<AppPage>
-            { AppPage.Tasks, AppPage.Shop, AppPage.Album, AppPage.Mail };   // bahçede arkadaş zaten sahnede
+            { AppPage.Tasks, AppPage.Album, AppPage.Mail };   // bahçede ve dükkânda arkadaş zaten sahnede (iki baş görünüyordu)
 
         protected abstract void Build();
 
@@ -133,8 +133,8 @@ namespace Pofi.Screens
             if (coach != null) coach.Done();
             var say = T("guide.close");
             var rt = CloseRect;
-            coach = Coach.Show(Root, "guide_close", say, TipGesture.Tap, () => RectTransformUtility.WorldToScreenPoint(null, rt.position), null, 99, Guide.Label(App.State), null, say);
-            Spotlight.For(coach, () => RectTransformUtility.WorldToScreenPoint(null, rt.position), 110f);   // GB21-8
+            coach = Coach.Show(Root, "guide_close", say, TipGesture.Tap, () => Ui.ScreenOf(rt), null, 99, Guide.Label(App.State), null, say);
+            Spotlight.For(coach, () => Ui.ScreenOf(rt), 110f);   // GB21-8
             return true;
         }
 
@@ -206,8 +206,8 @@ namespace Pofi.Screens
         /// </summary>
         protected RectTransform Modal(float height, out RectTransform box, bool closeOutside = true, System.Action onOutside = null)
         {
-            var root = Ui.Fill(Root, "Modal");
-            root.gameObject.AddComponent<Image>().color = new Color(0f, 0.08f, 0.2f, 0.5f);
+            var root = Ui.Fill(Root, "Modal"); var mark = root.gameObject.AddComponent<ModalMark>();
+            var shade = root.gameObject.AddComponent<Image>(); shade.color = new Color(0f, 0.08f, 0.2f, 0.5f); Bleed.On(shade);
             box = Ui.Rect(root, "Box", new Vector2(0.5f, 0.5f), new Vector2(960f, Mathf.Min(height, 980f)));
             Candy.Shell(box, new Color(1f, 0.99f, 0.96f)).raycastTarget = true;   // kabarık beyaz kutu
             box.GetComponent<Image>().raycastTarget = true;
@@ -216,7 +216,7 @@ namespace Pofi.Screens
                 var outside = root.gameObject.AddComponent<Button>();
                 outside.transition = Selectable.Transition.None;
                 // dışarı dokunuş: pencerenin kendi kapanışı varsa o (ör. ebeveyn sorusu sürüklemeyi geri açar), yoksa yalnız kapanır
-                outside.onClick.AddListener(() => { if (root == null) return; if (onOutside != null) onOutside(); else Destroy(root.gameObject); });
+                System.Action shut = () => { if (root == null) return; if (onOutside != null) onOutside(); else Destroy(root.gameObject); }; mark.Back = shut; outside.onClick.AddListener(() => shut());
                 box.gameObject.AddComponent<ClickSink>();   // kutunun içine dokunuş dışarıya taşmasın
             }
             return root;
@@ -227,25 +227,27 @@ namespace Pofi.Screens
         /// Tek kısa pencere, aynı boyda iki düğme: "Evet, gönder" → cihazın kendi izin sorusu; "Şimdi değil" → sonra yeniden sorulabilir. Bildirimi
         /// yine yalnız ebeveyn Moyo'da "Çocuğa bildirim"i açarak başlatır, cihaz anahtarı da ancak o zaman sunucuya gider.
         /// <paramref name="onDone"/>: soru bitti (yanıt ne olursa olsun bir kez); cihazın sorusu ekrandayken çağrılmaz.
+        /// <paramref name="chosen"/>: çocuk kendisi açtı (profil menüsü › Haberler): cihazın izni önceden kapatılmışsa nereden açılacağı söylenir.
         /// </summary>
-        protected void ChildPushAsk(System.Action onDone)
+        protected void ChildPushAsk(System.Action onDone, bool chosen = false)
         {
             var app = App; var th = Th;
-            Logic.App.ChildPush.MarkShown(app.State.Push, app.UtcNow);
-            app.Save();
+            if (app.State.Push == null) app.State.Push = new Logic.App.ChildPushState();
+            if (!chosen) { Logic.App.ChildPush.MarkShown(app.State.Push, app.UtcNow); app.Save(); }
             var say = T("push.ask_text");
-            var ok = T("push.ask_ok"); var wait = T("push.ask_wait"); var no = T("push.ask_no");
+            var ok = T("push.ask_ok"); var wait = T("push.ask_wait"); var no = T(!chosen ? "push.ask_no" : Application.platform == RuntimePlatform.Android ? "push.denied_android" : "push.denied");
             var root = Modal(480f, out var box, false);
-            void Close() { Audio.Voice.StopIf(say); if (root != null) Destroy(root.gameObject); }
+            var closed = false;   // aynı karede ikinci dokunuş yanıtı iki kez saymasın
+            bool Close() { if (closed) return false; closed = true; Audio.Voice.StopIf(say); if (root != null) Destroy(root.gameObject); return true; }
             ModalTitle(box, T("push.ask_title"));
             Ui.Label(box, say, Th.Font(42), Th.Text, new Vector2(0.5f, 0.6f), new Vector2(880f, 150f), FontStyle.Bold);
             var size = new Vector2(400f, 116f);   // iki yanıt aynı boyda; "Evet, gönder" oyunun yeşil düğmesi (kullanıcı, 26 Aralık 2026)
             Ui.Button(box, Th, T("push.ask_yes"), new Vector2(0.27f, 0.17f), size, () =>
             {
-                Close();
+                if (!Close()) return;
                 StartCoroutine(AskDevice(app, th, ok, wait, no, onDone));
             }, true, default, 38, false, Candy.Green);
-            Ui.Button(box, Th, T("push.ask_later"), new Vector2(0.73f, 0.17f), size, () => { Close(); onDone?.Invoke(); }, false, default, 38, false, Candy.White);
+            Ui.Button(box, Th, T("push.ask_later"), new Vector2(0.73f, 0.17f), size, () => { if (Close()) onDone?.Invoke(); }, false, default, 38, false, Candy.White);
             Audio.Voice.Say(say);
         }
 
@@ -256,7 +258,7 @@ namespace Pofi.Screens
             app.AcceptChildPush(r =>
             {
                 answered = true;
-                if (app != null && app.Overlay != null) Toast.Post(app.Overlay.transform, th, r == "denied" ? no : r == "ok" ? ok : wait);
+                if (r != "gone" && app != null && app.Overlay != null) Toast.Post(app.Overlay.transform, th, r == "denied" ? no : r == "ok" ? ok : wait);
             });
             while (!answered && t < (asked ? 1.5f : 5f))
             {
@@ -285,7 +287,7 @@ namespace Pofi.Screens
             Ui.Button(box, Th, T("push.allow"), new Vector2(0.3f, 0.12f), new Vector2(400f, 116f), () =>
             {
                 Close();
-                app.AcceptChildPush(r => { if (app != null && app.Overlay != null) Toast.Post(app.Overlay.transform, th, r == "ok" ? on : r == "wait" ? wait : r == "denied" ? denied : later); });
+                app.AcceptChildPush(r => { if (r != "gone" && app != null && app.Overlay != null) Toast.Post(app.Overlay.transform, th, r == "ok" ? on : r == "wait" ? wait : r == "denied" ? denied : later); });
             }, true, default, 40, false, Candy.Green);
             Ui.Button(box, Th, T("push.refuse"), new Vector2(0.72f, 0.12f), new Vector2(360f, 116f), () =>
             {
@@ -303,6 +305,7 @@ namespace Pofi.Screens
         {
             var b = CloseButton(box, onClose, 96f);
             ((RectTransform)b.transform).anchoredPosition = new Vector2(-14f, -14f);
+            var mark = box.GetComponentInParent<ModalMark>(); if (mark != null) mark.Back = onClose;      // Android geri tuşu = çarpı
             return b;
         }
 
@@ -333,11 +336,13 @@ namespace Pofi.Screens
         {
             var wait = _gateLock.Remaining(System.DateTime.UtcNow);
             if (wait > System.TimeSpan.Zero) { onFail?.Invoke(T("gate.wait", (int)System.Math.Ceiling(wait.TotalSeconds))); return; }
+            var drag = App.Stage.AllowDrag;
             App.Stage.AllowDrag = false;
             // giriş ekranında (QR izni) henüz oturum yok: soru zaten her bantta aynı zorlukta
             var ch = Logic.Safety.ParentGate.Create(App.Session != null ? App.Session.AgeBand : Logic.Profile.AgeBand.C, new System.Random());
             RectTransform root = null;
-            void Close() { if (root != null) Destroy(root.gameObject); App.Stage.AllowDrag = true; }
+            var closed = false;   // iki seçeneğe aynı karede dokunulursa yalnız ilki sayılır
+            void Close() { if (closed) return; closed = true; if (root != null) Destroy(root.gameObject); App.Stage.AllowDrag = drag; }
             root = Modal(860f, out var box, true, Close);
             ModalTitle(box, T("gate.title"));
             ModalClose(box, Close);
@@ -349,6 +354,7 @@ namespace Pofi.Screens
                 var anchor = new Vector2(i % 2 == 0 ? 0.28f : 0.72f, i < 2 ? 0.47f : 0.29f);
                 Ui.Button(box, Th, v.ToString(), anchor, new Vector2(360f, 130f), () =>
                 {
+                    if (closed) return;
                     Close();
                     if (v == ch.Answer) { _gateLock.Pass(); onPass(); }
                     else { _gateLock.Fail(System.DateTime.UtcNow); onFail?.Invoke(T("gate.wrong")); }
@@ -383,7 +389,7 @@ namespace Pofi.Screens
         /// <summary>Güneş Taşı kazanma gösterisi (≈2,6 sn): ışınlar + taş + kurdele, sonra taş sayaca uçar (RewardFlight).</summary>
         protected System.Collections.IEnumerator StoneReveal()
         {
-            var root = Ui.Fill(App.Overlay.transform, "StoneReveal");
+            var root = Ui.Fill(App.Overlay.transform, "StoneReveal"); OwnedBy.Set(root, this);
             var veil = root.gameObject.AddComponent<Image>(); veil.color = new Color(0.02f, 0.06f, 0.14f, 0f); veil.raycastTarget = true;
             var rays = Ui.Rect(root, "Rays", new Vector2(0.5f, 0.55f), new Vector2(900f, 900f));
             var ri = rays.gameObject.AddComponent<RawImage>(); ri.texture = LevelUpCelebration.RaysTex(); ri.raycastTarget = false; ri.color = new Color(1f, 0.8f, 0.3f, 0f);
@@ -468,13 +474,27 @@ namespace Pofi.Screens
             InfoSteps(box, new[] { ("ui_gift", "gift.l1"), ("ui_sunstone", "gift.l2"), ("ui_board", "gift.l3") });
             var say = T("gift.l1") + " " + T("gift.l2") + " " + T("gift.l3");
             Audio.Voice.Say(say);
+            var closed = false;
             Ui.Button(box, Th, T("gift.ok"), new Vector2(0.5f, 0.1f), new Vector2(420f, 120f), () =>
             {
+                if (closed) return;
+                closed = true;
                 Audio.Voice.StopIf(say);
                 Destroy(root.gameObject);
                 done?.Invoke();
             });
         }
+    }
+
+    /// <summary>
+    /// Üst katmandaki geçici örtü (taş gösterisi, büyüme parlaması) onu açan ekranla birlikte gider: ekran gösterinin ortasında
+    /// kapanırsa sahnesi yarım kalır, örtü ekranda kalıp dokunuşları yutardı.
+    /// </summary>
+    public sealed class OwnedBy : MonoBehaviour
+    {
+        private MonoBehaviour _owner;
+        public static void Set(Component c, MonoBehaviour owner) => c.gameObject.AddComponent<OwnedBy>()._owner = owner;
+        private void LateUpdate() { if (_owner == null || !_owner.isActiveAndEnabled) Destroy(gameObject); }
     }
 
     /// <summary>Görevler sekmesindeki sayaç: yapılmayı bekleyen görev sayısı; senkron sonrası kendini günceller.</summary>

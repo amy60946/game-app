@@ -15,7 +15,7 @@ namespace Pofi.Logic.Places
     public sealed class SandPlay
     {
         public const int W = 72, D = 44; public const float Cell = 0.125f, MaxDeep = 0.26f, Tide = 0.02f; public const float HalfX = W * Cell * 0.5f, Depth = D * Cell;
-        public const int MaxParts = 40, GuestAt = 3, MoatCells = 60;
+        public const int MaxParts = 40, GuestAt = 3, MoatCells = 60, MoatNear = 6; private const float MoatReach = 1.1f;
         /// <summary>Köşe yükseklikleri ((W+1) × (D+1)) ve suyun doluluğu (0..1).</summary>
         public readonly float[] H = new float[(W + 1) * (D + 1)], Fill = new float[(W + 1) * (D + 1)];
         public readonly List<SandPart> Parts = new List<SandPart>();
@@ -59,7 +59,7 @@ namespace Pofi.Logic.Places
             {
                 float dx = X(i) - x, dz = Z(j) - z, d = (float)Math.Sqrt(dx * dx + dz * dz); if (d > rim || Under(X(i), Z(j), 0.05f)) continue; var k = At(i, j); var b = Base(X(i), Z(j)); var bed = Math.Min(b, Tide) - MaxDeep * 0.55f;
                 if (d < r) { var want = b + (bed - b) * Smooth(1.35f * (1f - d / r)); if (want < H[k] - 0.002f) { H[k] = Math.Max(want, H[k] - 0.16f); any = true; } }
-                else if (H[k] >= b - 0.01f) H[k] = Math.Min(b + 0.055f, H[k] + 0.010f);
+                else if (H[k] >= b - 0.01f) { var up = Math.Min(b + 0.055f, H[k] + 0.010f); if (up > H[k] + 0.0005f) { H[k] = up; Dirty = true; } }      // yalnız kenara yığıldıysa da görüntü yenilenir
             }
             return any;
         }
@@ -116,9 +116,27 @@ namespace Pofi.Logic.Places
             WetDug = wet;
         }
 
-        private void Surrounded(List<SandEvent> ev) { if (!Moat && WetDug >= MoatCells && Towers > 0) { Moat = true; ev.Add(SandEvent.Moat); } }
+        private void Surrounded(List<SandEvent> ev) { if (!Moat && WetDug >= MoatCells && Towers > 0 && ByTower()) { Moat = true; ev.Add(SandEvent.Moat); } }
+
+        /// <summary>Su bir kulenin yanına ulaştı mı: kumsalın öteki ucundaki kanal hendek sayılmaz.</summary>
+        private bool ByTower()
+        {
+            foreach (var p in Parts)
+            {
+                if (p.Tool != SandTool.Bucket) continue; var near = 0; var reach = Radius(p.Kind) + MoatReach;
+                for (var j = 0; j <= D; j++) for (var i = 0; i <= W; i++)
+                {
+                    if (Fill[At(i, j)] <= 0.5f || Math.Abs(X(i) - p.X) > reach || Math.Abs(Z(j) - p.Z) > reach || Base(X(i), Z(j)) <= Tide + 0.01f) continue;
+                    if (++near >= MoatNear) return true;
+                }
+            }
+            return false;
+        }
 
         /// <summary>Son koyulanı geri alır (kazılan kum kalır). Kulesi kalmayan misafir yengeç de gider.</summary>
+        /// <summary>Yengeç kaçıncı kuleye yerleşir (her birine ayrı kule); -1: ona kule kalmadı, kulenin yanında durur.</summary>
+        public static int CrabHome(int crab, int towers) => crab * GuestAt < towers ? crab * GuestAt : crab < towers ? crab : -1;
+
         public bool Undo()
         {
             if (Parts.Count == 0) return false; var p = Parts[Parts.Count - 1]; Parts.RemoveAt(Parts.Count - 1);

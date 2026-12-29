@@ -23,7 +23,7 @@ namespace Pofi.World
         private bool _hideAtEnd;
         private Color _chip;
 
-        private static Material _chipWood, _chipLeaf, _chipStone, _dust, _husk, _flesh;
+        private static Material _chipWood, _chipLeaf, _chipStone, _chipNut, _dust, _husk, _flesh;
 
         public static GatherSpot Create(Transform parent, GatherNode n, Vector3 local)
         {
@@ -34,15 +34,15 @@ namespace Pofi.World
             s.Index = n.Index; s.Kind = n.Kind;
             switch (n.Kind)
             {
-                case GatherKind.Log: s._model = RealAssets.EnvFootprint("p_log", root, 1.6f, n.Yaw); s.Radius = 0.75f; s._chip = new Color(0.86f, 0.62f, 0.36f); break;
-                case GatherKind.Bush: s._model = RealAssets.EnvFootprint("p_bush", root, 1.3f, n.Yaw); s.Radius = 0.6f; s._chip = new Color(0.36f, 0.72f, 0.3f); break;
+                case GatherKind.Log: s._model = NatureMeshes.Timber(root, n.Index % 4, 1.55f, 0.17f, n.Yaw) ?? RealAssets.EnvFootprint("p_log", root, 1.6f, n.Yaw); s.Radius = 0.75f; s._chip = new Color(0.86f, 0.62f, 0.36f); break;
+                case GatherKind.Bush: s._model = HideoutProp.Clump(root, "cali" + n.Index % 3, new[] { PlantKind.Shrub, PlantKind.Shrub, PlantKind.Broadleaf }, 0.1f + 0.3f * (n.Index % 3), 5, 0.95f, 1.25f, 1f); s.Radius = 0.6f; s._chip = new Color(0.36f, 0.72f, 0.3f); break;
                 case GatherKind.BigLog:   // büyük kütük (GB18): iri, daha çok vuruş
-                    s._model = RealAssets.EnvFootprint("p_log", root, 2.8f, n.Yaw); s.Radius = 1.25f; s._chip = new Color(0.86f, 0.62f, 0.36f); break;
+                    s._model = NatureMeshes.Timber(root, n.Index % 4, 2.7f, 0.30f, n.Yaw) ?? RealAssets.EnvFootprint("p_log", root, 2.8f, n.Yaw); s.Radius = 1.25f; s._chip = new Color(0.86f, 0.62f, 0.36f); break;
                 case GatherKind.Coconut:   // yerde hindistan cevizi (GB17): üstünden geçilir, engel değil
                     s._model = RealAssets.EnvFootprint("p_coconut", root, 0.75f, n.Yaw); s.Radius = 0f; s._chip = new Color(0.55f, 0.36f, 0.2f);
                     if (s._model == null) s._model = Nuts(root, n.Yaw);
                     break;
-                default: s._model = RealAssets.EnvFootprint("p_rock", root, 1.1f, n.Yaw); s.Radius = 0.55f; s._chip = new Color(0.62f, 0.6f, 0.56f); break;
+                default: s._model = NatureMeshes.Stone(root, RockKind.Boulder, n.Index % 5, 0.52f, n.Yaw) ?? RealAssets.EnvFootprint("p_rock", root, 1.1f, n.Yaw); s.Radius = 0.55f; s._chip = new Color(0.62f, 0.6f, 0.56f); break;
             }
             if (s._model == null) s._model = Placeholder(root, n.Kind);
             s.Fit();
@@ -67,7 +67,11 @@ namespace Pofi.World
         {
             if (_model != null) Destroy(_model.gameObject);
             _model = RealAssets.EnvFootprint(built ? "b_hut" : "p_site", transform, built ? 4.2f : 3.2f, 0f);
+            // kütüklerin arasından içerisi görünür: koyu iç kaplama olmadan aralıktan karşıdaki sis ve çimen parlıyordu (28 Aralık 2026)
+            if (built && _model != null && _model.childCount > 0) { var ic = Craft.Put(_model, "hut_ic", c => c.With("#2B1D13", Craft.Wood).Push(new Vector3(0f, 0.63f, 0f)).Box(new Vector3(1.70f, 1.22f, 1.40f), 0.01f).Pop(), null, false); var m = _model.GetChild(0); var mf = _model.GetComponentInChildren<MeshFilter>(); var e = _model.InverseTransformVector(mf.transform.TransformVector(mf.sharedMesh.bounds.size)); ic.localScale = Vector3.one * (Mathf.Max(Mathf.Abs(e.x), Mathf.Abs(e.z)) / 2.822f); ic.localPosition = new Vector3(m.localPosition.x, 0f, m.localPosition.z); }
             if (_model == null) _model = Placeholder(transform, GatherKind.Log);
+            // öteki yapılar gibi kulübe de kameranın önüne girince yarı saydam solar (28 Aralık 2026: çatısı arkadaşı örtüyordu)
+            if (built && GetComponentInParent<CameraClear>() is { } clear) clear.Add(_model, 0.3f);
             Radius = built ? 2.1f : 0f;          // inşaat alanından geçilebilir, kulübeden geçilmez
             Fit();
         }
@@ -248,6 +252,7 @@ namespace Pofi.World
             {
                 case GatherKind.Bush: return _chipLeaf != null ? _chipLeaf : _chipLeaf = PetModels.NewMaterial(_chip, 0.2f);
                 case GatherKind.Rock: return _chipStone != null ? _chipStone : _chipStone = PetModels.NewMaterial(_chip, 0.2f);
+                case GatherKind.Coconut: return _chipNut != null ? _chipNut : _chipNut = PetModels.NewMaterial(_chip, 0.2f);
                 default: return _chipWood != null ? _chipWood : _chipWood = PetModels.NewMaterial(_chip, 0.2f);
             }
         }

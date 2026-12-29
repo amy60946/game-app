@@ -84,7 +84,6 @@ namespace Pofi.Logic.Data
         [JsonProperty("category")] public string Category;   // fish|bug|shell|resident
         [JsonProperty("rarity")] public int Rarity = 1;
         [JsonProperty("level")] public int Level = 1;
-        [JsonProperty("time")] public string Time = "any";   // day|night|any
     }
 
     public sealed class BadgeDef

@@ -22,9 +22,11 @@ namespace Pofi.Tests.Logic
             /// <summary>Sunucu zamanlı yedek işlevleri (game_save_read/sync) bu sahte sunucuda yok sayılır; true ise Handler yanıtlar.</summary>
             public bool ServerClock;
             public Func<string, HttpReply> Handler = u => new HttpReply { Status = 404, Body = "{}" };
+            /// <summary>Çıkış yanıtı bekletilir (yavaş ağ).</summary>
+            public TaskCompletionSource<HttpReply> Logout;
             public Task<HttpReply> SendAsync(string method, string url, IDictionary<string, string> headers, string body, CancellationToken ct)
             {
-                Urls.Add(url);
+                Urls.Add(url); if (Logout != null && url.Contains("/logout")) return Logout.Task;
                 if (!ServerClock && (url.EndsWith("/game_save_read") || url.EndsWith("/game_save_sync")))
                     return Task.FromResult(new HttpReply { Status = 404, Body = "{\"code\":\"PGRST202\"}" });
                 return Task.FromResult(Handler(url));
@@ -107,6 +109,18 @@ namespace Pofi.Tests.Logic
             Assert.IsTrue(again.IsServer);
         }
 
+        /// <summary>Çıkış yanıtı beklenirken yeni kodla girilirse yeni oturumun yolu silinmez, uygulama yeniden açılınca oturum durur (27 Aralık 2026 denetimi).</summary>
+        [Test]
+        public async Task Geciken_cikis_yeni_oturumu_silmez()
+        {
+            var store = new MemorySecureStore(); var http = ServerOk(); http.Logout = new TaskCompletionSource<HttpReply>();
+            RoutedAuthService New() => new RoutedAuthService(new MockAuthService(store, () => _now), new SupabaseAuthService("https://p.supabase.co", "K", http, store, () => _now), store);
+            var router = New(); Assert.IsTrue((await router.SignInWithCodeAsync("XK7P2Q")).Ok);
+            var leaving = router.SignOutAsync(); Assert.IsTrue((await router.SignInWithCodeAsync("XK7P2Q")).Ok);
+            http.Logout.SetResult(new HttpReply { Status = 204 }); await leaving;
+            Assert.IsTrue(router.IsServer); Assert.IsNotNull(await New().RestoreAsync(), "yeniden açılınca kod sorulmaz");
+        }
+
         [Test]
         public async Task Demo_code_does_not_wipe_the_real_family_session()
         {
@@ -146,6 +160,21 @@ namespace Pofi.Tests.Logic
             Assert.IsTrue(http.Urls.Any(u => u.EndsWith("/rpc/redeem_child_code")), "kod sunucuya gitti");
         }
 
+        /// <summary>Denemeden mağaza sürümüne geçen telefonda deneme oturumu açılmaz; saklı gerçek aile oturumu varsa o açılır (29 Aralık 2026).</summary>
+        [Test]
+        public async Task Magaza_surumu_denemeden_kalan_oturumu_acmaz()
+        {
+            RoutedAuthService New(ISecureStore st, bool demo) => new RoutedAuthService(new MockAuthService(st, () => _now), new SupabaseAuthService("https://p.supabase.co", "K", ServerOk(), st, () => _now), st, demo);
+            var store = new MemorySecureStore(); Assert.IsTrue((await New(store, true).SignInWithCodeAsync("B2B2B2")).Ok);
+            Assert.IsNotNull(await New(store, true).RestoreAsync(), "deneme sürümünde deneme oturumu sürer");
+            var shop = New(store, false); Assert.IsNull(await shop.RestoreAsync(), "mağaza sürümünde giriş ekranı açılır");
+            Assert.IsFalse(shop.IsMock); Assert.IsNull(store.Get(MockAuthService.SessionKey), "deneme oturumu kapandı");
+            Assert.IsTrue((await shop.SignInWithCodeAsync("XK7P2Q")).Ok); Assert.IsTrue(shop.IsServer, "gerçek kodla girilir");
+
+            store = new MemorySecureStore(); var family = New(store, true); Assert.IsTrue((await family.SignInWithCodeAsync("XK7P2Q")).Ok); Assert.IsTrue((await family.SignInWithCodeAsync("A1A1A1")).Ok);
+            shop = New(store, false); var back = await shop.RestoreAsync(); Assert.IsNotNull(back, "aile bağlantısı durur, kod yeniden sorulmaz"); Assert.AreEqual("c-real", back.ChildId); Assert.IsTrue(shop.IsServer);
+        }
+
         [Test]
         public async Task Sign_out_forgets_side_but_keeps_nothing_dangling()
         {
@@ -172,6 +201,29 @@ namespace Pofi.Tests.Logic
             Assert.IsNull(auth.Current);
         }
 
+        private sealed class HoldLogout : IHttp
+        {
+            public IHttp Inner; public readonly TaskCompletionSource<bool> Held = new TaskCompletionSource<bool>(), Release = new TaskCompletionSource<bool>();
+            public async Task<HttpReply> SendAsync(string method, string url, IDictionary<string, string> headers, string body, CancellationToken ct)
+            {
+                if (url.EndsWith("/logout")) { Held.TrySetResult(true); await Release.Task; }
+                return await Inner.SendAsync(method, url, headers, body, ct);
+            }
+        }
+
+        [Test]
+        public async Task Cikis_beklerken_yeni_kodla_girilirse_yeni_oturum_silinmez()
+        {
+            var store = new MemorySecureStore(); var http = new HoldLogout { Inner = ServerOk() };
+            var auth = new SupabaseAuthService("https://p.supabase.co", "K", http, store, () => _now);
+            await auth.SignInWithCodeAsync("XK7P2Q");
+            var leave = auth.SignOutAsync(); await http.Held.Task;
+            Assert.IsTrue((await auth.SignInWithCodeAsync("XK7P2Q")).Ok);
+            http.Release.SetResult(true); await leave;
+            Assert.IsNotNull(auth.Current, "geciken çıkış yeni oturumu kapatmaz");
+            Assert.IsNotNull(store.Get(SupabaseAuthService.RefreshKey));
+        }
+
         [Test]
         public async Task Sign_out_without_network_still_forgets_the_device_session()
         {
@@ -186,6 +238,48 @@ namespace Pofi.Tests.Logic
             Assert.IsNull(store.Get(SupabaseAuthService.RefreshKey));
             Assert.IsNull(store.Get(SupabaseAuthService.ChildKey));
             Assert.IsNull(auth.AccessToken);
+        }
+
+        // ------------------------------------------------------------ araya giren sayfa (okul, otel ağı, ebeveyn filtresi)
+
+        [TestCase(200)] [TestCase(400)] [TestCase(401)] [TestCase(403)] [TestCase(451)] [TestCase(511)]
+        public async Task A_network_filter_page_never_ends_the_session(int status)
+        {
+            var store = new MemorySecureStore(); var http = ServerOk(); var now = _now;
+            var auth = new SupabaseAuthService("https://p.supabase.co", "K", http, store, () => now);
+            await auth.SignInWithCodeAsync("XK7P2Q");
+            var refresh = store.Get(SupabaseAuthService.RefreshKey);
+            http.Handler = u => new HttpReply { Status = status, Body = "<html><body>Bu site engellendi</body></html>" };
+            now = now.AddHours(2);
+            Assert.IsFalse(await auth.EnsureFreshAsync());
+            Assert.IsFalse(auth.RefreshRejected, "filtre sayfası oturumu bitirmez");
+            Assert.AreNotEqual(AuthErrorKind.Revoked, await auth.ValidateAsync());
+            Assert.AreEqual(refresh, store.Get(SupabaseAuthService.RefreshKey));
+            var again = new SupabaseAuthService("https://p.supabase.co", "K", http, store, () => now);
+            Assert.IsNotNull(await again.RestoreAsync(), "açılışta da çocuk adasında kalır");
+        }
+
+        [TestCase(200)] [TestCase(403)] [TestCase(404)] [TestCase(511)]
+        public async Task A_network_filter_page_is_not_a_wrong_code(int status)
+        {
+            var page = new HttpReply { Status = status, Body = "<html>Giriş yapın</html>" };
+            var first = new SupabaseAuthService("https://p.supabase.co", "K", new FakeHttp { Handler = u => page }, new MemorySecureStore(), () => _now);
+            Assert.AreEqual(AuthErrorKind.Network, (await first.SignInWithCodeAsync("XK7P2Q")).Error);
+            var http = new FakeHttp { Handler = u => u.EndsWith("/signup") ? new HttpReply { Status = 200, Body = Session } : page };
+            var store = new MemorySecureStore(); var second = new SupabaseAuthService("https://p.supabase.co", "K", http, store, () => _now);
+            for (var i = 0; i < 12; i++) Assert.AreEqual(AuthErrorKind.Network, (await second.SignInWithCodeAsync("XK7P2Q")).Error, "deneme sayılmaz, bekletmez");
+            Assert.IsNull(store.Get(SupabaseAuthService.ChildKey));
+        }
+
+        [Test]
+        public async Task A_key_left_by_a_deleted_app_is_removed_on_first_launch()
+        {
+            var store = new MemorySecureStore(); store.Set(SupabaseAuthService.RefreshKey, "eski");      // iPhone: anahtar zinciri silinmeden kalır
+            var router = new RoutedAuthService(new MockAuthService(store), new SupabaseAuthService("https://p.supabase.co", "K", ServerOk(), store, () => _now), store);
+            Assert.IsNull(await router.RestoreAsync());
+            Assert.IsNull(store.Get(SupabaseAuthService.RefreshKey));
+            await router.SignInWithCodeAsync("XK7P2Q"); router.Server.DropOrphan();
+            Assert.IsNotNull(store.Get(SupabaseAuthService.RefreshKey), "bağlı çocuğun anahtarına dokunulmaz");
         }
 
         // ------------------------------------------------------------ anahtar yenileme / bağlantı kaldırma

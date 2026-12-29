@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -55,6 +56,9 @@ namespace Pofi.UI
         /// <summary>Metin tablosu (tr.json): coach.skip, coach.skip_ask, coach.skip_yes, coach.skip_no (düğme yazıları seslendirilmez).</summary>
         public static Func<string, string> Text = k => k;
         private CanvasGroup _cg, _skipCg, _askCg;
+        /// <summary>İpucu ekranda mı (pencere ya da kutlama arkasında beklerken değil)?</summary>
+        public bool Shown => _cg == null || _cg.alpha > 0.5f;
+        private readonly int _born = ModalMark.Stamp();
         private CandyBanner _bannerBox;
         private RectTransform _skip, _ask;
         private string _caption;
@@ -80,8 +84,9 @@ namespace Pofi.UI
             // fazla kaplıyor"): alt kenarda tek satır, joystick yeri ile eylem tuşunun arasına sığacak genişlikte; sığmazsa yazı küçülür
             var bw = Mathf.Clamp(root.rect.width - 1040f, 820f, 1500f);
             var banner = Candy.Banner(rt, Candy.Blue, "ui_hand", new Vector2(0.5f, 0f), new Vector2(0f, BannerY + BottomStack.Floor), bw, 32, false);
-            banner.SingleLine = true;
+            banner.SingleLine = true; banner.VoiceRoom = !quiet && string.IsNullOrEmpty(step);
             banner.SetText(caption);
+            banner.Rect.anchoredPosition += new Vector2(BottomStack.Shift(root.rect.width, banner.Rect.sizeDelta.x), 0f);
             c._banner = banner.Rect;
             c._bannerBox = banner;
             c._caption = caption;
@@ -100,14 +105,14 @@ namespace Pofi.UI
             c._readFor = spoke ? 1.2f : Mathf.Clamp(words * 0.42f, 2.2f, 4.5f);
             if (c._collapsible)
             {
-                var pill = Candy.Round(rt, Candy.Blue, "ui_hand", 96f, new Vector2(0.5f, 0f), new Vector2(0f, BannerY + BottomStack.Floor), c.Expand);
+                var pill = Candy.Round(rt, Candy.Blue, "ui_hand", 96f, new Vector2(BottomStack.PillX, 0f), new Vector2(0f, BannerY + BottomStack.Floor), c.Expand);
                 c._pill = (RectTransform)pill.transform;
                 c._pillCg = pill.gameObject.AddComponent<CanvasGroup>();
                 c._pillCg.ignoreParentGroups = true;   // ipucu katmanı dokunmayı kapatır; hap dokunulur kalır (görünürlüğü üst grupları izler)
                 if (!string.IsNullOrEmpty(step))
                 {
                     var pb = Ui.Rect(c._pill, "Step", new Vector2(1f, 1f), new Vector2(84f, 48f), new Vector2(18f, 8f));
-                    Candy.Shell(pb, Candy.Orange).raycastTarget = false;
+                    Candy.Plate(pb).raycastTarget = false;
                     Candy.Caption(pb, step, 26, new Vector2(0.5f, 0.5f), new Vector2(84f, 48f), new Vector2(0f, 2f));
                 }
                 c._pill.localScale = Vector3.zero;
@@ -117,7 +122,7 @@ namespace Pofi.UI
             {
                 // sıra göstergesi ("3/7"): çocuk kaçıncı adımda olduğunu görür
                 var badge = Ui.Rect(banner.Rect, "Step", new Vector2(1f, 1f), new Vector2(92f, 54f), new Vector2(-6f, 14f));
-                Candy.Shell(badge, Candy.Orange).raycastTarget = false;
+                Candy.Plate(badge).raycastTarget = false;
                 badge.GetComponent<Image>().raycastTarget = false;
                 Candy.Caption(badge, step, 30, new Vector2(0.5f, 0.5f), new Vector2(92f, 54f), new Vector2(0f, 2f));
             }
@@ -179,7 +184,7 @@ namespace Pofi.UI
                 var fo = c._finger.gameObject.AddComponent<Outline>(); fo.effectColor = new Color(1f, 0.55f, 0.1f); fo.effectDistance = new Vector2(4f, -4f);
                 c._finger.gameObject.AddComponent<Shadow>().effectDistance = new Vector2(4f, -8f);
             }
-            BottomStack.Add(c, 0, () => c == null || c._silent || c._handOnly || c._cg.alpha < 0.1f ? 0f : c._collapsed ? 92f : 86f);
+            BottomStack.Add(c, 0, () => c == null || c._silent || c._handOnly || c._cg.alpha < 0.1f ? 0f : c._collapsed ? 92f : 118f, c._root);      // "Geç" ve adım sayısı şeridin üstüne taşar: haber onların da üstünden başlar
             if (quiet) c.Silence();
             else
             {
@@ -215,6 +220,7 @@ namespace Pofi.UI
             if (_banner == null) return;
             var b = Candy.Pill(_banner, Candy.Orange, Text("coach.skip"), new Vector2(0f, 1f), new Vector2(120f, 50f), new Vector2(58f, 8f), AskSkip, null, 24);
             _skip = (RectTransform)b.transform;
+            var wood = Skin.Load9("gk_nameplate", 48f); if (wood != null && b.targetGraphic is Image bi) { bi.sprite = wood; bi.type = Image.Type.Sliced; bi.pixelsPerUnitMultiplier = 96f / 50f; }
             _skipCg = _skip.gameObject.AddComponent<CanvasGroup>();
             _skipCg.ignoreParentGroups = true;
         }
@@ -256,11 +262,12 @@ namespace Pofi.UI
         }
 
         /// <summary>Dokunulur parçalar (Geç, Kapat/Vazgeç) üst grupların görünürlüğünü izler (hikâye sahnesi arayüzü gizlerken ortada kalmasın).</summary>
+        private static readonly System.Collections.Generic.List<CanvasGroup> Groups = new System.Collections.Generic.List<CanvasGroup>();
         private void FollowParents(CanvasGroup g)
         {
             if (g == null) return;
             var a = 1f;
-            foreach (var p in g.transform.parent.GetComponentsInParent<CanvasGroup>()) { a *= p.alpha; if (p.ignoreParentGroups) break; }
+            g.transform.parent.GetComponentsInParent(false, Groups); foreach (var p in Groups) { a *= p.alpha; if (p.ignoreParentGroups) break; }
             g.alpha = a;
             g.blocksRaycasts = g.interactable = a > 0.5f;
         }
@@ -279,6 +286,29 @@ namespace Pofi.UI
             // tam yataya/dikeye yapışmasın: köşegene yakın açı daha doğal duruyor
             d.Normalize();
             return Vector2.Lerp(d, HandBody.normalized, 0.25f).normalized;
+        }
+
+        private static readonly List<Logic.App.HudRect> Buttons = new List<Logic.App.HudRect>();
+        private static readonly Vector3[] Corners = new Vector3[4];
+        private float _turn, _turnAt = -9f;
+
+        /// <summary>El başka bir düğmeyi örtmeyecek yandan gelir (<see cref="Logic.App.HandPose"/>); yarım saniyede bir yeniden bakılır.</summary>
+        private Vector2 ClearDir(Vector2 target)
+        {
+            var dir = HandDir(target);
+            if (Time.unscaledTime - _turnAt > 0.5f)
+            {
+                _turnAt = Time.unscaledTime; Buttons.Clear(); var o = _root.rect.min;
+                foreach (var b in FindObjectsByType<Button>(FindObjectsSortMode.None))
+                {
+                    if (!b.IsInteractable() || b.transform.IsChildOf(transform)) continue;
+                    ((RectTransform)b.transform).GetWorldCorners(Corners); Vector2 p0 = (Vector2)_root.InverseTransformPoint(Corners[0]) - o, p1 = (Vector2)_root.InverseTransformPoint(Corners[2]) - o;
+                    if (p1.x - p0.x > _root.rect.width * 0.7f && p1.y - p0.y > _root.rect.height * 0.7f) continue;      // pencerenin arkasındaki karartma da düğmedir
+                    Buttons.Add(new Logic.App.HudRect(Mathf.Min(p0.x, p1.x), Mathf.Min(p0.y, p1.y), Mathf.Max(p0.x, p1.x), Mathf.Max(p0.y, p1.y)));
+                }
+                _turn = Logic.App.HandPose.Turn(target.x, target.y, dir.x, dir.y, TipOffset, 170f, 50f, Buttons, _root.rect.width, _root.rect.height);
+            }
+            return Quaternion.Euler(0f, 0f, _turn) * dir;
         }
 
         private Vector2 ToCanvas(Vector2 screen) => SafeArea.FromBottomLeft(_root, screen);
@@ -326,8 +356,18 @@ namespace Pofi.UI
 
         private void Update()
         {
+            if (_cg != null && !_silent)
+            {
+                var hid = Id != ChestMoment.TipId && Id != Screens.LevelUpCelebration.TipId && ChestMoment.AnyMoment || ModalMark.AnyAfter(_born);
+                _cg.alpha = hid ? 0f : 1f;
+                if (hid)      // kutlama ya da pencere arkasında görünmezken süresi işlemez: çocuk görmeden bitmesin
+                {
+                    if (_skip != null) FollowParents(_skipCg);
+                    if (_ask != null) FollowParents(_askCg);
+                    return;
+                }
+            }
             _life += Time.unscaledDeltaTime;
-            if (_cg != null && !_silent) _cg.alpha = Id != ChestMoment.TipId && ChestMoment.AnyMoment ? 0f : 1f;
             UpdateIdle();
             if (_asking) { _life = 0f; if (_bannerCg != null) _bannerCg.alpha = 1f; }   // soru açıkken yazı küçülmez
             UpdateCollapse();
@@ -381,7 +421,7 @@ namespace Pofi.UI
             var aim = p;
             if (_gesture == Logic.App.TipGesture.Tap)
             {
-                var dir = HandDir(a);
+                var dir = ClearDir(a);
                 p = a + dir * TipOffset;
                 _finger.localRotation = Quaternion.Euler(0f, 0f, Vector2.SignedAngle(HandBody, dir));
                 _finger.anchoredPosition = p + dir * 18f * (1f - press);
@@ -455,7 +495,7 @@ namespace Pofi.UI
                 if (!_collapsed && sc <= 0.001f) _pill.gameObject.SetActive(false);
                 // üst grupları izle (hikâye sahnesi adanın arayüzünü gizlerken hap ortada kalmasın)
                 var a = 1f;
-                foreach (var g in GetComponentsInParent<CanvasGroup>()) { if (g == _pillCg) continue; a *= g.alpha; if (g.ignoreParentGroups) break; }
+                GetComponentsInParent(false, Groups); foreach (var g in Groups) { if (g == _pillCg) continue; a *= g.alpha; if (g.ignoreParentGroups) break; }
                 _pillCg.alpha = a;
                 _pillCg.blocksRaycasts = _pillCg.interactable = a > 0.5f && _collapsed;
             }

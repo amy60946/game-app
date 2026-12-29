@@ -46,11 +46,11 @@ namespace Pofi.World
             var key = WearFit.BodyKey(_petId, stage == GrowthStage.Yavru); _body = Fit.Has(key) ? key : null;
             // yerleşim dinlenme duruşunda (kurallar bu duruşta ölçüldü); bitince o anki animasyon duruşu geri gelir
             var rest = pet.GetComponentInChildren<RestPose>();
-            var hold = rest != null ? rest.Hold() : default;
+            var hold = rest != null ? rest.Hold() : default; List<Vector3> hard = null; var hardKey = ""; List<Vector3> hat = null; var hatKey = ""; var list = new List<ItemDef>();
             try
             {
                 Capture(pet, root);
-                var list = new List<ItemDef>();
+                list.Clear();
                 foreach (var item in items) if (item != null) list.Add(item);
                 BuildBase(pet, root, list);
                 foreach (var item in list)
@@ -60,10 +60,14 @@ namespace Pofi.World
                     if (!fit.Allowed) continue;
                     Build(pet, root, item, fit.Variant ?? "normal");
                 }
+                var fur = _body != null ? BodyOf(pet) : null;
+                if (FurLayers.Has(fur)) { hard = new List<Vector3>(); foreach (var tag in pet.GetComponentsInChildren<RealCosmetic>()) if (!gone.Contains(tag)) foreach (var mf in tag.GetComponentsInChildren<MeshFilter>()) { var c0 = hard.Count; BodyTuck.Sample(fur, mf, hard); if (hard.Count > c0) hardKey += "/" + tag.name; } }
+                if (fur != null) foreach (var tag in pet.GetComponentsInChildren<RealCosmetic>()) if (!gone.Contains(tag) && list.Exists(i => i != null && i.Slot == "head" && i.Id == tag.name && !OpenHats.Contains(i.Id))) foreach (var mf in tag.GetComponentsInChildren<MeshFilter>()) { hat = hat ?? new List<Vector3>(); BodyTuck.Sample(fur, mf, hat); hatKey = tag.name; }
             }
             finally { hold.Dispose(); }
-            if (_body != null) { var wear = new List<SkinnedMeshRenderer>(); foreach (var tag in pet.GetComponentsInChildren<RealCosmetic>()) if (!gone.Contains(tag) && !SkinTrims.Contains(tag.name)) foreach (var sw in tag.GetComponentsInChildren<SkinnedMeshRenderer>()) if (!wear.Contains(sw)) wear.Add(sw); BodyTuck.Fit(BodyOf(pet), wear); }
+            if (_body != null) { var wear = new List<SkinnedMeshRenderer>(); foreach (var tag in pet.GetComponentsInChildren<RealCosmetic>()) if (!gone.Contains(tag) && !SkinTrims.Contains(tag.name)) foreach (var sw in tag.GetComponentsInChildren<SkinnedMeshRenderer>()) if (!wear.Contains(sw)) wear.Add(sw); BodyTuck.Fit(BodyOf(pet), wear, hard, hardKey, list.Exists(i => i != null && HandCovers.Contains(i.Id)), hat, hatKey, Fit.EyeLine(_body)); }
             foreach (var c in root.GetComponentsInChildren<Collider>()) Object.Destroy(c);
+            foreach (var tag in pet.GetComponentsInChildren<RealCosmetic>()) if (!gone.Contains(tag)) foreach (var x in tag.GetComponentsInChildren<Renderer>()) ItemWeave.Fit(x);
         }
 
         // ---- temel giysi (kullanıcı, 23 Ekim 2026: "karakter kıyafetsiz kalmasın"): Okti hep sarı tişört + mercan şortla görünür.
@@ -82,10 +86,14 @@ namespace Pofi.World
             // vücudun üstünde örülen aksesuarlar (art/code3d/okti_takilar.py): bant, pelerin, bere yüzeyi izler
             // 24 Aralık 2026: gözlük, maske ve çim etek her bedenin yüzüne ve beline göre (art/code3d/yuze_sar.py)
             "glasses_round", "glasses_sun", "glasses_star", "glasses_heart", "glasses_nose", "glasses_snorkel", "mask_hero", "outfit_hula",
-            "hat_flowers", "hat_leaf", "glasses_swim", "cape_leaf", "bag_shell", "bracelet_rope", "cape_hero", "set_star_cape", "scarf_knit", "sash_belt", "hat_beanie", "headphones" };
+            "hat_flowers", "hat_leaf", "hat_star_antenna", "glasses_swim", "cape_leaf", "bag_shell", "bracelet_rope", "cape_hero", "set_star_cape", "scarf_knit", "sash_belt", "hat_beanie", "headphones" };
 
         /// <summary>Deriyi örtmeyen, yalnız süsleyen aksesuarlar: altlarındaki deri içeri çekilmez (gözlük camının içi çukurlaşmasın).</summary>
-        private static readonly HashSet<string> SkinTrims = new HashSet<string> { "glasses_round", "glasses_sun", "glasses_star", "glasses_heart", "glasses_nose", "glasses_snorkel", "mask_hero", "outfit_hula", "hat_flowers", "hat_leaf", "glasses_swim", "cape_leaf", "bag_shell", "bracelet_rope", "cape_hero", "set_star_cape", "scarf_knit", "sash_belt", "hat_beanie", "headphones", "back_star_cape" };
+        /// <summary>İçi görünen ya da başa gömülü duran başlık: altındaki baş çekilmez.</summary>
+        private static readonly HashSet<string> OpenHats = new HashSet<string> { "hat_fishbowl", "hat_astro_helmet", "hat_pilot_goggles", "hat_star_antenna" };
+        /// <summary>Eli tamamen örten: içindeki el küçülür, parmaklar dışarı çıkmaz.</summary>
+        private static readonly HashSet<string> HandCovers = new HashSet<string> { "glove_mitten" };
+        private static readonly HashSet<string> SkinTrims = new HashSet<string> { "glasses_round", "glasses_sun", "glasses_star", "glasses_heart", "glasses_nose", "glasses_snorkel", "mask_hero", "outfit_hula", "hat_flowers", "hat_leaf", "hat_star_antenna", "glasses_swim", "cape_leaf", "bag_shell", "bracelet_rope", "cape_hero", "set_star_cape", "scarf_knit", "sash_belt", "hat_beanie", "headphones", "back_star_cape" };
 
         private static void BuildBase(Transform pet, Transform root, List<ItemDef> items)
         {
@@ -235,7 +243,7 @@ namespace Pofi.World
         /// <summary>Giydirilen karakterin bedeni (yavru, genc, pet_14 … pet_17); oyundan kalkan eski petlerde null.</summary>
         private static string _body;
         /// <summary>Dosyada ters dönük eşyalar: sırt çantasının cebi önde, askıları arkada modellenmiş → petin sırtında askılar gövdeye dönsün.</summary>
-        private static readonly HashSet<string> Reversed = new HashSet<string> { "backpack_small" };
+        private static readonly HashSet<string> Reversed = new HashSet<string> { "backpack_small", "badge_patch", "hand_flag" };      // rozetin yüzü arkadan bakana, bayrak dışa
         /// <summary>Dönen parçası olan eşyalar (Items/&lt;id&gt;/&lt;id&gt;_spin): derece/sn.</summary>
         private static readonly Dictionary<string, float> SpinSpeed = new Dictionary<string, float> { ["hat_propeller"] = 620f, ["hat_fishbowl"] = 40f };
 

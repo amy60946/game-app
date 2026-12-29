@@ -19,6 +19,10 @@ namespace Pofi.Screens
         private InputField _input;
         private Text _status;
         private bool _sending;
+        private int _loadTurn, _shownTurn, _voiceTurn;   // sırası geçen yanıt (eski liste, eski ses) ekrana yazılmaz
+        private readonly Dictionary<string, Object> _media = new Dictionary<string, Object>();   // indirilen resim ve sesler: ekran kapanınca bellekten de gider
+
+        private void OnDestroy() { foreach (var o in _media.Values) if (o != null) Destroy(o); }
         private static readonly Dictionary<string, string> StickerIcons = new Dictionary<string, string>
         {
             { "heart", "ui_heart" }, { "star", "ui_star" }, { "party", "ui_gift" }, { "thumbs_up", "ui_check" }, { "love_you", "ui_heart" },
@@ -40,35 +44,43 @@ namespace Pofi.Screens
 
         private async void Load()
         {
-            var list = await App.RefreshMail();
-            await App.RefreshGifts();
+            var app = App; var st = app.State; var turn = ++_loadTurn;
+            var list = await app.RefreshMail();
+            await app.RefreshGifts();
             if (this == null) return;
             if (list == null && App.PendingGifts.Count == 0) { _status.text = T("mail.offline"); return; }
-            Render(list ?? new List<MailMessage>());
-            if (list == null) return;
+            if (turn <= _shownTurn) { if (_drawn != null && _drawnGifts != App.PendingGifts.Count) Render(_drawn); return; }      // daha yeni liste ekrana geldi: eskisi ne çizilir ne okundu sayılır
+            _shownTurn = turn; Render(list ?? new List<MailMessage>()); Read(list, st);
+        }
+
+        /// <summary>Ekranda çizilen mektuplar okundu olur (hepsi çizilir: <see cref="MailBox.Shown"/> en eski okunmamıştan başlar).</summary>
+        private async void Read(List<MailMessage> list, Logic.State.GameState st)
+        {
+            var app = App; if (list == null) return;
             if (MailBox.UnreadCount(list) > 0)
             {
-                // Yalnız ekranda gösterilen (en yeni 60) mesajlar okundu olur: gösterilen en yeni mesajın zamanına kadar
-                var shown = list.Skip(System.Math.Max(0, list.Count - 60)).ToList();
-                var until = shown.Count > 0 ? shown.Max(m => m.CreatedAt) : (System.DateTime?)null;
+                var until = (System.DateTime?)MailBox.Shown(list).Max(m => m.CreatedAt);
                 int? n;
-                try { n = await App.Mail.MarkReadAsync(until); } catch (System.Exception) { return; }   // çevrimdışı: sonra yeniden denenir
-                if (n == null || this == null) return;   // hata: sayaç değişmez
-                App.MailRead();
+                try { n = await app.Mail.MarkReadAsync(until); } catch (System.Exception) { return; }   // çevrimdışı: sonra yeniden denenir
+                if (n == null || app == null || !ReferenceEquals(st, app.State)) return;   // hata ya da başka çocuk: sayaç değişmez
+                app.MailRead(until);   // çocuk bu arada adaya dönse de okundu: kutunun bayrağı iner
             }
         }
 
+        private List<MailMessage> _drawn; private int _drawnGifts;      // ekrandaki liste ve paket sayısı: geç gelen hediye de çizilsin
+
         private void Render(List<MailMessage> list)
         {
+            _drawn = list; _drawnGifts = App.PendingGifts.Count;
             Ui.Clear(_list);
             var gifts = App.PendingGifts.ToList();
             _status.gameObject.SetActive(list.Count == 0 && gifts.Count == 0);
             if (list.Count == 0) _status.text = T("mail.empty");
             foreach (var g in gifts) GiftCard(g);   // ebeveynin hediye paketleri en üstte (ParentApp, 27 Ekim 2026)
-            foreach (var m in list.Skip(System.Math.Max(0, list.Count - 60))) Bubble(m);
+            foreach (var m in MailBox.Shown(list)) Bubble(m);
             Canvas.ForceUpdateCanvases();
             var sr = _list.GetComponentInParent<ScrollRect>();
-            if (sr != null) sr.verticalNormalizedPosition = 0f;   // en yeni altta
+            if (sr != null) sr.verticalNormalizedPosition = gifts.Count > 0 ? 1f : 0f;   // en yeni altta; açılmamış hediye varsa liste ondan başlar (26 Aralık 2026: paket üstte, ekranın dışında kalıyordu)
         }
 
         /// <summary>
@@ -92,10 +104,11 @@ namespace Pofi.Screens
             var textW = width - 250f - 300f;
             // gönderenin Okti yüzü "kimden" satırının başında (ortak durumlar.md §6a; alan yoksa varsayılan Okti)
             const float face = 76f;
-            var fromW = textW - face - 12f;
+            var fromW = width - 250f - face - 12f - 40f;      // "kimden" satırı düğmenin üstünde: tek satıra sığar
             Ui.ParentAvatar(box, g.FromAvatar, new Vector2(0f, 1f), face, new Vector2(250f + face * 0.5f, -50f));
-            Ui.Label(box, T("mailgift.from", App.FromLabel(g.FromName)), Th.Font(36), Theme.Hex("#8A4F0E"), new Vector2(0f, 1f), new Vector2(fromW, 56f),
+            var fl = Ui.Label(box, T("mailgift.from", App.FromLabel(g.FromName)), Th.Font(36), Theme.Hex("#8A4F0E"), new Vector2(0f, 1f), new Vector2(fromW, 56f),
                 FontStyle.Bold, TextAnchor.MiddleLeft, new Vector2(250f + face + 12f + fromW * 0.5f, -50f));
+            Ui.FitDown(fl, 20);      // tek satır: iPad'de iki satıra taşıp eşya adına biniyordu
             Ui.Label(box, item.Name, Th.Font(44), Theme.Hex("#3A2508"), new Vector2(0f, 1f), new Vector2(textW, 64f),
                 FontStyle.Bold, TextAnchor.MiddleLeft, new Vector2(250f + textW * 0.5f, -110f));
             if (note != null)
@@ -187,7 +200,9 @@ namespace Pofi.Screens
             var labeled = size >= 140f;
             var y = labeled ? 0.6f : 0.5f;
             var k = labeled ? 1f : 1.18f;
-            if (StickerIcons.TryGetValue(key ?? "", out var icon)) Ui.IconImage(c, icon, new Vector2(0.5f, y), size * 0.55f * k);
+            var pic = Ui.Icon("stk_" + key) != null ? "stk_" + key : StickerIcons.TryGetValue(key ?? "", out var own) ? own : null;
+            if (pic != null) { disc.color = Color.clear; Ui.IconImage(c, pic, new Vector2(0.5f, labeled ? 0.62f : 0.5f), size * (labeled ? 0.72f : 0.94f)); }      // resmin kendisi çıkartma: arkasına disk konmaz
+            else if (StickerIcons.TryGetValue(key ?? "", out var icon)) Ui.IconImage(c, icon, new Vector2(0.5f, y), size * 0.55f * k);
             else if (StickerFace.For(key) is Sprite face)
             {
                 var f = Ui.Rect(c, "Face", new Vector2(0.5f, y), new Vector2(size * 0.58f * k, size * 0.58f * k));
@@ -198,12 +213,12 @@ namespace Pofi.Screens
 
         private void BuildReply(bool write)
         {
-            var bar = Ui.Rect(Root, "Reply", new Vector2(0.5f, 0f), new Vector2(Mathf.Min(1500f, Ui.CanvasWidth(Root) - 60f), write ? 290f : 180f), new Vector2(0f, write ? 169f : 114f));
+            var bar = Ui.Rect(Root, "Reply", new Vector2(0.5f, 0f), new Vector2(Mathf.Min(1500f, Ui.CanvasWidth(Root) - 60f), write ? 312f : 180f), new Vector2(0f, write ? 180f : 114f));
             Page.Sheet(bar).raycastTarget = true;
             for (var i = 0; i < MailBox.Stickers.Length; i++)
             {
                 var key = MailBox.Stickers[i].Key;
-                var x = (i + 0.5f) / MailBox.Stickers.Length;
+                var x = 0.03f + 0.94f * (i + 0.5f) / MailBox.Stickers.Length;      // ilk ve son yüz kâğıdın kenarına değmesin
                 var holder = Ui.Rect(bar, "S" + i, new Vector2(x, write ? 0.7f : 0.5f), new Vector2(118f, 118f));
                 Sticker(holder, key, new Vector2(0.5f, 0.5f), 104f);
                 var hit = holder.gameObject.AddComponent<Image>(); hit.color = new Color(1f, 1f, 1f, 0.001f);
@@ -213,8 +228,9 @@ namespace Pofi.Screens
                 b.onClick.AddListener(() => Send(MailBox.Sticker, key));
             }
             if (!write) return;
-            _input = Ui.Input(bar, Th, T("mail.write"), new Vector2(0.4f, 0.24f), new Vector2(1000f, 96f), MailBox.ChildTextMax, InputField.ContentType.Standard, 40);
-            Ui.Button(bar, Th, T("mail.send"), new Vector2(0.86f, 0.24f), new Vector2(260f, 96f), () => Send(MailBox.Text, _input.text), true, default, 40, false);
+            _input = Ui.Input(bar, Th, T("mail.write"), new Vector2(0.4f, 0.25f), new Vector2(1000f, 118f), MailBox.ChildTextMax, InputField.ContentType.Standard, 40);
+            KeyboardLift.On(bar, (RectTransform)_input.transform);
+            Ui.Button(bar, Th, T("mail.send"), new Vector2(0.86f, 0.25f), new Vector2(260f, 118f), () => Send(MailBox.Text, _input.text), true, default, 40, false);
         }
 
         private async void Send(string kind, string body)
@@ -226,22 +242,31 @@ namespace Pofi.Screens
                 Toast.Post(App.Overlay.transform, Th, err == "empty" ? T("mail.err_empty") : err == "too_long" ? T("mail.err_too_long") : T("mail.err_not_allowed"));
                 return;
             }
-            _sending = true;
+            _sending = true; var app = App; var st = app.State;
             MailSend r;
-            try { r = await App.Mail.SendAsync(kind, kind == MailBox.Text ? body.Trim() : body); }
+            try { r = await app.Mail.SendAsync(kind, kind == MailBox.Text ? body.Trim() : body); }
             catch (System.Exception) { r = new MailSend { Ok = false, Error = "offline" }; }
             finally { _sending = false; }
+            if (r.Ok && st != null && ReferenceEquals(st, app.State)) app.RecordActivity("mail_sent");      // çocuk yanıtı beklemeden adaya dönse de sayılır
             if (this == null) return;
             if (!r.Ok) { Toast.Post(App.Overlay.transform, Th, T(r.Error == "offline" ? "mail.offline" : "mail.err_server")); return; }
             Audio.Sfx.Play(Audio.SfxKind.Whoosh);
-            if (_input != null && kind == MailBox.Text) _input.text = "";
-            App.RecordActivity("mail_sent");
+            if (_input != null && kind == MailBox.Text && _input.text == body) _input.text = "";      // bu arada yeni bir şey yazmaya başladıysa silinmez
+            var turn = ++_loadTurn;
             var list = await App.RefreshMail();
-            if (this != null && list != null) Render(list);
+            if (this != null && list != null && turn > _shownTurn) { _shownTurn = turn; Render(list); Read(list, App.State); }
         }
 
         private async void LoadPhoto(string path, RawImage img, Text hint)
         {
+            void Put(Texture tex)
+            {
+                img.texture = tex; img.color = Color.white; hint.gameObject.SetActive(false);
+                var rt = img.rectTransform; var k = Mathf.Min(rt.sizeDelta.x / tex.width, rt.sizeDelta.y / tex.height);
+                rt.sizeDelta = new Vector2(tex.width * k, tex.height * k);
+            }
+            if (string.IsNullOrEmpty(path)) { hint.text = T("mail.photo_later"); return; }      // yolu boş gelen fotoğraf
+            if (_media.TryGetValue(path, out var had) && had is Texture old) { Put(old); return; }      // liste yeniden çizilince aynı fotoğraf yeniden inmez
             var url = await App.Mail.MediaUrlAsync(path);
             if (this == null || img == null) return;
             if (url == null) { hint.text = T("mail.photo_later"); return; }
@@ -251,10 +276,9 @@ namespace Pofi.Screens
                 while (!op.isDone) await System.Threading.Tasks.Task.Yield();
                 if (this == null || img == null) return;
                 if (req.result != UnityWebRequest.Result.Success) { hint.text = T("mail.photo_later"); return; }
-                var tex = DownloadHandlerTexture.GetContent(req);
-                img.texture = tex; img.color = Color.white; hint.gameObject.SetActive(false);
-                var rt = img.rectTransform; var k = Mathf.Min(rt.sizeDelta.x / tex.width, rt.sizeDelta.y / tex.height);
-                rt.sizeDelta = new Vector2(tex.width * k, tex.height * k);
+                Object got = DownloadHandlerTexture.GetContent(req);
+                if (_media.TryGetValue(path, out var twin)) { Destroy(got); got = twin; } else _media[path] = got;
+                Put((Texture)got);
             }
         }
 
@@ -262,18 +286,20 @@ namespace Pofi.Screens
 
         private async void PlayVoice(string path)
         {
+            var turn = ++_voiceTurn;
+            if (string.IsNullOrEmpty(path)) { Toast.Post(App.Overlay.transform, Th, T("mail.voice_later")); return; }
+            void Play(AudioClip clip) { if (_voice == null) _voice = gameObject.AddComponent<AudioSource>(); _voice.clip = clip; _voice.Play(); }
+            if (_media.TryGetValue(path, out var had) && had is AudioClip old) { Play(old); return; }
             var url = await App.Mail.MediaUrlAsync(path);
-            if (this == null) return;
+            if (this == null || turn != _voiceTurn) return;   // bu arada başka sesli mektuba dokunuldu
             if (url == null) { Toast.Post(App.Overlay.transform, Th, T("mail.voice_later")); return; }
             using (var req = UnityWebRequestMultimedia.GetAudioClip(url, AudioType.UNKNOWN))
             {
                 var op = req.SendWebRequest();
                 while (!op.isDone) await System.Threading.Tasks.Task.Yield();
-                if (this == null) return;
+                if (this == null || turn != _voiceTurn) return;
                 if (req.result != UnityWebRequest.Result.Success) { Toast.Post(App.Overlay.transform, Th, T("mail.voice_later")); return; }
-                var clip = DownloadHandlerAudioClip.GetContent(req);
-                if (_voice == null) _voice = gameObject.AddComponent<AudioSource>();
-                _voice.clip = clip; _voice.Play();
+                var clip = DownloadHandlerAudioClip.GetContent(req); _media[path] = clip; Play(clip);
             }
         }
     }

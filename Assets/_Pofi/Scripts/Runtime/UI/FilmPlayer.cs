@@ -26,7 +26,7 @@ namespace Pofi.UI
             ("film_4_misafir", 1.06f, -1.5f, 0f, 1f, 0f, 0f, 1),
             ("film_3_sis", 1.1f, -1.5f, 1f, 1f, 0f, 0f, 1),   // son cümle: sis nefes alıyor, hapşırık adada (ch1_open)
         };
-        private const float ShotSeconds = 8f, Breath = 0.7f, CrossFade = 1.1f, MaxCrop = 0.1f;
+        private const float ShotSeconds = 8f, Breath = 0.7f, CrossFade = 1.1f, MaxCrop = 0.1f, WideCrop = 0.205f;      // telefon (2,17:1) resimden geniştir: üstten alttan kırpılır, yanda dikiş kalmaz
         private const float Aspect = 1376f / 768f;   // film görselleri 1376×768
 
         public static bool Playing { get; private set; }
@@ -64,7 +64,7 @@ namespace Pofi.UI
             var root = Ui.Fill(overlay, "Film");
             root.SetAsLastSibling();
             var p = root.gameObject.AddComponent<FilmPlayer>();
-            p._root = root; p._th = th; p._scene = intro; p._band = band; p._petName = petName ?? ""; p._done = done;
+            p._root = root; p._th = th; p._scene = intro; p._band = band; p._petName = petName ?? ""; p._done = done ?? (() => { });   // Defter'den yeniden izlerken bitişte yapılacak iş yok; film yine kapanır
             p.Build(skipText, goText);
             p.Layout();
             Playing = true; _current = p; Audio.Music.Scene(true);
@@ -92,7 +92,7 @@ namespace Pofi.UI
             var sg = _shade.gameObject.AddComponent<RawImage>(); sg.raycastTarget = false; sg.texture = Fade(); sg.color = new Color(0f, 0f, 0f, 0.5f);
             _sub = Ui.Label(_root, "", _th.Font(52), Color.white, new Vector2(0.5f, 0f), new Vector2(1700f, 200f), FontStyle.Bold, TextAnchor.MiddleCenter, new Vector2(0f, 120f));
             _sub.horizontalOverflow = HorizontalWrapMode.Wrap; _sub.verticalOverflow = VerticalWrapMode.Truncate;
-            _voice = VoiceButton.Attach(_sub.rectTransform);   // sesli okuma hoparlörü altyazının sağ üstünde
+            _voice = VoiceButton.Attach(_sub.rectTransform); _voice.Line = true;   // sesli okuma hoparlörü altyazının sağ üstünde
             var sh = _sub.gameObject.AddComponent<Shadow>(); sh.effectColor = new Color(0f, 0f, 0f, 0.6f); sh.effectDistance = new Vector2(0f, -4f);
             var skip = Ui.Button(_root, _th, skipText, new Vector2(1f, 1f), new Vector2(220f, 76f), Finish, false, new Vector2(-160f, -60f), 34, false);
             skip.transform.SetAsLastSibling();
@@ -170,6 +170,7 @@ namespace Pofi.UI
 
         private void SetShot(int i)
         {
+            if (_shot >= 0) _fades[_layer].alpha = 1f;   // çocuk hızlı geçerse yarım kalan geçiş ekranı karartmasın
             _shot = i; _shotT = 0f; _layer ^= 1;
             _layerShot[_layer] = i; _layerT[_layer] = 0f;
             var art = Ui.Art("Art/" + Shots[i].Img);
@@ -192,15 +193,15 @@ namespace Pofi.UI
             var aspect = art != null ? art.rect.width / art.rect.height : Aspect;
             // ekranı kaplayan boy, ama hiçbir eksende görselin %10'undan fazlası dışarıda kalmaz
             var cover = Mathf.Max(_areaW, _areaH * aspect);
-            var limit = Mathf.Min(_areaW, _areaH * aspect) / (1f - MaxCrop);
+            var crop = _areaW > _areaH * aspect ? WideCrop : MaxCrop; var limit = Mathf.Min(_areaW, _areaH * aspect) / (1f - crop);
             var baseW = Mathf.Min(cover, limit);
             // Ken Burns yakınlaşması kırpma sınırını aşmaz (en çok %14)
-            var zoom = Mathf.Lerp(s.S0, s.S1, Mathf.Min(e, 1.4f));
-            var w = Mathf.Min(baseW * Mathf.Lerp(1f, zoom, 0.6f), Mathf.Min(_areaW, _areaH * aspect) / (1f - MaxCrop - 0.04f));
+            var zoom = Mathf.LerpUnclamped(s.S0, s.S1, Mathf.Min(e, 1.4f));
+            var w = Mathf.Min(baseW * Mathf.Lerp(1f, zoom, 0.6f), Mathf.Min(_areaW, _areaH * aspect) / (1f - crop - 0.04f));
             var h = w / aspect;
             var mx = Mathf.Abs(w - _areaW) * 0.5f; var my = Mathf.Abs(h - _areaH) * 0.5f;
-            var x = Mathf.Clamp(Mathf.Lerp(s.X0, s.X1, e) / 100f * w, -mx, mx);
-            var y = Mathf.Clamp(Mathf.Lerp(s.Y0, s.Y1, e) / 100f * h, -my, my);
+            var x = Mathf.Clamp(Mathf.LerpUnclamped(s.X0, s.X1, e) / 100f * w, -mx, mx);
+            var y = Mathf.Clamp(Mathf.LerpUnclamped(s.Y0, s.Y1, e) / 100f * h, -my, my);
             var rt = _imgs[layer].rectTransform;
             rt.sizeDelta = new Vector2(w, h);
             rt.anchoredPosition = _areaC + new Vector2(x, y);
@@ -230,7 +231,7 @@ namespace Pofi.UI
             {
                 _shown += dt * 36f;
                 var n = Mathf.Min(_full.Length, (int)_shown);
-                _sub.text = _full.Substring(0, n);
+                if (_sub.text.Length != n) _sub.text = _full.Substring(0, n);
                 if (n >= _full.Length) _typing = false;
                 return;
             }

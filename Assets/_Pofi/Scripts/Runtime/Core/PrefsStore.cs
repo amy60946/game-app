@@ -55,6 +55,8 @@ namespace Pofi.Core
 #endif
         }
 
+        public bool Exists(string key) => PlayerPrefs.HasKey(key);
+
         public void Delete(string key)
         {
             TryWrite(() =>

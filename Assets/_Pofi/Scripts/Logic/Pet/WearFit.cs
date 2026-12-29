@@ -21,7 +21,7 @@ namespace Pofi.Logic.Pet
         }
 
         private readonly Dictionary<string, Spot> _spots = new Dictionary<string, Spot>();
-        private readonly Dictionary<string, float> _bodies = new Dictionary<string, float>();
+        private readonly Dictionary<string, float> _bodies = new Dictionary<string, float>(), _eyes = new Dictionary<string, float>();
 
         public IEnumerable<string> Bodies => _bodies.Keys;
 
@@ -36,6 +36,7 @@ namespace Pofi.Logic.Pet
             {
                 var i = p.Name.IndexOf(':'); if (i <= 0 || !(p.Value is JArray a)) continue;
                 if (p.Name.EndsWith(":_boy", StringComparison.Ordinal)) { if (a.Count == 2) fit._bodies[p.Name.Substring(0, i)] = (float)a[1]; continue; }
+                if (p.Name.EndsWith(":_goz", StringComparison.Ordinal)) { if (a.Count == 2) fit._eyes[p.Name.Substring(0, i)] = (float)a[1]; continue; }
                 if (a.Count == 5) fit._spots[p.Name] = new Spot((string)a[0], (float)a[1], (float)a[2], (float)a[3], (float)a[4]);
             }
             return fit;
@@ -44,6 +45,8 @@ namespace Pofi.Logic.Pet
         public bool Has(string body) => body != null && _bodies.ContainsKey(body);
         /// <summary>Kalça ile baş kemiği arasındaki uzaklığın karakterin boyuna oranı (oyunda boy bundan bulunur).</summary>
         public float Spine(string body) => _bodies[body];
+        /// <summary>Gözün üst çizgisi, baş kemiğinden yukarı (kalça ile baş arasına oranla). Şapkanın altında yalnız bunun üstü içeri çekilir.</summary>
+        public float EyeLine(string body) => body != null && _eyes.TryGetValue(body, out var e) ? e : 9f;
         public bool TryGet(string body, string item, out Spot spot) => _spots.TryGetValue(body + ":" + item, out spot);
     }
 }

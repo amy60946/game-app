@@ -37,7 +37,7 @@ namespace Pofi.Core
                         break;
                     case "pick":        // ad Okti olur, hoş geldin hediyesi verilir (ad ekranı yok)
                         PetChange.Choose(app.State, arg, app.Data, app.Starter);
-                        app.Save(); app.Route();
+                        app.Save(); app.EnterIsland();
                         break;
                     case "name":        // eski çekim betikleri için: ad hep Okti (24 Ekim 2026), verilen ad yok sayılır
                         PetRoster.FixName(app.State, app.Starter, app.Data);
@@ -77,6 +77,10 @@ namespace Pofi.Core
                         Debug.Log($"[PofiDebug] pink={bad.Count}/{all} {string.Join(", ", System.Linq.Enumerable.Take(System.Linq.Enumerable.Distinct(bad), 12))}");
                         break;
                     }
+                    case "break":       // sahne emniyeti: break <adım> (sıradaki sahne bilerek kırılır) | break state (ada kilitli mi)
+                        if (int.TryParse(arg, out var brk)) Screens.MapScreen.DebugBreak = brk;
+                        Debug.Log("[PofiDebug] kilit " + Object.FindAnyObjectByType<Screens.MapScreen>()?.DebugLock);
+                        break;
                     case "season":      // görsel deneme: autumn | winter | spring | summer | holiday | auto (adaya yeniden girince)
                         World.SeasonLook.Override = arg == "auto" ? null : arg;
                         break;
@@ -106,10 +110,14 @@ namespace Pofi.Core
                         var (hw, hh) = Logic.Home.HomeLayout.Size(exp);
                         foreach (var it in Logic.Home.HomeLayout.Unplaced(app.State, app.Data))
                         {
-                            var done = false;
+                            var done = false; var asked = System.Array.IndexOf(arg.Split(' '), it.Id) >= 0;
+                            for (var again = 0; again < 2 && !done; again++)
+                            {
+                            if (again == 1) { if (!asked || app.State.Home.Count == 0) break; Logic.Home.HomeLayout.Remove(app.State, app.State.Home[0].ItemId); }     // ev dolu: istenen eşyaya en eski eşya yer açar
                             for (var yy = hh - 1; yy >= 0 && !done; yy--)
                             for (var xx = 0; xx < hw && !done; xx++)
                                 done = Logic.Home.HomeLayout.Place(app.State, it, xx, yy, exp) == Logic.Home.PlaceResult.Ok;
+                            }
                         }
                         app.Save(); app.Route();
                         break;
@@ -172,6 +180,14 @@ namespace Pofi.Core
                             }
                         }
                         break;
+                    case "push":        // iPhone izin penceresi denemesi: push ask (sunucuya bir şey gitmez) | push state | push test [new]: soru akışı deneme kodunda da çalışır
+                        if (arg.StartsWith("test")) { app.PushTest = true; if (arg == "test new" && app.State != null) app.State.Push = new Logic.App.ChildPushState(); }
+                        if (arg == "ask") PushBridge.Request(true, (token, why) => Debug.Log("[push] anahtar " + (token != null) + " neden " + (why ?? "-")), true);
+                        else Debug.Log("[push] yerel " + PushBridge.Native + " derleme " + (app.Server != null && app.Server.Push) + " açık " + app.PushAvailable + " sırası " + app.PushOfferDue + " " + Newtonsoft.Json.JsonConvert.SerializeObject(app.State?.Push));
+                        break;
+                    case "pushcard":    // çocuğa bildirim sorusu (görünüş denemesi)
+                        Object.FindAnyObjectByType<Screens.MapScreen>()?.DebugPushCard();
+                        break;
                     case "news":        // Mavi'nin yeni görev haberi denemesi
                         Object.FindAnyObjectByType<Screens.MapScreen>()?.MaviNews(app.Loc.Get("mavi.news_many", 2));
                         break;
@@ -217,49 +233,67 @@ namespace Pofi.Core
                             if (arg != "state")
                                 foreach (var g in Logic.App.Guide.Steps)
                                 {
-                                    if (g.Id == arg) break;
+                                    if (g.Id == arg) { st.SeenTips.Remove(Logic.App.Guide.Prefix + g.Id); st.SeenTips.Remove(Logic.App.Guide.DidPrefix + g.Counter); break; }
                                     st.SeenTips.Add(Logic.App.Guide.Prefix + g.Id); st.SeenTips.Add(Logic.App.Guide.DidPrefix + g.Counter);
                                     if (g.Id == "gift") Logic.Island.SunStoneBook.GiveGift(st.SunStones);   // GB19: hediye taş
                                     if (g.Id == "clear") app.Data.SunBook.PlaceOne(st.SunStones, Logic.Island.SunStoneBook.HutSpot);   // kulübe sisi kalktı
                                     if (g.Id == "hut" && st.Gather != null) st.Gather.HutBuilt = true;   // ada yeniden açılınca kulübe yerinde
                                 }
+                            if ((arg == "gather" || arg == "hut") && st.Gather != null) st.Gather.HutBuilt = false;   // yineleyen denemede kulübe yeniden kurulabilsin
                             app.Save();
                             Debug.Log("[PofiDebug] guide: " + (Logic.App.Guide.Current(st, app.Level)?.Id ?? "-") + " " + Logic.App.Guide.DoneCount(st) + "/" + Logic.App.Guide.Steps.Count
                                 + " coins " + st.Wallet.Available + " nuts " + st.Inventory.CountOf(Logic.Island.Gathering.CoconutItem));
                             if (arg != "state") app.Route();
                         }
                         break;
-                    case "friend":      // arkadaşların gelişi: friend arrive <pet> | add <onaylı macera> | all | state
+                    case "friend":      // arkadaşların gelişi: friend arrive <pet> | add <onaylı macera> | reset | all | state
                         FriendCommand(app, arg);
                         break;
                     case "grow":        // büyüme sahnesi denemesi (kayıt değişmez): grow genc | grow yetiskin
                         Object.FindAnyObjectByType<Screens.MapScreen>()?.PlayGrowUp(arg == "yetiskin" ? Logic.Progression.GrowthStage.Yetiskin : Logic.Progression.GrowthStage.Genc, null);
                         break;
                     case "tap":
-                        // Etiketi verilen metne eşit olan ilk etkin düğmeye bas (ör. "tap Başla")
+                        // Etiketi verilen metne eşit olan ilk etkin düğmeye bas (ör. "tap Başla"; "tap intro/Oku" = intro satırındaki Oku); sondaki ünlem ayırt edilmez
+                        var tapped = false; var cut = arg.IndexOf('/'); var row = cut > 0 ? arg.Substring(0, cut) : null; var says = cut > 0 ? arg.Substring(cut + 1) : arg;
                         foreach (var b in Object.FindObjectsByType<UnityEngine.UI.Button>(FindObjectsSortMode.None))
                         {
                             var t = b.GetComponentInChildren<UnityEngine.UI.Text>();
-                            if (b.isActiveAndEnabled && b.interactable && t != null && t.text == arg) { b.onClick.Invoke(); break; }
+                            if (b.isActiveAndEnabled && b.interactable && t != null && t.text.TrimEnd('!') == says.TrimEnd('!') && (row == null || b.transform.parent != null && b.transform.parent.name == row)) { tapped = true; b.onClick.Invoke(); break; }
                         }
+                        if (!tapped) Debug.Log("[PofiDebug] tap yok: " + arg);
+                        break;
+                    case "layout":      // yerleşim denetimi: örtülen, küçük kalan ya da ekrandan taşan düğme, kesilen yazı (Core/LayoutCheck)
+                        Debug.Log(LayoutCheck.Run(app.Page.ToString()));
                         break;
                     case "gather":      // ada aksiyonları: gather [near|site|give|state] (boş: eylem düğmesine bas)
                         Debug.Log("[PofiDebug] gather " + Object.FindAnyObjectByType<Screens.MapScreen>()?.DebugGather(arg));
                         break;
-                    case "audio":       // müzik durumu, adım sesi ve titreşim sayısı
-                        Debug.Log($"[PofiDebug] audio {Audio.Music.Describe()} adım={Audio.Sfx.Steps} titreşim={Audio.Haptics.Count}");
+                    case "audio":       // müzik durumu, adım sesi ve titreşim sayısı | audio cut: görüşme gelmiş gibi kes | audio rebuild: ses motorunu baştan kur
+                        if (arg == "cut") Audio.AudioGuard.Cut(); else if (arg == "rebuild") Audio.AudioGuard.Rebuild();
+                        Debug.Log($"[PofiDebug] audio {Audio.Music.Describe()} {Audio.AudioGuard.Describe()} adım={Audio.Sfx.Steps} titreşim={Audio.Haptics.Count}");
                         break;
                     case "sealife":     // kıyıda deniz dostu: sealife [dolphin|whale|turtle|fish]
                         Debug.Log("[PofiDebug] sealife " + Object.FindAnyObjectByType<World.SeaLife>()?.Now(arg));
                         break;
+                    case "nature":      // görünüm: nature 0 eski · 1 yeni (ada yeniden açılınca) | nature level [0-2] görüntü kademesi | nature state
+                        if (arg.StartsWith("level ")) World.ViewCare.Force(int.Parse(arg.Substring(6)));
+                        else if (arg == "0" || arg == "1") World.Nature.Enabled = arg == "1";
+                        Debug.Log("[PofiDebug] nature " + (World.Nature.On ? "yeni" : "eski") + " kademe " + World.ViewCare.Level);
+                        break;
                     case "wind":        // yukarı esen rüzgâr: wind [0-2] (yanına, yarına dönük) | wind state | wind caravan (yengeçlerin yanına)
                         Debug.Log("[PofiDebug] wind " + Object.FindAnyObjectByType<Screens.MapScreen>()?.DebugWind(arg));
+                        break;
+                    case "fauna":       // gerçekçi hayvanlar: fauna 0|1 (ada yeniden açılınca) | tortoise [i] | gull [i] | state
+                        Debug.Log("[PofiDebug] fauna " + Object.FindAnyObjectByType<Screens.MapScreen>()?.DebugFauna(arg));
                         break;
                     case "wonder":      // adadaki harikalar: wonder sand | leaves [0-3] | rain | state
                         Debug.Log("[PofiDebug] wonder " + Object.FindAnyObjectByType<Screens.MapScreen>()?.DebugWonder(arg));
                         break;
                     case "voyage":      // keşif teknesi: voyage tp | card | back
                         Debug.Log("[PofiDebug] voyage " + Object.FindAnyObjectByType<Screens.MapScreen>()?.DebugVoyage(arg));
+                        break;
+                    case "questgo":     // test: "questgo surprise_found|var|" — görev satırındaki "Git" (MapScreen.DebugQuestGo)
+                        Debug.Log("[PofiDebug] questgo " + Object.FindAnyObjectByType<Screens.MapScreen>()?.DebugQuestGo(arg));
                         break;
                     case "surprise":    // test: "surprise N" — N. sürprizin yanına ışınlan; liste günlüğe
                         Debug.Log("[PofiDebug] surprise " + Object.FindAnyObjectByType<Screens.MapScreen>()?.DebugSurprise(int.Parse(string.IsNullOrEmpty(arg) ? "0" : arg)));
@@ -268,7 +302,7 @@ namespace Pofi.Core
                         Debug.Log("[PofiDebug] pettap " + Object.FindAnyObjectByType<Screens.MapScreen>()?.DebugPetTap());
                         break;
                     case "mailbox":     // test: posta kutusunun önüne ışınlan
-                        Object.FindAnyObjectByType<Screens.MapScreen>()?.DebugMailbox();
+                        Object.FindAnyObjectByType<Screens.MapScreen>()?.DebugMailbox(arg == "tap");
                         break;
                     case "petpos":      // adadaki petin ekran konumu (piksel, sol alt köken) — gerçek dokunma testi için
                         Debug.Log("[PofiDebug] petpos " + Object.FindAnyObjectByType<Screens.MapScreen>()?.DebugPetScreen());
@@ -339,6 +373,7 @@ namespace Pofi.Core
             if (st == null) return;
             if (a[0] == "arrive" && a.Length > 1) Object.FindAnyObjectByType<Screens.MapScreen>()?.PlayFriendArrival(a[1]);
             else if (a[0] == "add" && a.Length > 1 && int.TryParse(a[1], out var n)) { st.Skills.Approved = st.Skills.ApprovedTotal() + n; Logic.App.FriendArrivals.Sync(st, app.Data); app.Save(); }
+            else if (a[0] == "reset") { st.Skills.Approved = 0; st.Friends.Met.RemoveAll(x => x != st.PetId); st.Friends.Greeted.RemoveAll(x => x != st.PetId); app.Save(); }   // yalnız bugünkü arkadaş kalır
             else if (a[0] == "all") { Logic.App.FriendArrivals.OpenAll(st, app.Data); app.Save(); }
             Debug.Log("FRIEND approved=" + Logic.App.FriendArrivals.Approved(st) + " pet=" + st.PetId + " met=" + string.Join(",", st.Friends.Met) + " greeted=" + string.Join(",", st.Friends.Greeted)
                 + " next=" + Logic.App.FriendArrivals.Next(st, app.Data));
@@ -354,6 +389,8 @@ namespace Pofi.Core
                     var s = a.Length > 1 ? book.Scene(a[1]) : null; if (s == null || UI.StoryPlayer.Playing) return true;
                     UI.StoryPlayer.Play(app.Overlay.transform, app.Theme, book, s, a.Length > 2 ? UI.StoryPlayer.Mode.Cinema : UI.StoryPlayer.Mode.Island, app.Theme.Band, app.State.PetName, app.State.PetId, app.Loc.Get("story.go"), app.Loc.Get("story.skip"), () => { }); return true;
                 case "filmtext": Debug.Log("[story] " + Screens.MapScreen.DebugFilmText(arg.Substring(9), book)); return true;   // sahnelenişi bellekte değiştir (deneme)
+                case "sets":   // sahne köşeleri: oyuncunun önü kapalı kalıyor mu (bütün ada, uzun sürer)
+                    Object.FindAnyObjectByType<Screens.MapScreen>()?.DebugFilmSets(a.Length > 1 ? new[] { a[1] } : book.Scenes.ConvertAll(x => x.Id)); return true;
                 case "film":   // ana sahneyi film gibi oynat: story film ch3_sheep
                     if (Object.FindAnyObjectByType<Screens.MapScreen>()?.DebugFilm(a.Length > 1 ? a[1] : "ch3_sheep") != true) Debug.Log("[story] film kurulamadı"); return true;
                 case "list":

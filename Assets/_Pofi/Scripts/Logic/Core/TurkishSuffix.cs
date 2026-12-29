@@ -57,6 +57,13 @@ namespace Pofi.Logic.Core
             return w + "'" + (EndsWithVowel(w) ? "n" : "") + v + "n";
         }
 
+        /// <summary>Birliktelik: Seki'yle, Çıt'la, Kömür'le, Tını'yla.</summary>
+        public static string With(string name)
+        {
+            var w = name.Trim();
+            return w + "'" + (EndsWithVowel(w) ? "y" : "") + "l" + Low(LastVowel(w));
+        }
+
         /// <summary>Belirtme hâli: Pofi'yi, Boncuk'u, Arlo'yu, Pıtı'yı.</summary>
         public static string Accusative(string name)
         {

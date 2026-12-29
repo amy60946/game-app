@@ -26,7 +26,7 @@ namespace Pofi.Logic.Audio
             if (data == null || data.Length < Header || data[0] != 'I' || data[1] != 'M' || data[2] != 'A' || data[3] != '1') return false;
             rate = BitConverter.ToInt32(data, 4);
             count = BitConverter.ToInt32(data, 8);
-            return rate > 0 && count >= 0 && data.Length >= Header + (count + 1) / 2;
+            return rate > 0 && count >= 0 && data.Length >= Header + ((long)count + 1) / 2;
         }
 
         /// <summary>−1…1 aralığında örnekler; başlık bozuksa null.</summary>

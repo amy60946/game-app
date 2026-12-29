@@ -254,8 +254,19 @@ namespace Pofi.Logic.Beam
                     if (d >= min) continue;
                     var nx = d > 0.001f ? (a.X - b.X) / d : 1f; var nz = d > 0.001f ? (a.Z - b.Z) / d : 0f;
                     var push = (min - d) * 0.5f;
-                    a.X += nx * push; a.Z += nz * push; b.X -= nx * push; b.Z -= nz * push;
+                    a.X += nx * push; a.Z += nz * push; b.X -= nx * push; b.Z -= nz * push; OffRocks(a); OffRocks(b);
                 }
+        }
+
+        /// <summary>Komşu teknenin ittiği tekne kayanın içine girmez: bir sonraki adımda çarpma sayılıp geri sekiyordu.</summary>
+        private void OffRocks(Boat b)
+        {
+            foreach (var r in Map.Rocks)
+            {
+                var d = SeaMap.Dist(b.X, b.Z, r.X, r.Z); var min = r.R + BoatR + 0.01f;
+                if (d >= min || d < 0.001f) continue;
+                b.X = r.X + (b.X - r.X) / d * min; b.Z = r.Z + (b.Z - r.Z) / d * min;
+            }
         }
 
         public WatchResult Result()
@@ -340,7 +351,6 @@ namespace Pofi.Logic.Beam
             }
         }
 
-        public bool Reaches(float x, float z) => _d[At(x, z)] < float.MaxValue;
 
         /// <summary>Verilen noktadan limana doğru, yol üstünde <paramref name="dist"/> metre ilerisi.</summary>
         public (float X, float Z) Ahead(float x, float z, float dist)

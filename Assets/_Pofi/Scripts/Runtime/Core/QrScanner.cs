@@ -48,7 +48,7 @@ namespace Pofi.Core
         }
         private void Update()
         {
-            while (_results.TryDequeue(out var r))
+            while (Foreground.Ready && _results.TryDequeue(out var r))      // okuyucu ayrı ekrandır: dönüşte ekran oturmadan yazı değişmez
             {
                 if (r.text != null) OnQrScanned(r.text);
                 else OnQrCancel(r.reason == "failed" || r.reason == "denied" ? r.reason : "cancel");
@@ -115,7 +115,7 @@ namespace Pofi.Core
             if (code == null) return;
             PendingCode = code;
             _at = DateTime.UtcNow;
-            Arrived?.Invoke();
+            Foreground.Run(() => Arrived?.Invoke(), true);      // uygulama daha yeni öne geliyor: hemen yazılan harfler Android'de görünmüyordu (28 Aralık 2026)
         }
 
         /// <summary>Bekleyen kodu bir kez verir (15 dakikadan eskiyse vermez).</summary>

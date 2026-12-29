@@ -18,13 +18,15 @@ namespace Pofi.World
 
         private MapWorld _world;
         private Material _portal, _runes;
+        /// <summary>Tünelin ucundaki gezegen: Ay koşusunun ufkundaki Dünya resmi (yoksa gölgelendiricinin kendi çizimi).</summary>
+        internal static void Earth(Material m) { var t = Resources.Load<Texture2D>("Nature/dunya"); if (t == null) return; m.SetTexture("_Dunya", t); m.SetFloat("_Resim", 1f); }
         private Transform _ringA, _ringB, _halo;
         private readonly List<(Transform T, Vector3 At, float Phase)> _rocks = new List<(Transform, Vector3, float)>();
         private float _lit, _ripple = -1f, _t, _spin;
         private bool _told, _open = true;
 
         /// <summary>Okti kapıya ilk kez yaklaştı (bu oturumda bir kez; MapScreen Mavi'ye tek cümle söyletir).</summary>
-        public System.Action Approached;
+        public System.Func<bool> Approached;      // true: haber gösterildi (hikâye ya da başka haber sürerken yeniden denenir)
 
         /// <summary>Kapıyı bölgenin ortasına kurar; ön yüzü bölge açısına (0 = güney) bakar.</summary>
         /// <param name="open">Bölge açık mı (Sv3): kilitliyken kapı görünür ama uyur, Mavi konuşmaz (GB21-7).</param>
@@ -120,7 +122,7 @@ namespace Pofi.World
             var sh = Shader.Find("Pofi/Portal");
             if (sh != null)
             {
-                NoiseMap.Ensure(); _portal = new Material(sh);
+                NoiseMap.Ensure(); _portal = new Material(sh); Earth(_portal);
                 var q = GameObject.CreatePrimitive(PrimitiveType.Quad); q.name = "gate_view"; Destroy(q.GetComponent<Collider>()); q.transform.SetParent(transform, false);
                 q.transform.localPosition = new Vector3(0f, Centre, 0f); q.transform.localRotation = Quaternion.Euler(0f, 180f, 0f); q.transform.localScale = Vector3.one * (Radius * 2f - 0.10f);
                 var qr = q.GetComponent<MeshRenderer>(); qr.sharedMaterial = _portal; qr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; qr.receiveShadows = false;
@@ -183,7 +185,7 @@ namespace Pofi.World
             var w = _world != null ? _world.Walker : null; var d = w != null ? Vector3.Distance(w.transform.position, transform.position) : 99f;
             if (d > 70f) return;                                       // uzaktayken yalnız duruş
             var near = _open && d < NearDist;
-            if (near && !_told) { _told = true; Approached?.Invoke(); }
+            if (near && !_told && Approached != null) _told = Approached();
             _lit = Mathf.MoveTowards(_lit, near ? 1f : 0f, dt / 1.6f);
             _spin += dt * (_open ? Mathf.Lerp(9f, 34f, _lit) : 2f) * (UI.Theme.ReduceMotion ? 0.3f : 1f);
             if (_ringA != null) _ringA.localRotation = Quaternion.Euler(16f * Mathf.Sin(_t * 0.23f), 24f + 10f * Mathf.Sin(_t * 0.17f), _spin);

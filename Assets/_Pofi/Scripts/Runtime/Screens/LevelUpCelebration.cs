@@ -37,6 +37,7 @@ namespace Pofi.Screens
 
         /// <summary>Kutlama ekranda mı? (rehber ipuçları ve "sıradaki" haberleri beklesin: üst üste binmesin)</summary>
         public static bool Showing => Open.Count > 0;
+        public const string TipId = "levelup_ok";
         private static LevelUpCelebration Top => Open[Open.Count - 1];
         public static bool Ready => Showing && Top._shownGo && !Top._closing;
 
@@ -129,7 +130,8 @@ namespace Pofi.Screens
                 if (!At(from + 0.12f)) continue; Party.Ring(c.Cell.GetChild(0), c.Ring, 170f); Audio.Sfx.Harp(i + 3);
             }
             // 6 · düğme, ışık geçişi
-            var end = TShelf + 0.3f + _shelf.Count * 0.17f; if (!_shownGo && t > end && _rolled > 0.6f) ShowGo();      // yeni seviye yazısı yerine oturmadan düğme gelmez if (At(end + 0.7f)) _port.Sweep();
+            var end = TShelf + 0.3f + _shelf.Count * 0.17f; if (!_shownGo && t > end && _rolled > 0.6f) ShowGo();      // yeni seviye yazısı yerine oturmadan düğme gelmez
+            if (At(end + 0.7f)) _port.Sweep();
             if (_shownGo && !Theme.ReduceMotion && Mathf.FloorToInt((_life - dt) / 1.9f) != Mathf.FloorToInt(_life / 1.9f)) { var at = Screen(_port.Root) + UnityEngine.Random.insideUnitCircle.normalized * (UnityEngine.Screen.height * 0.25f); PartyBits.Burst(_root, at, PartyBits.Joy, 2, new Vector2(0f, 160f), 160f, 3.2f); }
         }
 
@@ -145,8 +147,8 @@ namespace Pofi.Screens
             if (_up.To <= Logic.App.Guide.MaxLevel + 1 || Logic.App.Guide.Active(_app.State, _up.To))
             {
                 var go = _go;
-                Coach.Show(_root, "levelup_ok", _app.Loc.Get("guide.levelup_ok"), Logic.App.TipGesture.Tap,
-                    () => RectTransformUtility.WorldToScreenPoint(null, go.position), null, 99).HandOnly();
+                Coach.Show(_root, TipId, _app.Loc.Get("guide.levelup_ok"), Logic.App.TipGesture.Tap,
+                    () => Ui.ScreenOf(go), null, 99).HandOnly();
             }
         }
 
@@ -156,6 +158,7 @@ namespace Pofi.Screens
         {
             if (_closing) return;
             _closing = true;
+            Open.Remove(this);   // yok olma kare sonunda: hemen ardından kurulan ada kutlamayı hâlâ açık sanmasın
             if (_app.State == null) { Destroy(gameObject); return; }      // oturum kutlama sürerken kapandı
             Progress.MarkCelebrated(_app.State, _up);
             _app.Save();

@@ -79,6 +79,7 @@ namespace Pofi.World
             sun.intensity = 1.25f;
             sun.shadows = LightShadows.Soft;
             sun.transform.rotation = Quaternion.Euler(42f, -32f, 0f);
+            _sun = sun; _sunColor = sun.color;
             var rim = new GameObject("Rim").AddComponent<Light>();
             rim.transform.SetParent(transform, false);
             rim.type = LightType.Directional;
@@ -145,7 +146,7 @@ namespace Pofi.World
             Prop("r_pebble", 0.22f, new Vector3(1.3f, 0f, -1.2f), 40f);
             Prop("r_pebble", 0.15f, new Vector3(1.5f, 0f, -1.02f), 160f);
 
-            Clouds.Spawn(transform, Vector3.zero, 60f, 6, 9f, 17f, 6f, 3, 35f, 145f);   // adacığın arkasında pofuduk bulutlar
+            _puffs = Clouds.Spawn(transform, Vector3.zero, 60f, 6, 9f, 17f, 6f, 3, 35f, 145f);   // adacığın arkasında pofuduk bulutlar
 
             _holder = new GameObject("PetHolder").transform;
             _holder.SetParent(transform, false);
@@ -219,6 +220,20 @@ namespace Pofi.World
             _skyMat.SetFloat("_Sun", sun);
         }
 
+        private Light _sun;
+        private Color _sunColor;
+        private Material _dayMat;
+
+        /// <summary>Gerçek gökyüzü ve güneş rengi (World/Nature); kapanınca boyalı gökyüzü geri gelir.</summary>
+        public void Daylight(bool on, Color sun)
+        {
+            if (_puffs != null) _puffs.gameObject.SetActive(!on);      // gerçek gökyüzünde bulut resmin içinde
+            if (on && _dayMat == null) { var sh = Shader.Find("Pofi/Daylight"); if (sh != null) _dayMat = new Material(sh); }
+            if (_sun != null) _sun.color = on ? sun : _sunColor;
+            var sky = on && _dayMat != null ? _dayMat : _skyMat;
+            if (sky != null) RenderSettings.skybox = sky;
+        }
+
         private GrowthStage _petStage = GrowthStage.Genc;
 
         public void ShowPet(PetSpeciesDef def, GrowthStage stage, IEnumerable<string> equipped = null, bool resetYaw = true)
@@ -228,7 +243,6 @@ namespace Pofi.World
             _petDef = def;
             Pet = PetModels.Build(def, _holder, stage);
             _life = Pet.gameObject.AddComponent<PetLife>();
-            _life.Sleeping = _sleeping;
             SetCosmetics(equipped);
             _baseScale = PetModels.StageScale(stage);
             _appear = 0f;
@@ -243,7 +257,7 @@ namespace Pofi.World
             CosmeticModels.Apply(Pet, _petDef, items, _petStage);
         }
 
-        private Transform _scenery, _backdrop;
+        private Transform _scenery, _backdrop, _puffs;
 
         /// <summary>Petin arkasına büyük bir yapı koyar (ör. dükkân tezgâhı); adacık süsleri gizlenir. null: kaldırır.</summary>
         /// <summary>Arka plan yapısının kökü (yoksa null): dükkânda Kıskaç tezgâhın yanına konur.</summary>
@@ -252,12 +266,12 @@ namespace Pofi.World
         public void SetBackdrop(string asset, float footprint = 5f, float z = 3.2f)
         {
             if (_backdrop != null) { Destroy(_backdrop.gameObject); _backdrop = null; }
-            if (_scenery != null) _scenery.gameObject.SetActive(string.IsNullOrEmpty(asset));
-            if (string.IsNullOrEmpty(asset)) return;
+            if (string.IsNullOrEmpty(asset)) { Scenery(); return; }
             _backdrop = new GameObject("Backdrop").transform;
             _backdrop.SetParent(transform, false);
             var m = RealAssets.EnvFootprint(asset, _backdrop, footprint, 180f);
             if (m != null) m.localPosition = new Vector3(0f, -0.1f, z);
+            Scenery();
         }
 
         private Transform _room;
@@ -266,21 +280,36 @@ namespace Pofi.World
         /// <summary>Okti'nin evinin içi (<see cref="HomeSet"/>): Evim, Evi süsle ve dolap ekranlarında. Kum adacığı, deniz ve süsler gizlenir.</summary>
         public void SetRoom(bool on, int paint = 0)
         {
-            if (!on) { if (_room != null) { Destroy(_room.gameObject); _room = null; } }
-            else if (_room == null) _room = HomeSet.Build(transform, paint);
+            if (!on) { if (_room != null) { Destroy(_room.gameObject); _room = null; Unlit(); } }
+            else if (_room == null) { Lit(s => Nature.Room(s, HomeSet.Back)); _room = HomeSet.Build(transform, paint); }
             else HomeSet.Paint(_room, paint);
-            if (_scenery != null) _scenery.gameObject.SetActive(!on && _picture == null && _backdrop == null);
-            if (_water != null) _water.SetActive(!on && _picture == null);
-            if (_island != null) _island.SetActive(!on && _picture == null);
+            Scenery();
         }
+
+        /// <summary>Eski kum adacığı, denizi ve süsleri yalnız başka sahne yokken ve Okti bu sahnedeyken çizilir. Ada ve yer oyunları kendi
+        /// dünyasını kurar: orada açık kalınca ufukta minik adacık ve denizin üstünde düz camgöbeği levhalar görünüyordu (28 Aralık 2026).</summary>
+        private void Scenery()
+        {
+            var on = _petShown && _set == null && _room == null && _picture == null;
+            if (_scenery != null) _scenery.gameObject.SetActive(on && _backdrop == null);
+            if (_water != null) _water.SetActive(on);
+            if (_island != null) _island.SetActive(on);
+        }
+        private bool _petShown = true;
+
+        /// <summary>Bu sahnenin açtığı gerçek ışık. Ada kendi ışığını kendisi açıp kapatır (MapScreen): burada yalnız sahnenin açtığı kapanır.</summary>
+        private bool _lit;
+        private void Lit(Action<Stage> light) { light(this); ViewCare.Begin(); _lit = Nature.On; }
+        private void Unlit() { if (!_lit) return; _lit = false; Nature.End(this); }
 
         private Transform _set;
         /// <summary>Ekrana özel üç boyutlu sahne (bahçe, dükkânın içi, koy). Kum adacığı, deniz ve süsler gizlenir; null: kaldırır.</summary>
-        public Transform SetScene(Func<Transform, Transform> build)
+        /// <param name="light">Sahnenin gerçek ışığı (<see cref="Nature.Begin"/> ya da <see cref="Nature.Room"/>); sahne kalkınca kapanır.</param>
+        public Transform SetScene(Func<Transform, Transform> build, Action<Stage> light = null)
         {
-            if (_set != null) { Destroy(_set.gameObject); _set = null; }
-            if (build != null) _set = build(transform);
-            var on = _set != null || _room != null; if (_scenery != null) _scenery.gameObject.SetActive(!on && _picture == null && _backdrop == null); if (_water != null) _water.SetActive(!on && _picture == null); if (_island != null) _island.SetActive(!on && _picture == null);
+            if (_set != null) { Destroy(_set.gameObject); _set = null; Unlit(); }
+            if (build != null) { if (light != null) Lit(light); _set = build(transform); }
+            Scenery();
             return _set;
         }
 
@@ -296,28 +325,6 @@ namespace Pofi.World
         private float _pictureAspect = 16f / 9f;
 
         /// <summary>
-        /// Kumsal görselindeki (Art/pick_stage, art/scripts/beach_stage.py) deniz parıltıları (u, v; v alttan): oyunda yanıp söner.
-        /// Palmiye gövdesine yakın olanlar alınmadı.
-        /// </summary>
-        private static readonly Vector2[] BeachGlintSpots =
-        {
-            new Vector2(0.934f, 0.394f), new Vector2(0.284f, 0.371f), new Vector2(0.638f, 0.435f), new Vector2(0.750f, 0.383f),
-            new Vector2(0.604f, 0.374f), new Vector2(0.173f, 0.428f), new Vector2(0.838f, 0.354f), new Vector2(0.503f, 0.435f),
-            new Vector2(0.360f, 0.405f), new Vector2(0.450f, 0.390f), new Vector2(0.220f, 0.385f),
-        };
-
-        /// <summary>
-        /// Giriş ve tanışma ekranlarının kumsalı (24 Ekim 2026, kullanıcı: kum ve deniz daha zengin): boyalı kumsal görseli
-        /// (kum tepecikleri, rüzgâr çizgileri, ıslak kum şeridi, köpük izi) + denizde canlı parıltılar + petin ayağında yumuşak gölge.
-        /// Tek görsel: 3B ada sahnesinden (bulut, palmiye, ev) hafif. false: kaldırır (<see cref="Core.GameBootstrap.Route"/> her ekranda).
-        /// </summary>
-        public void SetBeach(bool on)
-        {
-            SetPicture(on ? Resources.Load<Texture2D>("Art/pick_stage") : null);
-            if (on && _picture != null) BeachGlints.Add(_picture, _pictureAspect, BeachGlintSpots);
-        }
-
-        /// <summary>
         /// Petin arkasına tam ekran 3B çizim görseli (pet seçme: kumsal sahnesi; 23 Ekim 2026). Kameraya bağlı uzak bir yüzey,
         /// ekranı her oranda doldurur; adacık süsleri, düz deniz ve kum diski gizlenir (görselin kumunu/denizini örtüyordu),
         /// petin ayağına yumuşak temas gölgesi konur (gölgeyi alacak zemin yok). null: kaldırır.
@@ -325,16 +332,13 @@ namespace Pofi.World
         public void SetPicture(Texture2D tex)
         {
             if (_picture != null) { Destroy(_picture.gameObject); _picture = null; }
-            if (_scenery != null) _scenery.gameObject.SetActive(tex == null && _backdrop == null);
-            if (_water != null) _water.SetActive(tex == null);
-            if (_island != null) _island.SetActive(tex == null);
             if (_contact == null && tex != null) _contact = ContactShadow.Create(transform);
             if (_contact != null) _contact.gameObject.SetActive(tex != null);
-            if (tex == null || Camera == null) return;
+            if (tex == null || Camera == null) { Scenery(); return; }
             var q = GameObject.CreatePrimitive(PrimitiveType.Quad);
             Destroy(q.GetComponent<Collider>());
             q.name = "Picture";
-            _picture = q.transform;
+            _picture = q.transform; Scenery();
             _picture.SetParent(Camera.transform, false);
             var r = q.GetComponent<MeshRenderer>();
             r.sharedMaterial = InkHeart.SpriteMat(tex);
@@ -358,7 +362,7 @@ namespace Pofi.World
 
         public void SetPetVisible(bool visible)
         {
-            _holder.gameObject.SetActive(visible);
+            _holder.gameObject.SetActive(visible); _petShown = visible; Scenery();
             if (_props != null) _props.gameObject.SetActive(visible);
             if (_contact != null) _contact.gameObject.SetActive(visible && _picture != null);
         }
@@ -388,15 +392,8 @@ namespace Pofi.World
         }
 
         private PetLife _life;
-        private bool _sleeping;
-
-        /// <summary>Gece: pet uyur (gözler kapalı, yavaş nefes).</summary>
-        public void SetSleeping(bool sleeping)
-        {
-            _sleeping = sleeping;
-            if (_life != null) _life.Sleeping = sleeping;
-            RealAssets.Play(Pet, sleeping ? "sleep" : "idle", false);
-        }
+        /// <summary>Arkadaş bekleme hareketine döner (sayfa değişince önceki hareket yarıda kalmasın).</summary>
+        public void Idle() => RealAssets.Play(Pet, "idle", false);
 
         public void Hop()
         {
@@ -512,8 +509,8 @@ namespace Pofi.World
 
             _appear = Mathf.Min(1f, _appear + dt * 3.5f);
             var pop = 1f + Mathf.Sin(_appear * Mathf.PI) * 0.12f * (1f - _appear * 0.3f);
-            _breath += dt * (_sleeping ? 0.9f : 2.2f);
-            var breath = UI.Theme.ReduceMotion ? 1f : 1f + Mathf.Sin(_breath) * (_sleeping ? 0.03f : 0.015f);
+            _breath += dt * 2.2f;
+            var breath = UI.Theme.ReduceMotion ? 1f : 1f + Mathf.Sin(_breath) * 0.015f;
             _hop = Mathf.Max(0f, _hop - dt * 1.6f);
             var hopY = Mathf.Sin(_hop * Mathf.PI) * 0.35f * _hop;
 

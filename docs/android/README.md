@@ -42,6 +42,13 @@ imzalandığını denetler (`tools/ci/android-signature.sh`), `com.gameapp.oyun`
 
 - **Aileler programı:** hedef kitle çocuk olduğu için Play Console › Uygulama içeriği › Hedef kitle ve içerik: yaş grupları,
   "Aileler için tasarlandı" politikası. Oyunda üçüncü taraf reklam / analitik SDK'si yok (CLAUDE.md kuralı); öyle kalmalı.
+- **Reklam kimliği (27 Aralık 2026'da bakıldı):** pakette `AD_ID` izni yok; Firebase'in ölçüm ve reklam ayarları manifestte kapalı. Aileler politikası
+  çocuk uygulamasında bu izni istemememizi söylüyor: izin bir eklentiyle gelirse `ci.yml` mağaza paketini durdurur.
+- **Bildirim paketi (Firebase Cloud Messaging, 27 Aralık 2026'da bakıldı):** reklam ya da ölçüm paketi değil; Google'ın Firebase ve API şartlarında
+  çocuk uygulamasında kullanımı yasaklayan bir hüküm bulunamadı (açık bir "çocuk için uygundur" cümlesi de yok). Kendiliğinden başlamaz
+  (`firebase_messaging_auto_init_enabled=false`): kimlik yalnız ebeveyn Moyo'da bildirimi açınca oluşur. Veri güvenliği formunda "Cihaz veya diğer
+  kimlikler" (Firebase kurulum kimliği; amaç: uygulama işlevi) işaretlenir. Kaynak: support.google.com/googleplay/android-developer/answer/9893335,
+  firebase.google.com/docs/android/play-data-disclosure.
 - **Veri güvenliği formu:** ortak `hukuk/00-olgular.md`'deki oyun verileriyle doldurulur.
 - **Ses:** iOS'taki "sessiz düğmesine rağmen müzik" ayarının Android karşılığı yok, gerek de yok (medya ses düzeyi).
 

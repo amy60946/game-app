@@ -157,6 +157,7 @@ namespace Pofi.World
         /// <summary>Okti'nin yanında yürü (null: eve dön).</summary>
         public void Follow(Transform pet)
         {
+            _goHome = pet == null && (_goHome || !ReferenceEquals(_follow, null));      // dururken bırakılınca da döner (yalnız yürürken dönüyordu)
             _follow = pet;
         }
 
@@ -165,7 +166,11 @@ namespace Pofi.World
         {
             var a = petYaw * Mathf.Deg2Rad;
             _along.Side = side.x * Mathf.Cos(a) - side.y * Mathf.Sin(a);
+            var g = -side.normalized; _along.Guest = (g.x, g.y);
         }
+
+        /// <summary>Konuk gitti: Mavi yine iki yanda da durabilir.</summary>
+        public void GuestLeft() => _along.Guest = (0f, 0f);
 
         /// <summary>Uzaktaysa Okti'nin yanına "pof" diye gelir (yerel konum).</summary>
         public void Teleport(Vector3 local) { transform.localPosition = local; _hop = 0f; }
@@ -319,6 +324,7 @@ namespace Pofi.World
         }
 
         private Vector3? _walkTo;
+        private bool _goHome;
 
         /// <summary>Kıskaç Okti'nin yanında yürür (Follow); bırakılınca evine yürür, varınca durur.</summary>
         private void UpdateFollow(float dt)
@@ -334,7 +340,7 @@ namespace Pofi.World
                 var want = pp + side * 1.5f - fwd * 0.4f;
                 if (new Vector2(want.x - cur.x, want.z - cur.z).magnitude > 0.6f) goal = want;
             }
-            else if (new Vector2(_home.x - cur.x, _home.z - cur.z).magnitude > 0.3f && _walkTo.HasValue) goal = _home;
+            else if (_goHome || _walkTo.HasValue) { if (new Vector2(_home.x - cur.x, _home.z - cur.z).magnitude > 0.3f) goal = _home; else _goHome = false; }
             _walkTo = goal;
             if (!goal.HasValue) return;
             var g = goal.Value;

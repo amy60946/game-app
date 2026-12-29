@@ -34,31 +34,55 @@ namespace Pofi.Logic.Services.Supabase
             _store = store;
         }
 
-        private Task<HttpReply> Rpc(string fn, object args, CancellationToken ct)
+        /// <summary>200 ile gelen ama JSON olmayan gövde (otel, okul ağı giriş sayfası) sunucunun yanıtı değildir: bağlantı yokmuş gibi davranılır, bekleyen iş kuyrukta kalır.</summary>
+        /// <summary>Aynısı hata kodlarında da geçerli: filtre 403/404/451 ile kendi sayfasını döndürürse bekleyen harcama ya da "Yaptım" reddedilmiş sayılıp düşmez (28 Aralık 2026).</summary>
+        private static HttpReply Real(HttpReply r) => (r.Body ?? "").TrimStart().StartsWith("<", StringComparison.Ordinal) ? new HttpReply { Status = 0, Body = "" } : r;
+
+        private async Task<HttpReply> Rpc(string fn, object args, CancellationToken ct)
         {
             var h = new Dictionary<string, string> { ["apikey"] = _anonKey, ["Content-Type"] = "application/json" };
             var t = _token();
             if (!string.IsNullOrEmpty(t)) h["Authorization"] = "Bearer " + t;
-            return _http.SendAsync("POST", _url + "/rest/v1/rpc/" + fn, h, JsonConvert.SerializeObject(args ?? new { }), ct);
+            return Real(await _http.SendAsync("POST", _url + "/rest/v1/rpc/" + fn, h, JsonConvert.SerializeObject(args ?? new { }), ct));
         }
 
         private static bool Ok(HttpReply r) => r.Status >= 200 && r.Status < 300;
+
+        /// <summary>"ok" alanı olan işlem yanıtı; değilse null (200 ile gelen giriş sayfası, boş ya da yarım gövde "reddedildi" sayılmaz).</summary>
+        private static JObject Answer(HttpReply r)
+        {
+            try { return JToken.Parse(string.IsNullOrWhiteSpace(r.Body) ? "null" : r.Body) is JObject o && o["ok"] != null && o["ok"].Type == JTokenType.Boolean ? o : null; }
+            catch (JsonException) { return null; }
+        }
 
         // ------------------------------------------------------------ cüzdan
 
         public async Task<int> GetBalanceAsync(CancellationToken ct = default)
         {
             var r = await Rpc("child_me", null, ct);
-            if (!Ok(r)) throw new OperationCanceledException(r.Status == 0 ? "çevrimdışı" : "sunucu: " + r.Status);
-            return (int?)JObject.Parse(r.Body)["balance"] ?? 0;
+            return (int)Me(r)["balance"];
+        }
+
+        /// <summary>child_me yanıtı; bakiyesi olmayan yanıt "0 inci" sayılmaz (sayaç sıfırlanıp sonra yeniden kazanılmış gibi kutlanıyordu, 28 Aralık 2026).</summary>
+        private static JObject Me(HttpReply r)
+        {
+            Need(r); JObject o = null;
+            try { o = JToken.Parse(string.IsNullOrWhiteSpace(r.Body) ? "null" : r.Body) as JObject; } catch (JsonException) { }
+            if (o == null || o["balance"] == null || o["balance"].Type != JTokenType.Integer) throw new OperationCanceledException("sunucu: bakiye okunamadı");
+            return o;
+        }
+
+        /// <summary>Yanıt gerçekten liste mi (boş gövde ve null da boş listedir). Yarım gelen yanıt "liste boşaldı" sayılmaz.</summary>
+        private static bool IsList(string body)
+        {
+            if (string.IsNullOrWhiteSpace(body) || body.Trim() == "null") return true;
+            try { return JToken.Parse(body) is JArray; } catch (JsonException) { return false; }
         }
 
         public async Task<BalanceSnapshot> GetBalancesAsync(CancellationToken ct = default)
         {
-            var r = await Rpc("child_me", null, ct);
-            if (!Ok(r)) throw new OperationCanceledException(r.Status == 0 ? "çevrimdışı" : "sunucu: " + r.Status);
-            var o = JObject.Parse(r.Body);
-            return new BalanceSnapshot { Coins = (int?)o["balance"] ?? 0, SunStones = (int?)o["sun_stones"], SunStonesSpendable = (int?)o["sun_stones_spendable"], AgeBand = (string)o["age_band"] };
+            var o = Me(await Rpc("child_me", null, ct));
+            return new BalanceSnapshot { Coins = (int)o["balance"], SunStones = (int?)o["sun_stones"], SunStonesSpendable = (int?)o["sun_stones_spendable"], AgeBand = (string)o["age_band"] };
         }
 
         public async Task<SpendResponse> SpendAsync(string txId, string itemId, int quantity, CancellationToken ct = default)
@@ -69,7 +93,7 @@ namespace Pofi.Logic.Services.Supabase
             // geçici sunucu hatası (5xx, 408, 429): kuyrukta kalsın, tekrar denensin; diğer 4xx kalıcı ret (sonsuza dek takılmasın)
             if (r.Status >= 500 || r.Status == 408 || r.Status == 429) return new SpendResponse { Error = ServiceError.Network };
             if (!Ok(r)) return new SpendResponse { Error = ServiceError.Rejected, Balance = -1 };
-            var o = JObject.Parse(r.Body);
+            var o = Answer(r); if (o == null) return new SpendResponse { Error = ServiceError.Network };   // yanıt bizim sunucunun değil (ara sayfa, yarım gövde): kuyrukta kalır, eşya geri alınmaz
             var balance = (int?)o["balance"] ?? 0;
             if ((bool?)o["ok"] == true) return new SpendResponse { Balance = balance };
             var err = (string)o["error"];
@@ -90,7 +114,7 @@ namespace Pofi.Logic.Services.Supabase
             if (r.Status == 0 || r.Status >= 500 || r.Status == 408 || r.Status == 429) return new WelcomeResponse { Error = ServiceError.Network };
             if (r.Status == 401 || r.Status == 403) return new WelcomeResponse { Error = ServiceError.Unauthorized };
             if (!Ok(r)) return new WelcomeResponse { Error = ServiceError.Rejected };
-            var o = JObject.Parse(r.Body);
+            var o = Answer(r); if (o == null) return new WelcomeResponse { Error = ServiceError.Network };
             var ok = (bool?)o["ok"] == true;
             return new WelcomeResponse
             {
@@ -216,9 +240,9 @@ namespace Pofi.Logic.Services.Supabase
 
         public async Task<ServiceError> UnregisterPushTokenAsync(string token, CancellationToken ct = default)
         {
-            if (!App.ChildPush.ValidToken(token)) return ServiceError.Rejected;
+            if (App.ChildPush.PlatformOf(token) == null) return ServiceError.Rejected;      // iki platformun anahtarı da silinir (Android kalıyordu, 27 Aralık 2026)
             var r = await Rpc("unregister_push_token", new { p_token = token }, ct);
-            if (r.Status == 0 || r.Status >= 500) return ServiceError.Network;
+            if (r.Status == 0 || r.Status >= 500 || r.Status == 401 || r.Status == 408 || r.Status == 429) return ServiceError.Network;      // silindiği kesin değil: yeniden denenir
             return Ok(r) ? ServiceError.None : ServiceError.Rejected;
         }
 
@@ -260,7 +284,7 @@ namespace Pofi.Logic.Services.Supabase
             if (!Ok(r)) return new GoalClaim { Ok = false, Error = r.Status == 0 ? "offline" : "server" };
             try
             {
-                var o = JObject.Parse(r.Body);
+                var o = Answer(r); if (o == null) return new GoalClaim { Ok = false, Error = "server" };
                 return new GoalClaim { Ok = (bool?)o["ok"] ?? false, Error = (string)o["error"], Stones = (int?)o["stones"] ?? 0 };
             }
             catch (Newtonsoft.Json.JsonException) { return new GoalClaim { Ok = false, Error = "server" }; }
@@ -268,19 +292,19 @@ namespace Pofi.Logic.Services.Supabase
 
         // ------------------------------------------------------------ gerçek ödüller (Güneş Taşı; ortak migrations/20261022130000_sun_stones_rewards)
 
-        private Task<HttpReply> Get(string pathAndQuery, CancellationToken ct)
+        private async Task<HttpReply> Get(string pathAndQuery, CancellationToken ct)
         {
             var h = new Dictionary<string, string> { ["apikey"] = _anonKey, ["Accept"] = "application/json" };
             var t = _token();
             if (!string.IsNullOrEmpty(t)) h["Authorization"] = "Bearer " + t;
-            return _http.SendAsync("GET", _url + "/rest/v1/" + pathAndQuery, h, null, ct);
+            return Real(await _http.SendAsync("GET", _url + "/rest/v1/" + pathAndQuery, h, null, ct));
         }
 
         /// <summary>Katalogdaki eşya kimlikleri (yeni eşyaların rafa çıkıp çıkmayacağı).</summary>
         public async Task<List<string>> ShelfAsync(CancellationToken ct = default)
         {
             var r = await Get("game_items?select=item_id", ct); Need(r); var list = new List<string>();
-            try { foreach (var o in JArray.Parse(r.Body)) { var id = (string)o["item_id"]; if (!string.IsNullOrEmpty(id)) list.Add(id); } } catch (Newtonsoft.Json.JsonException) { return new List<string>(); }
+            foreach (var o in Rows(r.Body)) if (o["item_id"]?.Type == JTokenType.String) list.Add((string)o["item_id"]);
             return list;
         }
 
@@ -300,9 +324,9 @@ namespace Pofi.Logic.Services.Supabase
             var pen = await Get("sun_stone_ledger?select=id,amount,note,created_at&reason=eq.penalty&order=created_at.desc&limit=10", ct);
             Need(pen);
             var me = await Rpc("child_me", null, ct);
-            Need(me);
+            if (!IsList(rw.Body) || !IsList(rq.Body) || !IsList(pen.Body)) throw new OperationCanceledException("sunucu: ödül listesi okunamadı");      // son geçerli liste ve hedef kalır
             var snap = ParseRewards(rw.Body, rq.Body, pen.Body);
-            snap.Spendable = (int?)JObject.Parse(me.Body)["sun_stones_spendable"] ?? 0;
+            snap.Spendable = (int?)Me(me)["sun_stones_spendable"] ?? 0;
             return snap;
         }
 
@@ -402,7 +426,7 @@ namespace Pofi.Logic.Services.Supabase
         public async Task<List<Mail.MailMessage>> MessagesAsync(int limit = 100, CancellationToken ct = default)
         {
             var r = await Rpc("child_messages", new { p_limit = Math.Max(1, Math.Min(200, limit)) }, ct);
-            return Ok(r) ? Mail.MailBox.Parse(r.Body) : null;   // null: ağ yok / fonksiyon yok
+            return Ok(r) && IsList(r.Body) ? Mail.MailBox.Parse(r.Body) : null;   // null: ağ yok / fonksiyon yok / yanıt yarım
         }
 
         // ------------------------------------------------------------ ebeveyn hediyesi (ortak 20261027140000_parent_tasks_gifts)
@@ -534,6 +558,8 @@ namespace Pofi.Logic.Services.Supabase
             return r.Body;
         }
 
+        public Func<string, string> MergeConflict { get; set; }
+
         public async Task<ServiceError> SaveRemoteAsync(string json, CancellationToken ct = default)
         {
             JToken data;
@@ -566,6 +592,11 @@ namespace Pofi.Logic.Services.Supabase
                     var theirs = res["data"];
                     RemoteUpdatedAt = at;
                     if (theirs != null && theirs.Type != JTokenType.Null && XpOf(theirs) > XpOf(data)) return ServiceError.Rejected;
+                    if (MergeConflict != null && theirs != null && theirs.Type != JTokenType.Null)
+                    {
+                        var merged = MergeConflict(theirs.ToString(Formatting.None)); if (merged == null) return ServiceError.Rejected;
+                        data = JToken.Parse(merged);
+                    }
                     seen = at;
                 }
                 if (_clock >= 0) return ServiceError.Rejected;   // iki denemede de yarış: sonraki senkronda yeniden

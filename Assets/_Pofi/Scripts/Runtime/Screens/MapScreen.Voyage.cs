@@ -31,21 +31,28 @@ namespace Pofi.Screens
             var root = new GameObject("voyage").transform; root.SetParent(_world.transform, false);
             root.localPosition = new Vector3(v.X, _terrain.Height(v.X, v.Z), v.Z);
             // kazık ve ip: teknenin yeri uzaktan da belli
-            var wood = PetModels.NewMaterial(new Color(0.55f, 0.37f, 0.23f), 0.2f); var red = PetModels.NewMaterial(new Color(0.89f, 0.35f, 0.28f), 0.3f);
             var side = new Vector3(-dir.z, 0f, dir.x);
-            void Bit(PrimitiveType t, Vector3 p, Vector3 sc, Material m) { var g = GameObject.CreatePrimitive(t); Destroy(g.GetComponent<Collider>()); g.transform.SetParent(root, false); g.transform.localPosition = p; g.transform.localScale = sc; g.GetComponent<Renderer>().sharedMaterial = m; }
-            Bit(PrimitiveType.Cylinder, dir * 1.2f + side * 1.1f + Vector3.up * 0.45f, new Vector3(0.18f, 0.6f, 0.18f), wood);
-            Bit(PrimitiveType.Sphere, dir * 1.2f + side * 1.1f + Vector3.up * 1.08f, Vector3.one * 0.26f, red);
+            Craft.Put(root, "mooring_post", c =>
+            {
+                var rope = new Vector3[22];      // kazıktan kuma sarkan ip ucu: önce düşer, sonra kumda kıvrılır
+                for (var k = 0; k < rope.Length; k++) { var u = k / 21f; var on = Mathf.Clamp01((u - 0.45f) / 0.55f); rope[k] = new Vector3(0.13f + 0.09f * Mathf.Sin(u * 2.4f) + 0.34f * on * on, Mathf.Max(0.02f, 0.62f * Mathf.Pow(Mathf.Max(0f, 1f - u * 1.7f), 0.8f)), 0.13f * Mathf.Sin(on * 5f)); }
+                c.With("#9A6B42", Craft.Wood).Lathe(new[] { new Vector2(0.001f, -0.5f), new Vector2(0.125f, -0.5f), new Vector2(0.120f, 0.2f), new Vector2(0.108f, 0.86f), new Vector2(0.092f, 0.93f), new Vector2(0.001f, 0.94f) }, 18);
+                for (var k = 0; k < 4; k++) c.With(k % 2 == 0 ? "#D9BE8A" : "#CDB07A", Craft.Weave).Push(Vector3.up * (0.60f + 0.045f * k), Quaternion.Euler(90f, 0f, 0f)).Ring(0.122f, 0.026f, 24, 7).Pop();
+                c.With("#C9483C", Craft.Paint).Lathe(new[] { new Vector2(0.122f, 0.84f), new Vector2(0.124f, 0.93f), new Vector2(0.098f, 1.0f), new Vector2(0.05f, 1.035f), new Vector2(0.001f, 1.045f) }, 18);
+                c.With("#D9BE8A", Craft.Weave).Tube(rope, k => 0.022f, 7);
+            }).localPosition = dir * 1.2f + side * 1.1f;
             _boatHome = dir * v.Out; _boatSea = dir;
-            var boat = RealAssets.EnvScaled("fn_boat_b", root, 1.05f);
-            if (boat == null) { Destroy(root.gameObject); return; }   // model yoksa dokunulacak bir şey de kalmasın
-            _boat = boat;
+            // su kesimine kadar suda, dalgayla kalkıp iner, çevresinde köpük (28 Aralık 2026: gövdenin tamamı suyun üstünde, havada duruyordu)
+            _boat = new GameObject("boat").transform; _boat.SetParent(root, false);
+            var boat = RealAssets.EnvScaled("fn_boat_b", HullFoam.Float(_boat, new Vector2(1.19f, 0.44f)), 1.05f);
+            if (boat == null) { Destroy(root.gameObject); _boat = null; return; }   // model yoksa dokunulacak bir şey de kalmasın
+            boat.localPosition += Vector3.down * 0.38f; var bob = boat.gameObject.AddComponent<SwimBob>(); bob.Yaw = 2f; bob.Roll = 4f; bob.Rise = 0.04f; bob.Rate = 1.5f;
             var col = root.gameObject.AddComponent<SphereCollider>(); col.radius = 2.1f; col.center = dir * v.Out + Vector3.up * 1.2f;
             _boatGlow = GainFx.Glow(root, Theme.Hex("#FFE27A"), 0.8f, false); _boatGlow.localPosition = _boatHome + Vector3.up * 1.6f; _boatGlow.localScale = Vector3.zero;
             PlaceBoat();
         }
 
-        private float SeaLocalY => -(_boat.parent.localPosition.y) - 0.05f;
+        private float SeaLocalY => Logic.Island.IslandTerrain.SeaLevel - _boat.parent.localPosition.y;
 
         private void PlaceBoat()
         {
@@ -58,8 +65,7 @@ namespace Pofi.Screens
             if (_boat == null) return;
             if (!_boatMoving && _boat.gameObject.activeSelf)
             {
-                var side = Quaternion.LookRotation(_boatSea) * Quaternion.Euler(Mathf.Sin(Time.time * 1.1f) * 2.5f, 62f, Mathf.Sin(Time.time * 1.5f) * 4f);
-                _boat.localRotation = side; _boat.localPosition = _boatHome + Vector3.up * (SeaLocalY + Mathf.Sin(Time.time * 1.3f) * 0.05f);
+                _boat.localRotation = Quaternion.LookRotation(_boatSea) * Quaternion.Euler(0f, 62f, 0f); _boat.localPosition = _boatHome + Vector3.up * SeaLocalY;
             }
             _boatCheck -= Time.deltaTime; if (_boatCheck > 0f) return; _boatCheck = 1f;
             var back = Voyage.Back(Trip, DateTime.UtcNow);
@@ -70,6 +76,49 @@ namespace Pofi.Screens
         }
 
         private void TapVoyage(GameObject go) { var p = _world.Local(go.transform.position); GoTo(p.x, p.y, VoyageCard); }
+
+        private const float BoatReach = 4.4f;
+        private Renderer[] _boatRends;
+
+        /// <summary>
+        /// Eylem düğmesi: teknenin yanında "Tekne" (26 Aralık 2026, Oguz: "tekneye bir şey yapılamıyor, tıklanmıyor"). Yalnız dokunmayla açılıyordu:
+        /// kıyıda duran arkadaşın gövdesi teknenin tam önüne geldiği için dokunuş hep arkadaşa gidiyordu.
+        /// </summary>
+        private bool VoyageAction(Vector2 p, out Action act)
+        {
+            act = null;
+            if (_boat == null || _boatMoving || !_boat.gameObject.activeSelf) return false;
+            var shore = _boat.parent.localPosition; var at = shore + _boatHome;
+            if (Vector2.Distance(p, new Vector2(shore.x, shore.z)) > BoatReach && Vector2.Distance(p, new Vector2(at.x, at.z)) > BoatReach) return false;
+            act = () => { _world.Walker.Face(at.x, at.z); VoyageCard(); };
+            return true;
+        }
+
+        /// <summary>Dokunulan nokta teknenin ekrandaki yerinde mi (küçük pay ile)? Arkadaşın kendisine dokunulduysa ya da önünde başka bir şey varsa hayır.</summary>
+        private bool OnBoat(Vector2 screen, Ray ray)
+        {
+            if (_boat == null || _boatMoving || !_boat.gameObject.activeSelf) return false;
+            if (_boatRends == null || _boatRends.Length == 0 || _boatRends[0] == null) _boatRends = _boat.GetComponentsInChildren<Renderer>();
+            var cam = App.Stage.Camera; float x0 = float.MaxValue, y0 = float.MaxValue, x1 = float.MinValue, y1 = float.MinValue;
+            foreach (var r in _boatRends)
+            {
+                if (r == null || !r.enabled) continue;
+                var b = r.bounds;
+                for (var i = 0; i < 8; i++)
+                {
+                    var q = cam.WorldToScreenPoint(b.center + Vector3.Scale(b.extents, new Vector3((i & 1) == 0 ? -1 : 1, (i & 2) == 0 ? -1 : 1, (i & 4) == 0 ? -1 : 1)));
+                    if (q.z <= 0f) continue;
+                    x0 = Mathf.Min(x0, q.x); y0 = Mathf.Min(y0, q.y); x1 = Mathf.Max(x1, q.x); y1 = Mathf.Max(y1, q.y);
+                }
+            }
+            if (x1 <= x0) return false;
+            var pad = Screen.height * 0.03f;
+            if (screen.x < x0 - pad || screen.x > x1 + pad || screen.y < y0 - pad || screen.y > y1 + pad) return false;
+            var far = Vector3.Distance(cam.transform.position, _boat.position) - 3f;
+            foreach (var h in Physics.RaycastAll(ray, 400f))
+                if (h.collider.gameObject.name == "pet" && h.distance < far + 3f || h.collider.gameObject.name != "voyage" && h.distance < far) return false;
+            return true;
+        }
 
         private static string PlaceIcon(string id) =>
             id == "reef" ? "sea_turtle" : id == "forest" ? "cu_pinecone" : id == "ice" ? "cu_iceberg" : id == "volcano" ? "cu_volcano" : "cu_starmap";
@@ -87,8 +136,9 @@ namespace Pofi.Screens
             var root = Modal(760f, out var box); ModalTitle(box, T("voyage.title"));
             var foods = App.Data.Items.Where(i => i.Id.StartsWith("food_")).ToDictionary(i => i.Id, i => App.State.Inventory.CountOf(i.Id));
             var snack = Voyage.Snack(foods); var text = T(snack != null ? "voyage.pick" : "voyage.no_snack");
-            var lab = Ui.Label(box, text, Th.Font(38), Th.Text, new Vector2(0.5f, 0.8f), new Vector2(860f, 110f), FontStyle.Bold);
-            VoiceButton.Attach(lab.rectTransform, new Vector2(30f, 0f)).SetText(text); Audio.Voice.Say(text);
+            var lab = Ui.Label(box, text, Th.Font(38), Th.Text, new Vector2(0.5f, 0.8f), new Vector2(800f, 110f), FontStyle.Bold, TextAnchor.MiddleCenter, new Vector2(35f, 0f));
+            VoiceButton.Attach(lab.rectTransform, new Vector2(-867f, 0f)).SetText(text); Audio.Voice.Say(text);      // solda: sağ üst köşe kapatma çarpısının
+            ModalClose(box, () => { Audio.Voice.StopIf(text); Destroy(root.gameObject); });
             var places = book.Places; var open = Voyage.Places(book, App.Level);
             for (var i = 0; i < places.Count; i++)
             {
@@ -120,14 +170,14 @@ namespace Pofi.Screens
         private IEnumerator SailAway(string place)
         {
             _boatMoving = true; Audio.Sfx.Play(Audio.SfxKind.Whoosh); _toast.Say(T("voyage.sent", place));
-            if (_world.Walker != null) { _world.Walker.Face(_boatSea.x, _boatSea.z); _world.Walker.Cheer(); }
+            if (_world.Walker != null) { var to = _boat.parent.localPosition + _boatHome + _boatSea * 10f; _world.Walker.Face(to.x, to.z); _world.Walker.Cheer(); }
             var from = _boat.localRotation;
             for (var t = 0f; t < 1f; t += Time.deltaTime / 6f)
             {
                 if (_boat == null) yield break;
                 var turn = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t * 3.5f)); var go = t * t * 24f;
-                _boat.localRotation = Quaternion.Slerp(from, Quaternion.LookRotation(_boatSea), turn) * Quaternion.Euler(-2f, 0f, Mathf.Sin(Time.time * 1.8f) * 5f);
-                _boat.localPosition = _boatHome + _boatSea * go + Vector3.up * (SeaLocalY + Mathf.Sin(Time.time * 1.6f) * 0.06f);
+                _boat.localRotation = Quaternion.Slerp(from, Quaternion.LookRotation(_boatSea), turn);
+                _boat.localPosition = _boatHome + _boatSea * go + Vector3.up * SeaLocalY;
                 _boat.localScale = Vector3.one * Mathf.Lerp(1f, 0.15f, Mathf.InverseLerp(0.75f, 1f, t));
                 yield return null;
             }

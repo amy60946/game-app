@@ -23,12 +23,12 @@ namespace Pofi.Screens
         private SailRun _run; private readonly List<SailEvent> _ev = new List<SailEvent>(); private Transform _boat, _hull, _okti, _pet, _sailT, _whale, _guide; private Mesh _sail; private Vector3[] _sailV; private Text _count; private HandHint _hand; private TrailRenderer _wakeL, _wakeR;
         private readonly List<Transform> _hosts = new List<Transform>(), _dolphins = new List<Transform>(), _letters = new List<Transform>(); private readonly List<(TrailRenderer T, SailWind W, float Side, float Off)> _streaks = new List<(TrailRenderer, SailWind, float, float)>(); private readonly List<LightRing> _marks = new List<LightRing>();
         private float _perchY = 1.15f;      // Mavi'nin tüneği
-        private float _belly, _end, _dolphinK, _whaleT = -1f, _letterT = 9f, _splash, _camYaw; private int _letterTo = -1, _shown = -1; private bool _photo, _moved; private Vector3 _cam, _letterFrom; private Mesh _hullMesh;
+        private float _vis, _belly, _end, _dolphinK, _whaleT = -1f, _letterT = 9f, _splash, _camYaw; private int _letterTo = -1, _shown = -1; private bool _photo, _moved; private Vector3 _cam, _letterFrom; private Mesh _hullMesh;
 
         protected override void BuildWorld()
         {
             App.Stage.SetSkyTones(Theme.Hex("#4AA9EF"), Theme.Hex("#90D0F7"), Theme.Hex("#E3F4FB"), Theme.Hex("#CFEAF6"), 0.9f, 1f); Ambient("#B4D4EA", "#A3BAC0", "#6F8F98");
-            Lamp("Sun", 48f, 36f, new Color(1f, 0.95f, 0.85f), 1.3f); Lamp("Rim", 22f, 200f, new Color(0.7f, 0.92f, 1f), 0.4f); Haze("#C6E6F5", 0.62f, 40f, 90f);
+            Lamp("Sun", 48f, 36f, new Color(1f, 0.95f, 0.85f), 1.3f); Lamp("Rim", 22f, 200f, new Color(0.7f, 0.92f, 1f), 0.4f); Haze("#C6E6F5", 0.62f, 40f, 90f); RealSky(75f);
         }
 
         private float Isle(SailStop s, float x, float z)
@@ -41,16 +41,17 @@ namespace Pofi.Screens
         protected override void Restart()
         {
             NewSet("Sail"); Rnd = new System.Random(DaySeed); _run = new SailRun(Band, DaySeed); _hosts.Clear(); _dolphins.Clear(); _letters.Clear(); _streaks.Clear(); _marks.Clear(); _end = 0f; _photo = false; _moved = false; _dolphinK = 0f; _whaleT = -1f; _letterT = 9f; _letterTo = -1; _shown = -1; _camYaw = 0f;
-            Sea(-120f, 120f, -14f, 150f, 1.9f, (x, z) => { var d = -Home(x, z) / 0.42f; foreach (var s in _run.Stops) d = Mathf.Min(d, -Isle(s, x, z) / 5.5f * s.R); foreach (var q in _run.Rocks) d = Mathf.Min(d, Mathf.Sqrt((x - q.X) * (x - q.X) + (z - q.Z) * (z - q.Z)) - q.R); return d; }, 0.13f);
+            float Bed(float x, float z) { var h = Home(x, z); foreach (var s in _run.Stops) h = Mathf.Max(h, Isle(s, x, z)); for (var i = 0; i < _run.Rocks.Count; i++) { var q = _run.Rocks[i]; h = Mathf.Max(h, Mathf.Min(0.3f, (q.R * (i % 3 == 0 ? 0.55f : 0.95f) - Mathf.Sqrt((x - q.X) * (x - q.X) + (z - q.Z) * (z - q.Z))) * 4.5f)); } return Mathf.Max(h, -14f); }      // kayanın altında zemin ağı yok: dip hemen derinleşir, yoksa suyun içinden gök görünür
+            if (RealSea(Bed, 0f, -120f, -40f, 240f) == null) Sea(-120f, 120f, -14f, 150f, 1.9f, (x, z) => { var d = -Home(x, z) / 0.42f; foreach (var s in _run.Stops) d = Mathf.Min(d, -Isle(s, x, z) / 5.5f * s.R); foreach (var q in _run.Rocks) d = Mathf.Min(d, Mathf.Sqrt((x - q.X) * (x - q.X) + (z - q.Z) * (z - q.Z)) - q.R); return d; }, 0.13f);
             Color Paint(float x, float z, float y) { var n = Mathf.PerlinNoise(x * 0.4f, z * 0.4f); var c = Color.Lerp(Sand, Color.Lerp(GrassDark, Grass, n), Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.80f, 1.02f, y + (n - 0.5f) * 0.35f))); c.a = c.g > c.r ? 0f : 1f; return c; }
-            Land("Home", Home, Paint, -60f, 60f, -34f, 4f, 0.9f); for (var i = 0; i < 12; i++) { float x = R(-34f, 34f), z = R(-21f, -12f); if (Mathf.Abs(x) < 6f) continue; Model("palm", Set, new Vector3(x, Home(x, z) - 0.1f, z), R(1.0f, 1.45f), R(0f, 360f), true, Grass, 5f); }
+            Land("Home", Home, Paint, -60f, 60f, -34f, Nature.On ? 26f : 4f, 0.9f, 256, Nature.On ? -12f : -3.6f); for (var i = 0; i < 12; i++) { float x = R(-34f, 34f), z = R(-21f, -12f); if (Mathf.Abs(x) < 6f) continue; Model("palm", Set, new Vector3(x, Home(x, z) - 0.1f, z), R(1.0f, 1.45f), R(0f, 360f), true, Grass, 5f); }
             var pier = NatureMeshes.Put(Set, "pier", Own(NatureMeshes.ToMesh(NatureShape.LogBridge(8.4f, 2.4f), "sailpier"))); pier.transform.localPosition = new Vector3(-3.4f, 0.55f, 0.2f); pier.transform.localRotation = Quaternion.Euler(0f, 90f, 0f); Model("p_lantern", Set, new Vector3(-4.9f, 0.6f, 3.6f), 1.7f, 0f, true, Theme.Hex("#C98A4B"), 0.6f);
 
             for (var i = 0; i < _run.Stops.Count; i++) Islet(_run.Stops[i], i, Paint);
             for (var i = 0; i < _run.Rocks.Count; i++) { var q = _run.Rocks[i]; Rock(i % 3 == 0 ? RockKind.Spire : RockKind.Boulder, i % 5, new Vector3(q.X, -0.75f, q.Z), q.R * 1.1f, i * 61f); if (i % 3 == 1) Model("p_starfish", Set, new Vector3(q.X, 0.35f, q.Z - q.R * 0.9f), 0.8f, 0f, false, Theme.Hex("#FF8A5C"), 0.3f); }
             Clouds.Spawn(Set, new Vector3(0f, 26f, 30f), 125f, 13, -8f, 14f, 11f, 13);
             // ufukta Pofi Adası'nın kardeş adacıkları
-            for (var i = 0; i < 4; i++) { var a = (-55f + 37f * i) * Mathf.Deg2Rad; var p = new Vector3(Mathf.Sin(a) * 118f, -3f, Mathf.Cos(a) * 118f); Rock(RockKind.Boulder, i, p, 9f + i * 2f, i * 80f); var l = new List<(Vector3, float, float)>(); for (var q = 0; q < 14; q++) l.Add((p + new Vector3(R(-8f, 8f), 5.5f + R(0f, 2f), R(-6f, 2f)), R(5f, 8f), R(0f, 360f))); Forest(i % 2 == 0 ? "t_pine0" : "t_round0", l); }
+            for (var i = 0; i < 4; i++) { var a = (-55f + 37f * i) * Mathf.Deg2Rad; var p = new Vector3(Mathf.Sin(a) * 118f, -3f, Mathf.Cos(a) * 118f); Rock(RockKind.Boulder, i, p, 9f + i * 2f, i * 80f); TreesOn(RockKind.Boulder, i, p, 9f + i * 2f, i * 80f, i % 2 == 0 ? "t_pine0" : "t_round0", 14, 3.6f, 6.5f); }
             foreach (var w in _run.Winds) for (var i = 0; i < 4; i++) { var t = Trail(Set, Vector3.zero, 0.16f, 0.75f, new Color(0.95f, 1f, 1f)); _streaks.Add((t, w, (i - 1.5f) * 1.15f, i * 0.27f)); }
 
             BuildBoat(); _whale = Model("sf_whale", Set, new Vector3(0f, -20f, 0f), 3.4f, 0f, true, Theme.Hex("#4F7FC4"), 2f); for (var i = 0; i < 2; i++) _dolphins.Add(Model("sf_dolphin", Set, new Vector3(0f, -20f, 0f), 1.5f, 0f, false, Theme.Hex("#5B8FC9"), 1f));
@@ -59,7 +60,7 @@ namespace Pofi.Screens
 
         private void Islet(SailStop s, int i, System.Func<float, float, float, Color> paint)
         {
-            float H(float x, float z) => Isle(s, x, z); var r = s.R * 1.25f; Land("Islet", H, paint, s.X - r, s.X + r, s.Z - r, s.Z + r, 0.42f, 128);
+            float H(float x, float z) => Isle(s, x, z); var r = s.R * (Nature.On ? 1.62f : 1.25f); Land("Islet", H, paint, s.X - r, s.X + r, s.Z - r, s.Z + r, 0.42f, 128, -3.6f);
             Vector3 On(float a, float d) { float x = s.X + Mathf.Sin(a) * d, z = s.Z + Mathf.Cos(a) * d; return new Vector3(x, H(x, z), z); }
             var to = Mathf.Atan2(-s.X, 5f - s.Z);      // limana bakan yan
             var host = new GameObject("Host").transform; host.SetParent(Set, false); var hp = On(to, s.R * 0.58f); host.localPosition = hp; host.localRotation = Quaternion.Euler(0f, to * Mathf.Rad2Deg, 0f); var m = Model("res_" + Who[s.Who], host, Vector3.zero, s.Who == 1 ? 1.5f : s.Who == 4 ? 0.95f : 1.05f, 0f, true, Color.white, 0.8f); if (s.Who == 4) Model("ad_perch", host, Vector3.zero, 1f, 0f); if (s.Who == 4) { _perchY = m.GetComponentInChildren<ResidentRig>() != null ? 1.03f : 1.15f; m.localPosition = Vector3.up * _perchY; } _hosts.Add(host);
@@ -93,7 +94,7 @@ namespace Pofi.Screens
             var off = (N + 1) * (M + 1); for (var i = 0; i < N; i++) for (var j = 0; j < M; j++) { int a = i * (M + 1) + j, b = a + 1, c = a + M + 1, d = c + 1; outer.AddRange(new[] { a, b, c, b, d, c }); inner.AddRange(new[] { off + a, off + c, off + b, off + b, off + c, off + d }); }
             _hullMesh = Own(new Mesh { name = "hull" }); _hullMesh.SetVertices(v); _hullMesh.SetUVs(0, uv); _hullMesh.subMeshCount = 2; _hullMesh.SetTriangles(outer, 0); _hullMesh.SetTriangles(inner, 1); _hullMesh.RecalculateNormals(); _hullMesh.RecalculateBounds(); if (_hullMesh.normals[4].y > 0f) { outer.Reverse(); inner.Reverse(); _hullMesh.SetTriangles(outer, 0); _hullMesh.SetTriangles(inner, 1); _hullMesh.RecalculateNormals(); }
             // kıç aynası (kamera hep arkadan bakar) ve su hattının üstünde döşeme tahtaları
-            var tv = new List<Vector3>(); var tu = new List<Vector2>(); var tt = new List<int>(); for (var j = 0; j <= M; j++) { tv.Add(P(-1f, 2f * j / M, 0f)); tu.Add(new Vector2(tv[j].x * 0.5f + 0.5f, 0.12f + 0.75f * j / M)); } for (var j = 1; j < M; j++) tt.AddRange(new[] { 0, j, j + 1, 0, j + 1, j }); var back = Own(new Mesh { name = "transom" }); back.SetVertices(tv); back.SetUVs(0, tu); back.SetTriangles(tt, 0); back.normals = Enumerable.Repeat(Vector3.back, tv.Count).ToArray(); back.RecalculateBounds();
+            var tv = new List<Vector3>(); var tu = new List<Vector2>(); var tt = new List<int>(); for (var j = 0; j <= M; j++) { tv.Add(P(-1f, 2f * j / M, 0f)); tu.Add(new Vector2(tv[j].x * 0.5f + 0.5f, 0.98f - (tv[0].y - tv[j].y) * 0.383f)); } for (var j = 1; j < M; j++) tt.AddRange(new[] { 0, j, j + 1, 0, j + 1, j }); var back = Own(new Mesh { name = "transom" }); back.SetVertices(tv); back.SetUVs(0, tu); back.SetTriangles(tt, 0); back.normals = Enumerable.Repeat(Vector3.back, tv.Count).ToArray(); back.RecalculateBounds();
             var fv = new List<Vector3>(); var fu = new List<Vector2>(); var ft = new List<int>(); for (var i = 0; i <= N; i++) { var u = -1f + 1.94f * i / N; var g = P(u, 0f, 0.07f); var b = P(u, 1f, 0.07f); var c = Mathf.Pow(Mathf.Clamp01((g.y - DeckY) / Mathf.Max(0.01f, g.y - b.y)), 1f / 0.85f); var half = Mathf.Abs(g.x) * Mathf.Pow(Mathf.Sqrt(Mathf.Max(0f, 1f - c * c)), 0.72f); foreach (var sd in new[] { -1f, 1f }) { fv.Add(new Vector3(sd * half, DeckY, g.z)); fu.Add(new Vector2(g.z * 0.6f, sd * half * 0.55f + 0.5f)); } if (i < N) { var q = i * 2; ft.AddRange(new[] { q, q + 2, q + 1, q + 1, q + 2, q + 3 }); } } var floor = Own(new Mesh { name = "deck" }); floor.SetVertices(fv); floor.SetUVs(0, fu); floor.SetTriangles(ft, 0); floor.normals = Enumerable.Repeat(Vector3.up, fv.Count).ToArray(); floor.RecalculateBounds();
             var paint = Mat(Color.white, 0.35f); paint.SetTexture("_BaseMap", Planks(Theme.Hex("#1F9AA8"), Theme.Hex("#F6EAD2"))); var wood = Mat(Color.white, 0.2f); wood.SetTexture("_BaseMap", Planks(Theme.Hex("#B9824E"), Theme.Hex("#B9824E"))); var hr = Shape("Shell", _hull, _hullMesh, paint, Vector3.zero).GetComponent<MeshRenderer>(); hr.sharedMaterials = new[] { paint, wood }; hr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On; hr.receiveShadows = true; Shape("Transom", _hull, back, paint, Vector3.zero); Shape("Deck", _hull, floor, wood, Vector3.zero).GetComponent<MeshRenderer>().receiveShadows = true;
             // küpeşte, oturak, direk, bumba, serenler: adanın ahşabıyla aynı gölgelendirici
@@ -117,7 +118,22 @@ namespace Pofi.Screens
 
         private Texture2D Planks(Color a, Color band)
         {
-            const int n = 128; var t = Own(new Texture2D(n, n, TextureFormat.RGBA32, true) { wrapMode = TextureWrapMode.Repeat }); for (var y = 0; y < n; y++) for (var x = 0; x < n; x++) { var v = y / (float)n; var row = Mathf.Floor(v * 9f); var f = v * 9f - row; var g = Mathf.PerlinNoise(x * 0.05f + row * 7f, y * 0.45f); var c = (row < 1f || row > 7f ? band : a) * (0.80f + 0.32f * g); if (f < 0.09f) c *= 0.55f; if (Mathf.Repeat(x + row * 47f, n) < 1.5f) c *= 0.6f; c.a = 1f; t.SetPixel(x, y, c); } t.Apply(true, true); return t;
+            // dokuz tahta: pahlı kenar, uzun lif, ek yerinde çivi, kenarlarda boyası aşınmış ahşap
+            const int w = 256, h = 512, rows = 9; var px = new Color32[w * h]; var bare = Theme.Hex("#8F623A");
+            for (var y = 0; y < h; y++)
+            {
+                var v = y / (float)h * rows; var row = Mathf.Floor(v); var f = v - row; var paint = row < 1f || row > 7f ? band : a; var tone = 0.93f + 0.12f * Mathf.PerlinNoise(row * 3.7f + 0.3f, 4.1f);
+                var edge = Mathf.Min(f, 1f - f); var bevel = Mathf.Lerp(0.38f, 1f, Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(f / 0.07f))) * Mathf.Lerp(0.72f, 1f, Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((1f - f) / 0.10f))) * (1f + 0.07f * Mathf.Clamp01(1f - Mathf.Abs(f - 0.86f) / 0.06f));
+                for (var x = 0; x < w; x++)
+                {
+                    var lif = Mathf.PerlinNoise(x * 0.022f + row * 7f, y * 0.11f); var ince = Mathf.PerlinNoise(x * 0.055f + row * 13f + 50f, y * 0.62f + 9f);
+                    var worn = Mathf.Clamp01((Mathf.PerlinNoise(x * 0.045f + row * 5f, y * 0.10f + 30f) + 0.55f * ince + (edge < 0.16f ? 0.30f * (1f - edge / 0.16f) : 0f) - 1.02f) * 4f);
+                    var c = Color.Lerp(paint, bare, worn * 0.75f) * (tone * (0.80f + 0.20f * lif + 0.12f * ince) * bevel);
+                    var ek = Mathf.Repeat(x + row * 94f, w); if (ek < 2f) c *= 0.5f; else { var dx = Mathf.Min(Mathf.Abs(ek - 10f), Mathf.Abs(ek - (w - 8f))); var dy = Mathf.Min(Mathf.Abs(f - 0.28f), Mathf.Abs(f - 0.72f)) * h / rows; if (dx * dx + dy * dy < 6f) c *= 0.45f; }
+                    c.a = 1f; px[y * w + x] = c;
+                }
+            }
+            var t = Own(new Texture2D(w, h, TextureFormat.RGBA32, true) { wrapMode = TextureWrapMode.Repeat, anisoLevel = 4 }); t.SetPixels32(px); t.Apply(true, true); return t;
         }
 
         /// <summary>Yelken bezi: krem üstüne mercan şeritler, dikiş izleri ve ortada küçük güneş.</summary>
@@ -155,7 +171,7 @@ namespace Pofi.Screens
             {
                 case SailEvent.Wind: Audio.Sfx.Play(Audio.SfxKind.Whoosh); Audio.Haptics.Light(); break;
                 case SailEvent.Bump: Audio.Sfx.Play(Audio.SfxKind.Pop); Puff.Splash(Root3.position + _boat.localPosition + _boat.forward * 1.6f, 1f); break;
-                case SailEvent.Delivered: _letterTo = _run.LastStop; _letterT = 0f; _letterFrom = _boat.localPosition + Vector3.up * 1.6f; _letters[_letterTo].gameObject.SetActive(true); Audio.Sfx.Play(Audio.SfxKind.Whoosh); RealAssets.Play(_pet, "wave"); break;
+                case SailEvent.Delivered: if (_letterTo >= 0 && _letterT < 1f) { _letterT = 1f; Arrived(_letterTo); }      /* önceki mektup hâlâ havadaysa hemen iner, hediyesi kaybolmaz */ _letterTo = _run.LastStop; _letterT = 0f; _letterFrom = _boat.localPosition + Vector3.up * 1.6f; _letters[_letterTo].gameObject.SetActive(true); Audio.Sfx.Play(Audio.SfxKind.Whoosh); RealAssets.Play(_pet, "wave"); break;
                 case SailEvent.Dolphins: _dolphinK = 0.01f; Say.Say(T("sail.dolphins"), 2.6f); Audio.Sfx.Play(Audio.SfxKind.Sparkle); break;
                 case SailEvent.Whale: _whaleT = 0f; break;
                 case SailEvent.Home: Audio.Sfx.Play(Audio.SfxKind.Success); Audio.Haptics.Medium(); Confetti.Burst(App.Overlay.transform, 50, 2.4f); RealAssets.Play(_pet, "happy", false); Say.Say(T("sail.home"), 3.4f); Earn(-1, 22); break;
@@ -177,14 +193,14 @@ namespace Pofi.Screens
 
         private void End(float dt) { _end += dt; if (!_photo && _end > 3.2f) { _photo = true; Photo(); } if (_end > 4.6f) Results(T("sail.done"), -1, new[] { ("res_mavi_post", _run.Delivered.ToString()) }, 22, T("sail.fact_title"), T("sail.fact." + (1 + Played % 4)), "sea_whale"); }
 
-        private void Wake(TrailRenderer w, Color foam) { w.startColor = foam; w.endColor = new Color(1f, 1f, 1f, 0f); w.emitting = _run.V > 0.6f; }
+        private void Wake(TrailRenderer w, Color foam) { w.startColor = foam; w.endColor = new Color(1f, 1f, 1f, 0f); w.emitting = _vis > 0.6f; }
 
         private void Draw(float dt)
         {
-            var t = Time.time; var wave = Mathf.Sin(t * 0.9f + _run.Z * 0.3f) * 0.07f + Mathf.Sin(t * 1.3f + _run.X * 0.4f) * 0.05f; _boat.localPosition = new Vector3(_run.X, wave + 0.04f, _run.Z); _boat.localRotation = Quaternion.Euler(0f, _run.Yaw, 0f); var fast = Mathf.Clamp01(_run.V / (_run.Speed * 1.5f));
+            var t = Time.time; var wave = Mathf.Sin(t * 0.9f + _run.Z * 0.3f) * 0.07f + Mathf.Sin(t * 1.3f + _run.X * 0.4f) * 0.05f; _boat.localPosition = Float(new Vector3(_run.X, 0.04f, _run.Z), wave, 0.7f, out var tilt); _boat.localRotation = tilt * Quaternion.Euler(0f, _run.Yaw, 0f); _vis = _run.Done ? Mathf.MoveTowards(_vis, 0f, dt * 3f) : _run.V; var fast = Mathf.Clamp01(_vis / (_run.Speed * 1.5f));
             _hull.localRotation = Quaternion.Slerp(_hull.localRotation, Quaternion.Euler(-fast * 5f + Mathf.Sin(t * 1.1f) * 1.8f, 0f, -_run.Turn * 13f + Mathf.Sin(t * 0.8f) * 2.2f + _run.Wind * 5f), 1f - Mathf.Exp(-dt * 4f));
             var want = (0.25f + 0.75f * _run.Wind) * (0.35f + 0.65f * fast) * (_run.Turn > 0.15f ? -1f : 1f); _belly = Mathf.Lerp(_belly, want, 1f - Mathf.Exp(-dt * 2.4f)); Belly(_belly); _sail.vertices = _sailV; _sail.RecalculateNormals(); _sailT.localRotation = Quaternion.Euler(0f, Mathf.Clamp(_belly * 7f, -1f, 1f) * (34f + 22f * Mathf.Abs(_belly)), 0f);
-            var foam = new Color(1f, 1f, 1f, 0.2f + 0.6f * fast); Wake(_wakeL, foam); Wake(_wakeR, foam); if (_run.V > 3f && (_splash -= dt) <= 0f) { _splash = Mathf.Lerp(0.5f, 0.16f, fast); Puff.Splash(Root3.position + _boat.localPosition + _boat.forward * 2.1f + _boat.right * R(-0.3f, 0.3f), 0.32f + 0.3f * _run.Wind); }
+            var foam = new Color(1f, 1f, 1f, 0.2f + 0.6f * fast); Wake(_wakeL, foam); Wake(_wakeR, foam); if (_vis > 3f && (_splash -= dt) <= 0f) { _splash = Mathf.Lerp(0.5f, 0.16f, fast); Puff.Splash(Root3.position + _boat.localPosition + _boat.forward * 2.1f + _boat.right * R(-0.3f, 0.3f), 0.32f + 0.3f * _run.Wind); }
             foreach (var s in _streaks) { var k = Mathf.Repeat(t * 0.42f + s.Off, 1f); var a = s.W.Yaw * Mathf.Deg2Rad; var al = (k - 0.5f) * s.W.Length * 1.1f; var side = s.Side + Mathf.Sin(k * 8f + s.Off * 9f) * 0.35f; var p = new Vector3(s.W.X + Mathf.Sin(a) * al + Mathf.Cos(a) * side, 0.75f + 0.35f * Mathf.Sin(k * 5f + s.Side), s.W.Z + Mathf.Cos(a) * al - Mathf.Sin(a) * side); if ((s.T.transform.localPosition - p).sqrMagnitude > 16f) { s.T.transform.localPosition = p; s.T.Clear(); } else s.T.transform.localPosition = p; }
             for (var i = 0; i < _hosts.Count; i++) { var s = _run.Stops[i]; var near = Mathf.Clamp01(1.3f - Vector2.Distance(new Vector2(_run.X, _run.Z), new Vector2(s.X, s.Z)) / 26f); var hop = s.Done ? 1.6f : 1f; var h = _hosts[i].GetChild(0); var y0 = s.Who == 4 ? _perchY : 0f; h.localPosition = new Vector3(0f, y0 + Mathf.Abs(Mathf.Sin(t * 5f + i)) * 0.26f * near * hop, 0f); _marks[i].Gone = Mathf.MoveTowards(_marks[i].Gone, s.Done ? 1f : 0f, dt * 1.2f); _marks[i].Tint(_marks[i].Gone, 0.85f); }
             if (_letterTo >= 0 && _letterT < 1f) { _letterT = Mathf.Min(1f, _letterT + dt / 1.1f); var to = _hosts[_letterTo].localPosition + Vector3.up * 1.2f; var l = _letters[_letterTo]; l.localPosition = Vector3.Lerp(_letterFrom, to, _letterT) + Vector3.up * 2.6f * 4f * _letterT * (1f - _letterT); l.rotation = Cam.transform.rotation * Quaternion.Euler(0f, 0f, Mathf.Sin(_letterT * 12f) * 24f); if (_letterT >= 1f) Arrived(_letterTo); }

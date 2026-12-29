@@ -47,8 +47,8 @@ namespace Pofi.Logic.Data
             return new GameData(pets, items, levels) { Collection = col, Badges = badges, DailyQuests = dq.Quests, DailyQuestsPerDay = dq.PerDay, SunBook = sun, Story = story };
         }
 
-        public PetSpeciesDef Pet(string id) => _pets.TryGetValue(id, out var p) ? p : null;
-        public ItemDef Item(string id) => _items.TryGetValue(id, out var i) ? i : null;
+        public PetSpeciesDef Pet(string id) => id != null && _pets.TryGetValue(id, out var p) ? p : null;
+        public ItemDef Item(string id) => id != null && _items.TryGetValue(id, out var i) ? i : null;
 
         /// <summary>Veri tutarlılığı. Boş liste = hatasız.</summary>
         public List<string> Validate()
@@ -99,8 +99,6 @@ namespace Pofi.Logic.Data
             Dup(Collection, c => c.Id, "koleksiyon");
             Dup(Badges, b => b.Id, "rozet");
             Dup(DailyQuests, q => q.Id, "günlük görev");
-            foreach (var c in Collection)
-                if (c.Time != "day" && c.Time != "night" && c.Time != "any") errors.Add($"{c.Id}: zaman day|night|any olmalı");
             var fishCount = Collection.Count(c => c.Category == "fish");
             var fishBadge = Badges.FirstOrDefault(b => b.Counter == "fish_species");
             if (fishBadge != null && fishBadge.Target != fishCount) errors.Add($"'Bütün balıklar' rozeti {fishBadge.Target} diyor, {fishCount} balık var");

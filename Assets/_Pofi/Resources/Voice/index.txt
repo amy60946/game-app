@@ -535,7 +535,7 @@ f9aee071cdc13cef	adali	Hepimiz düğüm olduk!
 9905c2d26bee0297	adali	Posta çantamı onarmak için 2 dal lazım.
 cb0d9b5a755e788f	adali	Yanımıza bir oturak yapar mısın? 4 odun yeter.
 baed8c409a68650a	adali	Bana 2 balık getirirsen sana bir şey anlatacağım.
-342041033c38978e	adali	Tezgâhıma 2 hindistan cevizi koyalım mı?
+ac70f508397f45ee	adali	Tezgâhıma 2 Hindistan cevizi koyalım mı?
 b3ef9d6fb897e531	adali	...bir havuç alabilir miyiz?
 02e6dd3b1242ef10	adali	Tezgâhın gölgeliği uçtu! 3 dal bulur musun?
 f97daa71e884ac0d	adali	Bugün çorba günü! Bahçenden 2 domates verir misin?
@@ -544,7 +544,7 @@ a853f15401a9478e	adali	Rüzgâr posta direğimi eğdi. 3 odunla düzeltelim mi?
 7e6486039b2ddedd	adali	Köklerimizin çevresine 4 taş dizelim mi? Çok şık olur!
 1fe0536a7fcc20dc	adali	Rüzgâr mısır kokusu getirdi. 1 mısır tadabilir miyiz?
 f95f653f47314ca7	adali	...kuşlara yuva yapacağız. 4 dal lazım.
-6f21d86e8ee28211	adali	...yengeçlere 3 hindistan cevizi versek sevinirler.
+6812b38fac6dbab1	adali	...yengeçlere 3 Hindistan cevizi versek sevinirler.
 7cb7b1671b1149bc	adali	İskelede oturacak düz bir yer yapalım. 5 taş yeter.
 f18921fa9394a4bd	adali	Nur ile hep karpuz yerdik. 1 karpuz bulur muyuz?
 9f104dce31e2dc11	anlatici	Evde tamamladığın maceralar onu buraya getirdi.
@@ -581,7 +581,7 @@ bf34ad2751ded534	anlatici	Okti'nin üstüne dokun, aksesuarını tak.
 f2833786660bee53	anlatici	Maceralar panosuna git: yeni taşlar burada!
 384353bbc381e0a8	anlatici	Kulübe için odun, dal ve taş topla.
 943286e24c75987c	anlatici	Kulübenin oraya ilerle ve yapımına başla.
-19cc35099b517b5b	anlatici	2 hindistan cevizi bul: kumsalda ara ya da bahçede oyna.
+f2c0ac11814f763b	anlatici	2 Hindistan cevizi bul: kumsalda ara ya da bahçede oyna.
 9c50bb1715dc8ca3	anlatici	Dükkâna git: ilk aksesuarını al!
 21e4e3a1f6bf231f	anlatici	Maceradan kazandığın taşı koydaki sise götür!
 3e42622012a522ba	anlatici	Sağ alttaki Gir tuşuna bas!
@@ -654,8 +654,8 @@ ee0eff24158bcc01	anlatici	Bir görevin bitti! Yıldıza dokun, ödülünü al.
 e3a06c0eda726064	anlatici	Hindistan cevizlerini Kıskaç'a götür!
 a1beb4eeba77c751	anlatici	Adayı biraz dolaş, keşfet!
 ea89dad54371fb86	anlatici	Kıskaç'tan hoş geldin hediyesi: 20 tane inci! İlk aksesuarını alabilirsin.
-d0d374892a320aeb	anlatici	Bir hindistan cevizi buldun!
-1a1ea375f8122f0c	anlatici	2 hindistan cevizin oldu! Kıskaç'a götür.
+28087d239b370b8b	anlatici	Bir Hindistan cevizi buldun!
+3fdaf475e541516c	anlatici	2 Hindistan cevizin oldu! Kıskaç'a götür.
 009649398cc7a21d	anlatici	Hindistan cevizi! Topla'ya bas.
 79972de144eb410f	anlatici	Bir ödüle dokun, sonra İste'ye bas!
 bc46eaf845ecadc7	anlatici	İlk isteğin ailene gitti! Onaylayınca sana haber gelir.
@@ -693,7 +693,7 @@ dad4f9d400571597	adali	Köprüye Güneş Taşı lazım. Maceralarını yapınca 
 620c1a5d241126f9	adali	Önce sıradaki yer açılmalı. Sonra köprüye gel, evlat.
 78719aeee332a8e4	okti	Ben meraklı ve şakacı bir ahtapotum. Seninle adayı keşfetmek istiyorum.
 8fc8679cd084dfec	anlatici	Mavi'nin macerasını yaptın! Yaptım'a bas.
-119a8e5b9adb13c7	anlatici	Merhaba! Moyo Oyun'da oynarken oyun bazı şeyleri hatırlar: seviyeni, eşyalarını ve ailenin verdiği maceraları. Bunları oyun çalışsın ve daha iyi olsun diye saklarız; kimseye satmayız. Maceralarını ailen görür; ailen izin verirse bir uzman da görebilir. Bu oyunda sadece ailen seninle konuşabilir; başka kimse sana yazamaz. Oyunda reklam yok ve oyun senden hiç para istemez. Kamerayı sadece ailenin gösterdiği kodu okutmak için açarız; fotoğrafını çekmeyiz. Ayarlar sayfası ve dışarıya açılan her bağlantı, büyüğünün çözebileceği bir soruyla korunur. Merak ettiğin ya da canını sıkan bir şey olursa ailene söyle.
+29ca0572d644efb3	anlatici	Merhaba! Bu oyunda oynarken oyun bazı şeyleri hatırlar: seviyeni, eşyalarını ve ailenin verdiği maceraları. Bunları oyun çalışsın ve daha iyi olsun diye saklarız; kimseye satmayız. Maceralarını ailen görür; ailen izin verirse bir uzman da görebilir. Bu oyunda sadece ailen seninle konuşabilir; başka kimse sana yazamaz. Oyunda reklam yok ve oyun senden hiç para istemez. Kamerayı sadece ailenin gösterdiği kodu okutmak için açarız; fotoğrafını çekmeyiz. Ayarlar sayfası ve dışarıya açılan her bağlantı, büyüğünün çözebileceği bir soruyla korunur. Merak ettiğin ya da canını sıkan bir şey olursa ailene söyle.
 afa56a1b87440779	anlatici	İnciler adanın hazinesidir. Sorumluluklarını tamamlayınca kazanırsın, adadaki eşyalara harcarsın. Gerçek para değildir. Güneş Taşları ailenin ödülleri içindir. Taşın yetince ödül isteyebilirsin. Kararı ailen verir.
 62252a2083823d4d	okti	Kuyruğum çam kozalağı! Yaprak kulaklarım her çıtırtıyı duyar.
 866dc63f13775f0f	okti	Güneşe bayılırım! Taştan taşa sekerim, yorulunca kuyruğuma yaslanırım.
@@ -762,7 +762,7 @@ d33c855685d33a6b	anlatici	Ateş için odun getir!
 8ed77d6df36d7a7f	anlatici	Sis orada. Oklar yolu gösteriyor!
 778065f717d748a2	anlatici	Tekne kulübe bitince kıyıya gelecek.
 26ebcd99e84fc5ec	anlatici	Tekne nereye gitsin? Dönünce sana bir hatıra getirir.
-39b65b714eef30f4	anlatici	Tekneye bir atıştırmalık gerek. Kumsalda hindistan cevizi bulabilirsin.
+1c59342cfa518494	anlatici	Tekneye bir atıştırmalık gerek. Kumsalda Hindistan cevizi bulabilirsin.
 4a7ec8f042988424	anlatici	Buradaki hatıraların hepsi sende. Başka bir yer seç!
 b77a133fab59c11b	anlatici	Tekne ufukta göründü! Az kaldı.
 5eab84167d236914	anlatici	Keşif teknesi kıyıya döndü!
@@ -1005,7 +1005,6 @@ d6d207c0389f4a68	okti	Evimiz pırıl pırıl oldu!
 b31125884ca340c3	okti	Biraz yıkansam iyi olur.
 f8889c1ad8c01d5f	okti	Benimle oynar mısın?
 c55dd239eb4e7b52	okti	Evimizi biraz düzenleyelim mi?
-6f4f0bdbbb306421	okti	Şşş... Okti uyuyor. Sabah görüşürüz!
 9b684fde3db6161c	okti	Merhaba, ben Okti! Hadi adayı keşfedelim.
 d70ad867fa2ce083	okti	Çok yakıştı!
 135539ec9a1d9270	okti	Biraz soluklanayım...
@@ -1025,14 +1024,6 @@ fd1c780716cc8bcb	anlatici	Bazı maceralar bu sefer olmadı, sorun değil
 e5bf42e2783fb6ad	anlatici	Bu bölümde eşyan yok. Dükkâna bakalım mı?
 18730b10e807c146	anlatici	Kuyrukluyıldızın peşinden, Dünya'ya doğru!
 64c5455b8d7e1ffe	anlatici	Gezegen kartı buldun!
-c2c927fd1dadd622	anlatici	Ups! Çarptın.
-da25e07092f78761	anlatici	Zirvedesin!
-f1e759af244eec72	anlatici	Ilık...
-adcc449cfb29a07f	anlatici	Çok sıcak!
-9e6aef1d4b2da8d7	anlatici	Buldun! Teşekkürler!
-ce1ce2727f991a7c	anlatici	Soğuk.
-b475541b1a4dee24	anlatici	Bekle...
-b98727d10bdf425e	anlatici	Geç kaldın, balık kaçtı.
 052dc531e1986336	anlatici	Önce kulübe yerindeki sisi dağıt!
 ef97bfe0c4b6b825	anlatici	Oklar yolu gösteriyor. Takip et!
 2d6b85d4b46c99cc	anlatici	Bir yere dokun, oraya yürüyelim!
@@ -1053,7 +1044,6 @@ cdbd063b22e24165	anlatici	Adanın en yüksek yeri! Merdivenlere dokunarak tepeye
 ce7070c40dac3958	anlatici	Hatırlatmadan yaptın! Kendi kendine, ekstra yıldız!
 3305781fa4b7f9af	anlatici	Günlük sandık hazır! Görev'e dokun, aç.
 6e0f07cb10c38430	anlatici	Bütün ada onarıldı!
-42a2cb578343a579	anlatici	Parlayan bir bloğa dokun ve çek. Dikkat, kule devrilmesin!
 8aec26f9c3acb4a3	anlatici	Okti biraz yoruldu. Yarın devam edelim!
 913ee6cee59e0353	anlatici	Kuyrukluyıldızın peşinden koş, kristalleri topla!
 26b65b399dbd4b1c	anlatici	Jüpiter Güneş Sistemi'nin en büyük gezegeni; içine 1.300'den fazla Dünya sığar!
@@ -1261,10 +1251,6 @@ a5c5b4d57536dd2a	anlatici	Hazırız! Çıt'ı tam yerine göre giydirdin.
 46547044ba5405bc	anlatici	Hazırız! Seki'yi tam yerine göre giydirdin.
 be6074f9b637acb2	anlatici	Hazırız! Tını'yı tam yerine göre giydirdin.
 0f9452d01a5747a9	anlatici	Hazırız! Kömür'ü tam yerine göre giydirdin.
-44f22c98b31f0583	okti	Şşş... Çıt uyuyor. Sabah görüşürüz!
-17b085e617d188f4	okti	Şşş... Seki uyuyor. Sabah görüşürüz!
-e2d2277ad139b540	okti	Şşş... Tını uyuyor. Sabah görüşürüz!
-09ae8868285e7e22	okti	Şşş... Kömür uyuyor. Sabah görüşürüz!
 b40bebe8b1507cee	okti	Merhaba, ben Çıt! Hadi adayı keşfedelim.
 00667a7eb097873d	okti	Merhaba, ben Seki! Hadi adayı keşfedelim.
 02da11e95e910f65	okti	Merhaba, ben Tını! Hadi adayı keşfedelim.

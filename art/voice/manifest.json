@@ -5911,8 +5911,8 @@
    "tts": "Bana 2 balık getirirsen sana bir şey anlatacağım."
   },
   {
-   "key": "342041033c38978e",
-   "text": "Tezgâhıma 2 hindistan cevizi koyalım mı?",
+   "key": "ac70f508397f45ee",
+   "text": "Tezgâhıma 2 Hindistan cevizi koyalım mı?",
    "role": "adali",
    "src": "request:req_kiskac_coconut",
    "who": "kiskac",
@@ -6010,8 +6010,8 @@
    "tts": "...kuşlara yuva yapacağız. 4 dal lazım."
   },
   {
-   "key": "6f21d86e8ee28211",
-   "text": "...yengeçlere 3 hindistan cevizi versek sevinirler.",
+   "key": "6812b38fac6dbab1",
+   "text": "...yengeçlere 3 Hindistan cevizi versek sevinirler.",
    "role": "adali",
    "src": "request:req_hisir_coconut",
    "who": "hisir",
@@ -6417,8 +6417,8 @@
    "tts": "Kulübenin oraya ilerle ve yapımına başla."
   },
   {
-   "key": "19cc35099b517b5b",
-   "text": "2 hindistan cevizi bul: kumsalda ara ya da bahçede oyna.",
+   "key": "f2c0ac11814f763b",
+   "text": "2 Hindistan cevizi bul: kumsalda ara ya da bahçede oyna.",
    "role": "anlatici",
    "src": "tr:guide.coconut",
    "who": "narrator",
@@ -7220,8 +7220,8 @@
    "tts": "Kıskaç'tan hoş geldin hediyesi: 20 tane inci! İlk aksesuarını alabilirsin."
   },
   {
-   "key": "d0d374892a320aeb",
-   "text": "Bir hindistan cevizi buldun!",
+   "key": "28087d239b370b8b",
+   "text": "Bir Hindistan cevizi buldun!",
    "role": "anlatici",
    "src": "tr:gather.coconut_got",
    "who": "narrator",
@@ -7231,8 +7231,8 @@
    "tts": "Bir hindistan cevizi buldun!"
   },
   {
-   "key": "1a1ea375f8122f0c",
-   "text": "2 hindistan cevizin oldu! Kıskaç'a götür.",
+   "key": "3fdaf475e541516c",
+   "text": "2 Hindistan cevizin oldu! Kıskaç'a götür.",
    "role": "anlatici",
    "src": "tr:gather.coconut_ready",
    "who": "narrator",
@@ -7649,15 +7649,15 @@
    "tts": "Mavi'nin macerasını yaptın! Yaptıma bas."
   },
   {
-   "key": "119a8e5b9adb13c7",
-   "text": "Merhaba! Moyo Oyun'da oynarken oyun bazı şeyleri hatırlar: seviyeni, eşyalarını ve ailenin verdiği maceraları. Bunları oyun çalışsın ve daha iyi olsun diye saklarız; kimseye satmayız. Maceralarını ailen görür; ailen izin verirse bir uzman da görebilir. Bu oyunda sadece ailen seninle konuşabilir; başka kimse sana yazamaz. Oyunda reklam yok ve oyun senden hiç para istemez. Kamerayı sadece ailenin gösterdiği kodu okutmak için açarız; fotoğrafını çekmeyiz. Ayarlar sayfası ve dışarıya açılan her bağlantı, büyüğünün çözebileceği bir soruyla korunur. Merak ettiğin ya da canını sıkan bir şey olursa ailene söyle.",
+   "key": "29ca0572d644efb3",
+   "text": "Merhaba! Bu oyunda oynarken oyun bazı şeyleri hatırlar: seviyeni, eşyalarını ve ailenin verdiği maceraları. Bunları oyun çalışsın ve daha iyi olsun diye saklarız; kimseye satmayız. Maceralarını ailen görür; ailen izin verirse bir uzman da görebilir. Bu oyunda sadece ailen seninle konuşabilir; başka kimse sana yazamaz. Oyunda reklam yok ve oyun senden hiç para istemez. Kamerayı sadece ailenin gösterdiği kodu okutmak için açarız; fotoğrafını çekmeyiz. Ayarlar sayfası ve dışarıya açılan her bağlantı, büyüğünün çözebileceği bir soruyla korunur. Merak ettiğin ya da canını sıkan bir şey olursa ailene söyle.",
    "role": "anlatici",
    "src": "tr:info.child",
    "who": "narrator",
-   "sec": 41.37,
+   "sec": 41.23,
    "seed": "film",
    "cer": 0.0,
-   "tts": "Merhaba! Moyo Oyun'da oynarken oyun bazı şeyleri hatırlar: seviyeni, eşyalarını ve ailenin verdiği maceraları. Bunları oyun çalışsın ve daha iyi olsun diye saklarız; kimseye satmayız. Maceralarını ailen görür; ailen izin verirse bir uzman da görebilir. Bu oyunda sadece ailen seninle konuşabilir; başka kimse sana yazamaz. Oyunda reklam yok ve oyun senden hiç para istemez. Kamerayı sadece ailenin gösterdiği kodu okutmak için açarız; fotoğrafını çekmeyiz. Ayarlar sayfası ve dışarıya açılan her bağlantı, büyüğünün çözebileceği bir soruyla korunur. Merak ettiğin ya da canını sıkan bir şey olursa ailene söyle."
+   "tts": "Merhaba! Bu oyunda oynarken oyun bazı şeyleri hatırlar: seviyeni, eşyalarını ve ailenin verdiği maceraları. Bunları oyun çalışsın ve daha iyi olsun diye saklarız; kimseye satmayız. Maceralarını ailen görür; ailen izin verirse bir uzman da görebilir. Bu oyunda sadece ailen seninle konuşabilir; başka kimse sana yazamaz. Oyunda reklam yok ve oyun senden hiç para istemez. Kamerayı sadece ailenin gösterdiği kodu okutmak için açarız; fotoğrafını çekmeyiz. Ayarlar sayfası ve dışarıya açılan her bağlantı, büyüğünün çözebileceği bir soruyla korunur. Merak ettiğin ya da canını sıkan bir şey olursa ailene söyle."
   },
   {
    "key": "afa56a1b87440779",
@@ -8408,8 +8408,8 @@
    "tts": "Tekne nereye gitsin? Dönünce sana bir hatıra getirir."
   },
   {
-   "key": "39b65b714eef30f4",
-   "text": "Tekneye bir atıştırmalık gerek. Kumsalda hindistan cevizi bulabilirsin.",
+   "key": "1c59342cfa518494",
+   "text": "Tekneye bir atıştırmalık gerek. Kumsalda Hindistan cevizi bulabilirsin.",
    "role": "anlatici",
    "src": "tr:voyage.no_snack",
    "who": "narrator",
@@ -11081,17 +11081,6 @@
    "tts": "Evimizi biraz düzenleyelim mi?"
   },
   {
-   "key": "6f4f0bdbbb306421",
-   "text": "Şşş... Okti uyuyor. Sabah görüşürüz!",
-   "role": "okti",
-   "src": "tr:care.sleeping",
-   "who": "okti",
-   "sec": 4.01,
-   "seed": "film",
-   "cer": 0.185,
-   "tts": "Şşş... Okti uyuyor. Sabah görüşürüz!"
-  },
-  {
    "key": "9b684fde3db6161c",
    "text": "Merhaba, ben Okti! Hadi adayı keşfedelim.",
    "role": "okti",
@@ -11299,94 +11288,6 @@
    "seed": "film",
    "cer": 0.0,
    "tts": "Gezegen kartı buldun!"
-  },
-  {
-   "key": "c2c927fd1dadd622",
-   "text": "Ups! Çarptın.",
-   "role": "anlatici",
-   "src": "tr:mg.lane.crash",
-   "who": "narrator",
-   "sec": 1.32,
-   "seed": "film",
-   "cer": 0.1,
-   "tts": "Ups! Çarptın."
-  },
-  {
-   "key": "da25e07092f78761",
-   "text": "Zirvedesin!",
-   "role": "anlatici",
-   "src": "tr:mg.hike.summit",
-   "who": "narrator",
-   "sec": 1.24,
-   "seed": "film",
-   "cer": 0.0,
-   "tts": "Zirvedesin!"
-  },
-  {
-   "key": "f1e759af244eec72",
-   "text": "Ilık...",
-   "role": "anlatici",
-   "src": "tr:mg.help_pet.warm",
-   "who": "narrator",
-   "sec": 0.63,
-   "seed": "film",
-   "cer": 0.25,
-   "tts": "Ilık..."
-  },
-  {
-   "key": "adcc449cfb29a07f",
-   "text": "Çok sıcak!",
-   "role": "anlatici",
-   "src": "tr:mg.help_pet.hot",
-   "who": "narrator",
-   "sec": 0.82,
-   "seed": "film",
-   "cer": 0.0,
-   "tts": "Çok sıcak!"
-  },
-  {
-   "key": "9e6aef1d4b2da8d7",
-   "text": "Buldun! Teşekkürler!",
-   "role": "anlatici",
-   "src": "tr:mg.help_pet.found",
-   "who": "narrator",
-   "sec": 1.47,
-   "seed": "film",
-   "cer": 0.0,
-   "tts": "Buldun! Teşekkürler!"
-  },
-  {
-   "key": "ce1ce2727f991a7c",
-   "text": "Soğuk.",
-   "role": "anlatici",
-   "src": "tr:mg.help_pet.cold",
-   "who": "narrator",
-   "sec": 1.12,
-   "seed": "film",
-   "cer": 0.0,
-   "tts": "Soğuk."
-  },
-  {
-   "key": "b475541b1a4dee24",
-   "text": "Bekle...",
-   "role": "anlatici",
-   "src": "tr:mg.fishing.wait",
-   "who": "narrator",
-   "sec": 0.65,
-   "seed": "film",
-   "cer": 0.0,
-   "tts": "Bekle..."
-  },
-  {
-   "key": "b98727d10bdf425e",
-   "text": "Geç kaldın, balık kaçtı.",
-   "role": "anlatici",
-   "src": "tr:mg.fishing.late",
-   "who": "narrator",
-   "sec": 1.6,
-   "seed": "film",
-   "cer": 0.0,
-   "tts": "Geç kaldın, balık kaçtı."
   },
   {
    "key": "052dc531e1986336",
@@ -11607,17 +11508,6 @@
    "seed": "film",
    "cer": 0.0,
    "tts": "Bütün ada onarıldı!"
-  },
-  {
-   "key": "42a2cb578343a579",
-   "text": "Parlayan bir bloğa dokun ve çek. Dikkat, kule devrilmesin!",
-   "role": "anlatici",
-   "src": "tr:cards.tower_hint",
-   "who": "narrator",
-   "sec": 3.64,
-   "seed": "film",
-   "cer": 0.043,
-   "tts": "Parlayan bir bloğa dokun ve çek. Dikkat, kule devrilmesin!"
   },
   {
    "key": "8aec26f9c3acb4a3",
@@ -13895,50 +13785,6 @@
    "seed": "film",
    "cer": 0.0,
    "tts": "Hazırız! Kömür'ü tam yerine göre giydirdin."
-  },
-  {
-   "key": "44f22c98b31f0583",
-   "text": "Şşş... Çıt uyuyor. Sabah görüşürüz!",
-   "role": "okti",
-   "src": "tr:care.sleeping:cit",
-   "who": "cit",
-   "sec": 4.14,
-   "seed": "film",
-   "cer": 0.269,
-   "tts": "Şşş... Çıt uyuyor. Sabah görüşürüz!"
-  },
-  {
-   "key": "17b085e617d188f4",
-   "text": "Şşş... Seki uyuyor. Sabah görüşürüz!",
-   "role": "okti",
-   "src": "tr:care.sleeping:seki",
-   "who": "seki",
-   "sec": 2.3,
-   "seed": "film",
-   "cer": 0.037,
-   "tts": "Şşş... Seki uyuyor. Sabah görüşürüz!"
-  },
-  {
-   "key": "e2d2277ad139b540",
-   "text": "Şşş... Tını uyuyor. Sabah görüşürüz!",
-   "role": "okti",
-   "src": "tr:care.sleeping:tini",
-   "who": "tini",
-   "sec": 4.38,
-   "seed": "film",
-   "cer": 0.037,
-   "tts": "Şşş... Tını uyuyor. Sabah görüşürüz!"
-  },
-  {
-   "key": "09ae8868285e7e22",
-   "text": "Şşş... Kömür uyuyor. Sabah görüşürüz!",
-   "role": "okti",
-   "src": "tr:care.sleeping:komur",
-   "who": "komur",
-   "sec": 3.47,
-   "seed": "film",
-   "cer": 0.071,
-   "tts": "Şşş... Kömür uyuyor. Sabah görüşürüz!"
   },
   {
    "key": "b40bebe8b1507cee",

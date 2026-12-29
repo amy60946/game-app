@@ -9,7 +9,6 @@ namespace Pofi.World
     /// </summary>
     public sealed class PetLife : MonoBehaviour
     {
-        public bool Sleeping;
 
         private readonly List<(Transform t, Quaternion rest, float phase, float amp, Vector3 axis)> _swing = new List<(Transform, Quaternion, float, float, Vector3)>();
         private readonly List<(Transform t, Vector3 rest)> _eyes = new List<(Transform, Vector3)>();
@@ -33,21 +32,20 @@ namespace Pofi.World
 
         private void Update()
         {
-            if (UI.Theme.ReduceMotion && !Sleeping) return;
-            var speed = Sleeping ? 0.5f : 2.2f;
+            if (UI.Theme.ReduceMotion) return;
             foreach (var s in _swing)
             {
-                var a = Mathf.Sin(Time.time * speed + s.phase) * s.amp * (Sleeping ? 0.3f : 1f);
+                var a = Mathf.Sin(Time.time * 2.2f + s.phase) * s.amp;
                 s.t.localRotation = s.rest * Quaternion.AngleAxis(a, s.axis);
             }
-            // göz kırpma (uyurken kapalı)
-            if (!Sleeping && Time.time >= _blinkAt)
+            // göz kırpma
+            if (Time.time >= _blinkAt)
             {
                 _blink = 0.16f;
                 _blinkAt = Time.time + Random.Range(2.5f, 5.5f);
             }
             _blink = Mathf.Max(0f, _blink - Time.deltaTime);
-            var open = Sleeping ? 0.12f : _blink > 0f ? 0.15f : 1f;
+            var open = _blink > 0f ? 0.15f : 1f;
             foreach (var e in _eyes) e.t.localScale = new Vector3(e.rest.x, e.rest.y * open, e.rest.z);
         }
     }

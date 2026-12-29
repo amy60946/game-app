@@ -12,7 +12,7 @@ namespace Pofi.Screens
     public sealed partial class TasksScreen
     {
         // kart sütunları (taslak D: 76 | 1fr | 112 | 200 px, ×1,5; sağdaki eylem sütunu dar pencereye göre biraz kısa)
-        private const float CardPadL = 18f, SealD = 114f, ColGap = 20f, CardPadR = 22f, CardMinH = 186f, CardR = 33f;
+        private const float CardPadL = 18f, SealD = 114f, ColGap = 20f, CardPadR = 22f, CardMinH = 220f, CardR = 33f;
         // dar pencerede (iPad 4:3) ödül ve eylem sütunu daralır: başlık sütunu 116 birime düşüp kelimeler ortasından bölünüyordu
         // ("Dişlerin / i fırçala", tasarım turu 24 Ekim 2026)
         private float RewardW => _narrow ? 112f : 140f;
@@ -97,13 +97,13 @@ namespace Pofi.Screens
             else if (from == null || Ui.ParentAvatar(seal, task.FromAvatar, new Vector2(0.5f, 0.5f), SealD - 22f, new Vector2(0f, 6f)) == null)
                 Ui.IconImage(seal, "ui_home", new Vector2(0.5f, 0.5f), 78f, new Vector2(0f, 10f));
             var ribbon = welcome ? T("welcome_task.from") : from ?? T("tasks.from_family");
-            GoldKit.Ribbon(seal, ribbon, welcome ? GoldKit.Tone.Blue : GoldKit.Tone.Red, 36f, from != null && from.Length > 8 ? 18 : 21, new Vector2(0.5f, 0f), new Vector2(0f, 3f));
+            GoldKit.Ribbon(seal, ribbon, welcome ? GoldKit.Tone.Blue : GoldKit.Tone.Red, 40f, from != null && from.Length > 8 ? 21 : 25, new Vector2(0.5f, 0f), new Vector2(0f, 3f));
 
             // sağda ödül: büyük Güneş Taşı × zorluk (kolay 1 / orta 2 / zor 3), altında küçük coin
             Reward(row, welcome ? 1 : RealTaskRewards.Stones(task.Difficulty), task.RewardCoins);
 
             // en sağda eylemler
-            var act = Ui.Rect(row, "Act", new Vector2(1f, 0.5f), new Vector2(ActW, 141f), new Vector2(-(CardPadR + ActW * 0.5f), 2f));
+            var act = Ui.Rect(row, "Act", new Vector2(1f, 0.5f), new Vector2(ActW, 188f), new Vector2(-(CardPadR + ActW * 0.5f), 2f));
             if (welcome)
             {
                 var wd = GoBtn(act, T("task.done"), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(ActW, 78f), Vector2.zero, WelcomeDone, 34);
@@ -115,20 +115,20 @@ namespace Pofi.Screens
                 switch (s)
                 {
                     case ChildTaskStatus.Assigned:
-                        var done = GoBtn(act, T("task.done"), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(ActW, 78f), Vector2.zero, () => Mark(task, ChildTaskStatus.ChildDone), 34);
+                        var done = GoBtn(act, T("task.done"), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(ActW, 92f), Vector2.zero, () => Mark(task, ChildTaskStatus.ChildDone), 34);
                         if (_firstDone == null) _firstDone = (RectTransform)done.transform;
-                        SoftBtn(act, T("task.decline"), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(180f, 54f), Vector2.zero, () => Mark(task, ChildTaskStatus.DeclinedByChild), 24);
+                        SoftBtn(act, T("task.decline"), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(214f, 82f), Vector2.zero, () => Mark(task, ChildTaskStatus.DeclinedByChild), 24);
                         break;
                     case ChildTaskStatus.ChildDone:
                         WaitChip(act, task);
-                        SoftBtn(act, T("task.undo"), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(180f, 54f), Vector2.zero, () => Mark(task, ChildTaskStatus.Assigned), 24);
+                        SoftBtn(act, T("task.undo"), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(214f, 82f), Vector2.zero, () => Mark(task, ChildTaskStatus.Assigned), 24);
                         // B'nin sevimliliği: Mavi mektubu ailene götürüyor (kartın üstünde kanat çırpar)
                         var fly = Pic(row, Mavi, "MaviFly", new Vector2(1f, 1f), new Vector2(72f, 100f), new Vector2(-(CardPadR + ActW + 32f), -44f));
                         if (fly != null) { fly.rectTransform.pivot = new Vector2(0.5f, 0f); fly.gameObject.AddComponent<FlapFloat>(); }
                         break;
                     case ChildTaskStatus.DeclinedByChild:
                         Note(act, T("tasks.declined_soft"), 0f, 80f);
-                        SoftBtn(act, T("task.undo"), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(180f, 54f), Vector2.zero, () => Mark(task, ChildTaskStatus.Assigned), 24);
+                        SoftBtn(act, T("task.undo"), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(214f, 82f), Vector2.zero, () => Mark(task, ChildTaskStatus.Assigned), 24);
                         break;
                     case ChildTaskStatus.Approved:
                         OkMessage(act);
@@ -172,9 +172,9 @@ namespace Pofi.Screens
                     PanelKit.Grad(Ui.Rect(holder, "Dot", new Vector2(0.5f, 0.5f), new Vector2(StepD, StepD)), Theme.Hex("#FFF0A0"), Theme.Hex("#F2A81C"), StepD * 0.5f);
                     holder.gameObject.AddComponent<SoftPulse>();
                 }
-                else PanelKit.Flat(Ui.Rect(holder, "Dot", new Vector2(0.5f, 0.5f), new Vector2(StepD, StepD)), i < current ? Theme.Hex("#F7D27A") : Theme.Hex("#EADBB5"), StepD * 0.5f);
+                else PanelKit.Flat(Ui.Rect(holder, "Dot", new Vector2(0.5f, 0.5f), new Vector2(StepD, StepD)), i < current ? Theme.Hex("#F7D27A") : Theme.Hex("#D8BF8A"), StepD * 0.5f);
                 var pic = Pic(holder, icons[i], "Icon", new Vector2(0.5f, 0.5f), new Vector2(31f, i == 1 ? 38f : 31f), Vector2.zero);
-                if (pic != null && i > current) pic.color = new Color(1f, 1f, 1f, 0.4f);
+                if (pic != null && i > current) pic.color = new Color(1f, 1f, 1f, 0.72f);
             }
         }
 
@@ -238,19 +238,22 @@ namespace Pofi.Screens
         private float QuestRow(RectTransform parent, float y, DailyQuestDef q, bool done, int prog)
         {
             var w = _oyContentW;
-            const float textX = 18f + 57f + 14f, rightW = 84f;
-            var textW = w - textX - 16f - rightW - 6f;
+            const float textX = 18f + 57f + 14f, rightW = 100f;
+            var goes = !done && prog < q.Target && Logic.Meta.QuestGo.For(q.Counter, App.Map.Regions).Kind != Logic.Meta.QuestGo.Kind.None;
+            var ready = !done && prog >= q.Target; var tall = goes || ready;
+            var low = _narrow && tall;      // iPad'in dar sütununda XP düğmenin soluna iner, görevin adı bütün satırı kullanır (üç satıra bölünüp küçülüyordu)
+            var barW = w - textX - 16f - rightW - 6f; var textW = low ? w - textX - 16f : barW;
             var rt = Ui.Rect(parent, "Quest " + q.Id, Vector2.zero, Vector2.zero);
             rt.anchorMin = new Vector2(0f, 1f); rt.anchorMax = new Vector2(1f, 1f); rt.pivot = new Vector2(0.5f, 1f);
             rt.anchoredPosition = new Vector2(0f, -y);
             var ink = done ? InkGreen : InkBlue;
-            var txt = Ui.Label(rt, q.Text, F(27), ink, new Vector2(0f, 1f), new Vector2(textW, 40f), FontStyle.Bold, TextAnchor.UpperLeft);
+            var ad = App.Loc.ForFriend(q.Text);
+            var txt = Ui.Label(rt, ad, F(27), ink, new Vector2(0f, 1f), new Vector2(textW, 40f), FontStyle.Bold, TextAnchor.UpperLeft);
             txt.lineSpacing = 0.9f;
             var line = PrefH(txt, textW, "Ag");
-            var th = Mathf.Min(PrefH(txt, textW, q.Text), line * 2.05f);
-            if (PrefH(txt, textW, q.Text) > th + 1f) Fit(txt, F(27));
-            var goes = !done && prog < q.Target && Logic.Meta.QuestGo.For(q.Counter, App.Map.Regions).Kind != Logic.Meta.QuestGo.Kind.None;
-            var h = Mathf.Max(goes ? 112f : 96f, 14f + th + (goes ? 68f : 44f));      // "Git" ve n/hedef altta kendi yerinde (iki satırlık görevde yazıya biniyordu)
+            var th = Mathf.Min(PrefH(txt, textW, ad), line * 2.05f);
+            if (PrefH(txt, textW, ad) > th + 1f) Fit(txt, F(27));
+            var h = Mathf.Max(tall ? 112f : 96f, 14f + th + (tall ? 68f : 44f));      // "Git" ve n/hedef altta kendi yerinde (iki satırlık görevde yazıya biniyordu)
             rt.sizeDelta = new Vector2(0f, h);
 
             var bg = Ui.Fill(rt, "Bg"); Page.Note(bg, done ? Page.Done : Page.Plain); bg.SetAsFirstSibling();
@@ -258,10 +261,10 @@ namespace Pofi.Screens
             var trt = txt.rectTransform;
             trt.pivot = new Vector2(0f, 1f); trt.sizeDelta = new Vector2(textW, th); trt.anchoredPosition = new Vector2(textX, -14f);
 
-            var xp = Ui.Label(rt, T("xp.star", Logic.App.Activity.QuestXp(App.State, App.Levels, q)), F(27), Theme.Hex("#B8751A"), new Vector2(1f, 1f), new Vector2(rightW, 38f), FontStyle.Bold, TextAnchor.MiddleRight, new Vector2(-16f, -12f));
+            var xp = Ui.Label(rt, T("xp.gain", Logic.App.Activity.QuestXp(App.State, App.Levels, q)), F(25), Theme.Hex("#B8751A"), new Vector2(1f, 1f), new Vector2(rightW, 38f), FontStyle.Bold, TextAnchor.MiddleRight, new Vector2(-16f, -12f));
             xp.rectTransform.pivot = new Vector2(1f, 1f);
-            var ready = !done && prog >= q.Target;
-            var bar = Ui.Bar(rt, new Vector2(0f, 0f), new Vector2(ready ? textW - 32f : goes ? textW - 20f : textW, 16f), Theme.Hex("#D9E5F5"), Color.white, 8f);
+            if (low) { var x = xp.rectTransform; x.anchorMin = x.anchorMax = x.pivot = new Vector2(1f, 0f); x.sizeDelta = new Vector2(rightW, 34f); x.anchoredPosition = new Vector2(goes ? -128f : -144f, 34f); }
+            var bar = Ui.Bar(rt, new Vector2(0f, 0f), new Vector2(ready ? barW - 36f : goes ? barW - 20f : barW, 16f), Theme.Hex("#D9E5F5"), Color.white, 8f);
             var brt = (RectTransform)bar.transform.parent;
             brt.pivot = new Vector2(0f, 0f); brt.anchoredPosition = new Vector2(textX, 18f);
             var grad = bar.gameObject.AddComponent<VGradient>();
@@ -278,12 +281,14 @@ namespace Pofi.Screens
                 grad.Top = Theme.Hex("#A6EB8E"); grad.Bottom = Theme.Hex("#3BB55B");
                 var bgImg = bg.GetComponent<Image>(); if (bgImg != null) bgImg.color = new Color(0.72f, 0.95f, 0.66f);
                 var id = q.Id;
-                Button al = null; al = Candy.Pill(rt, Candy.Green, T("quest.claim"), new Vector2(1f, 0f), new Vector2(110f, 48f), new Vector2(-16f - 55f, 12f + 24f - 6f), () =>
+                Button al = null; al = Candy.Pill(rt, Candy.Green, T("quest.claim"), new Vector2(1f, 0f), new Vector2(122f, 58f), new Vector2(-14f - 61f, 11f + 29f), () =>      // "Git" ile aynı yerde: eskisi kartın altından taşıyordu
+
                 {
                     var at = RectTransformUtility.WorldToScreenPoint(null, al.transform.position);
-                    if (App.ClaimQuest(id)) { PartyBits.Burst(Root, at, PartyBits.Green, 8, new Vector2(-60f, 240f), 300f, 1.6f); Audio.Sfx.Harp(3); Audio.Sfx.Harp(5, 0.8f); Fill(); }
-                }, null, 28);
-                Hover.On(al, 5f);
+                    if (App.ClaimQuest(id)) { PartyBits.Burst(Root, at, PartyBits.Green, 8, new Vector2(-60f, 240f), 300f, 1.6f); Audio.Sfx.Harp(3); Audio.Sfx.Harp(5, 0.8f); }
+                    Fill();      // alınamadıysa da (gün döndü) liste bugünküyle yenilenir
+                }, null, 30);
+                Hover.On(al, 4f);
                 if (_firstClaim == null) _firstClaim = (RectTransform)al.transform;
             }
             // GB20-5 "Git": bitmemiş görevin satırına dokununca pencere kapanır, adada oklar/el görevin yapıldığı yere götürür
@@ -315,7 +320,7 @@ namespace Pofi.Screens
             rt.anchoredPosition = Vector2.zero;
             var bg = Ui.Fill(rt, "Bg"); Page.Note(bg, Page.Plain);
             var title = Ui.Label(rt, T(dq.ChestOpened ? "chest.opened" : ready ? "chest.open_hint" : open > 0 ? "chest.left" : "chest.locked", open), F(26), InkBlue, new Vector2(0f, 1f), new Vector2(textW, 40f), FontStyle.Bold, TextAnchor.UpperLeft);
-            var odds = Ui.Label(rt, T("chest.odds"), F(20), InkBlueSoft, new Vector2(0f, 1f), new Vector2(textW, 30f), FontStyle.Bold, TextAnchor.UpperLeft);
+            var odds = Ui.Label(rt, T("chest.odds"), F(24), InkBlueSoft, new Vector2(0f, 1f), new Vector2(textW, 30f), FontStyle.Bold, TextAnchor.UpperLeft);
             title.lineSpacing = odds.lineSpacing = 0.9f;
             var th = PrefH(title, textW, title.text);
             var oh = PrefH(odds, textW, odds.text);

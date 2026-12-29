@@ -69,6 +69,7 @@ def mouth(c, w, surf, nu, r=.010, gul=.22, ac=.0, lip='B4533F', lip2='E98B78', i
     for i in range(nr):
         for j in range(nu):
             a, b, i2, j2 = i, (i + 1) % nr, j, (j + 1) % nu; f += [(a * nu + i2, b * nu + i2, b * nu + j2), (a * nu + i2, b * nu + j2, a * nu + j2)]; u0, u1, v0, v1 = j / nu, (j + 1) / nu, i / nr * .3, (i + 1) / nr * .3; uvf += [((u0, v0), (u0, v1), (u1, v1)), ((u0, v0), (u1, v1), (u1, v0))]
+    O = max(O, r * .9); z = np.where(s > 0, base + O * .38 * gap, base - O * .62 * gap)      # kapalı ağızda da iç yüz ezilmez (dudağın arkasında aralık durur): ezik üçgen ters dönüyor, açılınca kırık ayna gibi görünüyordu
     n0 = nr * nu; rings = [1., .8, .55, .28, 0.] if nu < 100 else list(np.linspace(1, 0, 40))
     for q_ in rings:
         X, Z = c[0] + x * q_, c[1] + base * q_ ** 2 - G * .35 * (1 - q_ ** 2) - O * .12 * (1 - q_) + (z - base) * q_; V.append(np.stack([X, surf(X, Z) - r * .30, Z], 1)); t = (z - base) * q_ / (O + 1e-6) if O > 1e-4 else s * q_ * .5
@@ -77,6 +78,7 @@ def mouth(c, w, surf, nu, r=.010, gul=.22, ac=.0, lip='B4533F', lip2='E98B78', i
         for j in range(nu):
             a, b, j2 = n0 + i * nu, n0 + (i + 1) * nu, (j + 1) % nu; f += [(a + j, a + j2, b + j2), (a + j, b + j2, b + j)]; pt = lambda q_, jj: (.5 + .5 * q_ * np.cos(th[jj]), .66 + .33 * q_ * np.sin(th[jj])); uvf += [(pt(rings[i], j), pt(rings[i], j2), pt(rings[i + 1], j2)), (pt(rings[i], j), pt(rings[i + 1], j2), pt(rings[i + 1], j))]
     v, f, uvf, C = np.vstack(V), A(f), A(uvf, float), np.vstack(C); nl = nr * nu * 2
+    ok = np.ones(len(f), bool); ok[-2 * nu + 1::2] = False; f, uvf = f[ok], uvf[ok]      # tam ortadaki halka tek noktadır: alanı sıfır olan üçgenler atılır
     f[:nl], uvf[:nl] = vol(v, f[:nl], uvf[:nl]); f[nl:], uvf[nl:] = facing(v, f[nl:], uvf[nl:]); return v, f, uvf, C
 
 

@@ -30,7 +30,7 @@ namespace Pofi.World
         private readonly List<long> _drop = new List<long>();
         private readonly Color[] _slots = new Color[4];
         private readonly List<Vector3> _v = new List<Vector3>(16384), _n = new List<Vector3>(16384);
-        private readonly List<Vector2> _u = new List<Vector2>(16384);
+        private readonly List<Vector4> _u = new List<Vector4>(16384);
         private readonly List<Color32> _c = new List<Color32>(16384);
         private readonly List<int> _t = new List<int>(32768);
         private IEnumerator _work;

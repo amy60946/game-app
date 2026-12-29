@@ -70,6 +70,7 @@ namespace Pofi.Logic.App
 
         public static void EnsureQuests(GameState s, GameData data, LevelTable levels, DateTime local)
         {
+            s.Counters.Roll(local);   // liste ve sayaçlar birlikte döner: dünkü oyun bugünün görevini bitirmiş saymaz (26 Aralık 2026)
             var level = levels.Level(s.Xp);
             DailyQuests.EnsureForToday(s.DailyQuests, data, id => string.IsNullOrEmpty(id) || (!GameHold.FeatureOnHold(id) && data.SunBook.IsOpen(id, level, levels, s.SunStones)), s.ChildId ?? "", local);
         }

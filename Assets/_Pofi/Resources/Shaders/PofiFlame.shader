@@ -85,11 +85,12 @@ Shader "Pofi/Flame"
                 float2 a2 = float2(uv.x * 0.11 + seed * 1.7 + (n1.g - 0.5) * 0.10, uv.y * 0.075 - t * 0.115); float3 n2 = SAMPLE_TEXTURE2D(_PofiNoise, sampler_PofiNoise, a2).rgb;
                 float n = n1.g * 0.45 + n2.g * 0.40 + n1.b * 0.15; float bend = (n2.r - 0.5) * 0.9 * uv.y; float x = (uv.x - 0.5 + bend * 0.55) * 2.0;
                 float body = 0.92 * pow(saturate(uv.y * 5.0 + 0.25), 0.5) * pow(saturate(1.02 - uv.y), 0.62); float edge = 1.0 - abs(x) / max(body, 0.02);
-                float f = edge - (n - 0.40) * (0.55 + 2.4 * uv.y) - uv.y * 0.18; f *= smoothstep(1.0, 0.86, uv.y);
-                float k = saturate(f * 1.35); float al = smoothstep(0.02, 0.20, f);
-                half3 col = lerp(half3(0.80, 0.10, 0.02), half3(1.0, 0.38, 0.04), smoothstep(0.02, 0.28, k)); col = lerp(col, half3(1.0, 0.74, 0.18), smoothstep(0.22, 0.52, k)); col = lerp(col, half3(1.0, 0.95, 0.66), smoothstep(0.50, 0.86, k));
-                col = lerp(col, half3(0.42, 0.60, 1.0), (1.0 - smoothstep(0.0, 0.10, uv.y)) * 0.55); al *= smoothstep(0.0, 0.05, uv.y);
-                return half4(col * al * 1.12, al * lerp(0.86, 0.45, smoothstep(0.3, 1.0, uv.y)));
+                float ince = SAMPLE_TEXTURE2D(_PofiNoise, sampler_PofiNoise, float2(uv.x * 0.52 + seed + (n1.r - 0.5) * 0.22, uv.y * 0.30 - t * 0.42)).b;      // ince dil: yukarı doğru parçalanır
+                float f = edge - (n - 0.40) * (0.55 + 2.4 * uv.y) - (ince - 0.45) * (0.25 + 1.1 * uv.y) - uv.y * 0.18; f *= smoothstep(1.0, 0.86, uv.y);
+                // sıcaklık → renk: aynı eğri kızıldan sarı beyaza kendiliğinden geçer; ışık eklenir, arkası az örtülür (is)
+                float k = saturate(f * 1.15) * smoothstep(0.0, 0.06, uv.y), isi = k * k * (3.4 - 1.5 * uv.y) + k * 0.55; half3 col = 1.0 - exp(-half3(1.55, 0.50, 0.095) * isi * 1.55);
+                col += half3(0.10, 0.22, 0.62) * (1.0 - smoothstep(0.0, 0.13, uv.y)) * smoothstep(0.0, 0.25, k) * 0.55;      // dipte mavi
+                float al = smoothstep(0.0, 0.42, k) * lerp(0.80, 0.42, smoothstep(0.2, 0.9, uv.y)); return half4(col, al);
             }
             ENDHLSL
         }

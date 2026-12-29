@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Pofi.Logic.Island;
 using UnityEngine;
 
 namespace Pofi.World
@@ -11,7 +12,7 @@ namespace Pofi.World
     public sealed class Delights : MonoBehaviour
     {
         private enum Mode { Rest, Rise, Circle, Land }
-        private sealed class Gull { public Transform T, L, R, Head; public Vector3 Home; public float Yaw, Phase, K, Wait, Turn, Peck; public Mode Mode; public Vector3 From, Mid, To; }
+        private sealed class Gull { public Transform T, L, R, Head; public Vector3 Home; public float Yaw, Phase, K, Wait, Turn, Peck; public Mode Mode; public Vector3 From, Mid, To; public GullRig Rig; public float Open, Beat; public Vector3 Stroll; }
         private sealed class Flock { public Vector3 At; public readonly List<Gull> Gulls = new List<Gull>(); }
 
         private const float Near = 3.6f, Calm = 7f, See = 46f;
@@ -42,9 +43,9 @@ namespace Pofi.World
                 var far = (new Vector2(f.At.x, f.At.z) - p).magnitude; var scare = !quiet && far < Near && w.SpeedRatio > 0.12f; var any = false;
                 foreach (var g in f.Gulls)
                 {
-                    var on = far < See || g.Mode != Mode.Rest; if (g.T.gameObject.activeSelf != on) g.T.gameObject.SetActive(on); if (!on) continue;
+                    var on = g.Mode != Mode.Rest || far < See && (g.Rig == null || ViewCare.Level > 0 || f.Gulls.IndexOf(g) < 2); if (g.T.gameObject.activeSelf != on) g.T.gameObject.SetActive(on); if (!on) continue;
                     if (g.Mode == Mode.Rest && scare && g.Wait <= 0f) { g.Wait = 0.02f + 0.16f * f.Gulls.IndexOf(g); any = true; }
-                    Fly(g, f, dt, far, p);
+                    Fly(g, f, dt, far, p); if (g.Rig != null) Pose(g, dt);
                 }
                 if (any) { Audio.Sfx.Play(Audio.SfxKind.Rustle); if (!w.Moving && w.SpeedRatio < 0.4f) w.Cheer(); }
             }
@@ -58,7 +59,8 @@ namespace Pofi.World
                 case Mode.Rest:
                     if (g.Wait > 0f && (g.Wait -= dt) <= 0f) { g.Wait = 0f; g.Mode = Mode.Rise; g.K = 0f; g.From = g.T.localPosition; var away = new Vector2(g.Home.x, g.Home.z) - pet; if (away.sqrMagnitude < 0.01f) away = Vector2.up; away.Normalize(); g.Turn = Mathf.Atan2(away.y, away.x) + (g.Phase - 2.3f) * 0.18f; g.To = Orbit(g, f, g.Turn); g.Mid = Vector3.Lerp(g.From, g.To, 0.45f) + Vector3.up * 1.2f; break; }
                     // kumda: arada bir başını eğip gagalar, küçük adımlarla döner
-                    if ((g.Peck -= dt) < -0.7f) { g.Peck = 1.6f + Mathf.Repeat(t * 3.7f, 3f); g.Yaw += (Mathf.Repeat(t * 9.1f, 2f) - 1f) * 50f; }
+                    if ((g.Peck -= dt) < -0.7f) { g.Peck = 1.6f + Mathf.Repeat(t * 3.7f, 3f); g.Yaw += (Mathf.Repeat(t * 9.1f, 2f) - 1f) * 50f; if (g.Rig != null) Stroll(g, t); }
+                    if (g.Rig != null) Walk(g, dt);
                     g.Head.localRotation = Quaternion.Euler(g.Peck < 0f ? 58f * Mathf.Abs(Mathf.Sin(g.Peck * 9f)) : 5f * Mathf.Sin(t * 1.3f), 22f * Mathf.Sin(t * 0.7f), 0f);
                     g.T.localRotation = Quaternion.Slerp(g.T.localRotation, Quaternion.Euler(0f, g.Yaw, 0f), 1f - Mathf.Exp(-5f * dt)); Wings(g, 0f, 0f); break;
                 case Mode.Rise:
@@ -68,9 +70,27 @@ namespace Pofi.World
                     if (g.K <= 0f && far > Calm) { g.Mode = Mode.Land; g.K = 0f; g.From = g.T.localPosition; g.To = g.Home; g.Mid = g.Home + Vector3.up * 2.2f + (g.From - g.Home).normalized * 2.4f; } break;
                 case Mode.Land:
                     if (far < Near) { g.Mode = Mode.Circle; g.K = 6f; break; }
-                    g.K += dt / 2.6f; var k = Mathf.Clamp01(g.K); Move(g, Bend(g, 1f - (1f - k) * (1f - k)), dt); Wings(g, 1f - Mathf.SmoothStep(0.88f, 1f, k), k > 0.6f ? 30f * Mathf.Sin(Time.time * 17f + g.Phase) : 12f);
+                    g.K += dt / 2.6f; var k = Mathf.Clamp01(g.K); Move(g, Bend(g, 1f - (1f - k) * (1f - k)), dt); Wings(g, 1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.88f, 1f, k)), k > 0.6f ? 30f * Mathf.Sin(Time.time * 17f + g.Phase) : 12f);
                     if (g.K >= 1f) { g.Mode = Mode.Rest; g.Wait = 0f; g.Yaw = g.T.localEulerAngles.y; g.T.localPosition = g.Home; } break;
             }
+        }
+
+        /// <summary>Gerçekçi martı (World/FaunaRig): kanat, baş ve ayaklar iskelette.</summary>
+        private static void Pose(Gull g, float dt)
+        {
+            var h = g.Head.localEulerAngles; g.Rig.Step(g.Open, g.Beat, Mathf.DeltaAngle(0f, h.x), 1.5f * Mathf.DeltaAngle(0f, h.y), g.Mode == Mode.Land && g.K > 0.62f, Time.time + g.Phase, dt);
+        }
+
+        /// <summary>Kumda birkaç adım: yerinden en çok yarım metre uzağa, yalnız yürünebilir yere.</summary>
+        private void Stroll(Gull g, float t)
+        {
+            var a = Mathf.Repeat(t * 5.3f, 2f * Mathf.PI); float x = g.Home.x + Mathf.Cos(a) * 0.5f, z = g.Home.z + Mathf.Sin(a) * 0.5f; if (_world.Terrain.Walkable(x, z)) g.Stroll = new Vector3(x, 0f, z);
+        }
+
+        private void Walk(Gull g, float dt)
+        {
+            if (g.Stroll == Vector3.zero || g.Peck < 0f) return; var p = g.T.localPosition; var v = new Vector3(g.Stroll.x - p.x, 0f, g.Stroll.z - p.z); if (v.magnitude < 0.03f) { g.Stroll = Vector3.zero; return; }
+            g.Yaw = Mathf.Atan2(v.x, v.z) * Mathf.Rad2Deg; if (Mathf.Abs(Mathf.DeltaAngle(g.T.localEulerAngles.y, g.Yaw)) > 40f) return; p += v.normalized * Mathf.Min(v.magnitude, 0.20f * dt); p.y = _world.Terrain.Height(p.x, p.z); g.T.localPosition = p;
         }
 
         private static Vector3 Bend(Gull g, float k) => Vector3.Lerp(Vector3.Lerp(g.From, g.Mid, k), Vector3.Lerp(g.Mid, g.To, k), k);
@@ -84,6 +104,7 @@ namespace Pofi.World
         /// <param name="open">0: kapalı, gövdeye yatık; 1: açık. <paramref name="beat"/>: çırpma açısı.</param>
         private static void Wings(Gull g, float open, float beat)
         {
+            g.Open = open; g.Beat = beat; if (g.Rig != null) return;
             g.L.localRotation = Fold(-1f, open, -beat); g.R.localRotation = Fold(1f, open, beat);
             g.L.localScale = g.R.localScale = new Vector3(Mathf.Lerp(0.88f, 1f, open), 1f, Mathf.Lerp(0.40f, 1f, open));
         }
@@ -101,11 +122,15 @@ namespace Pofi.World
             _bloom = 15f; _note = 0; _chime = 0.05f; Whirl.Play(w.transform, 1.35f, bell >= orange ? Whirl.Bluebells : Whirl.Leaves, 52, 0.95f);
         }
 
+        internal Vector2 At(int i) { if (_flocks.Count == 0) return Vector2.zero; var f = _flocks[Mathf.Abs(i) % _flocks.Count]; return new Vector2(f.At.x, f.At.z); }
+        internal string Describe() { var s = ""; foreach (var f in _flocks) { s += "["; foreach (var g in f.Gulls) s += g.Mode + (g.Rig != null ? "* " : " "); s += "] "; } return s; }
+
         // ------------------------------------------------------------ martı (kodla)
 
         private static Gull Make(Transform parent)
         {
             var t = new GameObject("gull").transform; t.SetParent(parent, false); var g = new Gull { T = t };
+            if (Fauna.On && (g.Rig = GullRig.Attach(t)) != null) { g.Head = new GameObject("head").transform; g.Head.SetParent(t, false); g.L = g.R = g.Head; return g; }
             Craft.Put(t, "gull_body", c =>
             {
                 c.With("#F7F5EF", Craft.Paint).Push(new Vector3(0f, 0.165f, 0f), Quaternion.Euler(-9f, 0f, 0f)).Ball(new Vector3(0.082f, 0.078f, 0.165f), 16, 10).Pop();
@@ -126,7 +151,7 @@ namespace Pofi.World
         /// <summary>Uçan martı (günün sürprizi): kanatlar "wing0" ve "wing1", çırpması çağıranda.</summary>
         internal static Transform Flying(Transform parent)
         {
-            var bird = new GameObject("bird").transform; bird.SetParent(parent, false); var g = Make(bird); g.T.localScale = Vector3.one * 2.1f; g.T.localPosition = new Vector3(0f, -0.35f, 0f); foreach (var w in new[] { g.L, g.R }) w.SetParent(bird, true); g.L.name = "wing0"; g.R.name = "wing1"; return bird;
+            var bird = new GameObject("bird").transform; bird.SetParent(parent, false); var g = Make(bird); g.T.localScale = Vector3.one * 2.1f; g.T.localPosition = new Vector3(0f, -0.35f, 0f); if (g.Rig != null) { bird.gameObject.AddComponent<GullFlight>().Rig = g.Rig; return bird; } foreach (var w in new[] { g.L, g.R }) w.SetParent(bird, true); g.L.name = "wing0"; g.R.name = "wing1"; return bird;
         }
 
         private static Transform Wing(Transform parent, float s)
@@ -142,7 +167,7 @@ namespace Pofi.World
 
         public static void Preview_gull(Transform p)
         {
-            for (var i = 0; i < 3; i++) { var g = Make(p); g.T.localPosition = new Vector3(-0.55f + 0.55f * i, i == 2 ? 0.25f : 0f, 0f); g.T.localRotation = Quaternion.Euler(0f, 150f + 40f * i, 0f); g.Head.localRotation = Quaternion.Euler(i == 1 ? 45f : 0f, 0f, 0f); Wings(g, i == 2 ? 1f : 0f, 18f); }
+            for (var i = 0; i < 3; i++) { var g = Make(p); g.T.localPosition = new Vector3(-0.55f + 0.55f * i, i == 2 ? 0.25f : 0f, 0f); g.T.localRotation = Quaternion.Euler(0f, 150f + 40f * i, 0f); g.Head.localRotation = Quaternion.Euler(i == 1 ? 45f : 0f, 0f, 0f); Wings(g, i == 2 ? 1f : 0f, 18f); if (g.Rig != null) Pose(g, 0.02f); }
         }
     }
 }

@@ -47,9 +47,12 @@ namespace Pofi.UI
             gameObject.SetActive(Voice.Has(text));
         }
 
+        /// <summary>Hikâye / film satırının hoparlörü.</summary>
+        public bool Line;
+
         private void Toggle()
         {
-            Voice.SetEnabled(!Voice.Enabled, _text);
+            Voice.SetEnabled(!Voice.Enabled, _text, Line);
             Sfx.Play(SfxKind.Tap);
             Bump.Play(transform, 0.2f);
         }

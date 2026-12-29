@@ -1,0 +1,4 @@
+# ch1_open
+yer: here
+oyuncu: okti 0 0
+1: cam at -0.5 3.4 0.95 0.35 -2 1.1 50; okti look cam; okti mood sevinc; wait 4; okti clip wave 4; wait 90

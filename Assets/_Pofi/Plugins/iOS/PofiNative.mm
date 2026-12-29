@@ -14,14 +14,76 @@ extern "C" void PofiHapticIOS(int strength)
     });
 }
 
-extern "C" void PofiAudioPlayback()
+// ---- Sesin sürekliliği (26 Aralık 2026) ----
+// Görüşme, Siri ya da alarm oturumu kapatır. Oyun ekranda kaldıysa (kulaklıktan açılan görüşme) uygulama "arkaya gidip gelmez", Unity de
+// sesini yeniden açmaz. Kesinti bitince oturum yeniden açılır ve Unity'nin ses motoru uyandırılır; hat henüz bırakılmadıysa birkaç kez denenir.
+#include "UnityInterface.h"
+
+static int gPofiAudioTurn = 0;            // yeni deneme eskisini geçersiz kılar
+static bool gPofiAudioCall = false;       // kesinti sürüyor ya da oturum açılamıyor (hat meşgul)
+static bool gPofiAudioChain = false;      // kesinti sonrası deneme zinciri sürüyor
+static bool gPofiAudioLost = false;       // ses hizmeti baştan başladı: motor yeniden kurulmalı
+
+static BOOL PofiAudioOpen()
 {
     NSError *err = nil;
-    [[AVAudioSession sharedInstance] setCategory:AVAudioSessionCategoryPlayback
-                                     withOptions:AVAudioSessionCategoryOptionMixWithOthers
-                                           error:&err];
-    [[AVAudioSession sharedInstance] setActive:YES error:&err];
+    AVAudioSession *s = [AVAudioSession sharedInstance];
+    [s setCategory:AVAudioSessionCategoryPlayback withOptions:AVAudioSessionCategoryOptionMixWithOthers error:&err];
+    err = nil;
+    return [s setActive:YES error:&err] && err == nil;
 }
+
+static void PofiAudioTry(int left, int turn)
+{
+    if (turn != gPofiAudioTurn) return;
+    if (PofiAudioOpen())
+    {
+        gPofiAudioCall = false; gPofiAudioChain = false;
+        UnitySetAudioSessionActive(0);
+        UnitySetAudioSessionActive(1);    // ses motoru uyanır; oturumun türünü kendi ayarına çevirebilir
+        PofiAudioOpen();
+        return;
+    }
+    gPofiAudioCall = true;            // hat hâlâ meşgul: ses motoru boşuna yeniden kurulmaz
+    if (left <= 0) { gPofiAudioChain = false; return; }
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.7 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{ PofiAudioTry(left - 1, turn); });
+}
+
+static void PofiAudioWatch()
+{
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        NSNotificationCenter *c = [NSNotificationCenter defaultCenter];
+        NSOperationQueue *q = [NSOperationQueue mainQueue];
+        [c addObserverForName:AVAudioSessionInterruptionNotification object:nil queue:q usingBlock:^(NSNotification *n) {
+            NSUInteger type = [n.userInfo[AVAudioSessionInterruptionTypeKey] unsignedIntegerValue];
+            gPofiAudioCall = type == AVAudioSessionInterruptionTypeBegan;
+            ++gPofiAudioTurn; gPofiAudioChain = !gPofiAudioCall;      // yeni kesinti, eskisinin bekleyen denemelerini durdurur
+            if (gPofiAudioChain) PofiAudioTry(8, gPofiAudioTurn);
+        }];
+        [c addObserverForName:AVAudioSessionMediaServicesWereResetNotification object:nil queue:q usingBlock:^(NSNotification *n) { gPofiAudioLost = true; }];
+        [c addObserverForName:UIApplicationDidBecomeActiveNotification object:nil queue:q usingBlock:^(NSNotification *n) { gPofiAudioCall = false; }];
+    });
+}
+
+extern "C" void PofiAudioPlayback()
+{
+    PofiAudioWatch();
+    PofiAudioOpen();
+}
+
+extern "C" void PofiAudioRevive() { if (!gPofiAudioChain) PofiAudioTry(0, ++gPofiAudioTurn); }
+
+// 1: görüşme / kesinti sürüyor · 2: ses motoru yeniden kurulmalı (okununca sıfırlanır)
+extern "C" int PofiAudioState()
+{
+    int s = (gPofiAudioCall ? 1 : 0) | (gPofiAudioLost ? 2 : 0);
+    gPofiAudioLost = false;
+    return s;
+}
+
+// Yalnız deneme (benzetim): görüşme gelmiş gibi sesi keser.
+extern "C" void PofiAudioCut() { UnitySetAudioSessionActive(0); }
 
 // PofiKeychain*: oturum yenileme belirteci iOS Keychain'de (güvenlik denetimi M4; PlayerPrefs yedeklere düz yazı düşer).
 // Erişim: cihaz ilk açıldıktan sonra, YALNIZ BU CİHAZ (yedekle başka cihaza taşınmaz). Saf CoreFoundation (ARC'den bağımsız).
@@ -270,7 +332,7 @@ extern "C" void PofiQrScan(const char *receiver, const char *title, const char *
 // ---------------------------------------------------------------------------------------------------------------------
 // PofiPush*: çocuğa anlık bildirim (K7 B, kullanıcı kararı 2 Kasım 2026; oyun tarafı 2 Aralık 2026). Varsayılan kapalı: yalnız
 // ebeveyn Moyo'da açtıysa ve veli oyunda ebeveyn kapısının arkasında kabul ettiyse çağrılır (Core/PushBridge.cs).
-//   PofiPushRequest(alıcı, ask): ask = 1 → izin sorulmadıysa iOS sorusu açılır; ask = 0 → soru açılmaz, izin varsa anahtar yenilenir.
+//   PofiPushRequest(alıcı, ask, key): key = 0 → yalnız izin, anahtar istenmez (OnPushGranted); ask = 1 → izin sorulmadıysa iOS sorusu açılır; ask = 0 → soru açılmaz, izin varsa anahtar yenilenir.
 //   Sonuç UnitySendMessage ile: <alıcı>.OnPushToken("<onaltılık cihaz anahtarı>") ya da <alıcı>.OnPushFail("denied" | "off" | "unasked" | "failed").
 // Cihaz anahtarı uygulama temsilcisine gelir: UnityAppController alt sınıfı (IMPL_APP_CONTROLLER_SUBCLASS; projede başka alt sınıf yok).
 // Bildirim içeriği sunucudadır (push-apns: günde en çok 1 haber + veli seçimiyle en çok 3 hatırlatma, sessiz saatler, genel metin);
@@ -353,7 +415,7 @@ static void PofiRecordPushTap(NSDictionary *info)
 - (void)application:(UIApplication *)application didFailToRegisterForRemoteNotificationsWithError:(NSError *)error
 {
     NSLog(@"PofiPush: cihaz anahtarı alınamadı: %@", error);
-    PofiPushSend(@"OnPushFail", @"failed");
+    PofiPushSend(@"OnPushFail", @"nokey");      // izin var, Apple anahtar vermedi
 }
 
 @end
@@ -375,12 +437,13 @@ extern "C" char *PofiPushTakeTap()
     }
 }
 
-extern "C" void PofiPushRequest(const char *receiver, int ask)
+extern "C" void PofiPushRequest(const char *receiver, int ask, int key)
 {
     strlcpy(gPofiPushReceiver, (receiver != NULL && receiver[0] != 0) ? receiver : "PofiPush", sizeof(gPofiPushReceiver));
-    BOOL mayAsk = ask != 0;
+    BOOL mayAsk = ask != 0, wantKey = key != 0;      // anahtar yalnız ebeveyn açtıysa istenir
     UNUserNotificationCenter *center = [UNUserNotificationCenter currentNotificationCenter];
     void (^registerNow)(void) = ^{
+        if (!wantKey) { PofiPushSend(@"OnPushGranted", @""); return; }
         dispatch_async(dispatch_get_main_queue(), ^{
             [[UIApplication sharedApplication] registerForRemoteNotifications];
         });

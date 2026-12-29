@@ -36,11 +36,26 @@ namespace Pofi.Logic.Pet
             return new PetStats { LastTickUtcTicks = nowUtc.Ticks, DropDay = DayIndex(nowUtc) };
         }
 
+        /// <summary>Kayıttan gelen ölçüleri kullanılır hâle getirir: eksik dizi tamamlanır, sınır dışı değer 0–100'e çekilir, olmayan tarih "yeni" sayılır.</summary>
+        public void Repair()
+        {
+            Values = Fit(Values, 80f, 100f); DroppedToday = Fit(DroppedToday, 0f, float.MaxValue);
+            if (LastTickUtcTicks < 0 || LastTickUtcTicks > DateTime.MaxValue.Ticks) LastTickUtcTicks = 0;
+        }
+
+        private static float[] Fit(float[] from, float missing, float max)
+        {
+            var r = new float[Count];
+            for (var i = 0; i < Count; i++) { var v = from != null && i < from.Length ? from[i] : missing; r[i] = v >= 0f ? Math.Min(v, max) : 0f; }   // NaN da 0
+            return r;
+        }
+
         private static int DayIndex(DateTime utc) => (int)(utc.Ticks / TimeSpan.TicksPerDay);
 
         /// <summary>Son güncellemeden bu yana geçen süreyi uygular. Saat geri giderse (cihaz saati değiştirildi) hiçbir şey yapmaz.</summary>
         public void Tick(DateTime nowUtc, StatDecayConfig cfg)
         {
+            if (LastTickUtcTicks <= 0) { LastTickUtcTicks = nowUtc.Ticks; DropDay = DayIndex(nowUtc); return; }   // tarihi olmayan kayıt: düşüş bugünden başlar
             var last = new DateTime(LastTickUtcTicks, DateTimeKind.Utc);
             if (nowUtc <= last) return;
 

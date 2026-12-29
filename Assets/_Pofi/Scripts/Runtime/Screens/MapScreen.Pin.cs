@@ -17,7 +17,7 @@ namespace Pofi.Screens
     public sealed partial class MapScreen
     {
         private const float PinFar = 35f;
-        private RectTransform _pin, _pinBob, _pinHead, _pinRing;
+        private RectTransform _pin, _pinBob, _pinHead, _pinRing, _pinName;
         private Image _pinIcon, _pinRingImg;
         private string _pinIconName;
         private bool _pinGo;   // ime dokunuldu: rehber yoksa da oklar bu hedefe
@@ -39,7 +39,7 @@ namespace Pofi.Screens
             var face = Ui.Rect(rim, "Face", new Vector2(0.5f, 0.5f), new Vector2(92f, 92f));
             GoldKit.RimDisc(face, Theme.Hex("#FFFDF2"), Theme.Hex("#FBE6B0"), 4f);
             _pinIcon = Ui.IconImage(face, "ui_star", new Vector2(0.5f, 0.5f), 70f).GetComponent<Image>();
-            GoldKit.Ribbon(_pinBob, T("map.pin"), GoldKit.Tone.Green, 50f, 28, new Vector2(0.5f, 0f), new Vector2(0f, 168f));   // "Buradasın" kırmızı, hedef yeşil
+            _pinName = (RectTransform)GoldKit.Ribbon(_pinBob, T("map.pin"), GoldKit.Tone.Green, 50f, 28, new Vector2(0.5f, 0f), new Vector2(0f, 168f)).transform.parent;   // "Buradasın" kırmızı, hedef yeşil
             var hit = _pin.gameObject.AddComponent<Image>(); hit.color = new Color(1f, 1f, 1f, 0f);
             var b = _pin.gameObject.AddComponent<Button>(); b.targetGraphic = hit; b.transition = Selectable.Transition.None;
             b.onClick.AddListener(PinTapped);
@@ -52,6 +52,7 @@ namespace Pofi.Screens
         {
             icon = "ui_star";
             if (_world.Walker == null) return null;
+            if (_questGoT > 0f) return _questGoAt;   // çocuğun "Git" dediği görev
             var g = Guide.Current(App.State, App.Level);
             if (g != null)
             {
@@ -90,7 +91,7 @@ namespace Pofi.Screens
             }
         }
 
-        private void UpdateMapPin(Camera cam, float scale)
+        private void UpdateMapPin(Camera cam, UiFrame ui)
         {
             if (_pin == null) return;
             var icon = "ui_star";
@@ -105,11 +106,16 @@ namespace Pofi.Screens
                 // ekran dışındaysa kenara yaslanır (harita kaydırılmış olabilir); halka yalnız ekrandayken
                 var w = Root.rect.width; var h = Root.rect.height;
                 var inView = foot.z > 0f && foot.x >= 0f && foot.x <= Screen.width && foot.y >= 0f && foot.y <= Screen.height;
-                var px = foot.z > 0f ? head.x * scale : w * 0.5f;
-                var py = foot.z > 0f ? head.y * scale : 80f;
+                var px = foot.z > 0f ? ui.X(head.x) : w * 0.5f;
+                var py = foot.z > 0f ? ui.Y(head.y) : 80f;
                 _pin.anchoredPosition = new Vector2(Mathf.Clamp(px, 90f, w - 90f), Mathf.Clamp(py, 40f, h - 300f));
+                // imin kendisi de göstergenin altında kalmaz: yakınına kayar, halka asıl yeri göstermeye devam eder (28 Aralık 2026)
+                HudRects(); float bx = _pin.anchoredPosition.x, by = _pin.anchoredPosition.y + 112f; if (HudClear.Push(ref bx, ref by, 68f, 112f, _hudRects, w, h)) _pin.anchoredPosition = new Vector2(bx, by - 112f);
+                // "Buraya git" yazısı Görev ve Harita düğmelerinin arkasında kalmaz, yanlarına kayar (28 Aralık 2026)
+                var c = _pin.anchoredPosition + new Vector2(0f, 168f); float nx = c.x, ny = c.y;
+                _pinName.anchoredPosition = HudClear.Push(ref nx, ref ny, _pinName.rect.width * 0.5f + 6f, 46f, _hudRects, w, h) ? new Vector2(nx - c.x, 168f + ny - c.y) : new Vector2(0f, 168f);
                 _pinRing.gameObject.SetActive(inView);
-                _pinRing.anchoredPosition = new Vector2(foot.x * scale, foot.y * scale);
+                _pinRing.anchoredPosition = new Vector2(ui.X(foot.x), ui.Y(foot.y));
                 var t = Mathf.Repeat(Time.unscaledTime + 0.7f, 1.4f) / 1.4f;
                 _pinRing.localScale = Vector3.one * Mathf.Lerp(0.4f, 1.6f, t);
                 _pinRingImg.color = new Color(1f, 0.8f, 0.25f, 0.9f * (1f - t));
@@ -127,7 +133,7 @@ namespace Pofi.Screens
         {
             Audio.Sfx.Play(Audio.SfxKind.Tap);
             TipDone(Onboarding.MapPin);
-            _pinGo = true;
+            if (_questGoT <= 0f) _pinGo = true;   // görevin yolu zaten açık
             if (_overview) ToggleMode();
             _toast.Say(T("map.pin_go"));
         }
@@ -151,9 +157,7 @@ namespace Pofi.Screens
             var t = PinTarget(out _);
             if (!t.HasValue || Vector2.Distance(_world.Walker.Position, t.Value) < PinFar) return false;
             Tip(Onboarding.MapFar, TipGesture.Tap, () => UiScreen(_mapBtn));
-            if (_coach == null) return false;
-            Spotlight.Show((RectTransform)_coach.transform, () => UiScreen(_mapBtn), 120f);
-            return true;
+            return _coach != null;   // karartmayı Tip kurar (ikincisi ekranı iki kat karartıyordu)
         }
 
         // ------------------------------------------------------------------ sis işareti (GB18-5)
@@ -200,7 +204,7 @@ namespace Pofi.Screens
             return c.HasValue ? _world.World(c.Value.x, c.Value.y) + Vector3.up * 7.5f : Vector3.zero;   // sis perdelerinin üstü
         }
 
-        private void UpdateStoneBeacon(Camera cam, float scale, float dt)
+        private void UpdateStoneBeacon(Camera cam, UiFrame ui, float dt)
         {
             if (_beacon == null) return;
             if (_turnTo.HasValue)
@@ -218,16 +222,19 @@ namespace Pofi.Screens
                 var near = Vector2.Distance(_world.Walker.Position, c0) < 7f;   // yanındayken eylem tuşu "Taşı koy" yeter
                 var sp = cam.WorldToScreenPoint(BeaconWorld(spot));
                 var w = Root.rect.width; var h = Root.rect.height;
-                var inView = sp.z > 0f && sp.x > 0f && sp.x < Screen.width && sp.y > 0f && sp.y < Screen.height;
-                _beaconOff = inView ? 0f : _beaconOff + dt;
-                on = !near && (inView || _beaconOff > 0.6f);
+                var seen = sp.z > 0f && sp.x > 0f && sp.x < Screen.width && sp.y > 0f && sp.y < Screen.height;
+                // sisin yeri ekranın ucundaysa rozet taşıyor ya da göstergelerin üstüne biniyordu (iPad mini, 26 Aralık 2026): orada da kenara yaslanır
+                float bx = ui.X(sp.x), by = ui.Y(sp.y) + 70f;
+                var inView = seen && bx > 170f && bx < w - 170f && by > 230f && by < h - 250f && !(bx < 300f && Mathf.Abs(by - h * 0.5f + 40f) < 170f) && !(bx > w - 334f && by < 334f);
+                _beaconOff = inView ? 0f : _beaconOff + dt;             // kenara yaslıyken sayılır: hedef ekrandan çıkınca rozet kaybolup geri gelmez
+                on = !near && (seen || _beaconOff > 0.6f);
                 if (on)
                 {
                     _beaconNum.text = SunStoneBook.Available(App.State.SunStones).ToString();   // Moyo Oyun 4 A: adaya koyabileceğin taş (kalan gereksinim haritadaki yer etiketinde)
                     _beaconEdge = !inView;
                     if (inView)
                     {
-                        _beacon.anchoredPosition = new Vector2(sp.x * scale, sp.y * scale + 70f);
+                        var bp0 = new Vector2(bx, by); ClearOfHud(ref bp0, 78f); _beacon.anchoredPosition = bp0;
                         _beaconTip.anchoredPosition = new Vector2(0f, -62f);
                         _beaconBob.anchoredPosition = new Vector2(0f, Theme.ReduceMotion ? 0f : Mathf.Sin(Time.unscaledTime * 2.4f) * 8f);
                     }
@@ -235,10 +242,10 @@ namespace Pofi.Screens
                     {
                         // ekran kenarına (köşelerdeki göstergelerden uzak) yaslan, uç sise baksın
                         var c = new Vector2(w, h) * 0.5f;
-                        var d = new Vector2(sp.x, sp.y) * scale - c;
+                        var d = ui.At(sp) - c;
                         if (sp.z < 0f) d = -d;
                         if (d.sqrMagnitude < 1f) d = Vector2.up;
-                        float mx = c.x - 170f, my = d.y > 0f ? c.y - 250f : c.y - 140f;
+                        float mx = c.x - 170f, my = d.y > 0f ? c.y - 250f : c.y - 230f;
                         var k = Mathf.Min(mx / Mathf.Max(0.001f, Mathf.Abs(d.x)), my / Mathf.Max(0.001f, Mathf.Abs(d.y)));
                         var bp = c + d * k;
                         // Moyo Oyun 2: sol kenarın ortasındaki çantanın üstüne binmesin (çanta 51–177 birim, etiketiyle ±100 yükseklik)
@@ -246,6 +253,7 @@ namespace Pofi.Screens
                         if (bp.x < 300f && Mathf.Abs(bp.y - (c.y - 40f)) < 170f) bp.x = 300f;
                         // telefon denetimi (1 Aralık): sis sol arkadayken rozet joystick'in dinlenme halkasına (StickRest, 250 px) iniyordu → sağına
                         if (bp.x < StickRest.x + 125f + 70f && bp.y < StickRest.y + 125f + 70f) bp.x = StickRest.x + 125f + 70f;
+                        if (bp.x > w - 334f && bp.y < 334f) bp.y = 334f;      // sağ alttaki eylem düğmesinin üstüne
                         _beacon.anchoredPosition = bp;
                         var a = Mathf.Atan2(d.y, d.x);
                         _beaconTip.anchoredPosition = new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * 64f;
@@ -261,7 +269,7 @@ namespace Pofi.Screens
         {
             if (_beacon != null && _beacon.gameObject.activeInHierarchy) return UiScreen(_beacon);
             var c = SpotPos(App.Data.SunBook.Next(App.State.SunStones));
-            return c.HasValue ? (Vector2)App.Stage.Camera.WorldToScreenPoint(_world.World(c.Value.x, c.Value.y) + Vector3.up * 3f) : RegionScreen("region_task_board");
+            return c.HasValue ? TipScreen(_world.World(c.Value.x, c.Value.y) + Vector3.up * 3f) : RegionScreen("region_task_board");
         }
 
         private void BeaconTapped()
@@ -274,7 +282,7 @@ namespace Pofi.Screens
             var p = _world.Walker.Position;
             _turnTo = Mathf.Atan2(c.Value.x - p.x, c.Value.y - p.y) * Mathf.Rad2Deg;
             _turnLeft = 2.5f;
-            _pinGo = true;
+            _pinGo = true; _questGoT = 0f;
             _toast.Say(T("map.fog_here", SpotName(spot)));
         }
     }

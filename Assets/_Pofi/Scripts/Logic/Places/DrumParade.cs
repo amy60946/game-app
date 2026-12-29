@@ -21,7 +21,7 @@ namespace Pofi.Logic.Places
         public readonly int Lanes; public readonly float BaseBpm, Window; public readonly List<DrumNote> Notes = new List<DrumNote>(); public readonly List<DrumNote> Mine = new List<DrumNote>();
         public DrumPart Part { get; private set; } = DrumPart.First; public float Beat { get; private set; } = -4f; public float Bpm { get; private set; } public int LastLane { get; private set; } = -1; public int LastTone { get; private set; } public int Lit { get; private set; }
         /// <summary>Kendi ritminin uzunluğu (vuruş) ve bölümün son vuruşu.</summary>
-        public const int OwnBeats = 8; public int End { get; private set; }
+        public const int OwnBeats = 8, MaxOwn = OwnBeats * 2 * 3; public int End { get; private set; }
         private int _missRow; private float _calm = 1f;
         private static readonly int[] Tune = { 0, 2, 3, 2, 4, 3, 2, 0, 1, 2, 4, 5, 4, 2, 1, 0 };
 
@@ -78,7 +78,7 @@ namespace Pofi.Logic.Places
             LastLane = lane; if (Part == DrumPart.Own)
             {
                 if (Beat < 0f) Beat = 0f; var q = (float)Math.Round(Beat * 2f) / 2f; if (q >= OwnBeats) q = OwnBeats - 0.5f; foreach (var m in Mine) if (m.Lane == lane && Math.Abs(m.Beat - q) < 0.01f) return true;
-                if (Mine.Count < 24) Mine.Add(new DrumNote { Beat = q, Lane = lane, Tone = Tune[(Mine.Count + lane * 2) % Tune.Length], State = DrumNoteState.Hit }); LastTone = Mine[Mine.Count - 1].Tone; return true;
+                if (Mine.Count < MaxOwn) Mine.Add(new DrumNote { Beat = q, Lane = lane, Tone = Tune[(Mine.Count + lane * 2) % Tune.Length], State = DrumNoteState.Hit }); LastTone = Mine[Mine.Count - 1].Tone; return true;
             }
             if (Part != DrumPart.First && Part != DrumPart.Second) return false; DrumNote best = null; var near = Window; foreach (var n in Notes) { if (n.State != DrumNoteState.Coming || n.Lane != lane) continue; var d = Math.Abs(Seconds(Beat - n.Beat)); if (d <= near) { near = d; best = n; } }
             if (best == null) return false; best.State = DrumNoteState.Hit; LastTone = best.Tone; Lit++; _missRow = 0; _calm = Math.Min(1f, _calm + 0.02f); ev.Add(DrumEvent.Hit); return true;

@@ -1,0 +1,4 @@
+# ch1_open
+yer: here back:sea
+oyuncu: okti 0 0
+1: cam at 0.75 2.9 0.42 -0.25 -1 0.72 40; okti look cam; okti mood sevinc; wait 4; okti clip wave 4; wait 4.2; okti clip happy 4; wait 4.2; okti clip dance 5; wait 60

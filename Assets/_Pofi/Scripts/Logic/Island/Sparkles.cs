@@ -29,10 +29,10 @@ namespace Pofi.Logic.Island
         public const int PerDay = 3;
         public const string UnlockId = "collection_book";
 
-        public static List<Sparkle> ForDay(int day, string childId, int level, bool? night,
+        public static List<Sparkle> ForDay(int day, string childId, int level,
             IEnumerable<CollectionEntryDef> all, IslandTerrain terrain)
         {
-            var pool = all.Where(e => e.Category != "fish" && e.Level <= level && (night == null || e.Time == "any" || (e.Time == "night") == night))
+            var pool = all.Where(e => e.Category != "fish" && e.Level <= level)
                 .OrderBy(e => e.Id, StringComparer.Ordinal).ToList();
             var list = new List<Sparkle>();
             if (pool.Count == 0) return list;
@@ -42,7 +42,7 @@ namespace Pofi.Logic.Island
             {
                 var x = (float)(terrain.MinX + rng.NextDouble() * (terrain.MaxX - terrain.MinX));
                 var z = (float)(terrain.MinZ + rng.NextDouble() * (terrain.MaxZ - terrain.MinZ));
-                if (!terrain.Walkable(x, z)) continue;                                   // karada, yürünebilir yerde
+                if (!terrain.OnFoot(x, z)) continue;                                   // karada, yürünebilir yerde
                 if (terrain.Regions.Any(r => Dist(r.X, r.Z, x, z) < r.Size * 0.8f + 1f) || list.Any(s => Dist(s.X, s.Z, x, z) < 4f)) continue;
                 list.Add(new Sparkle { Index = list.Count, EntryId = pool[rng.Next(pool.Count)].Id, X = x, Z = z });
             }

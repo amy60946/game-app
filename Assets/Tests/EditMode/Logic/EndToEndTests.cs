@@ -57,7 +57,7 @@ namespace Pofi.Tests.Logic
             Assert.AreEqual(BuyCheck.Ok, ShopRules.Buy(data.Item("food_apple"), 2, 1, s.Wallet, s.Inventory, pet, "tx-1", Utc, out _));
             s.Stats.Add(StatKind.Fullness, -50f);
             var before = s.Stats[StatKind.Fullness];
-            Assert.AreEqual(CareResult.Ok, PetCare.Feed(s.Stats, s.Inventory, data.Item("food_apple"), Local));
+            Assert.AreEqual(CareResult.Ok, PetCare.Feed(s.Stats, s.Inventory, data.Item("food_apple")));
             Assert.Greater(s.Stats[StatKind.Fullness], before);
             Assert.AreEqual(4, s.Wallet.Available, "bekleyen harcama gösterilir");
 

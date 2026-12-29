@@ -42,7 +42,7 @@ namespace Pofi.Logic.Story
         {
             ("tasks_approved", "diary.task"), ("stone_placed", "diary.stone"), ("hut_built", "diary.hut"),
             ("gathered", "diary.gathered"), ("harvests", "diary.harvest"), ("item_bought", "diary.bought"),
-            ("card_games_played", "diary.cards"), ("minigames_played", "diary.minigame"), ("home_tidied", "diary.tidy"),
+            ("minigames_played", "diary.minigame"), ("home_tidied", "diary.tidy"),
             ("item_equipped", "diary.dressed"), ("pet_fed", "diary.fed"), ("pet_washed", "diary.washed"),
         };
 
@@ -214,7 +214,7 @@ namespace Pofi.Logic.Story
 
         /// <summary>
         /// Günün sürprizlerine belirlenimci yer: kıyı türleri kumsalda (yükseklik ≤ 0,9 m), diğerleri içeride; bölgelere ve
-        /// birbirine yakın değil. Yer bulunamayan sürpriz o gün çıkmaz.
+        /// birbirine yakın değil; hepsine kara yoluyla varılır. Yer bulunamayan sürpriz o gün çıkmaz.
         /// </summary>
         public static List<SurpriseSpot> Place(IList<SurpriseDef> todays, int day, string childId, Island.IslandTerrain terrain)
         {
@@ -227,7 +227,7 @@ namespace Pofi.Logic.Story
                 {
                     var x = (float)(terrain.MinX + rng.NextDouble() * (terrain.MaxX - terrain.MinX));
                     var z = (float)(terrain.MinZ + rng.NextDouble() * (terrain.MaxZ - terrain.MinZ));
-                    if (!terrain.Walkable(x, z)) continue;
+                    if (!terrain.OnFoot(x, z)) continue;
                     var h = terrain.Height(x, z);
                     if (shore ? h > ShoreTop || h < 0.05f : h < ShoreTop + 0.3f) continue;
                     if (terrain.Regions.Any(r => Dist(r.X, r.Z, x, z) < r.Size * 0.8f + 2f) || list.Any(s => Dist(s.X, s.Z, x, z) < 10f)) continue;
@@ -282,7 +282,7 @@ namespace Pofi.Logic.Story
         public const string Jump = "jump", Wave = "wave", Tickle = "tickle", Clap = "clap", InkHeart = "ink_heart", Dance = "dance";
         public static readonly string[] All = { Jump, Wave, Dance, Tickle, Clap, InkHeart };
 
-        public static string Next(StoryState st) => All[st.Reactions++ % All.Length];
+        public static string Next(StoryState st) { st.Reactions = Math.Max(0, st.Reactions); return All[st.Reactions++ % All.Length]; }
     }
 
     /// <summary>Açılışta yükleme görseli: ulaşılmış bölümlerden, bir öncekinden farklı.</summary>

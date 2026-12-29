@@ -116,6 +116,23 @@ namespace Pofi.Core
             }
         }
 
+        /// <summary>Okunamayan kayıt da vardır (geçici Keystore hatası); sorulamazsa da var sayılır: oturum boşuna silinmesin.</summary>
+        public bool Exists(string key)
+        {
+            if (Session.ContainsKey(key)) return true;
+            if (PlayerPrefs.HasKey(Marker(key))) return !IsSession(key) && PlayerPrefs.HasKey(key);
+            if (PlayerPrefs.HasKey(key)) return true;
+            try
+            {
+                using var ctx = Context;
+                return Native.CallStatic<bool>("hasRecord", ctx, key);
+            }
+            catch (System.Exception)
+            {
+                return true;
+            }
+        }
+
         private static void ClearFallback(string key)
         {
             Session.Remove(key);
@@ -129,6 +146,7 @@ namespace Pofi.Core
         public string Get(string key) => _fallback.Get(key);
         public void Set(string key, string value) => _fallback.Set(key, value);
         public void Delete(string key) => _fallback.Delete(key);
+        public bool Exists(string key) => _fallback.Exists(key);
 #endif
     }
 

@@ -1,4 +1,4 @@
-# App Store önizleme ham klipleri — Moyo Oyun 1.0.0
+# App Store önizleme ham klipleri — Leikki Oyun 1.0.0
 
 Kaynak: WebGL önizleme 208 (içerik 1.0.0 ile aynı), bulutta sanal saatle kare kare çekildi.
 Biçim: H.264, crf 14, yuv420p, 30 kare/sn, BT.709, **sessiz**. Kurgu, müzik ve Apple biçimi ayrıca yapılır.

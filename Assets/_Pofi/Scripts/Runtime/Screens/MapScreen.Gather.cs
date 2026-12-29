@@ -27,6 +27,7 @@ namespace Pofi.Screens
         private (float x, float z) _sitePos;
         private RectTransform _gLayer, _tracker;
         private RectTransform _req;                         // E3 gereksinim kartı (kulübe yerinde)
+        private float _reqSide;                             // kart arkadaşın hangi yanında (+1 sağ, −1 sol)
         private readonly Text[] _reqNum = new Text[3];
         private readonly Outline[] _reqEdge = new Outline[3];
         private readonly GameObject[] _reqOk = new GameObject[3];
@@ -216,7 +217,7 @@ namespace Pofi.Screens
                 if (_hutChip.gameObject.activeSelf != show) _hutChip.gameObject.SetActive(show);
                 var got = 0; var all = 0;
                 foreach (var (m, need) in Gathering.HutRecipe) { got += Mathf.Min(Gathering.Count(st, m), need); all += need; }
-                _hutText.text = T("gather.hut_short") + " " + got + "/" + all;
+                _hutText.text = got >= all ? T("gather.hut_go") : T("gather.hut_short") + " " + got + "/" + all;
                 _hutRing.fillAmount = all > 0 ? got / (float)all : 0f;
             }
             if (_tracker == null) return;
@@ -257,22 +258,22 @@ namespace Pofi.Screens
             if (_gTarget != _gCalmFor) { _gCalmFor = _gTarget; CalmBubbles(); }
 
             var cam = App.Stage.Camera;
-            var k = Root.rect.width / Mathf.Max(1f, Screen.width);
+            var ui = new UiFrame(Root);
             foreach (var n in _gNodes)
             {
                 var b = _gBubbles[n.Index]; var s = _gSpots[n.Index];
                 var show = !_overview && s.gameObject.activeSelf && Vector2.Distance(p, new Vector2(n.X, n.Z)) < BubbleRange;
-                if (show) show = Place(b, s, cam, k, n.Index == _gTarget);
+                if (show) show = Place(b, s, cam, ui, n.Index == _gTarget);
                 if (b.gameObject.activeSelf != show) b.gameObject.SetActive(show);
             }
             // E3: şantiyedeyken alet baloncuğu yerine gereksinim kartı
             var atSite = !_overview && siteOpen && _gTarget == -1;
             var siteShow = !_overview && siteOpen && !atSite && Vector2.Distance(p, new Vector2(_sitePos.x, _sitePos.z)) < BubbleRange + 4f;
-            if (siteShow) siteShow = Place(_siteBubble, _site, cam, k, false);
+            if (siteShow) siteShow = Place(_siteBubble, _site, cam, ui, false);
             if (_siteBubble.gameObject.activeSelf != siteShow) _siteBubble.gameObject.SetActive(siteShow);
             if (_req != null)
             {
-                var reqShow = atSite && PlaceReq(cam, k);
+                var reqShow = atSite && PlaceReq(cam, ui);
                 if (_req.gameObject.activeSelf != reqShow)
                 {
                     _req.gameObject.SetActive(reqShow);
@@ -293,26 +294,34 @@ namespace Pofi.Screens
             else if (_gTarget == -1 && _req == null && _gTipShown.Add("site")) _toast.Say(T(Gathering.CanBuild(st) ? "gather.tip_build" : "gather.tip_site"));   // E3 kartı varken gerek yok
         }
 
-        private bool Place(Button b, GatherSpot s, Camera cam, float k, bool target)
+        private bool Place(Button b, GatherSpot s, Camera cam, UiFrame ui, bool target)
         {
             var sp = cam.WorldToScreenPoint(s.transform.position + Vector3.up * (s.Top + 0.55f));
             if (sp.z <= 0f) return false;
             var rt = (RectTransform)b.transform;
-            rt.anchoredPosition = new Vector2(sp.x * k, sp.y * k);   // süzülme + nefes: Hover
+            var at = ui.At(sp); var free = at; if (at.x > 0f && at.y > 0f && at.x < Root.rect.width && at.y < Root.rect.height && ClearOfHud(ref free, 50f) && (free - at).sqrMagnitude < 170f * 170f) at = free;      // Çanta'nın altında yarısı kalmasın (27 Aralık 2026)
+            rt.anchoredPosition = at;   // süzülme + nefes: Hover
             rt.localScale = Vector3.one * (target ? 1.25f : 0.9f);
             b.targetGraphic.color = target ? new Color(0.62f, 0.93f, 0.72f) : Candy.White;
             return true;
         }
 
         /// <summary>Kart şantiyenin üstünde, ekran içinde kalır (üstte HUD'a, yanlarda kenara taşmaz).</summary>
-        private bool PlaceReq(Camera cam, float k)
+        private bool PlaceReq(Camera cam, UiFrame ui)
         {
             var sp = cam.WorldToScreenPoint(_site.transform.position + Vector3.up * (_site.Top + 0.4f));
             if (sp.z <= 0f) return false;
             var half = _req.sizeDelta.x * 0.5f;
-            var x = Mathf.Clamp(sp.x * k, half + 40f, Root.rect.width - half - 40f);
-            var y = Mathf.Clamp(sp.y * k, 160f, Root.rect.height - _req.sizeDelta.y - 190f);
-            _req.anchoredPosition = new Vector2(x, y);
+            var x = Mathf.Clamp(ui.X(sp.x), half + 40f, Root.rect.width - half - 40f);
+            var y = Mathf.Clamp(ui.Y(sp.y), 160f, Root.rect.height - _req.sizeDelta.y - 190f);
+            // kart arkadaşın üstüne binmesin: hangi yandaysa oraya, yanına kayar (29 Aralık 2026, iPad)
+            var pet = PetBox(); var open = _req.gameObject.activeSelf;
+            if (pet.X1 > pet.X0 && pet.Hits(x, y + _req.sizeDelta.y * 0.5f, half, _req.sizeDelta.y * 0.5f))
+            {
+                var mid = (pet.X0 + pet.X1) * 0.5f; if (!open || Mathf.Abs(x - mid) > 120f || _reqSide == 0f) _reqSide = x > mid ? 1f : -1f;
+                x = Mathf.Clamp(_reqSide > 0f ? pet.X1 + half + 12f : pet.X0 - half - 12f, half + 40f, Root.rect.width - half - 40f);
+            }
+            var to = new Vector2(x, y); _req.anchoredPosition = open ? Vector2.Lerp(_req.anchoredPosition, to, 1f - Mathf.Exp(-12f * Time.unscaledDeltaTime)) : to;
             return true;
         }
 
@@ -383,6 +392,7 @@ namespace Pofi.Screens
                 return;
             }
             _gHits.Remove(i);
+            var could = Gathering.CanBuild(st);
             var got = Gathering.Harvest(st, n, App.UtcNow);
             spot.Vanish();
             if (got > 0 && rule.Material == Gathering.Coconut) { PickCoconut(got, spot); return; }
@@ -392,11 +402,12 @@ namespace Pofi.Screens
                 var from = App.Stage.Camera.WorldToScreenPoint(spot.transform.position + Vector3.up * (spot.Top * 0.6f));
                 RewardFlight.Fly(App.Overlay.transform, rule.Material, MatIcon(rule.Material), got, from);
                 Audio.Sfx.Play(Audio.SfxKind.Pop);
+                // rehberin adımı "gathered" kaydından ÖNCE biter: o kayıt hazır tarifi görünce adımı ödülsüz geçiyordu (29 Aralık 2026)
+                if (!could && Gathering.CanBuild(st)) { _toast.Say(T("gather.ready")); App.RecordActivity("hut_ready"); }
                 App.RecordActivity("gathered", got);
                 CalmBubbles();
                 App.Save();
                 RefreshTracker();
-                if (Gathering.CanBuild(st)) { _toast.Say(T("gather.ready")); App.RecordActivity("hut_ready"); }
             }
         }
 
@@ -409,9 +420,10 @@ namespace Pofi.Screens
             var from = App.Stage.Camera.WorldToScreenPoint(spot.transform.position + Vector3.up * 0.4f);
             RewardFlight.Fly(App.Overlay.transform, Gathering.Coconut, Gathering.CoconutItem, got, from);
             Audio.Sfx.Play(Audio.SfxKind.Pop);
+            var ready = CheckCoconuts();      // önce: "coconut_picked" kaydı iki cevizi görünce adımı ödülsüz geçiyordu (29 Aralık 2026)
             App.RecordActivity("coconut_picked", got);
             App.Save();
-            if (!CheckCoconuts()) _toast.Say(T("gather.coconut_got"));
+            if (!ready) _toast.Say(T("gather.coconut_got"));
         }
 
         /// <summary>Elde Kıskaç'ın istediği kadar ceviz var mı? Varsa (rehberde sırası geldiyse) adım biter, çocuğa söylenir.</summary>
@@ -466,8 +478,8 @@ namespace Pofi.Screens
         private Vector2 UiFromWorld(Vector3 w)
         {
             var sp = App.Stage.Camera.WorldToScreenPoint(w);
-            var k = Root.rect.width / Mathf.Max(1f, Screen.width);
-            return new Vector2(sp.x * k, sp.y * k);
+            var ui = new UiFrame(Root);
+            return new Vector2(ui.X(sp.x), ui.Y(sp.y));
         }
 
         /// <summary>"+2 Odun" yazısı nesnenin üstünden yükselir.</summary>
@@ -496,6 +508,14 @@ namespace Pofi.Screens
         {
             var st = App.State.Gather;
             if (arg == "give") { foreach (var (m, n) in Gathering.HutRecipe) st.Materials[m] = Gathering.Count(st, m) + n; RefreshTracker(); return "verildi"; }
+            if (arg == "eksik")        // tarif tamam, yalnız en yakın nesneden çıkan malzemeden bir tane eksik
+            {
+                var q = _world.Walker.Position;
+                var k = _gNodes.Where(x => x.Kind != GatherKind.Coconut && _gSpots[x.Index].gameObject.activeSelf).OrderBy(x => Vector2.Distance(q, new Vector2(x.X, x.Z))).FirstOrDefault();
+                if (k == null) return "yok"; var need = Gathering.Rule(k.Kind).Material;
+                foreach (var (m, n) in Gathering.HutRecipe) st.Materials[m] = m == need ? n - 1 : n;
+                RefreshTracker(); var w = _terrain.NearestWalkable(k.X + 2f, k.Z); if (!float.IsNaN(w.x)) _world.Walker.Teleport(w.x, w.z, 0f); return "eksik " + need;
+            }
             if (arg == "near")
             {
                 var p = _world.Walker.Position;
@@ -504,6 +524,13 @@ namespace Pofi.Screens
                 return n != null ? n.Kind + " " + n.Index : "yok";
             }
             if (arg == "site") { TapSite(); return "kulübe yeri"; }
+            if (arg == "stone")        // sıradaki sisin (taş konacak yer) kapısına ışınlan; ardından "gather" taşı koyar
+            {
+                var spot = App.Data.SunBook.Next(App.State.SunStones); if (spot == null) return "taş yeri kalmadı"; float sx = _sitePos.x, sz = _sitePos.z;
+                if (spot.Id != Logic.Island.SunStoneBook.HutSpot) { var v = _views.FirstOrDefault(x => x.Spot != null && x.Spot.Id == spot.Id); if (v == null) return "yer yok " + spot.Id; (sx, sz) = _terrain.Door(v.Region); }
+                var w = _terrain.NearestWalkable(sx, sz); if (float.IsNaN(w.x)) return "yol yok " + spot.Id; _world.Walker.Teleport(w.x, w.z, 0f);
+                return "taş yeri " + spot.Id + " " + SunStoneBook.PlacedIn(App.State.SunStones, spot.Id) + "/" + spot.Cost + " elde " + SunStoneBook.Available(App.State.SunStones);
+            }
             if (arg == "nut" || arg == "kiskac")   // GB17 çekimleri: en yakın yerdeki cevizin / Kıskaç'ın 3 m yanına ışınlan, ona dön
             {
                 Vector2 c;

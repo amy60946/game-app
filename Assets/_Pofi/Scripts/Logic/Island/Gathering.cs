@@ -67,7 +67,11 @@ namespace Pofi.Logic.Island
         /// <summary>Kulübe tarifi (sıra ekranda da bu).</summary>
         public static readonly (string material, int count)[] HutRecipe = { (Wood, 6), (Branch, 4), (Stone, 3) };
 
-        public static GatherRule Rule(GatherKind k) => Rules.First(r => r.Kind == k);
+        public static GatherRule Rule(GatherKind k)
+        {
+            for (var i = 0; i < Rules.Length; i++) if (Rules[i].Kind == k) return Rules[i];      // eylem tuşu her karede sorar
+            throw new ArgumentOutOfRangeException(nameof(k));
+        }
 
         /// <summary>
         /// Toplama noktaları: kütük ve çalı çimende, taş çimende/kumsalda/kayalıkta (kullanıcı, 24 Ekim 2026: kulübeye yetecek taş
@@ -85,7 +89,7 @@ namespace Pofi.Logic.Island
             var rng = new Random(t.Def.Seed * 977 + 3);
             bool Free(float x, float z)
             {
-                if (!t.Walkable(x, z) || t.BuildingAt(x, z) != null || t.OnPlatform(x, z)) return false;   // tapınak terasına konmaz
+                if (!t.OnFoot(x, z) || t.BuildingAt(x, z) != null || t.OnPlatform(x, z)) return false;   // tapınak terasına konmaz
                 if (t.PathDistance(x, z) < IslandTerrain.PathHalfWidth + 0.9f) return false;
                 if (t.Regions.Any(r => IslandTerrain.Dist(x, z, r.X, r.Z) < r.Size * 0.8f + 1.5f)) return false;
                 if (props.Any(p => IslandTerrain.Dist(x, z, p.X, p.Z) < IslandTerrain.Footprint(p) + 1.2f)) return false;
@@ -159,7 +163,7 @@ namespace Pofi.Logic.Island
                 {
                     var ang = a * Math.PI * 2 / 24;
                     var x = t.PlazaX + (float)Math.Cos(ang) * ring; var z = t.PlazaZ + (float)Math.Sin(ang) * ring;
-                    if (t.SurfaceAt(x, z) != Surface.Grass || !t.Walkable(x, z) || t.BuildingAt(x, z) != null) continue;
+                    if (t.SurfaceAt(x, z) != Surface.Grass || !t.OnFoot(x, z) || t.BuildingAt(x, z) != null) continue;
                     if (t.PathDistance(x, z) < IslandTerrain.PathHalfWidth + 2.6f) continue;
                     if (t.Regions.Any(r => IslandTerrain.Dist(x, z, r.X, r.Z) < r.Size * 0.8f + 3f)) continue;
                     if (props.Any(p => IslandTerrain.Dist(x, z, p.X, p.Z) < IslandTerrain.Footprint(p) + 2.4f)) continue;
@@ -180,7 +184,7 @@ namespace Pofi.Logic.Island
 
         /// <summary>Nokta şu an toplanabilir mi (hiç toplanmamış ya da yeniden çıkmış)?</summary>
         public static bool Available(GatherState s, int index, DateTime nowUtc) =>
-            !s.HarvestedUtcTicks.TryGetValue(index, out var at) || nowUtc.Ticks - at >= Respawn.Ticks;
+            !s.HarvestedUtcTicks.TryGetValue(index, out var at) || nowUtc.Ticks - at >= Respawn.Ticks || at > nowUtc.Ticks;      // saat ileri alınıp düzeltildiyse nokta günlerce boş kalmaz
 
         /// <summary>Noktanın son vuruşu: malzeme eklenir, nokta beklemeye alınır. Toplanamıyorsa 0.</summary>
         public static int Harvest(GatherState s, GatherNode node, DateTime nowUtc)

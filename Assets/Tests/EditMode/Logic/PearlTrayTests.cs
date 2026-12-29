@@ -1,3 +1,4 @@
+using System.Linq;
 using NUnit.Framework;
 using Pofi.Logic.Shop;
 
@@ -19,6 +20,16 @@ namespace Pofi.Tests
         [Test] public void Tray_never_takes_more_than_the_wallet()
         {
             var t = new PearlTray(7, 8); Assert.IsFalse(t.CanAdd(10)); Assert.IsTrue(t.Add(5)); Assert.IsFalse(t.CanAdd(5)); Assert.IsTrue(t.Add(1)); Assert.IsTrue(t.Add(1)); Assert.IsTrue(t.Enough);
+        }
+
+        [Test] public void Para_ustu_hep_kucuk_kalir_ve_her_toplam_odenebilir()
+        {
+            for (var price = 1; price <= 200; price++)
+                foreach (var pick in new System.Func<PearlTray, int>[] { x => x.Coins.Where(x.CanAdd).Max(), x => x.Coins.Where(x.CanAdd).Min(), x => x.Hint })
+                {
+                    var t = new PearlTray(price, price + 40); var n = 0; while (!t.Enough) { Assert.IsTrue(t.Add(pick(t)), price + ""); Assert.Less(++n, 400); }
+                    Assert.LessOrEqual(t.Change, PearlTray.MaxChange, price + "");
+                }
         }
     }
 }

@@ -31,7 +31,7 @@ namespace Pofi.UI
 
         public static void Keep(string id, Texture2D t)
         {
-            try { Directory.CreateDirectory(Dir); File.WriteAllBytes(At(id), t.EncodeToJPG(82)); }
+            try { Directory.CreateDirectory(Dir); var to = At(id); var part = to + ".yeni"; File.WriteAllBytes(part, t.EncodeToJPG(82)); if (File.Exists(to)) File.Delete(to); File.Move(part, to); }
             catch (Exception e) { Debug.LogWarning("Anı resmi saklanamadı: " + e.Message); }      // yer yoksa oyun sürer, resim yalnız sonuçta görünür
         }
 
@@ -39,7 +39,7 @@ namespace Pofi.UI
 
         public static Texture2D Load(string id)
         {
-            try { if (!Has(id)) return null; var t = new Texture2D(2, 2, TextureFormat.RGB24, false); if (t.LoadImage(File.ReadAllBytes(At(id)))) return t; UnityEngine.Object.Destroy(t); }
+            try { if (!Has(id)) return null; var raw = File.ReadAllBytes(At(id)); var t = new Texture2D(2, 2, TextureFormat.RGB24, false); if (t.LoadImage(raw)) return t; UnityEngine.Object.Destroy(t); }
             catch (Exception e) { Debug.LogWarning("Anı resmi okunamadı: " + e.Message); } return null;
         }
 

@@ -32,9 +32,9 @@ namespace Pofi.Screens
         {
             _lake = App.MiniGameId == "dive_lake"; NoiseMap.Ensure(); if (_lake) Ambient("#C6EDCF", "#86BFA0", "#4F8070"); else Ambient("#C2EEF0", "#7FC6CE", "#4A8894"); Lamp("Sun", 56f, 24f, new Color(1f, 0.99f, 0.90f), 1.25f); Lamp("Rim", 14f, 200f, _lake ? new Color(0.55f, 0.95f, 0.70f) : new Color(0.40f, 0.82f, 1f), 0.55f);
             if (_lake) App.Stage.SetSkyTones(Theme.Hex("#8FCFA6"), Theme.Hex("#3E8F72"), Theme.Hex("#23705A"), Theme.Hex("#174C40"), 0f, 0f); else App.Stage.SetSkyTones(Theme.Hex("#79D2DA"), Theme.Hex("#2F96AC"), Theme.Hex("#1C7890"), Theme.Hex("#124F63"), 0f, 0f); Haze(Deep, 0.96f, _lake ? 4f : 6f, _lake ? 8f : 12f);
-            _bed = ShaderMat("Pofi/Deep", Sand); if (_lake) { _bed.SetColor("_Sand", new Color(0.72f, 0.66f, 0.44f)); _bed.SetColor("_Shade", new Color(0.33f, 0.44f, 0.30f)); _bed.SetColor("_Moss", new Color(0.24f, 0.44f, 0.17f)); }
+            Nature.Dive(App.Stage, Origin.y + (_lake ? 7.5f : 11f), _lake); _bed = ShaderMat("Pofi/Deep", Sand); if (_lake) { _bed.SetColor("_Sand", new Color(0.72f, 0.66f, 0.44f)); _bed.SetColor("_Shade", new Color(0.33f, 0.44f, 0.30f)); _bed.SetColor("_Moss", new Color(0.24f, 0.44f, 0.17f)); }
             _top = ShaderMat("Pofi/Surface", Theme.Hex("#8FE0E8")); _top.SetColor("_Water", Theme.Hex(_lake ? "#2F8A6C" : "#2490A8")); _top.SetColor("_Sky", _lake ? new Color(0.78f, 0.93f, 0.80f) : new Color(0.72f, 0.93f, 0.96f)); _top.SetFloat("_Rough", _lake ? 0.35f : 0.65f); _weed = ShaderMat("Pofi/Flora", Color.white); _weed.SetFloat("_Wind", 0.8f); _weed.SetVector("_Far", new Vector4(90f, 100f, 0f, 0f));
-            _okti = new GameObject("Diver").transform; _okti.SetParent(Root3, false); _lean = Okti(_okti, out _pet, "glasses_snorkel"); for (var i = 0; i < _airT.Length; i++) { _air.Add(Bubble(0.9f)); _airT[i] = 9f; } for (var i = 0; i < 9; i++) _help.Add(Bubble(1f)); for (var i = 0; i < 24; i++) _snow.Add(Bubble(0.35f));
+            _okti = new GameObject("Diver").transform; _okti.SetParent(Root3, false); _lean = Okti(_okti, out _pet, "glasses_snorkel"); for (var i = 0; i < _airT.Length; i++) { _air.Add(Bubble(0.9f)); _airT[i] = 9f; } for (var i = 0; i < Column + Trail; i++) _help.Add(Bubble(1f)); for (var i = 0; i < 24; i++) _snow.Add(Bubble(0.35f));
         }
 
         private Transform Bubble(float power) { var g = GainFx.Glow(Root3, Theme.Hex("#D8FAFF"), power, true); g.gameObject.AddComponent<FaceCamera>(); g.localScale = Vector3.zero; return g; }
@@ -45,7 +45,7 @@ namespace Pofi.Screens
         protected override void Restart()
         {
             NewSet("Water"); _finds.Clear(); _jelly.Clear(); _open = 0f; _t = 0f; _photoT = 0f; _helped = false; _clip = null; for (var i = 0; i < 3; i++) _gone[i] = 0f; var seed = DaySeed + (_lake ? 977 : 0); Rnd = new System.Random(seed); _trip = new DiveTrip(_lake, Band, seed); float r = _trip.R, d = _trip.Depth;
-            Ground(r); _bed.SetVector("_Top", new Vector4(Root3.position.y + d, d, 0f, 0f)); Lid(r * 1.5f, d); Weeds(r, d); Stones(r); if (_lake) Pads(r, d); else Reef(r);
+            Ground(r); _bed.SetVector("_Top", new Vector4(Root3.position.y + d, d, _lake ? 0f : 1f, 0f)); Lid(r * 1.5f, d); Weeds(r, d); Stones(r); if (_lake) Pads(r, d); else Reef(r);
             for (var i = 0; i < 3; i++)
             {
                 var f = _trip.Finds[i]; var n = new GameObject("find").transform; n.SetParent(Set, false); n.localPosition = new Vector3(f.X, f.Y - 0.42f, f.Z); n.localRotation = Quaternion.Euler(R(-9f, 6f), Mathf.Atan2(f.X, f.Z) * Mathf.Rad2Deg + R(-40f, 40f), R(-10f, 10f)); SeaFinds.Build(f.Kind, n).localScale = Vector3.one * 1.35f; _finds.Add(n);
@@ -102,13 +102,13 @@ namespace Pofi.Screens
                 c.With(i % 3 == 0 ? "#5E9A3E" : "#6FAE4A", Craft.Cloth).Push(new Vector3(x, y, z), Quaternion.Euler(0f, i * 77f, 0f)).Sheet(22, 3, (u, w) => { var e = Mathf.Lerp(0.16f, 6.12f, u); return new Vector3(Mathf.Cos(e) * w * s, 0.03f * Mathf.Sin(e * 5f) * w, Mathf.Sin(e) * w * s); }, new Vector2(2f, 1f), false, (u, w) => 0.72f + 0.35f * w).Pop();
                 c.With("#5C7F3C", Craft.Cloth, 0.9f).Tube(new[] { new Vector3(x, y - 0.02f, z), new Vector3(x + R(-0.5f, 0.5f), Mathf.Lerp(b, y, 0.6f), z + R(-0.5f, 0.5f)), new Vector3(x + R(-0.7f, 0.7f), Mathf.Lerp(b, y, 0.3f), z + R(-0.7f, 0.7f)), new Vector3(x + R(-0.9f, 0.9f), b - 0.1f, z + R(-0.9f, 0.9f)) }, k => 0.030f, 6);
             }
-            Shape("Pads", Set, BothSides(Own(c.Mesh("pads"))), Craft.Solid, Vector3.zero).GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.On;
+            Shape("Pads", Set, Own(c.Mesh("pads")), Craft.TwoSided, Vector3.zero).GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.On;
             var m = _trip.Mounds[1]; var t = NatureMeshes.Wild(Set, new WildSpot { Kind = WildKind.GiantLog, Variant = 1, Size = 1.4f, Yaw = 0f }); if (t != null) { t.localPosition = At(m.X * 0.7f, m.Z * 0.7f, 0.5f); t.localRotation = Quaternion.Euler(0f, R(0f, 360f), 11f); }
         }
 
         private void Life(float r, float d)
         {
-            Vector3 Diver() => new Vector3(_trip.X, _trip.Y, _trip.Z); for (var k = 0; k < 2; k++) { var ph = k * 3.1f; var q = r * (k == 0 ? 0.36f : 0.55f); var s = FishSchool.Create(Set, _weed, _lake ? k == 0 ? "#E8743B" : "#7FA05A" : k == 0 ? "#F2A23A" : "#2F7FB8", "#F7EFD2", 5 + k); s.Diver = Diver; s.Path = () => { var t = Time.time * (0.10f + 0.03f * k) + ph; return new Vector3(Mathf.Cos(t) * q, d * (0.40f + 0.12f * k) + 0.7f * Mathf.Sin(t * 2.3f), Mathf.Sin(t) * q); }; }
+            Vector3 Diver() => new Vector3(_trip.X, _trip.Y, _trip.Z); for (var n = 0; n < 2; n++) { var k = n; var ph = k * 3.1f; var q = r * (k == 0 ? 0.36f : 0.55f); var s = FishSchool.Create(Set, _weed, _lake ? k == 0 ? "#E8743B" : "#7FA05A" : k == 0 ? "#F2A23A" : "#2F7FB8", "#F7EFD2", 5 + k); s.Diver = Diver; s.Path = () => { var t = Time.time * (0.10f + 0.03f * k) + ph; return new Vector3(Mathf.Cos(t) * q, d * (0.40f + 0.12f * k) + 0.7f * Mathf.Sin(t * 2.3f), Mathf.Sin(t) * q); }; }
             _turtle = Model("sf_turtle", Set, Vector3.zero, _lake ? 1.0f : 1.7f, 0f, true, Theme.Hex("#6FA86A"), 1.2f); _turtle.gameObject.AddComponent<Paddle>().Set(r * 0.5f, d * 0.62f, 0.16f); if (_lake) return; var ray = Model("sf_ray", Set, Vector3.zero, 1.8f, 0f, true, Theme.Hex("#5B7FA8"), 1.4f); ray.gameObject.AddComponent<Paddle>().Set(r * 0.66f, d * 0.30f, -0.11f); Model("sf_seahorse", Set, At(_trip.Mounds[2].X * 0.86f, _trip.Mounds[2].Z * 0.86f, 1.9f), 1.2f, R(0f, 360f), false, Theme.Hex("#F2B33D"), 0.6f).gameObject.AddComponent<SwimBob>();
         }
 
@@ -129,12 +129,12 @@ namespace Pofi.Screens
                 var s = Ui.Rect(Hud, "Slot" + i, new Vector2(0.5f, 1f), new Vector2(148f, 148f), new Vector2((i - 1) * 160f, -92f)); var im = s.gameObject.AddComponent<Image>(); im.sprite = GoldKit.GoldDisc; im.raycastTarget = false; im.preserveAspect = true; var inner = Ui.Rect(s, "In", new Vector2(0.5f, 0.5f), new Vector2(116f, 116f)); var bg = inner.gameObject.AddComponent<Image>(); bg.sprite = GoldKit.Disc(GoldKit.CreamTop, GoldKit.CreamBot); bg.raycastTarget = false;
                 var p = Ui.Rect(inner, "Pic", new Vector2(0.5f, 0.5f), new Vector2(96f, 96f)); var raw = p.gameObject.AddComponent<RawImage>(); raw.texture = _shots; raw.uvRect = new Rect(i / 3f, 0f, 1f / 3f, 1f); raw.color = _trip.Finds[i].Got ? Color.white : Shade; raw.raycastTarget = false; _slot[i] = raw;
             }
-            var (b, icon, lab) = GoldKit.Icon3D(Hud, "act_swim", 190f, new Vector2(1f, 0f), new Vector2(-170f, 170f), Theme.Hex("#4E2E14"), Act, T("dive.stroke"), GoldKit.Tone.Green, 0.2f, "act_base"); _act = b; _actIcon = icon; _actText = lab; _atTop = false; if (Played < 3) { _hand = Hand(() => (new Vector2(0.40f, 0.34f), new Vector2(0.52f, 0.50f))); Say.Say(T("dive.first", App.State.PetName), 6f); }
+            BuildMark(); var (b, icon, lab) = GoldKit.Icon3D(Hud, "act_swim", 190f, new Vector2(1f, 0f), new Vector2(-170f, 170f), Theme.Hex("#4E2E14"), Act, T("dive.stroke"), GoldKit.Tone.Green, 0.2f, "act_base"); _act = b; _actIcon = icon; _actText = lab; _atTop = false; if (Played < 3) { _hand = Hand(() => (new Vector2(0.40f, 0.34f), new Vector2(0.52f, 0.50f))); Say.Say(T("dive.first", App.State.PetName), 6f); }
         }
 
         private void Act() { if (_atTop) Surface(); else Stroke(); }
         private void Stroke() { _trip.Stroke(); _steered = 1f; Audio.Sfx.Play(Audio.SfxKind.Whoosh); Audio.Haptics.Light(); for (var i = 0; i < 5; i++) Puffs(0.35f); }
-        private void Surface() { var app = App; if (WaterCover.Busy) return; Audio.Sfx.Play(Audio.SfxKind.Splash); WaterCover.Play(app.Overlay.transform, Theme.Hex(_lake ? "#8FCFA6" : "#79D2DA"), true, () => app.Open(Logic.App.AppPage.Map)); }
+        private void Surface() { var app = App; if (WaterCover.Busy) return; Audio.Sfx.Play(Audio.SfxKind.Splash); WaterCover.Play(app.Overlay.transform, Theme.Hex(_lake ? "#8FCFA6" : "#79D2DA"), true, () => { if (this != null && isActiveAndEnabled) app.Open(Logic.App.AppPage.Map); }); }
         protected override void OnDisable() { CameUp = true; base.OnDisable(); }
 
         // ------------------------------------------------------------ akış
@@ -156,7 +156,16 @@ namespace Pofi.Screens
                 _ev.Clear(); _trip.Step(dt, turn, climb, going, _ev); foreach (var e in _ev) On(e); var top = _trip.Y > _trip.Depth - 1.7f && _t > 2.2f; if (top != _atTop) { _atTop = top; _actText.text = T(top ? "dive.up" : "dive.stroke"); GoldKit.FitRibbon(_actText); GoldKit.SetIcon(_actIcon, top ? "act_surface" : "act_swim"); Bump.Play(_act.transform, 0.12f); }
                 if (_trip.Quiet > 22f && !_helped && !_trip.Opened) { _helped = true; Say.Say(T("dive.help"), 2.6f); }
             }
-            _bank = Mathf.Lerp(_bank, -turn * 30f, 1f - Mathf.Exp(-dt * 4f)); if (_photoT > 0f && (_photoT -= dt) <= 0f) { Photo(); } Draw(dt); Camera(1f - Mathf.Exp(-dt * 2.8f), 1f - Mathf.Exp(-dt * 9f));
+            _bank = Mathf.Lerp(_bank, -turn * 30f, 1f - Mathf.Exp(-dt * 4f)); if (_photoT > 0f && (_photoT -= dt) <= 0f) { Photo(); } if (_fishT > 0f && (_fishT -= dt) <= 0f) { Audio.Sfx.Play(Audio.SfxKind.Sparkle); Say.Say(T("collection.new", _fish.Name), 4f); } Draw(dt); Camera(1f - Mathf.Exp(-dt * 2.8f), 1f - Mathf.Exp(-dt * 9f));
+        }
+
+        private Logic.Data.CollectionEntryDef _fish; private float _fishT;
+
+        /// <summary>İstiridye uyanınca yeni bir balıkla tanışılır: Defter'deki balıklar ve "Bütün balıklar" rozeti yalnız buradan dolar.</summary>
+        private void MeetFish()
+        {
+            _fish = Logic.Meta.CollectionBook.NextFish(App.Data.Collection, App.State.Collection, App.Level); if (_fish == null) return;
+            Logic.Meta.CollectionBook.Discover(App.State.Collection, _fish, App.State.Counters); _fishT = 4.6f;
         }
 
         private void On(DiveEvent e)
@@ -166,7 +175,7 @@ namespace Pofi.Screens
                 case DiveEvent.Found:
                     var i = _trip.Last; _gone[i] = 0.001f; _helped = false; Audio.Sfx.Play(Audio.SfxKind.Success); Audio.Haptics.Medium(); _slot[i].color = Color.white; Bump.Play(_slot[i].transform.parent.parent, 0.28f); RealAssets.Play(_pet, "happy", false); _clip = "happy"; _joy = 1.1f; if (_trip.Got < 3) Say.Say(T("dive.find." + SeaFinds.Ids[_trip.Finds[i].Kind]), 3.4f); break;
                 case DiveEvent.All: Say.Say(T("dive.all"), 4f); Audio.Sfx.Play(Audio.SfxKind.Chime); break;
-                case DiveEvent.Opened: _open = 0.001f; _photoT = 3.1f; Earn(-1, 12); SeaFriends.Meet(App, 3); Audio.Sfx.Play(Audio.SfxKind.Sparkle); Audio.Haptics.Medium(); Say.Say(T("dive.clam"), 4f); break;
+                case DiveEvent.Opened: _open = 0.001f; _photoT = 3.1f; MeetFish(); SeaFriends.Meet(App, 3); Earn(-1, 12); Audio.Sfx.Play(Audio.SfxKind.Sparkle); Audio.Haptics.Medium(); Say.Say(T("dive.clam"), 4f); break;
                 case DiveEvent.TopReached: Audio.Sfx.Play(Audio.SfxKind.Pop); break;
             }
         }
@@ -184,11 +193,36 @@ namespace Pofi.Screens
             for (var i = 0; i < _snow.Count; i++) { var c = Cam.transform.position - Root3.position; const float w = 14f; float X(float s, float at) => at + Mathf.Repeat(s - at + w * 0.5f, w) - w * 0.5f; var o = new Vector3(X(i * 3.71f + _t * 0.10f, c.x), X(i * 5.13f - _t * 0.07f, c.y), X(i * 7.77f, c.z)); _snow[i].localPosition = o; _snow[i].localScale = o.y > _trip.Depth || (o - c).sqrMagnitude < 2f ? Vector3.zero : Vector3.one * (0.035f + 0.015f * (i % 3)); }
             // bulunan eşya: yükselir, döner, küçülür
             for (var i = 0; i < _finds.Count; i++) { if (_gone[i] <= 0f || _finds[i] == null) continue; _gone[i] += dt / 1.25f; var g = _gone[i]; if (g >= 1f) { Destroy(_finds[i].gameObject); _finds[i] = null; continue; } var f = _trip.Finds[i]; _finds[i].localPosition = Vector3.Lerp(new Vector3(f.X, f.Y - 0.42f, f.Z), p + Vector3.up * 1.3f, Mathf.SmoothStep(0f, 1f, g * 1.4f)); _finds[i].Rotate(0f, 420f * dt, 0f, Space.World); _finds[i].localScale = Vector3.one * (g < 0.7f ? 1f + 0.25f * Mathf.Sin(g / 0.7f * Mathf.PI) : Mathf.SmoothStep(1f, 0f, (g - 0.7f) / 0.3f)); }
-            // uzun süre bulamayana: sıradaki eşyadan yükselen baloncuk sütunu
-            var tg = Playing && (_trip.Quiet > 14f || _trip.Got == 3) ? _trip.Target() : null; for (var i = 0; i < _help.Count; i++) { if (tg == null) { _help[i].localScale = Vector3.zero; continue; } var u = Mathf.Repeat(_t * 0.22f + i / 9f, 1f); var h = _trip.Depth - tg.Value.Y; _help[i].localPosition = new Vector3(tg.Value.X + Mathf.Sin(i * 2.1f + u * 9f) * 0.35f, tg.Value.Y + 0.3f + u * h, tg.Value.Z + Mathf.Cos(i * 1.7f + u * 8f) * 0.35f); _help[i].localScale = Vector3.one * (0.20f + 0.08f * (i % 3)) * Mathf.Sin(u * Mathf.PI); }
+            // uzun süre bulamayana: sıradaki eşyadan yükselen baloncuk sütunu, dalgıçtan ona uzanan baloncuk izi, eşya ekranda değilse kenarda yönü
+            var tg = Playing && (_trip.Quiet > 14f || _trip.Got == 3) ? _trip.Target() : null; var goal = tg.HasValue ? new Vector3(tg.Value.X, tg.Value.Y, tg.Value.Z) : p; var way = goal - p; var len = way.magnitude;
+            for (var i = 0; i < _help.Count; i++)
+            {
+                var b = _help[i]; if (tg == null) { b.localScale = Vector3.zero; continue; }
+                if (i < Column) { var u = Mathf.Repeat(_t * 0.22f + i / (float)Column, 1f); b.localPosition = new Vector3(goal.x + Mathf.Sin(i * 2.1f + u * 9f) * 0.35f, goal.y + 0.3f + u * (_trip.Depth - goal.y), goal.z + Mathf.Cos(i * 1.7f + u * 8f) * 0.35f); b.localScale = Vector3.one * (0.28f + 0.09f * (i % 3)) * Mathf.Sin(u * Mathf.PI); continue; }
+                var v = Mathf.Repeat(_t * 0.35f + (i - Column) / (float)Trail, 1f); var far = Mathf.Min(len - 0.6f, 7f); b.localPosition = p + way / Mathf.Max(0.01f, len) * Mathf.Lerp(1.3f, far, v) + new Vector3(0f, 0.12f * Mathf.Sin(_t * 3f + i * 1.9f), 0f); b.localScale = far < 1.6f ? Vector3.zero : Vector3.one * (0.13f + 0.04f * (i % 2)) * Mathf.Sin(v * Mathf.PI);
+            }
+            Point(tg.HasValue, goal);
             // istiridye: yaklaşınca aralanır, açılınca denizanaları ışıkla yükselir
             var near = Mathf.Clamp01(1f - ((p - _clam.localPosition).magnitude - 2.5f) / 5f); if (_open > 0f) _open = Mathf.Min(1f, _open + dt / 1.6f); var lid = Mathf.Lerp(_trip.Got == 3 ? 9f + 4f * Mathf.Sin(_t * 2f) : 4f + 5f * near * (0.5f + 0.5f * Mathf.Sin(_t * 1.3f)), 52f, Mathf.SmoothStep(0f, 1f, _open)); _lid.localRotation = Quaternion.Euler(lid, 0f, 0f);
             if (_open > 0f) { _rise += dt; for (var i = 0; i < _jelly.Count; i++) { var u = Mathf.Max(0f, _rise - 0.7f - i * 0.28f); var a = i * 0.9f + u * 0.35f; var q2 = Mathf.Min(1f, u / 2.5f) * (1.6f + 0.35f * i); _jelly[i].localPosition = _clam.localPosition + new Vector3(Mathf.Cos(a) * q2, 0.7f + Mathf.Min(_trip.Depth - 2.8f, u * 0.55f) + 0.25f * Mathf.Sin(_t * 1.8f + i), Mathf.Sin(a) * q2); _jelly[i].localScale = Vector3.one * 0.62f * Mathf.Clamp01(u * 1.6f) * (1f + 0.10f * Mathf.Sin(_t * 3.4f + i)); } } else _rise = 0f;
+        }
+
+        private const int Column = 12, Trail = 9; private RectTransform _mark, _markTip; private RawImage _markPic; private Image _markClam; private float _markIn;
+        private void BuildMark()
+        {
+            _markIn = 0f;
+            _mark = Ui.Rect(Hud, "Mark", new Vector2(0.5f, 0.5f), new Vector2(132f, 132f)); _markTip = Ui.Rect(_mark, "Tip", new Vector2(0.5f, 0.5f), new Vector2(46f, 46f)); var ti = _markTip.gameObject.AddComponent<Image>(); ti.color = Theme.Hex("#F2B63A"); ti.raycastTarget = false;
+            var disc = Ui.Rect(_mark, "Disc", new Vector2(0.5f, 0.5f), new Vector2(132f, 132f)); GoldKit.RimDisc(disc, GoldKit.CreamTop, GoldKit.CreamBot, 6f); var p = Ui.Rect(disc, "Pic", new Vector2(0.5f, 0.5f), new Vector2(88f, 88f)); _markPic = p.gameObject.AddComponent<RawImage>(); _markPic.texture = _shots; _markPic.color = Shade; _markPic.raycastTarget = false;
+            _markClam = Ui.IconImage(disc, "mo_oyster", new Vector2(0.5f, 0.5f), 92f).GetComponent<Image>(); _mark.localScale = Vector3.zero; _mark.gameObject.SetActive(false);
+        }
+
+        /// <summary>Aranan şey ekranda değilse kenarda resmi ve yönü; çocuk oraya döner. Dokunma almaz.</summary>
+        private void Point(bool on, Vector3 goal)
+        {
+            if (_mark == null) return; var c = Cam.transform.InverseTransformPoint(Root3.TransformPoint(goal)); var r = Hud.rect; var m = EdgeMark.Of(c.x, c.y, c.z, r.width * 0.5f, r.height * 0.5f, Mathf.Tan(Cam.fieldOfView * 0.5f * Mathf.Deg2Rad), 130f, 260f, 130f); on = on && !m.InView;
+            _markIn = Mathf.MoveTowards(_markIn, on ? 1f : 0f, Time.unscaledDeltaTime / 0.25f); if (_markIn <= 0f) { if (_mark.gameObject.activeSelf) _mark.gameObject.SetActive(false); return; } if (!_mark.gameObject.activeSelf) _mark.gameObject.SetActive(true); _mark.localScale = Vector3.one * Mathf.SmoothStep(0f, 1f, _markIn) * (1f + 0.05f * Mathf.Sin(_t * 4f)); if (!on) return;
+            var at = new Vector2(m.X, m.Y); if (at.x > r.width * 0.5f - 330f && at.y < 340f - r.height * 0.5f) at.y = 340f - r.height * 0.5f; _mark.anchoredPosition = at; var a = m.Angle * Mathf.Deg2Rad; _markTip.anchoredPosition = new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * 62f; _markTip.localRotation = Quaternion.Euler(0f, 0f, m.Angle + 45f);
+            var i = _trip.TargetIndex(); _markPic.enabled = i >= 0; _markClam.enabled = i < 0; if (i >= 0) _markPic.uvRect = new Rect(i / 3f, 0f, 1f / 3f, 1f);
         }
 
         private float _rise; private int _airI;

@@ -55,21 +55,25 @@ namespace Pofi.Screens
                 case CampfireRules.Check.NeedWood: _toast.Say(T("fire.need_wood", CampfireRules.WoodPerStoke)); Audio.Sfx.Play(Audio.SfxKind.Fail); return;
                 case CampfireRules.Check.DoneToday: _toast.Say(T("fire.done_today")); return;
             }
-            if (!CampfireRules.Stoke(st.Campfire, st.Gather, day, App.UtcNow)) return;
+            var at = _world.World(f.Value.x, f.Value.y) + Vector3.up * 1.2f;
+            _xpFrom = at;   // XP küreleri ateşten çubuğa uçar
+            var stoked = false;      // odun, günlük hak ve XP tek kayıtta: arada kapanırsa odun gidip XP gelmemiş olmaz
+            App.SaveTogether(() =>
+            {
+                if (!(stoked = CampfireRules.Stoke(st.Campfire, st.Gather, day, App.UtcNow))) return;
+                App.GrantXp(CampfireRules.Xp, Logic.Economy.XpSource.Achievement);
+                App.RecordActivity("fire_stoked");
+            });
+            if (!stoked) { _xpFrom = null; return; }
             _world.Walker.Face(f.Value.x, f.Value.y);
             _world.Walker.Swing();
             if (Campfire.Instance != null)   // odunlar Okti'nin elinden ateşe uçar, alev taşar, kıvılcım + duman (zengin harlama)
                 Campfire.Instance.StokeFx(_world.Walker.transform.position + Vector3.up * 1.0f, CampfireRules.Heat(st.Campfire, App.UtcNow), Ui.Icon("mat_wood"), App.Stage.Camera);
             Audio.Sfx.Play(Audio.SfxKind.Whoosh);
             Audio.Haptics.Medium();
-            var at = _world.World(f.Value.x, f.Value.y) + Vector3.up * 1.2f;
-            _xpFrom = at;   // XP küreleri ateşten çubuğa uçar
             var sp = App.Stage.Camera.WorldToScreenPoint(at);
             StarSparkles.Around(Root, new Vector2(sp.x / Mathf.Max(1f, Screen.width), sp.y / Mathf.Max(1f, Screen.height)), new Vector2(0.08f, 0.14f), 8, 31);
-            App.Save();
             RefreshTracker();
-            App.GrantXp(CampfireRules.Xp, Logic.Economy.XpSource.Achievement);
-            App.RecordActivity("fire_stoked");
             _toast.Say(T("fire.stoked", CampfireRules.Xp));
         }
 
@@ -87,7 +91,7 @@ namespace Pofi.Screens
         private Vector2 FireGuideScreen()
         {
             var w = FireGuideWorld();
-            return w.HasValue ? (Vector2)App.Stage.Camera.WorldToScreenPoint(_world.World(w.Value.x, w.Value.y) + Vector3.up * 1.2f) : PetScreen();
+            return w.HasValue ? TipScreen(_world.World(w.Value.x, w.Value.y) + Vector3.up * 1.2f) : PetScreen();
         }
     }
 }

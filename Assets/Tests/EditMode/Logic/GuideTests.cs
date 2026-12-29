@@ -215,6 +215,26 @@ namespace Pofi.Tests.Logic
         }
 
         [Test]
+        public void Sis_kalkarken_kapanan_oyun_rehberi_tas_adiminda_birakmaz()
+        {
+            var s = NewPlayer();
+            s.Wallet.ServerCoins = 20;
+            foreach (var c in new[] { "pet_fed", "pet_washed", "home_entered", "home_tidied", "pet_played" }) Do(s, c);
+            BuyFirstWear(s);
+            foreach (var c in new[] { "kiskac_met", "coconuts_ready", "coconut_delivered", "mavi_arrived" }) Do(s, c);
+            Assert.IsTrue(SunStoneBook.GiveGift(s.SunStones));
+            Do(s, "gift_stone");
+            Assert.AreEqual("clear", Guide.Current(s, 1).Id);
+            Assert.IsFalse(Guide.HutFogLost(s, 1), "taş konmadı: çocuk koyacak");
+            Assert.AreEqual(PlaceResult.Repaired, TestData.Load().SunBook.PlaceOne(s.SunStones, SunStoneBook.HutSpot));
+            // oyun burada kapandı: taş kayıtta, etkinlik sayılmadı
+            Guide.Start(s, 1);      // oyun yeniden açıldı: adım sessizce geçilmez, ada kurulurken ödülüyle sayılır
+            Assert.IsTrue(Guide.HutFogLost(s, 1));
+            Assert.AreEqual("clear", Do(s, Guide.HutFogCleared).Single().Id, "ada yeniden kurulunca adım tamamlanır");
+            Assert.IsFalse(Guide.HutFogLost(s, 1), "bir kez");
+        }
+
+        [Test]
         public void Hediye_tas_kulube_sisini_acar_tas_adimini_ve_ilk_gunu_bitirmez()
         {
             var s = NewPlayer();

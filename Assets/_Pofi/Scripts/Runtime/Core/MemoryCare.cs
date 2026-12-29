@@ -39,6 +39,9 @@ namespace Pofi.Core
             if (_low && !_busy && Due()) StartCoroutine(Sweep());   // uyarı ekran değişmeden de gelebilir (uzun oyun)
         }
 
+        /// <summary>Ada kurulmadan önce (yükleme kapağı arkasında): seçim ekranının beş arkadaşı bırakılır, ikisi aynı anda bellekte durmaz.</summary>
+        public IEnumerator SweepNow() { while (_busy) yield return null; yield return Sweep(); }
+
         private IEnumerator Sweep()
         {
             _busy = true; _left = _low = false;
@@ -47,6 +50,7 @@ namespace Pofi.Core
             UI.Ui.ForgetImages();
             World.RealAssets.ForgetUnusedModels();
             World.CosmeticModels.ForgetWear();
+            World.FurLayers.Forget();
             yield return Resources.UnloadUnusedAssets();
             _last = Time.realtimeSinceStartup; Sweeps++;
             _busy = false;

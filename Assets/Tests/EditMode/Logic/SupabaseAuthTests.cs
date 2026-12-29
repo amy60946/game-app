@@ -114,6 +114,15 @@ namespace Pofi.Tests.Logic
             return store;
         }
 
+        /// <summary>Cihazdaki çocuk bilgisi bozuksa ya da yanıt okunamıyorsa açılış yarıda kalmaz (27 Aralık 2026 denetimi).</summary>
+        [Test]
+        public void Bozuk_oturum_bilgisi_acilisi_durdurmaz()
+        {
+            var store = SignedInStore(); var page = new FakeHttp { Handler = (m, u) => new HttpReply { Status = 200, Body = "<html>" } };
+            Assert.IsNotNull(new SupabaseAuthService("https://x", "K", page, store).RestoreAsync().Result, "okunamayan yanıt: çevrimdışı gibi");
+            store.Set(SupabaseAuthService.ChildKey, "{yarım"); Assert.IsNull(new SupabaseAuthService("https://x", "K", page, store).RestoreAsync().Result);
+        }
+
         [TestCase(408, true)]
         [TestCase(429, true)]
         [TestCase(503, true)]

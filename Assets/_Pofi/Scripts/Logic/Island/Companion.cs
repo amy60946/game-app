@@ -37,6 +37,13 @@ namespace Pofi.Logic.Island
 
         /// <summary>Hangi yanında: +1 sağ, −1 sol (Kıskaç da yürüyorsa sağ onundur).</summary>
         public float Side { get => _side; set => _side = value < 0f ? -1f : 1f; }
+        /// <summary>Konuğun durduğu yan (dünya yönü, birim): Mavi oraya ne konar ne geçer (29 Aralık 2026: öbür yan doluyken konuğun arkasına giriyordu). (0, 0): konuk yok.</summary>
+        public (float X, float Z) Guest;
+        private Func<float, float, bool> Free(Leader l, Func<float, float, bool> walkable)
+        {
+            if (Guest.X == 0f && Guest.Z == 0f) return walkable; var g = Guest;
+            return (x, z) => (x - l.X) * g.X + (z - l.Z) * g.Z < 0.2f && (walkable == null || walkable(x, z));
+        }
         private float _side = 1f, _fast, _slow, _vx, _vz, _sideT, _stuck; private bool _over;
 
         public void Place(float x, float y, float z, float yaw, bool flying)
@@ -52,6 +59,7 @@ namespace Pofi.Logic.Island
 
         private void Advance(float dt, Leader l, Func<float, float, float> ground, Func<float, float, bool> walkable)
         {
+            walkable = Free(l, walkable);
             var rad = l.Yaw * Deg; float fx = Sin(rad), fz = Cos(rad), rx = fz, rz = -fx;
 
             // yol gösterirken Okti'nin yanından ayrılmaz: hedefin olduğu yana geçer, hedefe doğru biraz önden gider

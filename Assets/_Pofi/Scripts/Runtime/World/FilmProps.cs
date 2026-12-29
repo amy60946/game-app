@@ -21,19 +21,20 @@ namespace Pofi.World
             return m != null || who != "nur" ? m : Seal(parent);
         }
 
-        public static float Height(string kind) => kind == "boat" ? 1.1f : kind == "ceiling" ? 3.9f : kind == "bridge" || kind == "bridge1" ? 0.5f : kind == "pot" ? 0.7f : kind == "sign" ? 1.5f : kind == "lantern" ? 0.55f : kind == "crystal" ? 0.9f : kind == "rock" ? 0.9f : kind == "plank" ? 0.12f : kind == "butterfly" ? 0.2f : 0.4f;
+        public static float Height(string kind) => kind == "boat" ? 1.1f : kind.StartsWith("skiff") ? 2.2f : kind == "ceiling" ? 4.6f : kind == "bridge" || kind == "bridge1" ? 0.5f : kind == "pot" ? 0.7f : kind == "sign" ? 1.5f : kind == "lantern" ? 0.55f : kind == "crystal" ? 0.9f : kind == "rock" ? 0.9f : kind == "plank" ? 0.12f : kind == "butterfly" ? 0.2f : 0.4f;
 
         public static Transform Build(string kind, Transform parent)
         {
             switch (kind)
             {
-                case "coconut": { var t = RealAssets.Env("p_coconut", parent, 0.34f); return t != null ? t : Craft.Put(parent, "film_coconut", c => c.With("#7A5030", Craft.Weave).Push(V(0f, 0.17f, 0f)).Ball(V(0.17f, 0.17f, 0.17f), 20, 12).Pop()); }
+                case "coconut": { var hold = new GameObject("film_nut").transform; hold.SetParent(parent, false); var t = GroveCraft.Fruit(0, hold); if (t != null) { t.localScale *= 0.72f; t.localPosition = V(0f, 0.14f, 0f); return hold; } return Craft.Put(parent, "film_coconut", c => c.With("#7A5030", Craft.Weave).Push(V(0f, 0.17f, 0f)).Ball(V(0.17f, 0.17f, 0.17f), 20, 12).Pop()); }
                 case "log": { var t = RealAssets.Env("p_log_v6", parent, 0.4f); return t; }
+                case "skiff": case "skiff2": case "skiff3": { var sea = new GameObject("film_skiff").transform; sea.SetParent(parent, false); var top = HullFoam.Float(sea, new Vector2(1.42f, 0.52f)); var t = RealAssets.EnvScaled(kind == "skiff" ? "fn_boat_a" : kind == "skiff2" ? "fn_boat_b" : "fn_boat_c", top, 1.25f); if (t != null) { t.localPosition += Vector3.down * 0.47f; var bob = t.gameObject.AddComponent<Screens.SwimBob>(); bob.Yaw = 3f; bob.Roll = 4f; bob.Rise = 0.05f; bob.Rate = 1.5f; bob.Phase = kind.Length * 1.7f + kind[kind.Length - 1]; } return sea; }      // denizde yüzen yelkenli (kıyıdaki kayık otu ve kumuyla gelir: suda havada duruyordu, 28 Aralık 2026)
                 case "boat": { var t = RealAssets.EnvFootprint("p_boat", parent, 2.6f); return t; }
-                case "rock": { var t = RealAssets.EnvFootprint("r_boulder", parent, 1.5f); return t; }
+                case "rock": { var t = NatureMeshes.Stone(parent, Logic.Island.RockKind.Boulder, 1, 0.72f, 40f) ?? RealAssets.EnvFootprint("r_boulder", parent, 1.5f); if (t != null) t.localPosition += V(0f, -0.10f, 0f); return t; }      // adadaki kayanın aynısı, tabanı toprağa gömülü (28 Aralık 2026: düz tabanı yamaçta havada görünüyordu)
                 case "mushroom": { var t = RealAssets.Env("kr_shroom", parent, 0.7f); return t; }
                 case "crystal": { var t = RealAssets.Env("kr_cluster_a", parent, 0.9f); Halo(t, new Color(0.6f, 0.95f, 1f), 1.6f, 0.45f); return t; }
-                case "smallcrystal": { var t = RealAssets.Env("kr_prism", parent, 0.42f); Halo(t, new Color(0.75f, 0.95f, 1f), 0.9f, 0.2f); return t; }
+                case "smallcrystal": { var t = RealAssets.Env("kr_cluster_a", parent, 0.4f); Halo(t, new Color(0.45f, 0.85f, 0.95f), 0.8f, 0.2f); return t; }      // mağaranın kristallerinden bir parça; renksiz mercek gündüz ışığında bembeyaz kalıyordu (28 Aralık 2026)
                 case "flower": return RealAssets.Env("p_flowers", parent, 0.4f);
                 case "stone":
                 {
@@ -47,9 +48,9 @@ namespace Pofi.World
                         c.With("#6B4A2F", Craft.Wood); c.Push(V(0f, 0.03f, 0f)).Box(V(0.26f, 0.05f, 0.26f), 0.015f).Pop(); c.Push(V(0f, 0.42f, 0f)).Box(V(0.28f, 0.05f, 0.28f), 0.015f).Pop();
                         foreach (var x in new[] { -0.1f, 0.1f }) foreach (var z in new[] { -0.1f, 0.1f }) c.Tube(V(x, 0.05f, z), V(x, 0.4f, z), 0.014f, 0.014f, 8);
                         c.With("#FFE0A0", Craft.Paint, 1f, 0.9f).Push(V(0f, 0.22f, 0f)).Ball(V(0.085f, 0.13f, 0.085f), 18, 12).Pop();
-                        c.With("#8A6A44", Craft.Weave).Push(V(0f, 0.5f, 0f), E(90f, 0f, 0f)).Ring(0.07f, 0.012f, 20, 8).Pop();
+                        c.With("#8A6A44", Craft.Weave).Push(V(0f, 0.5f, 0f)).Ring(0.07f, 0.012f, 20, 8).Pop();      // kulp dik durur, kapağa değer
                     });
-                    Halo(t, new Color(1f, 0.8f, 0.45f), 1.5f, 0.22f); return t;
+                    Halo(t, new Color(1f, 0.8f, 0.45f), 1.5f, 0.22f, true); return t;
                 }
                 case "pot":
                     return Craft.Put(parent, "film_pot", c =>
@@ -63,8 +64,12 @@ namespace Pofi.World
                 case "lid":
                     return Craft.Put(parent, "film_lid", c =>
                     {
-                        c.With("#D8DEE6", Craft.Shine).Lathe(new[] { Q(0.56f, 0f), Q(0.58f, 0.03f), Q(0.5f, 0.1f), Q(0.32f, 0.19f), Q(0.001f, 0.23f) }, 40);
-                        c.With("#C9523B", Craft.Shine).Push(V(0f, 0.27f, 0f)).Ball(V(0.08f, 0.065f, 0.08f), 18, 12).Pop();
+                        // dövme teneke: koyu kıvrık kenar, iki kabarık halka, ortada pul ve ahşap topuz
+                        c.With("#AEB6BC", Craft.Shine).Lathe(new[] { Q(0.545f, 0.02f), Q(0.51f, 0.075f), Q(0.485f, 0.088f), Q(0.462f, 0.118f), Q(0.438f, 0.118f), Q(0.415f, 0.112f), Q(0.31f, 0.158f), Q(0.288f, 0.182f), Q(0.264f, 0.182f), Q(0.242f, 0.172f), Q(0.12f, 0.203f), Q(0.001f, 0.212f) }, 56);
+                        c.With("#767F86", Craft.Shine).Push(V(0f, 0.02f, 0f), E(90f, 0f, 0f)).Ring(0.555f, 0.026f, 56, 10).Pop();
+                        c.With("#5F676E", Craft.Shine).Lathe(new[] { Q(0.125f, 0.196f), Q(0.125f, 0.216f), Q(0.105f, 0.226f), Q(0.001f, 0.228f) }, 32);
+                        for (var i = 0; i < 4; i++) { var a = i * 1.5708f + 0.4f; c.Push(V(Mathf.Cos(a) * 0.088f, 0.229f, Mathf.Sin(a) * 0.088f)).Ball(V(0.013f, 0.008f, 0.013f), 10, 6).Pop(); }
+                        c.With("#8C3B26", Craft.Wood).Lathe(new[] { Q(0.034f, 0.222f), Q(0.030f, 0.258f), Q(0.066f, 0.278f), Q(0.080f, 0.306f), Q(0.062f, 0.336f), Q(0.001f, 0.346f) }, 28);
                     });
                 case "bucket":
                     return Craft.Put(parent, "film_bucket", c =>
@@ -77,6 +82,14 @@ namespace Pofi.World
                     {
                         c.With("#F2B63C", Craft.Shine).Lathe(new[] { Q(0.2f, 0f), Q(0.17f, 0.05f), Q(0.13f, 0.16f), Q(0.1f, 0.25f), Q(0.001f, 0.29f) }, 30);
                         c.With("#8A5A20", Craft.Shine).Push(V(0f, -0.01f, 0f)).Ball(V(0.045f, 0.045f, 0.045f), 14, 10).Pop();
+                    });
+                case "bellpost":      // çanın asıldığı direk: çan 1,25 m'de, tepesi 1,54
+                    return Craft.Put(parent, "film_bellpost", c =>
+                    {
+                        c.With("#7A5636", Craft.Wood).Tube(V(0.42f, -0.1f, 0f), V(0.42f, 1.86f, 0f), 0.062f, 0.05f, 12); c.Tube(V(0.52f, 1.72f, 0f), V(-0.14f, 1.72f, 0f), 0.042f, 0.034f, 10); c.Tube(V(0.42f, 1.38f, 0f), V(0.12f, 1.70f, 0f), 0.028f, 0.026f, 8);
+                        c.With("#C9A46A", Craft.Weave).Tube(V(0f, 1.71f, 0f), V(0f, 1.52f, 0f), 0.013f, 0.013f, 8); foreach (var y in new[] { 1.66f, 1.70f, 1.74f, 1.78f }) c.Push(V(0.42f, y, 0f)).Lathe(new[] { Q(0.052f, -0.018f), Q(0.072f, 0f), Q(0.052f, 0.018f) }, 16).Pop();
+                        foreach (var x in new[] { -0.02f, 0.02f }) c.Push(V(x, 1.72f, 0f), E(0f, 0f, 90f)).Lathe(new[] { Q(0.034f, -0.014f), Q(0.052f, 0f), Q(0.034f, 0.014f) }, 14).Pop();
+                        c.With("#8B8C88", Craft.Stone); for (var i = 0; i < 5; i++) { var a = i * 1.257f; c.Push(V(0.42f + Mathf.Cos(a) * 0.12f, 0.02f, Mathf.Sin(a) * 0.12f)).Ball(V(0.075f, 0.055f, 0.065f), 12, 8).Pop(); }
                     });
                 case "plank":
                     return Craft.Put(parent, "film_plank", c =>
@@ -132,7 +145,7 @@ namespace Pofi.World
                     for (var i = 0; i < 7; i++)   // ters duran kristal kümeleri: dipleri kayanın içinde, uçları aşağıda
                     {
                         var k = new GameObject("k").transform; k.SetParent(t, false); k.localPosition = V((i - 3f) * 0.78f + 0.12f * Mathf.Sin(i * 2.9f), 2.66f + 0.1f * Mathf.Cos(i * 2.1f), 0.24f); k.localRotation = E(0f, i * 57f, 180f + 9f * Mathf.Sin(i * 1.7f));
-                        var m = RealAssets.Env("kr_cluster_a", k, 0.66f + 0.26f * Mathf.Abs(Mathf.Sin(i * 1.9f))); if (m != null) Halo(k, i % 2 == 0 ? new Color(0.42f, 0.72f, 0.76f) : new Color(0.66f, 0.5f, 0.78f), 0.85f, 0.42f);
+                        var m = RealAssets.Env("kr_cluster_a", k, 0.66f + 0.26f * Mathf.Abs(Mathf.Sin(i * 1.9f))); if (m != null) Halo(k, i % 2 == 0 ? new Color(0.42f, 0.72f, 0.76f) : new Color(0.66f, 0.5f, 0.78f), 0.85f, -0.3f);      // ters küme: uç kökte, gövde yukarıda (Fit dünya ölçüsüyle oturtur)
                     }
                     return t;
                 }
@@ -157,7 +170,7 @@ namespace Pofi.World
         private static void Ceiling(Craft c)
         {
             float Rough(Vector3 d) => 1f + 0.07f * Mathf.Sin(d.x * 9f + d.y * 4f) * Mathf.Cos(d.y * 7f - d.z * 5f) + 0.035f * Mathf.Sin(d.x * 21f - d.y * 17f);
-            c.With("#5B5670", Craft.Stone); c.Push(V(0f, 1.3f, -1.25f)).Ball(V(4.6f, 2.6f, 0.7f), 56, 34, Rough).Pop();
+            c.With("#5B5670", Craft.Stone); c.Push(V(0f, 1.7f, -1.3f)).Ball(V(6.6f, 4.2f, 0.75f), 72, 44, Rough).Pop();
             c.With("#6B6480", Craft.Stone); for (var i = 0; i < 9; i++) { var x = (i - 4f) * 0.92f; c.Push(V(x, 2.95f + 0.16f * Mathf.Cos(i * 2.1f), -0.35f), E(0f, i * 40f, 0f)).Ball(V(0.78f, 0.5f + 0.12f * Mathf.Sin(i * 1.7f), 0.42f), 22, 14, Rough).Pop(); }
         }
 
@@ -200,10 +213,10 @@ namespace Pofi.World
             return t;
         }
 
-        private static void Halo(Transform t, Color c, float size, float y)
+        private static void Halo(Transform t, Color c, float size, float y, bool ground = false)
         {
             if (t == null) return;
-            var g = GainFx.Glow(t, c, 0.55f, false); g.localPosition = Vector3.up * y; g.localScale = Vector3.one * size;
+            var g = GainFx.Glow(t, c, 0.3f, false); g.localPosition = Vector3.up * y; g.localScale = Vector3.one * size; GainFx.Pull(g, size * 0.45f); if (ground) GainFx.Fade(g, y);
         }
     }
 

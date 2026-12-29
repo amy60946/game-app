@@ -21,7 +21,14 @@ namespace Pofi.World
 
         public static Transform Palm(int kind, Transform parent, out Transform crown)
         {
-            var root = new GameObject("Palm" + kind).transform; root.SetParent(parent, false); Craft.Put(root, "grove_trunk" + kind, c => Trunk(c, kind)); crown = Craft.Put(root, "grove_crown" + kind, c => { if (kind == 1) Banana(c); else Fronds(c, kind == 2); }, Craft.Sail); crown.localPosition = Crown(kind); return root;
+            var root = new GameObject("Palm" + kind).transform; root.SetParent(parent, false);
+            if (Nature.On && RealAssets.EnvScaled("gr_govde" + kind, root, 1f) != null && (crown = RealAssets.EnvScaled("gr_tac" + kind, root, 1f)) != null)      // gerçekçi ağaçlar: art/gercekci/oyun/koru.py
+            {
+                crown.localPosition = Crown(kind); if (kind != 2) return root;
+                for (var i = 0; i < 6; i++) { var a = (200f + 60f * i) * Mathf.Deg2Rad; var d = RealAssets.EnvScaled("gr_meyve2", crown, 0.86f + 0.10f * H(i), 60f * i); if (d != null) d.localPosition = P(Mathf.Cos(a) * 0.26f, -0.30f - 0.06f * H(i + 3), Mathf.Sin(a) * 0.26f); }
+                return root;
+            }
+            Craft.Put(root, "grove_trunk" + kind, c => Trunk(c, kind)); crown = Craft.Put(root, "grove_crown" + kind, c => { if (kind == 1) Banana(c); else Fronds(c, kind == 2); }, Craft.Sail); crown.localPosition = Crown(kind); return root;
         }
 
         private static void Trunk(Craft c, int kind)
@@ -66,7 +73,7 @@ namespace Pofi.World
         }
 
         /// <summary>Düşen nesneler: 0 ceviz, 1 muz, 2 hurma, 3 altın ceviz, 4 kuru yaprak.</summary>
-        public static Transform Fruit(int kind, Transform parent) => kind == 1 ? Scaled(FoodCraft.Build("food_banana", parent), 1.05f) : Craft.Put(parent, "grove_fruit" + kind, c => { if (kind == 0) Coconut(c, "#8A5A34"); else if (kind == 2) { c.Push(Vector3.zero, Quaternion.identity, Vector3.one * 1.15f); Dates(c); c.Pop(); } else if (kind == 3) Coconut(c, "#E9A52A", true); else Dry(c); }, kind == 4 ? Craft.Sail : null);
+        public static Transform Fruit(int kind, Transform parent) => Nature.On && (kind == 0 || kind == 2) && RealAssets.EnvScaled("gr_meyve" + kind, parent, 1f) is Transform real && real != null ? real : kind == 1 ? Scaled(FoodCraft.Build("food_banana", parent), 1.05f) : Craft.Put(parent, "grove_fruit" + kind, c => { if (kind == 0) Coconut(c, "#8A5A34"); else if (kind == 2) { c.Push(Vector3.zero, Quaternion.identity, Vector3.one * 1.15f); Dates(c); c.Pop(); } else if (kind == 3) Coconut(c, "#E9A52A", true); else Dry(c); }, kind == 4 ? Craft.Sail : null);
         private static Transform Scaled(Transform t, float s) { if (t != null) t.localScale = Vector3.one * s; return t; }
         private static void Dry(Craft c) { c.With("#B98A4E", Craft.Wood).Tube(new[] { P(-0.30f, 0f), P(0f, 0.05f), P(0.32f, 0f) }, k => 0.014f * (1f - 0.6f * k), 6); for (var i = 0; i < 9; i++) foreach (var s in new[] { -1f, 1f }) c.With(i % 2 == 0 ? "#C99A56" : "#DDB670", Craft.Cloth).Leaf(P(-0.24f + 0.062f * i, 0.045f * Mathf.Sin(i / 8f * Mathf.PI)), P(0.7f, 0.10f, s).normalized, Vector3.up, 0.21f, 0.034f, 0.45f, 4); }
 

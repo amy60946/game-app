@@ -85,9 +85,10 @@ namespace Pofi.Logic.Reef
                 if (ok) Rocks.Add(r);
             }
             // kabuklar bir bahçeden ötekine kıvrılan ize dizilir: çocuk izi izleyince yolu kendiliğinden bulur
-            float px = 0f, pz = 3f; var per = Math.Max(1, Config.Shells / Config.Gardens);
+            float px = 0f, pz = 3f; var extra = Math.Max(0, Config.Shells - Config.Shells / Config.Gardens * Config.Gardens);
             foreach (var g in Gardens)
             {
+                var per = Math.Max(1, Config.Shells / Config.Gardens + (g.Id < extra ? 1 : 0));      // bölümden kalan kabuklar ilk bahçelere
                 for (var k = 0; k < per; k++)
                 {
                     var t = (k + 0.6f) / per; var bend = (float)Math.Sin(t * 3.14159f) * R(1.2f, 1.6f) * (g.Id % 2 == 0 ? 1f : -1f);

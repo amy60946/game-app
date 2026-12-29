@@ -215,8 +215,6 @@ namespace Pofi.Logic.Runner
         public float Height { get; private set; }                 // zıplama yüksekliği
         public bool Sliding => _slide > 0f;
         public bool Jumping => _jump > 0f;
-        public float SlideT => _slide <= 0f ? 0f : 1f - _slide / SlideTime;
-        public float JumpT => _jump <= 0f ? 0f : 1f - _jump / JumpTime;
         public int Hearts { get; private set; }
         public int Hits { get; private set; }
         public bool Invuln => _inv > 0f;

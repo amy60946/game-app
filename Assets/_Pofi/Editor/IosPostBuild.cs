@@ -21,10 +21,10 @@ namespace Pofi.EditorTools
             plist.ReadFromFile(plistPath);
             var root = plist.root;
             root.SetBoolean("ITSAppUsesNonExemptEncryption", false);
-            root.SetString("CFBundleDisplayName", "Moyo Oyun");   // kullanıcı kararı 20 Kasım 2026, App Store adı "Moyo Oyun: Pofi Adası" (productName aynı kaldı: WebGL kayıt yolu ona bağlı)
+            root.SetString("CFBundleDisplayName", "Leikki Oyun");   // Oguz kararı 28 Aralık 2026 (önceki ad Moyo Oyun) (productName aynı kaldı: WebGL kayıt yolu ona bağlı)
             root.SetBoolean("UIRequiresFullScreen", true);
             // QR okuma (PofiNative.mm PofiQrScan): kamera izni metni (yalnız giriş ekranında, görüntü kaydedilmez)
-            root.SetString("NSCameraUsageDescription", "Moyo Ebeveyn'de gösterilen QR kodu okumak için kamerayı kullanırız. Görüntü kaydedilmez, gönderilmez.");
+            root.SetString("NSCameraUsageDescription", "Leikki'de gösterilen QR kodu okumak için kamerayı kullanırız. Görüntü kaydedilmez, gönderilmez.");
             const string ipadKey = "UISupportedInterfaceOrientations~ipad";
             var orientations = root.values.TryGetValue(ipadKey, out var existing)
                 ? existing.AsArray() : root.CreateArray(ipadKey);

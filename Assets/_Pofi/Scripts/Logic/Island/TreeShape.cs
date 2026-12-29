@@ -224,12 +224,13 @@ namespace Pofi.Logic.Island
             var mid = new P3(0, 0, 0); foreach (var l in lobes) mid = mid + l.C * (1f / lobes.Count);
             foreach (var l in lobes)
             {
-                Core(m, cell, l.C, l.R * (low ? 0.86f : 0.74f), l.Flat, low ? 5 : 8, low ? 3 : 5, r, yMin, yMax);
-                var n = low ? cards / 3 : cards; var s0 = l.R * card * (low ? 1.45f : 1f);
+                Core(m, cell, l.C, l.R * (low ? 0.86f : 0.74f), l.Flat, low ? 5 : 11, low ? 3 : 7, r, yMin, yMax);
+                var n = low ? cards / 3 : cards * 5 / 4; var s0 = l.R * card * (low ? 1.45f : 1f);
                 for (var i = 0; i < n; i++)
                 {
                     // topağın yüzeyinde eşit dağılmış nokta; içeri (öteki topağa) bakanlar atlanır
-                    var y = 1f - (i + 0.5f) / n * 1.72f; var rr = (float)Math.Sqrt(Math.Max(0f, 1f - y * y)); var a = i * 2.39996f + R(r, -0.3f, 0.3f);
+                    var y = 1f - (i + 0.5f) / n * (kind == TreeKind.Bush ? 1.60f : 1.94f);      // alttan bakınca da yaprak: çocuk ağaçların altında yürür
+                     var rr = (float)Math.Sqrt(Math.Max(0f, 1f - y * y)); var a = i * 2.39996f + R(r, -0.3f, 0.3f);
                     var d = new P3(rr * (float)Math.Cos(a), y, rr * (float)Math.Sin(a)); var outw = (l.C - mid).Norm();
                     if (P3.Dot(d, outw) < -0.72f && lobes.Count > 1 && (l.C - mid).Len > 0.08f) continue;
                     // kart topağın yüzeyine yatık, dışa doğru kalkık büyür: yaprağın yüzü bakana döner, kenarı siluetten taşar

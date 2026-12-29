@@ -143,7 +143,7 @@ namespace Pofi.UI
                 (x, y) => InCapsule(x, y, 192f, 96f), (x, y) => Color.Lerp(bottom, top, y / 96f), new Vector4(47, 0, 47, 0));
 
         /// <summary>Altın kenar kapsülü (160° altın geçiş: açık → koyu → açık).</summary>
-        public static Sprite GoldCapsule => Skin.LoadSides("gk_capsule", 94f) ?? Make("goldcap", 192, 96, (x, y) => InCapsule(x, y, 192f, 96f),
+        public static Sprite GoldCapsule => Skin.LoadSides("gk_capsule", 128f) ?? Make("goldcap", 192, 96, (x, y) => InCapsule(x, y, 192f, 96f),
             (x, y) => Grad(GoldStops, 1f - y / 96f + (x / 192f - 0.5f) * 0.25f), new Vector4(47, 0, 47, 0));
 
         public static Sprite Disc(Color top, Color bottom) =>
@@ -250,12 +250,14 @@ namespace Pofi.UI
         /// <summary>Altın kenarlı kapsül: dışta altın, içte verilen geçiş (kenar = 4 taslak pikseli). İç dikdörtgeni döndürür.</summary>
         public static RectTransform RimCapsule(RectTransform rt, Color top, Color bottom, float rim = 4f * K)
         {
-            var h = rt.sizeDelta.y; if (Skin.LoadSides("gk_capsule", 94f) != null) rim = Mathf.Max(rim, h * 0.105f);      // oyma ahşap kenarın kalınlığı
+            var h = rt.sizeDelta.y; if (Skin.LoadSides("gk_capsule", 128f) != null) rim = Mathf.Max(rim, h * 0.082f);      // pirinç borunun kalınlığı
             var gold = Img(rt, "Gold", GoldCapsule, true, h);
             var inner = Ui.Fill(rt, "In");
             inner.offsetMin = new Vector2(rim, rim); inner.offsetMax = new Vector2(-rim, -rim);
             var ii = inner.gameObject.AddComponent<Image>(); ii.raycastTarget = false;
-            ii.sprite = Capsule(top, bottom); ii.type = Image.Type.Sliced; ii.pixelsPerUnitMultiplier = 96f / Mathf.Max(1f, h - rim * 2f);
+            var glass = Skin.LoadSides("gk_glass", 128f);      // renkli cam: açık doku verilen renkle çarpılır (25 Aralık 2026)
+            ii.sprite = glass != null ? glass : Capsule(top, bottom); ii.type = Image.Type.Sliced; ii.pixelsPerUnitMultiplier = ii.sprite.rect.height / Mathf.Max(1f, h - rim * 2f);
+            if (glass != null) ii.color = Color.Lerp(top, bottom, 0.3f) * 1.08f;
             var sh = gold.gameObject.AddComponent<Shadow>(); sh.effectColor = new Color(0.05f, 0.11f, 0.31f, 0.3f); sh.effectDistance = new Vector2(0f, -4f * K);
             Frame3D(gold, 0.8f);
             return inner;
@@ -264,10 +266,10 @@ namespace Pofi.UI
         /// <summary>Altın kenarlı disk (madalyon yüzü): iç geçiş açık mavi → mavi. İç dikdörtgeni döndürür.</summary>
         public static RectTransform RimDisc(RectTransform rt, Color top, Color bottom, float rim = 3f * K)
         {
-            if (Skin.Plain("gk_disc") != null) rim = Mathf.Max(rim, rt.sizeDelta.y * 0.095f); var gold = Img(rt, "Gold", GoldDisc, false);
+            if (Skin.Plain("gk_disc") != null) rim = Mathf.Max(rim, rt.sizeDelta.y * 0.112f); var gold = Img(rt, "Gold", GoldDisc, false);
             var inner = Ui.Fill(rt, "In");
             inner.offsetMin = new Vector2(rim, rim); inner.offsetMax = new Vector2(-rim, -rim);
-            var ii = inner.gameObject.AddComponent<Image>(); ii.sprite = Disc(top, bottom); ii.raycastTarget = false;
+            var ii = inner.gameObject.AddComponent<Image>(); var face = Skin.Plain("gk_face"); ii.sprite = face != null ? face : Disc(top, bottom); if (face != null) ii.color = Color.Lerp(top, bottom, 0.3f); ii.raycastTarget = false;
             var sh = gold.gameObject.AddComponent<Shadow>(); sh.effectColor = new Color(0.05f, 0.11f, 0.31f, 0.35f); sh.effectDistance = new Vector2(0f, -4f * K);
             Frame3D(gold, 0.8f);
             return inner;
@@ -305,6 +307,38 @@ namespace Pofi.UI
             return t;
         }
 
+        /// <summary>
+        /// Gösterge yazısı (25 Aralık 2026, onaylı ana ekran): kurdelesiz, beyaz, çevresinde yumuşak koyu gölge. Kurdele ile aynı düzen
+        /// (yazının ebeveyni çapalı kutu): <see cref="FitRibbon"/> ve sönme kodu değişmeden çalışır.
+        /// </summary>
+        public static Text Caption(Transform parent, string text, float height, int fontSize, Vector2 anchor, Vector2 offset)
+        {
+            var rt = Ui.Rect(parent, "Ribbon", anchor, new Vector2(200f, height), offset);
+            var t = Ui.Label(rt, text, fontSize, Color.white, new Vector2(0.5f, 0.5f), new Vector2(1600f, height), FontStyle.Bold, TextAnchor.MiddleCenter);
+            t.horizontalOverflow = HorizontalWrapMode.Overflow; t.raycastTarget = false; SoftShade.On(t);
+            FitRibbon(t);
+            return t;
+        }
+
+        /// <summary>Yırtık kâğıt etiket: koyu kahve yazı. Kurdele ile aynı düzen (yazının ebeveyni kâğıdın kutusu).</summary>
+        public static Text PaperTag(Transform parent, string text, float height, int fontSize, Vector2 anchor, Vector2 offset, bool dim = false)
+        {
+            var rt = Ui.Rect(parent, "Ribbon", anchor, new Vector2(200f, height), offset);
+            return PaperTag(rt, text, height, fontSize, dim);
+        }
+
+        public static Text PaperTag(RectTransform rt, string text, float height, int fontSize, bool dim = false)
+        {
+            var img = rt.gameObject.AddComponent<Image>(); InfoBar.Paper(img); img.raycastTarget = false;
+            if (img.type == Image.Type.Sliced && img.sprite != Ui.Rounded) img.pixelsPerUnitMultiplier = img.sprite.rect.height / height;
+            if (dim) img.color = new Color(0.76f, 0.75f, 0.73f, 0.94f);
+            Frame3D(img, 0.7f);
+            var t = Ui.Label(rt, text, fontSize, Theme.Hex(dim ? "#4B443D" : "#3B2413"), new Vector2(0.5f, 0.5f), new Vector2(1600f, height), FontStyle.Bold, TextAnchor.MiddleCenter);
+            t.horizontalOverflow = HorizontalWrapMode.Overflow; t.raycastTarget = false;
+            rt.sizeDelta = new Vector2(t.preferredWidth + height * 1.1f, height);
+            return t;
+        }
+
         /// <summary>Kurdele genişliğini yazıya uydurur (yazı değişince çağır).</summary>
         public static void FitRibbon(Text t, float pad = -1f)
         {
@@ -321,7 +355,7 @@ namespace Pofi.UI
             var sh = rt.gameObject.AddComponent<Shadow>(); sh.effectColor = new Color(0f, 0f, 0f, 0.3f); sh.effectDistance = new Vector2(0f, -2f * K);
             Frame3D(img, 0.6f);
             var t = Ui.Label(rt, "", Mathf.RoundToInt(size * 0.56f), Color.white, new Vector2(0.5f, 0.5f), new Vector2(size, size), FontStyle.Bold);
-            var ts = t.gameObject.AddComponent<Shadow>(); ts.effectColor = Theme.Hex("#7A0A20"); ts.effectDistance = new Vector2(0f, -1.5f * K);
+            SoftShade.On(t, 0.7f);
             t.raycastTarget = false;
             return t;
         }
@@ -337,7 +371,7 @@ namespace Pofi.UI
             var si = shade.gameObject.AddComponent<Image>(); si.sprite = GroundShadow; si.raycastTarget = false;
             var disc = plate != null ? Skin.Plain(plate) : null;      // kütük dilimi ya da halatlı halka: simge oyuğuna oturur
             if (disc != null) { var pr = Ui.Fill(rt, "Plate"); pr.offsetMin = Vector2.one * (-size * 0.07f); pr.offsetMax = Vector2.one * (size * 0.07f); var pi = pr.gameObject.AddComponent<Image>(); pi.sprite = disc; pi.preserveAspect = true; pi.raycastTarget = false; Frame3D(pi); }
-            var ir = Ui.Fill(rt, "Icon"); if (disc != null) { ir.offsetMin = Vector2.one * (size * 0.17f); ir.offsetMax = Vector2.one * (-size * 0.17f); }
+            var ir = Ui.Fill(rt, "Icon"); if (disc != null) { ir.offsetMin = Vector2.one * (size * 0.19f); ir.offsetMax = Vector2.one * (-size * 0.19f); }
             var img = ir.gameObject.AddComponent<Image>(); img.preserveAspect = true; img.raycastTarget = false;
             var sp = Ui.Icon(icon);
             if (sp != null) img.sprite = sp; else img.color = new Color(1f, 1f, 1f, 0f);      // yeni simgelerin kalınlığı çizimin kendisinde: ayrıca kalınlık eklenmez
@@ -347,7 +381,7 @@ namespace Pofi.UI
             if (!string.IsNullOrEmpty(label))
             {
                 var h = Mathf.Clamp(size * 0.3f, 34f, 48f);
-                lab = Ribbon(rt, label, labelTone, h, Mathf.RoundToInt(h * 0.6f), new Vector2(0.5f, 0f), new Vector2(0f, -h * 0.12f));
+                lab = Caption(rt, label, h, Mathf.RoundToInt(h * 0.68f), new Vector2(0.5f, 0f), new Vector2(0f, -h * (disc != null ? 0.34f : 0.26f)));
                 lab.transform.parent.SetAsLastSibling();
             }
             var btn = rt.gameObject.AddComponent<Button>();
@@ -375,7 +409,7 @@ namespace Pofi.UI
             var ic = Ui.IconImage(rt, icon, new Vector2(0f, 0.5f), 64f * K, new Vector2(16f * K, 0f));
             if (ic != null) { var s = ic.gameObject.AddComponent<Shadow>(); s.effectColor = new Color(0.05f, 0.11f, 0.31f, 0.4f); s.effectDistance = new Vector2(0f, -3f * K); Frame3D(ic.GetComponent<Image>(), 0.8f); }
             var t = Ui.Label(rt, "", Mathf.RoundToInt(27f * K), Color.white, new Vector2(1f, 0.5f), new Vector2(80f * K, 48f * K), FontStyle.Bold, TextAnchor.MiddleRight, new Vector2(-(18f + 40f) * K, 1f * K));
-            var ts = t.gameObject.AddComponent<Shadow>(); ts.effectColor = Theme.Hex("#0B343D"); ts.effectDistance = new Vector2(0f, -2f * K);
+            SoftShade.On(t, 0.8f);
             t.raycastTarget = false;
             return t;
         }
@@ -541,6 +575,46 @@ namespace Pofi.UI
             var up = (s * 0.5f + 0.5f);
             rt.anchoredPosition = _base + new Vector2(0f, up * Amp);
             if (Shade != null) { var k = 1f - 0.18f * up; Shade.localScale = new Vector3(k, k, 1f); }
+        }
+    }
+
+    /// <summary>
+    /// Yazının çevresinde yumuşak koyu gölge (bulanık gölge izlenimi): harflerin çok saydam kopyaları iki halkada ve biraz aşağıda.
+    /// Sert kontur yerine geçer (25 Aralık 2026); gökyüzü, deniz ve kum üstünde beyaz yazı okunur kalır.
+    /// </summary>
+    public sealed class SoftShade : BaseMeshEffect
+    {
+        private const int Dirs = 8;
+        public float Radius = 3f, Alpha = 0.17f;
+        public Color Tint = new Color(0.07f, 0.08f, 0.1f, 1f);
+        private static readonly List<UIVertex> Src = new List<UIVertex>(), Out = new List<UIVertex>();
+
+        public static SoftShade On(Graphic g, float scale = 1f)
+        {
+            var s = g.gameObject.GetComponent<SoftShade>() ?? g.gameObject.AddComponent<SoftShade>();
+            s.Radius = 2.1f * GoldKit.K * scale; g.SetVerticesDirty();
+            return s;
+        }
+
+        public override void ModifyMesh(VertexHelper vh)
+        {
+            if (!IsActive() || vh.currentVertCount == 0) return;
+            Src.Clear(); Out.Clear(); vh.GetUIVertexStream(Src);
+            for (var ring = 2; ring >= 1; ring--)
+            for (var d = 0; d < Dirs; d++)
+            {
+                var a = (d + ring * 0.5f) * Mathf.PI * 2f / Dirs; var r = Radius * (ring == 2 ? 2f : 0.9f);
+                var off = new Vector3(Mathf.Cos(a) * r, Mathf.Sin(a) * r - Radius * 0.7f, 0f);
+                var k = ring == 2 ? Alpha * 0.42f : Alpha;
+                for (var i = 0; i < Src.Count; i++)
+                {
+                    var v = Src[i]; v.position += off;
+                    var c = Tint; c.a = k * (v.color.a / 255f); v.color = c;
+                    Out.Add(v);
+                }
+            }
+            Out.AddRange(Src);
+            vh.Clear(); vh.AddUIVertexTriangleStream(Out);
         }
     }
 

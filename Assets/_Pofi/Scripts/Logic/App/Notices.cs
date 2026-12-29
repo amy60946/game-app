@@ -23,7 +23,8 @@ namespace Pofi.Logic.App
     {
         public const int MaxPerSync = 3;
 
-        public static List<Notice> Build(IEnumerable<TaskEvent> tasks, IEnumerable<Rewards.RewardEvent> rewards)
+        /// <param name="local">Bugün: günü gelmemiş maceranın haberi verilmez (panoda da görünmez). Tekrarlayan maceranın bir hafta sonraki günü her gün "yeni macera" haberi oluyordu (28 Aralık 2026).</param>
+        public static List<Notice> Build(IEnumerable<TaskEvent> tasks, IEnumerable<Rewards.RewardEvent> rewards, DateTime? local = null)
         {
             var list = new List<Notice>();
             var evs = (tasks ?? Enumerable.Empty<TaskEvent>()).Where(e => e?.Task != null).ToList();
@@ -58,7 +59,7 @@ namespace Pofi.Logic.App
             else if (retry.Count > 1) list.Add(new Notice { Key = "notice.retry_many", Args = new object[] { retry.Count } });
 
             // Yeni görevler: tek, sakin bir haber (gelecek günlerin tekrarları sayılmaz)
-            var fresh = evs.Where(e => e.Kind == TaskEventKind.NewTask).Select(e => e.Task.TaskId).Distinct().Count();
+            var fresh = evs.Where(e => e.Kind == TaskEventKind.NewTask && (local == null || !e.Task.IsLater(local.Value))).Select(e => e.Task.TaskId).Distinct().Count();
             if (fresh == 1) list.Add(new Notice { Key = "notice.new_task_one" });
             else if (fresh > 1) list.Add(new Notice { Key = "notice.new_task_many", Args = new object[] { fresh } });
 
@@ -67,7 +68,9 @@ namespace Pofi.Logic.App
             else if (rejected.Count > 1) list.Add(new Notice { Key = "notice.try_again_many" });
 
             // ebeveynin taş düşürmesi: en sona, suçlamasız ("ailen … dedi"), not varsa aynen
-            foreach (var d in rw.Where(r => r.Kind == Rewards.RewardEventKind.Deducted && r.Deduction != null).Select(r => r.Deduction).Take(1))
+            var cuts = rw.Where(r => r.Kind == Rewards.RewardEventKind.Deducted && r.Deduction != null).Select(r => r.Deduction).ToList();
+            if (cuts.Count > 1) list.Add(new Notice { Key = "notice.stones_deducted", Args = new object[] { cuts.Sum(d => d.Amount) } });      // birkaçı birden geldiyse toplamı
+            else foreach (var d in cuts)
                 list.Add(string.IsNullOrWhiteSpace(d.Note)
                     ? new Notice { Key = "notice.stones_deducted", Args = new object[] { d.Amount } }
                     : new Notice { Key = "notice.stones_deducted_note", Args = new object[] { d.Amount, d.Note.Trim() } });
@@ -87,6 +90,8 @@ namespace Pofi.Logic.App
     {
         private readonly List<Notice> _queue = new List<Notice>();
         public int Count => _queue.Count;
+        /// <summary>Oturum değişti: önceki çocuğun haberleri atılır.</summary>
+        public void Clear() => _queue.Clear();
 
         public void Add(IEnumerable<Notice> notices)
         {
@@ -94,8 +99,8 @@ namespace Pofi.Logic.App
             // Uzun bir mini oyundan dönünce ekran haberle dolmasın
             if (_queue.Count > NoticeDigest.MaxPerSync)
             {
-                var rest = _queue.Count - (NoticeDigest.MaxPerSync - 1);
-                var keep = _queue.Take(NoticeDigest.MaxPerSync - 1).ToList();
+                var keep = _queue.Where(n => n.Key != "notice.more").Take(NoticeDigest.MaxPerSync - 1).ToList();
+                var rest = _queue.Where(n => !keep.Contains(n)).Sum(n => n.Key == "notice.more" && n.Args.Length > 0 && n.Args[0] is int k ? k : 1);      // önceki özetin içindekiler de sayılır
                 _queue.Clear();
                 _queue.AddRange(keep);
                 _queue.Add(new Notice { Key = "notice.more", Args = new object[] { rest } });
@@ -109,30 +114,6 @@ namespace Pofi.Logic.App
             var all = _queue.ToList();
             _queue.Clear();
             return all;
-        }
-    }
-
-    /// <summary>
-    /// Cihaz bildirimi (push, oyun kapalıyken) için 22 Ekim 2026 taslak kuralları. ARTIK KULLANILMIYOR: gönderim kuralları
-    /// (günde en çok 1, sessiz saatler, tür süzgeci) sunucudadır (ortak migrations/20261102200000_child_push.sql, push-apns);
-    /// oyunun izin ve cihaz kaydı akışı <see cref="ChildPush"/> (K7 B, 2 Aralık 2026). Ayrıntı: docs/BILDIRIMLER.md.
-    /// </summary>
-    public static class PushPolicy
-    {
-        public static readonly bool Enabled = false;
-        public const int QuietFromHour = 20;   // 20:00–08:00 arası gönderilmez (uyku)
-        public const int QuietToHour = 8;
-        public const int MaxPerDay = 1;
-
-        /// <summary>Çocuğa push gidebilecek türler: yalnız olumlu/nötr. Ret, "yapamadın", hatırlatma ve geri sayım asla.</summary>
-        public static readonly string[] AllowedKinds = { "task_assigned", "task_approved", "reward_given" };
-
-        public static bool MaySend(string kind, DateTime local, int sentToday, bool parentOptIn, bool schoolTime)
-        {
-            if (!Enabled || !parentOptIn || schoolTime) return false;
-            if (Array.IndexOf(AllowedKinds, kind) < 0) return false;
-            if (local.Hour >= QuietFromHour || local.Hour < QuietToHour) return false;
-            return sentToday < MaxPerDay;
         }
     }
 }

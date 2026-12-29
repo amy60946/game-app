@@ -27,7 +27,7 @@ namespace Pofi.UI
             t._len = Mathf.Max(0.5f, seconds); t._mid = midpoint;
             t._img = root.gameObject.AddComponent<RawImage>(); t._img.raycastTarget = true;
             var sh = Shader.Find("Pofi/Portal");
-            if (sh != null) { NoiseMap.Ensure(); t._mat = new Material(sh); t._mat.SetFloat("_Full", 1f); t._mat.SetFloat("_Lit", 1f); t._mat.SetFloat("_Fade", 0f); t._img.material = t._mat; }
+            if (sh != null) { NoiseMap.Ensure(); t._mat = new Material(sh); World.StarGate.Earth(t._mat); t._mat.SetFloat("_Full", 1f); t._mat.SetFloat("_Lit", 1f); t._mat.SetFloat("_Fade", 0f); t._img.material = t._mat; }
             else t._img.color = new Color(0.16f, 0.35f, 0.7f, 0f);
             Audio.Sfx.Play(Audio.SfxKind.Whoosh); Audio.Haptics.Light();
         }

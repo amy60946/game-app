@@ -36,7 +36,7 @@ namespace Pofi.World
             for (var i = 0; i < n; i++)
             {
                 var k = i / (float)(n - 1); var a = (50f + i * 40f) * Mathf.Deg2Rad; var rad = Mathf.Lerp(2.45f, 1.45f, k); var at = new Vector3(Mathf.Cos(a) * rad, 0.45f + i * 0.66f, Mathf.Sin(a) * rad - 1.4f); var r = Mathf.Lerp(0.98f, 0.70f, k);
-                Rock(RockKind.Slab, i % 5, at, r, i * 0.9f); var c = HideoutProp.Clump(t, "step" + i % 3, new[] { plants[i % 4], PlantKind.Clover }, 0.2f + 0.1f * (i % 4), 5, 0.26f, r * 1.1f, 0.9f); c.localPosition = at + new Vector3(0f, r * 0.20f, -0.05f);
+                Rock(RockKind.Slab, i % 5, at, r, i * 0.9f); var c = HideoutProp.Clump(t, "step" + i % 4, new[] { plants[i % 4], PlantKind.Clover }, 0.2f + 0.1f * (i % 4), 5, 0.26f, r * 1.1f, 0.9f); c.localPosition = at + new Vector3(0f, r * 0.20f, -0.05f);
             }
             // bulut halkası ve tepedeki bayrak
             var ring = new GameObject("clouds").transform; ring.SetParent(t, false); ring.localPosition = new Vector3(0f, 5.6f, -1.4f); Clouds.Spawn(ring, Vector3.zero, 2.3f, 7, -0.3f, 0.35f, 1.35f, 515, 0f, 360f); Turn.Add(ring, Vector3.up, 4f);

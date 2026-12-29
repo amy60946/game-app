@@ -102,7 +102,7 @@ class Orgu:
     """Ağ kurucu: köşe (dünya konumu), karo dokusu, ağırlık."""
 
     def __init__(s, V, KD, BVH, body, arm, z, eye, doku, cats):
-        s.V, s.H, s.z, s.eye, s.d = V, z["H"], z, eye, doku; me = body.data; mw = body.matrix_world; s.P = [mw @ v.co for v in me.vertices]; s.W = [[(g.group, g.weight) for g in v.groups] for v in me.vertices]; s.me = me; s.cat = cats
+        s.V, s.H, s.z, s.eye, s.eye_r, s.d = V, z["H"], z, eye[:2], eye[2], doku; me = body.data; mw = body.matrix_world; s.P = [mw @ v.co for v in me.vertices]; s.W = [[(g.group, g.weight) for g in v.groups] for v in me.vertices]; s.me = me; s.cat = cats
         s.zmin = min(p.z for p in s.P); s.v, s.f, s.uv, s.w = [], [], [], []; s.BVH = BVH; s.KD = KD; s._b = {}; s._k = {}; s.grp = {g.name.split(":")[-1]: g.index for g in body.vertex_groups}
 
     def bvh(s, kinds):
@@ -274,13 +274,25 @@ def hat_leaf(s):
 @item
 def glasses_swim(s):
     """Dalgıç gözlüğü: iki yuvarlak halka göz hizasında yüze yatar, lastiği başın çevresini izler, yanda tokası var. Camı açık: gözler görünür."""
-    d = s.d; H = s.H; d.duz("cer", "#18A7B5", "#5FDCE0"); d.duz("las", "#F2673F", "#FF9A70"); d.duz("tok", "#FFD15C", "#FFF0B0"); d.duz("isik", "#FFFFFF", "#FFFFFF"); w = s.bas(); wf = lambda p: w; ex, ez = s.eye; r = max(ex * .94, .034 * H); bv = s.bvh("head")
+    d = s.d; H = s.H; d.duz("cer", "#18A7B5", "#5FDCE0"); d.duz("las", "#F2673F", "#FF9A70"); d.duz("tok", "#FFD15C", "#FFF0B0"); d.duz("isik", "#FFFFFF", "#FFFFFF"); w = s.bas(); wf = lambda p: w; ex, ez = s.eye; r = max(min(ex * .94, s.eye_r * 1.24), .034 * H); bv = s.bvh("head")
     def face(x, zz, g): h = bv.ray_cast(s.V((x, -3 * H, zz)), s.V((0, 1, 0))); return (h[0] if h[0] is not None else s.V((x, -.2 * H, zz))) + s.V((0, -g * H, 0))
     for q in (-1, 1):
         ring = [(math.cos(k * TAU / 36), math.sin(k * TAU / 36)) for k in range(36)]
-        s.tube([face(q * ex + c * r * 1.06, ez + e * r * .96, .010) for c, e in ring], .0125 * H, "cer", wf, 10, True); s.tube([face(q * ex + c * r * .90, ez + e * r * .81, .021) for c, e in ring], .0055 * H, "tok", wf, 8, True)
+        kr = [face(q * ex + c * r * 1.06, ez + e * r * .96, .010) for c, e in ring]; ic = [face(q * ex + c * r * .90, ez + e * r * .81, .021) for c, e in ring]
+        duz_ = max((kr[k] - kr[k - 1]).length for k in range(36)) > .05 * H      # göz başın yanından taşıyorsa (Seki) ışın yüzü bulamaz, halka kırılırdı: o zaman düz bir çerçeve, yüze yaslanır
+        if duz_:
+            iyi = [p for p in kr + ic if p.y < -.10 * H]; mx = sum(p.x for p in iyi) / len(iyi); mz = sum(p.z for p in iyi) / len(iyi); my = sum(p.y for p in iyi) / len(iyi)
+            egx = max(0.0, min(.75, abs(sum((p.x - mx) * (p.y - my) for p in iyi) / sum((p.x - mx) ** 2 for p in iyi)))) * q; egz = max(-.35, min(.35, sum((p.z - mz) * (p.y - my) for p in iyi) / sum((p.z - mz) ** 2 for p in iyi)))
+            on = min(p.y - egx * (p.x - mx) - egz * (p.z - mz) for p in ic if p.y < -.10 * H) + .012 * H
+            def yasla(p, g): return s.V((p.x, on + egx * (p.x - mx) + egz * (p.z - mz) - g * H, p.z))
+            kr = [yasla(p, 0) for p in kr]; ic = [yasla(p, .010) for p in ic]
+        s.tube(kr, .0125 * H, "cer", wf, 10, True); s.tube(ic, .0055 * H, "tok", wf, 8, True)
         s.tube([face(q * ex + math.cos(a) * r * .66, ez + math.sin(a) * r * .58, .022) for a in (1.95, 2.2, 2.5, 2.75)], .0042 * H, "isik", wf, 6)
-        th0 = math.atan2(ex + r * 1.0, -face(q * (ex + r), ez, 0).y); s.band("head", q * th0, q * math.pi, lambda th: ez + .015 * H * (abs(th) - th0) / math.pi, .034, "las", wf, .004, 36, .011, 5); p, n = s.surf("head", q * (th0 + .30), ez + .002 * H, .014 * H); s.ball(p, .021 * H, "tok", wf, 10, 6, (1, 1, .45), n)
+        th0 = math.atan2(ex + r * 1.0, -face(q * (ex + r), ez, 0).y)
+        while th0 < 1.5 and abs(s.surf("head", q * th0, ez, .011 * H)[0].x) < ex + r * 1.08: th0 += .02      # iri gözde (Seki) lastik camın içinden, gözün önünden başlamasın
+        if duz_:      # düz çerçevenin dış kenarından lastiğe kadar kulak
+            u = kr[0] if q > 0 else kr[18]; b0 = s.surf("head", q * (th0 + .06), ez, .012 * H)[0]; s.tube([u, u.lerp(b0, .5) + s.V((q * .006 * H, 0, 0)), b0], .012 * H, "las", wf, 8)
+        s.band("head", q * th0, q * math.pi, lambda th: ez + .015 * H * (abs(th) - th0) / math.pi, .034, "las", wf, .004, 36, .011, 5); p, n = s.surf("head", q * (th0 + .30), ez + .002 * H, .014 * H); s.ball(p, .021 * H, "tok", wf, 10, 6, (1, 1, .45), n)
     s.tube([face(x * ex * .30, ez + .010 * H * (1 - x * x), .016) for x in (-1, -.5, 0, .5, 1)], .0085 * H, "cer", wf, 8)
 
 
@@ -401,6 +413,31 @@ def hat_beanie(s):
 
 
 @item
+def hat_star_antenna(s):
+    """Yıldız anteni: bandı kubbeye yatar (hazır yay Seki'nin yassı başında havada kalıyordu, 27 Aralık 2026); tepesinde yay ve dolgun yıldız."""
+    d = s.d; H = s.H; V = s.V; d.duz("ban", "#B7A2EA", "#D3C6F6"); d.duz("yan", "#35BFD0", "#86E6EE"); d.duz("yay", "#CFEFF6", "#F4FDFF"); d.duz("yil", "#F6B62A", "#FFDF6E"); w = s.bas(); wf = lambda p: w
+    def uc(q):      # kulak ya da boynuz başlayınca bant orada biter
+        o = s.dome(0, 0)[0]
+        for k in range(1, 31):
+            p = s.dome(0, q * k * .046)[0]
+            if (p - o).length > .024 * H: return (k - 2) * .046
+            o = p
+        return 1.38
+    lim = max(.5, min(uc(-1), uc(1)))
+    for y, r, k_ in ((0, .0135, "ban"), (-.095, .0085, "yan"), (.095, .0085, "yan")): s.tube([s.dome(y * (1 - (k / 15 - 1) ** 8), (k / 15 - 1) * lim, .009 * H)[0] for k in range(31)], r * H, k_, wf, 9)
+    def yildiz(c, R, n, up):
+        t = up.cross(n).normalized(); u = n.cross(t).normalized(); pts = []
+        for j in range(9):
+            a = -math.pi / 2 + math.pi * j / 8; row = []
+            for i in range(30): q = (i * 5 / 30) % 1.0; m = 1 - .50 * (min(q, 1 - q) * 2) ** .85; th = i * TAU / 30; row.append(c + (t * math.sin(th) + u * math.cos(th)) * R * m * math.cos(a) + n * R * .34 * math.sin(a))
+            pts.append(row)
+        s.grid(pts, "yil", lambda i, j: (i / 30, j / 8), wf, lambda p: p - c, close=True)
+    for q in (-1, 1): p, n = s.dome(0, q * lim, .010 * H); s.ball(p + n * .004 * H, .027 * H, "yan", wf, 14, 8, (1, 1, .7), n); yildiz(p + n * .021 * H, .017 * H, n, V((0, 0, 1)))
+    p, n = s.dome(0, 0, .016 * H); e = V((.10, 0, 1)).normalized(); x = e.cross(V((0, 1, 0))).normalized(); y = x.cross(e).normalized(); s.ball(p, .020 * H, "yan", wf, 14, 7, (1, 1, .6), V((0, 0, 1)))
+    s.tube([p + e * (.012 + .112 * k / 66) * H + (x * math.cos(k * TAU * 5.5 / 66) + y * math.sin(k * TAU * 5.5 / 66)) * .0155 * H for k in range(67)], .0042 * H, "yay", wf, 6); yildiz(p + e * .163 * H, .050 * H, V((0, -1, 0)), e)
+
+
+@item
 def headphones(s):
     """Kulaklık: bandı başın üstüne yatar, yastıkları yan yüzeye oturur; üstünde küçük dalga."""
     d = s.d; H = s.H; d.duz("ban", "#F2788F", "#F58FA3"); d.duz("yas", "#E8657C", "#F58FA3"); d.duz("kap", "#F9A9A2", "#FFD2C9"); d.altin(); d.duz("dal", "#19B5C4", "#7FE3EA"); w = s.bas(); wf = lambda p: w; ez = s.eye[1]; lim = 1.38
@@ -410,7 +447,7 @@ def headphones(s):
         t = n.cross(s.V((0, 0, 1))).normalized(); u = t.cross(n).normalized(); s.tube([c + n * .052 * H + t * x * .019 * H + u * math.sin(x * 3.1) * .009 * H for x in (-1, -.66, -.33, 0, .33, .66, 1)], .0042 * H, "dal", wf, 6); s.tube([c + u * .055 * H + n * .006 * H, c + u * .080 * H - n * .004 * H], .0135 * H, "altin", wf, 8)
 
 
-def eyes(stage, H, zmin): import json, os; q = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "vucut.json")))[stage if stage.startswith("pet_") else "pet_13_" + stage]; return q["goz"][0], q["goz"][2]      # ölçü art/arkadas/olcu.py
+def eyes(stage, H, zmin): import json, os; q = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "vucut.json")))[stage if stage.startswith("pet_") else "pet_13_" + stage]; return q["goz"][0], q["goz"][2], q["gozr"]      # ölçü art/arkadas/olcu.py
 
 
 def build(sid, arm, body, z, stage, cats, giyinik):

@@ -24,6 +24,18 @@ namespace Pofi.UI
         public static bool Playing { get; private set; }
         /// <summary>Cümlenin ne kadarı söylendi (0..1): kaydı varsa sese, yoksa yazıya göre.</summary>
         public static float Progress => _current == null ? 1f : Audio.Voice.IsSpeaking(_current._full) ? Audio.Voice.PlayedPartOf(_current._full) : _current._typing && !_current._spoke ? Mathf.Clamp01(_current._shown / Mathf.Max(1f, _current._full.Length)) : 1f;
+        /// <summary>Film: altyazı bandının üst kenarı, ekranın ortasından aşağı (yarım yüksekliğe oran). iPad'de iki satırlık cümlede bant yükselir.</summary>
+        public static float Band
+        {
+            get
+            {
+                var p = _current; if (p == null || p._mode != Mode.Film || p._barBottom == null || p._box == null || Screen.height < 2) return Logic.Story.FilmFrame.Bottom;
+                var canvas = p._barBottom.GetComponentInParent<Canvas>(); var cam = canvas != null && canvas.renderMode != RenderMode.ScreenSpaceOverlay ? canvas.worldCamera : null;
+                var edge = RectTransformUtility.WorldToScreenPoint(cam, p._barBottom.position + p._barBottom.up * (FilmBar(p._box.sizeDelta.y) * p._barBottom.lossyScale.y));
+                return Mathf.Clamp(1f - 2f * edge.y / Screen.height, 0.45f, Logic.Story.FilmFrame.Bottom);
+            }
+        }
+        private static float FilmBar(float box) => Mathf.Max(144f, box + 8f);
         /// <summary>Şu an cümlesi okunan (yazılan) kişi; sustuysa null.</summary>
         public static string Talker => _current != null && !LineSaid ? _current._lastWho : null;
         /// <summary>Konuşan değişince (K: adadaki 3B adalı kendisi tepki verir).</summary>
@@ -107,7 +119,7 @@ namespace Pofi.UI
                 _go.gameObject.SetActive(false);
             }
             _text.horizontalOverflow = HorizontalWrapMode.Wrap;
-            _voice = VoiceButton.Attach(_box);   // sesli okuma hoparlörü kutunun köşesinde
+            _voice = VoiceButton.Attach(_box); _voice.Line = true;   // sesli okuma hoparlörü kutunun köşesinde
             _portrait = Ui.Rect(_root, "Portrait", new Vector2(0f, 0f), new Vector2(PortraitSize, PortraitSize));
             _portrait.pivot = new Vector2(0.5f, 0f);
             var pic = Ui.Rect(_portrait, "Pic", new Vector2(0.5f, 0f), new Vector2(PortraitSize * 0.8f, PortraitSize * 0.8f)); pic.pivot = new Vector2(0.5f, 0f);
@@ -128,7 +140,9 @@ namespace Pofi.UI
             else Ui.Panel(_name, Theme.Hex("#E14652"), 18f).raycastTarget = false;
             _plate = plate != null;
             _nameText = Ui.Label(_name, "", _th.Font(38), Color.white, new Vector2(0.5f, 0.5f), new Vector2(300f, 60f), FontStyle.Bold);
-            var skip = Ui.Button(_root, _th, _skipText, new Vector2(1f, 1f), new Vector2(200f, 72f), Finish, false, new Vector2(-150f, _mode == Mode.Cinema ? -55f : -150f), 34, false);
+            // filmde üst bandın içinde durur: resmin üstündeyken konuşanın gözüne biniyordu (iPad, 28 Aralık 2026). Geniş ekranda ekranın yuvarlak köşesinden içeride
+            var film = _mode == Mode.Film; var skip = Ui.Button(_root, _th, _skipText, new Vector2(1f, 1f), new Vector2(200f, film ? 64f : 72f), Finish, false, film ? new Vector2(Screen.width > Screen.height * 1.7f ? -220f : -150f, -36f) : new Vector2(-150f, _mode == Mode.Cinema ? -55f : -150f), film ? 32 : 34, false);
+            if (film && skip.targetGraphic != null) skip.targetGraphic.raycastPadding = new Vector4(-24f, -56f, -24f, -8f);      // bant ince, dokunma yeri parmak boyunda
             skip.transform.SetAsLastSibling();
         }
 
@@ -168,7 +182,7 @@ namespace Pofi.UI
         {
             if (_mode == Mode.Film && Hold != null && Hold()) { _queued = true; return; }   // sahnedeki hareket yarıda kesilmez
             if (_typing) { _typing = false; _shown = _full.Length; _text.text = _full; _wait = 0f; return; }
-            if (_go != null && _go.gameObject.activeSelf) return;   // son satır: tek düğme
+            if (_go != null && _i == _scene.Lines.Count - 1) return;   // son satır: tek düğme (ses sürerken düğme henüz görünmese de)
             if (_lineT < (_spoke ? StoryDirector.VoicedMinLine : StoryDirector.MinLineGap)) { _queued = true; return; }   // sessiz cümlede en az 3 sn
             Next();
         }
@@ -234,7 +248,7 @@ namespace Pofi.UI
         {
             var dt = Time.unscaledDeltaTime;
             _bars = Mathf.MoveTowards(_bars, 1f, dt / 0.35f);
-            if (_barTop != null) { var h = Mathf.SmoothStep(0f, 120f, _bars); _barTop.sizeDelta = new Vector2(0f, h * (_mode == Mode.Film ? 0.6f : 1f)); _barBottom.sizeDelta = new Vector2(0f, _mode == Mode.Film ? h / 120f * Mathf.Max(144f, _box.sizeDelta.y + 8f) : h); }
+            if (_barTop != null) { var h = Mathf.SmoothStep(0f, 120f, _bars); _barTop.sizeDelta = new Vector2(0f, h * (_mode == Mode.Film ? 0.6f : 1f)); _barBottom.sizeDelta = new Vector2(0f, _mode == Mode.Film ? h / 120f * FilmBar(_box.sizeDelta.y) : h); }
             _rise = Mathf.MoveTowards(_rise, 1f, dt / 0.35f);
             var k = 1f - Mathf.Pow(1f - _rise, 3f);
             var okti = _lastWho == "okti";
@@ -248,7 +262,7 @@ namespace Pofi.UI
             {
                 _shown += dt * 32f;   // saniyede 32 harf (konuşma hızına yakın)
                 var n = Mathf.Min(_full.Length, (int)_shown);
-                _text.text = _full.Substring(0, n);
+                if (_text.text.Length != n) _text.text = _full.Substring(0, n);
                 if (n >= _full.Length) _typing = false;
             }
             else

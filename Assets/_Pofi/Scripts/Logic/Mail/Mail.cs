@@ -67,6 +67,13 @@ namespace Pofi.Logic.Mail
 
         public static int UnreadCount(IEnumerable<MailMessage> all) => all?.Count(m => m.Unread) ?? 0;
 
+        /// <summary>Ekranda çizilecek mektuplar: en yeni 60; daha eskide okunmamış varsa oradan başlar (görülmeyen mektup okundu sayılmasın).</summary>
+        public static List<MailMessage> Shown(List<MailMessage> all, int newest = 60)
+        {
+            var from = Math.Max(0, all.Count - newest); var first = all.FindIndex(m => m.Unread);
+            return all.Skip(first >= 0 && first < from ? first : from).ToList();
+        }
+
         /// <summary>
         /// Haberi henüz verilmemiş okunmamış ebeveyn mektupları (1 Aralık listesi, Moyo Oyun 5: yeni mektubu adada Mavi haber verir).
         /// Her mektubun haberi bir kez; listede artık olmayan kimlikler kayıttan düşer (kayıt büyümez).
@@ -98,17 +105,21 @@ namespace Pofi.Logic.Mail
             var list = new List<MailMessage>();
             if (string.IsNullOrWhiteSpace(json) || json.Trim() == "null") return list;
             JArray a;
-            try { a = JArray.Parse(json); }
+            try { a = Services.JsonRows.Read(json); }
             catch (Newtonsoft.Json.JsonException) { return list; }
             foreach (var o in a.OfType<JObject>())
             {
-                list.Add(new MailMessage
+                try
                 {
-                    Id = (string)o["id"], Sender = (string)o["sender"], Kind = (string)o["kind"] ?? Text, Body = (string)o["body"],
-                    MediaPath = (string)o["media_path"], DurationMs = (int?)o["duration_ms"] ?? 0,
-                    CreatedAt = (DateTime?)o["created_at"] ?? DateTime.MinValue, ReadAt = (DateTime?)o["read_at"], FromName = (string)o["from_name"],
-                    FromAvatar = (string)o["from_avatar"],
-                });
+                    list.Add(new MailMessage
+                    {
+                        Id = (string)o["id"], Sender = (string)o["sender"], Kind = (string)o["kind"] ?? Text, Body = (string)o["body"],
+                        MediaPath = (string)o["media_path"], DurationMs = (int?)o["duration_ms"] ?? 0,
+                        CreatedAt = (DateTime?)o["created_at"] ?? DateTime.MinValue, ReadAt = (DateTime?)o["read_at"], FromName = (string)o["from_name"],
+                        FromAvatar = (string)o["from_avatar"],
+                    });
+                }
+                catch (Exception e) when (e is FormatException || e is InvalidCastException || e is OverflowException || e is ArgumentException) { }   // bozuk tek satır bütün kutuyu boşaltmasın
             }
             return list.OrderBy(m => m.CreatedAt).ToList();
         }

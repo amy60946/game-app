@@ -43,23 +43,25 @@ namespace Pofi.Screens
         /// <summary>Solda boya kutuları: duvarın lambrisi o renge boyanır (ücretsiz, geri alınır).</summary>
         private void Paints()
         {
+            var marks = new GameObject[HomeSet.Paints.Length]; void Mark() { for (var j = 0; j < marks.Length; j++) if (marks[j] != null) marks[j].SetActive(j == Mathf.Clamp(App.State.HomePaint, 0, marks.Length - 1)); }      // hangi rengin seçili olduğu görünür
             for (var i = 0; i < HomeSet.Paints.Length; i++)
             {
-                var k = i; var b = Candy.Round(Root, Theme.Hex(HomeSet.Paints[i][1]), null, 92f, new Vector2(0f, 0.5f), new Vector2(82f + 104f * (i % 2), 150f - 104f * (i / 2)), null); Ui.Panel(Ui.Rect(b.transform, "Paint", new Vector2(0.5f, 0.5f), new Vector2(62f, 62f)), Theme.Hex(HomeSet.Paints[i][1]), 31f).raycastTarget = false;
-                b.onClick.AddListener(() => { if (App.State.HomePaint == k) return; App.State.HomePaint = k; App.Stage.SetRoom(true, k); App.Save(); Audio.Sfx.Play(Audio.SfxKind.Splash); Bump.Play(b.transform, 0.3f); RealAssets.Play(App.Stage.Pet, "happy"); });
+                var k = i; var b = Candy.Round(Root, Theme.Hex(HomeSet.Paints[i][1]), null, 102f, new Vector2(0f, 0.5f), new Vector2(82f + 112f * (i % 2), 148f - 112f * (i / 2)), null); Ui.Panel(Ui.Rect(b.transform, "Paint", new Vector2(0.5f, 0.5f), new Vector2(70f, 70f)), Theme.Hex(HomeSet.Paints[i][1]), 35f).raycastTarget = false;
+                marks[i] = Ui.IconImage(b.transform, "ui_check", new Vector2(0.5f, 0.5f), 50f).gameObject; foreach (var g in marks[i].GetComponentsInChildren<Graphic>(true)) g.raycastTarget = false;
+                b.onClick.AddListener(() => { if (App.State.HomePaint == k) return; App.State.HomePaint = k; Mark(); App.Stage.SetRoom(true, k); App.Save(); Audio.Sfx.Play(Audio.SfxKind.Splash); Bump.Play(b.transform, 0.3f); RealAssets.Play(App.Stage.Pet, "happy"); });
             }
-            Candy.Ribbon(Root, T("decor.paint"), new Vector2(0f, 0.5f), new Vector2(134f, 236f), 60f, 26);
+            Mark(); Candy.Ribbon(Root, T("decor.paint"), new Vector2(0f, 0.5f), new Vector2(138f, 240f), 60f, 26);
         }
 
         private void Rebuild() => App.Stage.SetHomeItems(App.State.Home, Expanded);
         private void Fill()
         {
-            Ui.Clear(_tray); _firstItem = null; var free = HomeLayout.Unplaced(App.State, App.Data); if (free.Count == 0) { Ui.Label(_tray, T("decor.none"), Th.Font(34), InfoBar.Ink, new Vector2(0.5f, 0.5f), new Vector2(1000f, 150f), FontStyle.Bold); Tour(); return; }
+            Ui.Clear(_tray); _firstItem = null; var free = HomeLayout.Unplaced(App.State, App.Data); if (free.Count == 0) { Ui.Label(_tray, T("decor.none"), Th.Font(34), InfoBar.Ink, new Vector2(0.5f, 0.5f), new Vector2(760f, 150f), FontStyle.Bold, TextAnchor.MiddleCenter, new Vector2(-170f, 0f)); Candy.Pill(_tray, Candy.Green, T("wardrobe.to_shop"), new Vector2(0.5f, 0.5f), new Vector2(300f, 100f), new Vector2(400f, 0f), () => App.Open(AppPage.Shop), null, 34); Tour(); return; }
             var width = ((RectTransform)Root).rect.width - 240f; const float cell = 168f; var per = Mathf.Max(3, Mathf.FloorToInt((width - 200f) / cell)); var pages = (free.Count + per - 1) / per; _page = Mathf.Clamp(_page, 0, pages - 1); var shown = free.Skip(_page * per).Take(per).ToList();
             for (var i = 0; i < shown.Count; i++)
             {
-                var it = shown[i]; var r = Ui.Rect(_tray, it.Id, new Vector2(0.5f, 0.5f), new Vector2(150f, 176f), new Vector2((i - (shown.Count - 1) * 0.5f) * cell, 0f)); var hit = r.gameObject.AddComponent<Image>(); hit.color = new Color(1f, 1f, 1f, 0.004f); Ui.IconImage(r, it.Id, new Vector2(0.5f, 0.58f), 126f);
-                var label = Ui.Label(r, it.Name, Th.Font(22), InfoBar.Ink, new Vector2(0.5f, 0.09f), new Vector2(164f, 34f), FontStyle.Bold); label.resizeTextForBestFit = true; label.resizeTextMinSize = 14; label.resizeTextMaxSize = Th.Font(22); label.raycastTarget = false;
+                var it = shown[i]; var r = Ui.Rect(_tray, it.Id, new Vector2(0.5f, 0.5f), new Vector2(150f, 176f), new Vector2((i - (shown.Count - 1) * 0.5f) * cell, 0f)); var hit = r.gameObject.AddComponent<Image>(); hit.color = new Color(1f, 1f, 1f, 0.004f); Ui.IconImage(r, it.Id, new Vector2(0.5f, 0.63f), 118f);
+                var label = Ui.Label(r, it.Name, Th.Font(22), InfoBar.Ink, new Vector2(0.5f, 0.13f), new Vector2(162f, 58f), FontStyle.Bold); label.lineSpacing = 0.82f; label.resizeTextForBestFit = true; label.resizeTextMinSize = 19; label.resizeTextMaxSize = Th.Font(22); label.raycastTarget = false;
                 var d = r.gameObject.AddComponent<DragItem>(); d.Layer = Root; d.Dragging = pos => { if (_held == null) Grab(it.Id, true); if (_held == it.Id && _fromTray) Carry(pos); }; d.Cancelled = () => { if (_held == it.Id && _fromTray) Drop(); }; d.Dropped = pos => { if (_held == it.Id) Release(pos); return true; }; d.Tapped = () => _bubble.Say(T("decor.drag_it"), 4f); if (i == 0) _firstItem = r;
             }
             if (pages > 1) { if (_page > 0) Candy.Round(_tray, Candy.Blue, "ui_next", 86f, new Vector2(0f, 0.5f), new Vector2(56f, 0f), () => { _page--; Fill(); }).transform.localRotation = Quaternion.Euler(0f, 0f, 180f); if (_page < pages - 1) Candy.Round(_tray, Candy.Blue, "ui_next", 86f, new Vector2(1f, 0.5f), new Vector2(-56f, 0f), () => { _page++; Fill(); }); }
@@ -96,7 +98,7 @@ namespace Pofi.Screens
 
         private void Release(Vector2 pos)
         {
-            var id = _held; var ok = false; var first = false;
+            Carry(pos); var id = _held; var ok = false; var first = false;      // hedef son hareketten değil, bırakılan yerden
             if (_over.HasValue && !OverTray(pos))
             {
                 var (x, y) = _over.Value; var r = _fromTray ? HomeLayout.Place(App.State, App.Data.Item(id), x, y, Expanded) : HomeLayout.Move(App.State, id, x, y, Expanded); ok = r == PlaceResult.Ok; first = ok && _fromTray;
@@ -123,7 +125,7 @@ namespace Pofi.Screens
         {
             if (_coach != null) { _coach.Done(); _coach = null; } if (!_tour) return; if (_firstItem == null) { _bubble.Say(T("decor.tour_none"), 6f); return; }
             var it = _firstItem; Transform to = null; var best = float.MaxValue; foreach (var c in _cells) if (HomeLayout.At(App.State, c.Key.Item1, c.Key.Item2) == null) { var d = (c.Value.position - new Vector3(-1.4f, 0f, 0.4f)).sqrMagnitude; if (d < best) { best = d; to = c.Value; } } if (to == null) return; var cam = App.Stage.Camera; var target = to.position;
-            _coach = Coach.Show(Root, "tour_decor_place", T("decor.tour_pick"), TipGesture.Drag, () => RectTransformUtility.WorldToScreenPoint(null, it.position), () => cam.WorldToScreenPoint(target), 99, null, null, T("decor.tour_pick"), Ui.Icon(it.name)); Spotlight.ForDrag(_coach, () => RectTransformUtility.WorldToScreenPoint(null, it.position), () => cam.WorldToScreenPoint(target), 150f);
+            _coach = Coach.Show(Root, "tour_decor_place", T("decor.tour_pick"), TipGesture.Drag, () => Ui.ScreenOf(it), () => cam.WorldToScreenPoint(target), 99, null, null, T("decor.tour_pick"), Ui.Icon(it.name)); Spotlight.ForDrag(_coach, () => Ui.ScreenOf(it), () => cam.WorldToScreenPoint(target), 150f);
         }
 
         private void OnDisable() { if (_coach != null) _coach.Done(); if (_cellRoot != null) Destroy(_cellRoot.gameObject); if (_fromTray && _ghost != null) Destroy(_ghost.gameObject); if (App != null && App.Stage != null) App.Stage.EndPerform(); }

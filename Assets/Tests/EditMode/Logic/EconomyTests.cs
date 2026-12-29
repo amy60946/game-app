@@ -21,6 +21,36 @@ namespace Pofi.Tests.Logic
         }
 
         [Test]
+        public void Harcama_kesinlesirken_gelen_inci_kazanc_olarak_bildirilir()
+        {
+            var w = new Wallet { ServerCoins = 20 };
+            w.TrySpend("food_apple", 2, 3, "tx1", Now, out _);
+            w.Acknowledge("tx1", 24);                       // o arada ebeveyn onayladı: +10
+            Assert.AreEqual(14, w.ServerCoins, "fark sessizce yazılmaz");
+            Assert.AreEqual(10, w.ApplyServerSnapshot(24, null), "istiridye bu sayıyla açılır");
+            Assert.AreEqual(24, w.Available);
+
+            w.TrySpend("food_apple", 1, 3, "tx2", Now, out _);
+            w.Reject("tx2", 29);
+            Assert.AreEqual(5, w.ApplyServerSnapshot(29, null), "reddedilen harcamada da");
+            w.TrySpend("food_apple", 1, 3, "tx3", Now, out _);
+            w.Reject("tx3", 2);
+            Assert.AreEqual(2, w.Available, "sunucu daha azını söylüyorsa sunucu esastır");
+        }
+
+        [Test]
+        public void Bir_gun_geri_giden_takvim_seriyi_kirmaz_ikrami_yinelemez()
+        {
+            var s = new TaskStreak(); var d = new DateTime(2026, 12, 27, 1, 0, 0);
+            Assert.IsFalse(s.IsAlive(d), "hiç kaydı olmayanın serisi yok");
+            Assert.AreEqual(10, s.Record(d.AddDays(-1))); Assert.AreEqual(15, s.Record(d));
+            Assert.AreEqual(0, s.Record(d.AddHours(-6)), "batıya yolculuk: yerel tarih dün");
+            Assert.AreEqual(2, s.Count); Assert.IsTrue(s.IsAlive(d.AddDays(1))); Assert.IsFalse(s.IsAlive(d.AddDays(2)));
+            Assert.AreEqual(20, s.Record(d.AddDays(1)));
+            Assert.AreEqual(10, s.Record(d.AddDays(-30)), "saat çok geri alındıysa seri baştan başlar");
+        }
+
+        [Test]
         public void Cannot_overspend_including_pending()
         {
             var w = new Wallet { ServerCoins = 10 };

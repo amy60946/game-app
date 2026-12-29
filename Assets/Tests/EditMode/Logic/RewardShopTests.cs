@@ -106,7 +106,8 @@ namespace Pofi.Tests.Logic
             var book = new RewardBook { Spendable = 2 };
             var r = new RealReward { Id = "a", Cost = 5 };
             book.Rewards.Add(r); book.GoalId = "a";
-            Assert.AreEqual(3, book.StonesLeft(book.Goal));
+            Assert.AreEqual(3, book.StonesLeft(book.Goal)); book.GoalQuantity = 2; Assert.AreEqual(8, book.StonesLeft(book.Goal, book.GoalQuantity), "iki adetlik hedef");
+            Assert.IsTrue(book.CountOnce("i1")); Assert.IsFalse(book.CountOnce("i1"), "aynı istek iki kez sayılmaz"); Assert.IsTrue(book.CountOnce("i2"));
             book.Apply(new RewardsSnapshot { Spendable = 2 });
             Assert.IsNull(book.GoalId, "ödül kalkınca hedef düşer");
         }

@@ -3,7 +3,7 @@ Console'da elle yapılır (canlıya alma elle, kullanıcı kararı 2 Kasım 2026
 Sürüm testçilere hemen açılır. Uygulama Play'de henüz "taslak" ise Google buna izin vermez: o zaman taslak yüklenir, uyarı yazılır.
 Kimlik: PLAY_ACCESS_TOKEN ortam değişkeni (kısa ömürlü erişim jetonu; anahtar dosyası yok, docs/android/README.md 6).
 Kullanım: PLAY_ACCESS_TOKEN=… python3 play_upload.py <paket adı> <aab> [internal]
-Paketler: play-requirements.txt. Moyo, Moyo Mercek ve Moyo Oyun aynı betiği kullanır.
+Paketler: play-requirements.txt. Leikki, Leikki Mercek ve Leikki Oyun aynı betiği kullanır.
 """
 import os
 import socket

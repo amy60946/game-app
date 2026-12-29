@@ -9,7 +9,7 @@ namespace Pofi.World
     /// </summary>
     public static class HomeSet
     {
-        private const float Back = 3.1f, Half = 6.6f, Top = 3.9f; private const string Oak = "#9C6A3C", Dark = "#6E4526", Pale = "#C79A63", Rope = "#CDAE78", Brass = "#C9973E", Plaster = "#F1E1C2";
+        internal const float Back = 3.1f; private const float Half = 6.6f, Top = 3.9f; private const string Oak = "#9C6A3C", Dark = "#6E4526", Pale = "#C79A63", Rope = "#CDAE78", Brass = "#C9973E", Plaster = "#F1E1C2";
         private static Vector3 P(float x, float y, float z = 0f) => new Vector3(x, y, z);
         private static Vector2 Q(float r, float y) => new Vector2(r, y);
         private static readonly Quaternion Flat = Quaternion.Euler(90f, 0f, 0f);
@@ -18,7 +18,7 @@ namespace Pofi.World
         public static Transform Build(Transform parent, int paint = 0)
         {
             var root = new GameObject("HomeSet").transform; root.SetParent(parent, false);
-            Craft.Put(root, "home_floor3", Floor, null, false); Craft.Put(root, "home_walls", Walls, null, false); Paint(root, paint); Craft.Put(root, "home_rug3", Rug, null, false); foreach (var s in new[] { -1f, 1f }) { var w = Craft.Put(root, "home_window", Window, null, false); w.localPosition = P(2.45f * s, 1.92f, Back - 0.10f); }
+            Craft.Put(root, "home_floor3", Floor, null, false); Craft.Put(root, "home_walls", Walls, null, false); Paint(root, paint); Craft.Put(root, "home_rug3", Rug, null, false); foreach (var s in new[] { -1f, 1f }) { var real = Nature.On; var w = Craft.Put(root, real ? "home_window_r" : "home_window", c => Window(c, real), null, false); w.localPosition = P(2.45f * s, 1.92f, Back - 0.10f); if (real) Nature.View(w, P(0f, 0f, 0.05f), 0.66f); }
             var c = Craft.Put(root, "home_curtain", Curtains, Craft.Sail, false); c.localPosition = P(0f, 0f, Back - 0.24f); Craft.Put(root, "home_corner", Corner); Craft.Put(root, "home_shelves", Shelves); var plant = Craft.Put(root, "home_plant", Plant, Craft.Sail); plant.localPosition = P(3.65f, 0f, 2.35f); var plant2 = Craft.Put(root, "home_plant", Plant, Craft.Sail); plant2.localPosition = P(-5.55f, 0f, 1.9f); plant2.localRotation = Quaternion.Euler(0f, 140f, 0f); plant2.localScale = Vector3.one * 0.86f;
             for (var i = 0; i < 3; i++) { var l = Craft.Put(root, "home_lamp3", Lamp, null, false); l.localPosition = P(-1.55f + 1.55f * i + (i == 1 ? 0f : 0f), 3.52f, i == 1 ? 2.75f : 2.1f); l.gameObject.AddComponent<Swing>().Set(1.6f + 0.3f * i, 2.2f, i); } var g = Craft.Put(root, "home_garland", Garland, Craft.Sail, false); g.localPosition = P(0f, 0f, Back - 0.30f); return root;
         }
@@ -32,11 +32,13 @@ namespace Pofi.World
         private static void Walls(Craft c)
         {
             // üst: badana; hafif el işi dalgası, tavana doğru gölgelenir
-            c.With(Plaster, Craft.Cloth).Sheet(40, 12, (u, w) => P(Mathf.Lerp(-Half, Half, u), Mathf.Lerp(1.02f, Top, w), Back + 0.012f * Mathf.Sin(u * 61f) * Mathf.Sin(w * 17f)), new Vector2(13f, 3f), false, (u, w) => 1.02f - 0.30f * w * w - 0.10f * Mathf.Abs(u - 0.5f) * 2f, (u, w) => Color.Lerp(UI.Theme.Hex("#F6E8CB"), UI.Theme.Hex("#E6C99A"), w * 0.7f + 0.2f * Mathf.Abs(u - 0.5f)));
+            c.With(Plaster, Craft.Lime).Sheet(40, 12, (u, w) => P(Mathf.Lerp(-Half, Half, u), Mathf.Lerp(1.02f, Top, w), Back + 0.012f * Mathf.Sin(u * 61f) * Mathf.Sin(w * 17f)), new Vector2(13f, 3f), false, (u, w) => 1.02f - 0.30f * w * w - 0.10f * Mathf.Abs(u - 0.5f) * 2f, (u, w) => Color.Lerp(UI.Theme.Hex("#F6E8CB"), UI.Theme.Hex("#E6C99A"), w * 0.7f + 0.2f * Mathf.Abs(u - 0.5f)));
             c.With(Pale, Craft.Wood).Push(P(0f, 1.07f, Back - 0.075f)).Box(P(Half * 2f, 0.085f, 0.16f), 0.02f).Pop(); c.With(Dark, Craft.Wood).Push(P(0f, 0.07f, Back - 0.09f)).Box(P(Half * 2f, 0.16f, 0.07f), 0.018f).Pop();
             // direkler: yuvarlak gövde, halat bağ
             foreach (var x in new[] { -6.2f, -3.95f, -0.98f, 0.98f, 3.95f, 6.2f }) { c.With(Oak, Craft.Wood).Tube(new[] { P(x, -0.05f, Back - 0.10f), P(x + 0.03f, 1.3f, Back - 0.11f), P(x - 0.02f, 2.6f, Back - 0.10f), P(x, Top + 0.1f, Back - 0.10f) }, k => 0.115f + 0.012f * Mathf.Sin(k * 9f + x), 10); c.With(Rope, Craft.Weave); for (var i = 0; i < 4; i++) c.Push(P(x, 3.18f + 0.052f * i, Back - 0.10f), Flat).Ring(0.128f, 0.028f, 14, 6).Pop(); }
             c.With(Dark, Craft.Wood).Tube(new[] { P(-Half, 3.42f, Back - 0.16f), P(-2f, 3.45f, Back - 0.17f), P(2f, 3.42f, Back - 0.16f), P(Half, 3.45f, Back - 0.17f) }, k => 0.13f, 10);
+            // yan duvar tahtalarının arkası: aradan gök görünmez
+            foreach (var s in new[] { -1f, 1f }) c.With("#4A3220", Craft.Wood, 0.6f).Push(P(s * (Half + 0.10f), 1.9f, Back - 3.4f)).Box(P(0.03f, 4.1f, 7.4f), 0f).Pop();
             // tavan mertekleri: kameraya doğru gelir
             for (var i = 0; i < 6; i++) { var x = -5f + 2f * i; c.With(Oak, Craft.Wood, 0.86f).Tube(new[] { P(x, 3.60f, Back), P(x, 3.86f, 1.2f), P(x, 4.2f, -1.4f) }, k => 0.10f, 8); }
             foreach (var s in new[] { -1f, 1f }) for (var i = 0; i < 14; i++) { var z = Back - 0.24f - 0.46f * i; var k = H(i * 7 + (s > 0f ? 50 : 0)); c.With(Color.Lerp(UI.Theme.Hex("#B98A56"), UI.Theme.Hex("#D3A871"), k), Craft.Wood, 0.86f).Push(P(s * (Half + 0.04f), 1.9f, z)).Box(P(0.06f, 3.9f, 0.448f), 0.014f).Pop(); }
@@ -61,15 +63,15 @@ namespace Pofi.World
             c.With("#EAD7AC", Craft.Weave); for (var i = 0; i < 88; i++) { var t = i / 88f * 2f * Mathf.PI; var d = P(Mathf.Cos(t) * 1.16f, 0f, Mathf.Sin(t)); c.Tube(new[] { d * 1.20f + P(0f, 0.018f), d * (1.27f + 0.03f * H(i)) + P(0f, 0.012f), d * (1.33f + 0.04f * H(i + 3)) + P(0.02f * (H(i + 8) - 0.5f), 0.006f) }, k => 0.011f, 4, false, false); }
         }
 
-        private static void Window(Craft c)
+        private static void Window(Craft c, bool real)
         {
             // lombozun dışı: gök, bulut, deniz ve uzak ada (kendi ışığıyla aydınlık)
-            c.With("#FFFFFF", Craft.Paint, 1.02f, 0.42f).Sheet(44, 14, (u, w) => { var t = u * 2f * Mathf.PI; return P(Mathf.Cos(t) * 0.64f * w, Mathf.Sin(t) * 0.64f * w, 0.05f); }, Vector2.one, true, null, (u, w) =>
+            if (!real) c.With("#FFFFFF", Craft.Paint, 1.02f, 0.42f).Sheet(44, 14, (u, w) => { var t = u * 2f * Mathf.PI; return P(Mathf.Cos(t) * 0.64f * w, Mathf.Sin(t) * 0.64f * w, 0.05f); }, Vector2.one, true, null, (u, w) =>
             {
                 var t = u * 2f * Mathf.PI; float x = Mathf.Cos(t) * w, y = Mathf.Sin(t) * w; var sky = Color.Lerp(UI.Theme.Hex("#CDEBF4"), UI.Theme.Hex("#63B4E4"), Mathf.Clamp01(y * 0.9f + 0.1f)); var cloud = Mathf.Exp(-((x + 0.25f) * (x + 0.25f) * 9f + (y - 0.42f) * (y - 0.42f) * 46f)) + 0.8f * Mathf.Exp(-((x - 0.42f) * (x - 0.42f) * 16f + (y - 0.62f) * (y - 0.62f) * 60f)); sky = Color.Lerp(sky, Color.white, Mathf.Clamp01(cloud * 1.3f));
                 if (y > -0.10f) return sky; var sea = Color.Lerp(UI.Theme.Hex("#2A8FB6"), UI.Theme.Hex("#62CDCB"), Mathf.Clamp01((-0.10f - y) * 1.5f)); if (Mathf.Sin(y * 90f + Mathf.Sin(x * 9f) * 2f) > 0.82f) sea = Color.Lerp(sea, Color.white, 0.35f); return y < -0.72f ? UI.Theme.Hex("#EED9A4") : sea;
             });
-            c.With("#4F9A6A", Craft.Paint, 0.95f, 0.30f).Push(P(0.20f, -0.035f, 0.035f)).Ball(P(0.20f, 0.075f, 0.01f), 14, 6).Pop(); c.With("#7FB87A", Craft.Paint, 1f, 0.30f).Push(P(0.05f, -0.05f, 0.03f)).Ball(P(0.12f, 0.045f, 0.01f), 12, 6).Pop();
+            if (!real) { c.With("#4F9A6A", Craft.Paint, 0.95f, 0.30f).Push(P(0.20f, -0.035f, 0.035f)).Ball(P(0.20f, 0.075f, 0.01f), 14, 6).Pop(); c.With("#7FB87A", Craft.Paint, 1f, 0.30f).Push(P(0.05f, -0.05f, 0.03f)).Ball(P(0.12f, 0.045f, 0.01f), 12, 6).Pop(); }
             c.With(Oak, Craft.Wood).Ring(0.72f, 0.10f, 40, 9); c.With(Brass, Craft.Shine).Push(P(0f, 0f, -0.05f)).Ring(0.655f, 0.030f, 40, 7).Pop(); for (var i = 0; i < 8; i++) { var t = (i * 45f + 22f) * Mathf.Deg2Rad; c.Push(P(Mathf.Cos(t) * 0.735f, Mathf.Sin(t) * 0.735f, -0.095f)).Ball(P(0.030f, 0.030f, 0.018f), 8, 5).Pop(); }
             c.With(Pale, Craft.Wood); c.Push(P(0f, 0f, -0.01f)).Box(P(1.28f, 0.045f, 0.045f), 0.012f).Pop(); c.Push(P(0f, 0f, -0.01f)).Box(P(0.045f, 1.28f, 0.045f), 0.012f).Pop();
             // pervaz: saksı, kabuk, mum

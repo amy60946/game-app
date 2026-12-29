@@ -39,10 +39,12 @@ namespace Pofi.World
 
         private void Pond(Vector3 at)
         {
-            var t = new GameObject("pond").transform; t.SetParent(transform, false); t.localPosition = at; const float rx = 2.15f, rz = 1.45f;
+            var t = new GameObject("pond").transform; t.SetParent(transform, false); t.localPosition = at + Vector3.up * 0.22f; const float rx = 2.15f, rz = 1.45f;      // terasın çimi 0,34 m: su onun üstünde kalır (28 Aralık 2026: çim suyun içinden çıkıyordu)
             Craft.Put(t, "pond_rim", c =>
             {
-                var rnd = new System.Random(9); float R(float x, float y) => Mathf.Lerp(x, y, (float)rnd.NextDouble()); for (var i = 0; i < 30; i++) { var an = i / 30f * Mathf.PI * 2f; var s = new Vector3(R(0.22f, 0.32f), R(0.15f, 0.26f), R(0.18f, 0.26f)); var ph = R(0f, 9f); c.With(new[] { "#A9A296", "#8F8A83", "#BDB29C", "#989083" }[i % 4], Craft.Stone, R(0.85f, 1f)).Push(new Vector3(Mathf.Cos(an) * rx, 0.09f, Mathf.Sin(an) * rz), Quaternion.Euler(R(-10f, 10f), -an * Mathf.Rad2Deg + 90f, R(-10f, 10f)), s).Ball(Vector3.one, 14, 9, d => 1f + 0.09f * Mathf.Sin(d.x * 4f + ph) * Mathf.Cos(d.y * 5f + ph)).Pop(); if (i % 3 == 0) c.With("#6E8F3C", Craft.Cloth, 0.9f).Push(new Vector3(Mathf.Cos(an) * rx, 0.09f + s.y * 0.75f, Mathf.Sin(an) * rz), Quaternion.Euler(0f, i * 31f, 0f), new Vector3(s.x * 0.8f, 0.06f, s.z * 0.8f)).Ball(Vector3.one, 12, 6).Pop(); }
+                var rnd = new System.Random(9); float R(float x, float y) => Mathf.Lerp(x, y, (float)rnd.NextDouble()); c.With("#8B857C", Craft.Stone, 0.85f).Push(Vector3.zero, Quaternion.identity, new Vector3(rx, 1f, rz)).Lathe(new[] { new Vector2(1.10f, -0.34f), new Vector2(1.07f, -0.06f), new Vector2(1.01f, 0.09f), new Vector2(0.94f, 0.10f) }, 44).Pop();
+                for (var i = 0; i < 26; i++) { var an = (i + 0.5f) / 26f * Mathf.PI * 2f; var ph = R(0f, 9f); c.With(new[] { "#8F8A83", "#A39A8C", "#857F77" }[i % 3], Craft.Stone, R(0.75f, 0.9f)).Push(new Vector3(Mathf.Cos(an) * (rx + 0.10f), -0.10f, Mathf.Sin(an) * (rz + 0.10f)), Quaternion.Euler(R(-8f, 8f), -an * Mathf.Rad2Deg + 90f, R(-8f, 8f)), new Vector3(R(0.28f, 0.36f), R(0.18f, 0.24f), R(0.20f, 0.26f))).Ball(Vector3.one, 14, 9, d => 1f + 0.09f * Mathf.Sin(d.x * 4f + ph) * Mathf.Cos(d.y * 5f + ph)).Pop(); }
+                for (var i = 0; i < 30; i++) { var an = i / 30f * Mathf.PI * 2f; var s = new Vector3(R(0.22f, 0.32f), R(0.15f, 0.26f), R(0.18f, 0.26f)); var ph = R(0f, 9f); c.With(new[] { "#A9A296", "#8F8A83", "#BDB29C", "#989083" }[i % 4], Craft.Stone, R(0.85f, 1f)).Push(new Vector3(Mathf.Cos(an) * rx, 0.09f, Mathf.Sin(an) * rz), Quaternion.Euler(R(-10f, 10f), -an * Mathf.Rad2Deg + 90f, R(-10f, 10f)), s).Ball(Vector3.one, 14, 9, d => 1f + 0.09f * Mathf.Sin(d.x * 4f + ph) * Mathf.Cos(d.y * 5f + ph)).Pop(); if (i % 4 == 0) c.With("#5D7838", Craft.Cloth, 0.85f).Push(new Vector3(Mathf.Cos(an) * rx, 0.09f + s.y * 0.75f, Mathf.Sin(an) * rz), Quaternion.Euler(0f, i * 31f, 0f), new Vector3(s.x * 0.5f, 0.07f, s.z * 0.62f)).Ball(Vector3.one, 12, 6).Pop(); }
                 c.With("#2F6E6B", Craft.Stone, 0.7f).Push(new Vector3(0f, 0.012f, 0f), Quaternion.identity, new Vector3(rx, 0.01f, rz)).Ball(Vector3.one, 36, 6).Pop();
                 // nilüfer yaprakları ve çiçekleri
                 foreach (var (x, z, r, fl) in new[] { (-1.1f, 0.35f, 0.30f, true), (-0.75f, 0.72f, 0.22f, false), (1.15f, -0.45f, 0.32f, true), (0.72f, -0.80f, 0.20f, false), (-1.35f, -0.30f, 0.20f, false), (1.45f, 0.30f, 0.24f, false) })
@@ -52,7 +54,7 @@ namespace Pofi.World
                 // sazlar
                 for (var i = 0; i < 9; i++) { var p = new Vector3(-1.75f + R(-0.2f, 0.2f), 0.05f, 0.75f + R(-0.25f, 0.2f)); var h = R(0.7f, 1.15f); c.With("#5E8F3A", Craft.Cloth).Leaf(p, new Vector3(R(-0.25f, 0.25f), 1f, R(-0.2f, 0.2f)), Vector3.forward, h, 0.05f, 0.25f, 5); if (i % 3 == 0) c.With("#8A5A34", Craft.Cloth).Push(p + Vector3.up * h * 0.95f, Quaternion.identity, new Vector3(0.035f, 0.12f, 0.035f)).Ball(Vector3.one, 9, 7).Pop().Tube(p, p + Vector3.up * h * 0.9f, 0.010f, 0.008f, 5); }
             }, Craft.Sail);
-            _pond = Craft.Make(2f, 0f); _water = Craft.Put(t, "pond_water", c => { c.Kind = Craft.Shine; c.Light = 0.12f; c.Sheet(44, 7, (u, w) => { var q = u * Mathf.PI * 2f; return new Vector3(Mathf.Cos(q) * rx * 0.97f * w, 0.115f + 0.004f * Mathf.Sin(q * 6f + w * 12f), Mathf.Sin(q) * rz * 0.97f * w); }, new Vector2(4f, 1.6f), true, null, (u, w) => Color.Lerp(UI.Theme.Hex("#2E8E93"), UI.Theme.Hex("#8ED6C6"), w * w)); }, _pond, false);
+            _pond = Craft.Make(2f, 0f); _water = Craft.Put(t, "pond_water", c => { c.Kind = Craft.Shine; c.Light = 0.12f; c.Sheet(44, 7, (u, w) => { var q = u * Mathf.PI * 2f; return new Vector3(Mathf.Cos(q) * rx * 0.97f * w, 0.115f + 0.004f * w * Mathf.Sin(q * 6f + w * 12f), Mathf.Sin(q) * rz * 0.97f * w); }, new Vector2(4f, 1.6f), true, null, (u, w) => Color.Lerp(UI.Theme.Hex("#2E8E93"), UI.Theme.Hex("#8ED6C6"), w * w)); }, _pond, false);
             for (var i = 0; i < 5; i++) { var k = Craft.Put(t, "koi" + i % 3, c => { var h = new[] { "#FF7A35", "#FFFFFF", "#FFC23A" }[i % 3]; c.Kind = Craft.Shine; c.Light = 0f; c.Shade = 1f; c.Sheet(12, 12, (u, w) => { var q = u * Mathf.PI * 2f; var r = 0.062f * Mathf.Sqrt(Mathf.Max(0f, Mathf.Sin(Mathf.Clamp01(w * 0.93f + 0.03f) * Mathf.PI))); return new Vector3(Mathf.Cos(q) * r, Mathf.Sin(q) * r * 0.55f, 0.19f - w * 0.38f); }, new Vector2(0.4f, 0.4f), false, null, (u, w) => Mathf.Sin(w * 11f + u * 6f + i) > 0.35f ? Color.white : UI.Theme.Hex(h)); foreach (var s in new[] { -1f, 1f }) c.With(h, Craft.Cloth).Leaf(new Vector3(0f, 0f, -0.17f), new Vector3(s * 0.45f, 0f, -1f), Vector3.up, 0.16f, 0.06f, 0f, 3).Leaf(new Vector3(s * 0.04f, 0f, 0.07f), new Vector3(s, 0f, -0.6f), Vector3.up, 0.10f, 0.045f, 0f, 3); }, Craft.Sail, false); _koi.Add((k, 0.45f + 0.17f * i, (i % 2 == 0 ? 1f : -1f) * (0.32f + 0.05f * i), i * 1.7f)); }
         }
 
@@ -106,12 +108,18 @@ namespace Pofi.World
             var hex = FestivalProps.Lane[kind]; var t = Craft.Put(transform, "banner" + kind, c =>
             {
                 c.With("#8C2F22", Craft.Wood).Tube(new Vector3(0f, -0.2f, 0f), new Vector3(0f, 3.7f, 0f), 0.06f, 0.045f, 10).Tube(new Vector3(-0.08f, 3.45f, 0f), new Vector3(0.92f, 3.52f, 0f), 0.030f, 0.026f, 8); c.With("#E8B24A", Craft.Shine).Push(Vector3.up * 3.77f).Ball(Vector3.one * 0.085f, 14, 9).Pop(); c.With("#A9A296", Craft.Stone).Push(Vector3.up * 0.05f).Box(new Vector3(0.4f, 0.22f, 0.4f), 0.05f).Pop();
-                c.Kind = Craft.Cloth; c.Light = 0f; c.Shade = 1f; Color F(float u, float w)
+                c.Kind = Craft.Cloth; c.Light = 0f; c.Shade = 1f; Color red = UI.Theme.Hex(hex), cream = UI.Theme.Hex("#FFF1D2"), hem = UI.Theme.Hex("#F3D9A0"), wave = Color.Lerp(red, Color.white, 0.55f);
+                // desen kenarı bir ilmek boyunca yumuşak geçer: keskin eşik ağın karelerini basamak basamak gösteriyordu (28 Aralık 2026)
+                float In(float d) => Mathf.Clamp01(0.5f - d / 0.022f);
+                Color F(float u, float w)
                 {
-                    if (u < 0.07f || u > 0.93f || w < 0.03f || w > 0.97f) return UI.Theme.Hex("#F3D9A0"); float x = (u - 0.5f) * 0.78f, y = 1.2f - w * 2.5f; var r = Mathf.Sqrt(x * x + (y - 0.55f) * (y - 0.55f)); if (r < 0.26f && r > 0.20f) return UI.Theme.Hex("#FFF1D2"); if (r < 0.20f) { var wv = 0.55f + 0.045f * Mathf.Sin(x * 24f); return y < wv ? UI.Theme.Hex("#FFF1D2") : UI.Theme.Hex(hex); }
-                    if (w > 0.60f) { var q = Mathf.Repeat(w * 13f + 0.35f * Mathf.Sin(u * 12.566f), 1f); return q < 0.34f ? Color.Lerp(UI.Theme.Hex(hex), Color.white, 0.55f) : UI.Theme.Hex(hex); } return UI.Theme.Hex(hex);
+                    float x = (u - 0.5f) * 0.78f, y = 0.65f - w * 2.5f; var r = Mathf.Sqrt(x * x + y * y);
+                    var k = Mathf.Max(In(Mathf.Abs(r - 0.23f) - 0.03f), In(r - 0.23f) * In(y - 0.045f * Mathf.Sin(x * 24f)));
+                    var q = Mathf.Repeat(w * 13f + 0.35f * Mathf.Sin(u * 12.566f) + 0.33f, 1f) - 0.5f; var s = In((Mathf.Abs(q) - 0.17f) * 0.192f) * In((0.60f - w) * 2.5f);
+                    var side = Mathf.Min(Mathf.Min(u, 1f - u) * 0.78f - 0.055f, Mathf.Min(w, 1f - w) * 2.5f - 0.075f);
+                    return Color.Lerp(Color.Lerp(Color.Lerp(red, wave, s), cream, k), hem, In(side));
                 }
-                c.Sheet(40, 90, (u, w) => new Vector3(0.05f + u * 0.78f, 3.40f - w * 2.5f, 0.05f * Mathf.Sin(w * 5f + u * 2f) * w), new Vector2(0.78f, 2.5f), false, null, F);
+                c.Sheet(52, 130, (u, w) => new Vector3(0.05f + u * 0.78f, 3.40f - w * 2.5f, 0.05f * Mathf.Sin(w * 5f + u * 2f) * w), new Vector2(0.78f, 2.5f), false, null, F);
             }, Craft.Sail); t.localPosition = at; t.localRotation = Quaternion.Euler(0f, kind == 0 ? 180f : 0f, 0f);
         }
 
@@ -148,7 +156,7 @@ namespace Pofi.World
         private void Update()
         {
             var dt = Time.deltaTime; _t += dt; _ring = Mathf.MoveTowards(_ring, 0f, dt / 4.5f); if (_bell != null) _bell.localRotation = Quaternion.Euler(Mathf.Sin(_t * 5.2f) * 9f * _ring * _ring + Mathf.Sin(_t * 0.8f) * 0.6f, 0f, 0f);
-            foreach (var (k, r, s, p) in _koi) { var a = _t * s + p + 0.35f * Mathf.Sin(_t * 0.4f + p); var pos = new Vector3(Mathf.Cos(a) * r * 1.55f, 0.105f, Mathf.Sin(a) * r); var d = new Vector3(-Mathf.Sin(a) * 1.55f, 0f, Mathf.Cos(a)) * Mathf.Sign(s); k.localPosition = pos; k.localRotation = Quaternion.LookRotation(d) * Quaternion.Euler(0f, Mathf.Sin(_t * 6f + p) * 9f, 0f); }
+            foreach (var (k, r, s, p) in _koi) { var a = _t * s + p + 0.35f * Mathf.Sin(_t * 0.4f + p); var pos = new Vector3(Mathf.Cos(a) * r * 1.55f, 0.123f, Mathf.Sin(a) * r); var d = new Vector3(-Mathf.Sin(a) * 1.55f, 0f, Mathf.Cos(a)) * Mathf.Sign(s); k.localPosition = pos; k.localScale = new Vector3(1f, 0.3f, 1f); k.localRotation = Quaternion.LookRotation(d) * Quaternion.Euler(0f, Mathf.Sin(_t * 6f + p) * 9f, 0f); }
             if (_pipe != null) { var q = Mathf.Repeat(_t, 6.5f); var tilt = q < 4.6f ? Mathf.Lerp(-18f, -8f, q / 4.6f) : q < 5.0f ? Mathf.Lerp(-8f, 34f, (q - 4.6f) / 0.4f) : q < 5.7f ? 34f : Mathf.Lerp(34f, -18f, (q - 5.7f) / 0.35f); _pipe.localRotation = Quaternion.Euler(0f, 0f, -Mathf.Clamp(tilt, -18f, 34f)); }
         }
     }

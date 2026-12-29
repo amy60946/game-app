@@ -26,25 +26,24 @@ namespace Pofi.Logic.Profile
         public bool VoiceAlwaysOn { get; }          // A: her metin sesli, kapatılamaz
         public bool VoiceDefaultOn { get; }
         public bool SubtitlesDefaultOn { get; }
-        public float MiniGameDifficulty { get; }    // 0..1
         public int DailyXpCap { get; }
         public float ButtonScale { get; }
 
         private AgeBandProfile(AgeBand band, string theme, bool voiceAlways, bool voiceDefault, bool subs,
-            float difficulty, int xpCap, float buttonScale)
+            int xpCap, float buttonScale)
         {
             Band = band; Theme = theme; VoiceAlwaysOn = voiceAlways; VoiceDefaultOn = voiceDefault;
-            SubtitlesDefaultOn = subs; MiniGameDifficulty = difficulty; DailyXpCap = xpCap; ButtonScale = buttonScale;
+            SubtitlesDefaultOn = subs; DailyXpCap = xpCap; ButtonScale = buttonScale;
         }
 
         public static AgeBandProfile For(AgeBand band)
         {
             switch (band)
             {
-                case AgeBand.K: return new AgeBandProfile(band, "rounded_icons", true, true, true, 0.2f, 200, 1.3f);
-                case AgeBand.A: return new AgeBandProfile(band, "rounded_icons", true, true, true, 0.3f, 250, 1.25f);
-                case AgeBand.B: return new AgeBandProfile(band, "balanced", false, true, true, 0.6f, 300, 1.0f);
-                case AgeBand.C: return new AgeBandProfile(band, "compact", false, false, true, 0.85f, 350, 0.9f);
+                case AgeBand.K: return new AgeBandProfile(band, "rounded_icons", true, true, true, 200, 1.3f);
+                case AgeBand.A: return new AgeBandProfile(band, "rounded_icons", true, true, true, 250, 1.25f);
+                case AgeBand.B: return new AgeBandProfile(band, "balanced", false, true, true, 300, 1.0f);
+                case AgeBand.C: return new AgeBandProfile(band, "compact", false, false, true, 350, 0.9f);
                 default: throw new ArgumentOutOfRangeException(nameof(band));
             }
         }

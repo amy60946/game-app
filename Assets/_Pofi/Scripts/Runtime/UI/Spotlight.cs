@@ -110,7 +110,7 @@ namespace Pofi.UI
             s._group = root.gameObject.AddComponent<CanvasGroup>(); s._group.blocksRaycasts = false; s._group.interactable = false; s._group.alpha = 0f;
             s._dyn = new Texture2D(DynW, DynH, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear, name = "spot_dyn" };
             s._px = new Color32[DynW * DynH];
-            var raw = Ui.Fill(root, "Dim").gameObject.AddComponent<RawImage>(); raw.texture = s._dyn; raw.raycastTarget = false;
+            var raw = Ui.Fill(root, "Dim").gameObject.AddComponent<RawImage>(); raw.texture = s._dyn; raw.raycastTarget = false; Bleed.On(raw);
             s._hole = Ui.Rect(root, "NoHole", Vector2.zero, Vector2.zero);
             s._ring = Ui.Rect(root, "Ring", new Vector2(0f, 0f), new Vector2(radius * 2.2f, radius * 2.2f));
             var ri = s._ring.gameObject.AddComponent<RawImage>(); ri.texture = RingTex(); ri.raycastTarget = false; ri.color = new Color(1f, 0.9f, 0.45f, 0.9f);
@@ -157,8 +157,8 @@ namespace Pofi.UI
         private void Place()
         {
             if (_target == null) return;
-            var k = _root.rect.width / Mathf.Max(1f, UnityEngine.Screen.width);
-            var sp = _target() * k;
+            // kök güvenli alanın içinde olabilir (çentikli iPhone): ekran noktası kökün kendi ölçüsüne çevrilir; yalnız oranla çarpılınca ışık hedefin soluna/altına kayıyordu (27 Aralık 2026)
+            var sp = SafeArea.FromBottomLeft(_root, _target());
             _hole.anchoredPosition = sp;
             _ring.anchoredPosition = sp;
         }

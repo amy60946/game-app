@@ -34,6 +34,40 @@ namespace Pofi.Tests.Logic
         private DateTime _now = new DateTime(2026, 11, 2, 10, 0, 0, DateTimeKind.Utc);
         private Telemetry New() => new Telemetry(() => _now);
 
+        private sealed class SlowSink : ITelemetrySink
+        {
+            public TaskCompletionSource<TelemetrySend> Session = new TaskCompletionSource<TelemetrySend>(), Send = new TaskCompletionSource<TelemetrySend>();
+            public int Sessions;
+            public Task<TelemetrySend> SessionAsync(string platform, string version, CancellationToken ct = default) { Sessions++; return Session.Task; }
+            public Task<TelemetrySend> SendAsync(IReadOnlyList<TelemetryEvent> events, string platform, string version, CancellationToken ct = default) => Send.Task;
+        }
+
+        [Test]
+        public async Task Gonderim_surerken_gelen_sayi_kaybolmaz()
+        {
+            var t = New(); var k = new SlowSink(); k.Session.SetResult(TelemetrySend.Sent);
+            t.Track("care.feed");
+            var run = t.FlushAsync(k, "ios", "1");
+            t.Track("care.feed"); t.Track("care.feed");
+            Assert.AreEqual(2, t.Queued, "yoldaki satıra eklenmez, yeni satır açılır");
+            var son = new Sink(); k.Send.SetResult(TelemetrySend.Retry); await run;
+            await t.FlushAsync(son, "ios", "1");
+            Assert.AreEqual(3, son.Batches.SelectMany(b => b).Sum(e => e.Props != null && e.Props.TryGetValue("n", out var n) ? (int)n : 1));
+        }
+
+        [Test]
+        public async Task Oturum_bildirimi_beklerken_acilan_yeni_oturum_da_bildirilir()
+        {
+            var t = New(); var k = new SlowSink();
+            t.Track("care.feed");
+            var run = t.FlushAsync(k, "ios", "1");
+            t.Restart(); t.Track("screen.map");
+            k.Session.SetResult(TelemetrySend.Sent); await run;
+            var son = new Sink(); await t.FlushAsync(son, "ios", "1");
+            Assert.AreEqual(1, son.Sessions, "yeni oturum sunucuya hiç yazılmamış olmasın");
+            Assert.AreEqual(0, t.Queued);
+        }
+
         [Test]
         public void Olay_adi_bicime_uymazsa_dusurulur()
         {
@@ -150,9 +184,9 @@ namespace Pofi.Tests.Logic
         {
             var t = New();
             t.GameStarted(UsageNames.Game(AppPage.MiniGame, "swim"));
-            t.GameStarted(UsageNames.Game(AppPage.Cards, "swim"));
+            t.GameStarted(UsageNames.Game(AppPage.Festival, "swim"));
             Assert.IsTrue(t.Pending.All(e => e.Event == "game.play" && e.Props.Count == 1));
-            CollectionAssert.AreEqual(new[] { "swim", "cards" }, t.Pending.Select(e => e.Props["game"]));
+            CollectionAssert.AreEqual(new[] { "swim", "festival" }, t.Pending.Select(e => e.Props["game"]));
             Assert.AreEqual("dive", UsageNames.Game(AppPage.MiniGame, "dive_lake"));
         }
 

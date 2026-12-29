@@ -1,0 +1,26 @@
+"""Konuşma köşesinden çıkan yapraklar → Resources/UI/leaf_corner.png (512 × 512, sol alt köşe dolu) (26 Aralık 2026)
+bl.sh arayuz/kose.py <çıktı>"""
+import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from masa import *
+def devetabani(kok, uc, en, sar=(0, 0), N=7, toh=0, y0=-.3, renk=('3f8f2c', '153f12', '9fce6a'), yarik=True, sark=.30):
+    """deve tabanı yaprağı: yürek biçimi, kenardan ortaya yırtmaçlar, mumlu yüzey, açık damarlar"""
+    n, m = 420, 141; a, b = np.array([kok[0], y0, kok[1]]), np.array([uc[0], y0 + .10, uc[1]]); o = (a + b) / 2 + np.array([sar[0], -sark, sar[1]]); c = cr([a, o, b], n); T = np.gradient(c, axis=0); T /= np.linalg.norm(T, axis=1, keepdims=True); L = np.linalg.norm(np.diff(c, axis=0), axis=1).sum(); S = np.cross(T, [0, -1., 0]); S /= np.linalg.norm(S, axis=1, keepdims=True); U_ = np.cross(S, T); U_ *= np.sign(-U_[:, 1:2])
+    t = np.linspace(0, 1, n)[:, None]; v = np.linspace(-1, 1, m)[None]; k = np.abs(v); w = en * (np.sin(np.pi * np.clip(t, 0, 1) ** .62) ** .72 * (1 - .18 * t)); f = t * N + h1(np.array([toh]), 1)[0]; dalga = .035 * en * np.sin(f * 2 * np.pi) * k ** 1.2
+    P = c[:, None] + (w * v)[..., None] * S[:, None] + (.42 * w * k ** 1.2 - .30 * en * (1 - t) ** 3 * k)[..., None] * T[:, None] + (-.26 * w * k ** 2 + .10 * w * np.sin(k * np.pi) + dalga)[..., None] * U_[:, None]
+    F = np.arange(n * m).reshape(n, m); q = np.stack([F[:-1, :-1], F[1:, :-1], F[1:, 1:], F[:-1, 1:]], -1); kk = np.broadcast_to(np.abs(v[:, :-1] + 1 / (m - 1)), (n - 1, m - 1)); ff = np.broadcast_to(f[:-1] + .5 / n, (n - 1, m - 1)) + (np.sign(v[:, :-1]) * .21) + .10 * kk; p = np.abs(ff - np.floor(ff) - .5)
+    dol = p > np.clip((kk - .40) / .60, 0, 1) ** .55 * .17 + (.004 if yarik else -1) * (kk > .42) if yarik else np.ones_like(p, bool)
+    if yarik: dol &= ~((np.hypot((ff - np.floor(ff) - .02) * 1.2, (kk - .25) * 1.6) < .085) & (kk > .1) & (np.broadcast_to(t[:-1], kk.shape) < .72) & (np.broadcast_to(t[:-1], kk.shape) > .22))
+    q = q[dol]; me = bpy.data.meshes.new('dt'); me.from_pydata(P.reshape(-1, 3).tolist(), [], q.tolist()); ob = bpy.data.objects.new('dt', me); bpy.context.scene.collection.objects.link(ob); lo = q.reshape(-1); uv = me.uv_layers.new(); uv.data.foreach_set('uv', np.c_[np.broadcast_to(t, (n, m)).reshape(-1)[lo], np.broadcast_to(v, (n, m)).reshape(-1)[lo] * .5 + .5].astype(np.float32).reshape(-1)); me.shade_smooth()
+    bas = float(h1(np.array([toh]), 1)[0])
+    def mt(a):
+        u, w_ = a('SeparateXYZ', 0, i0=a.yer(tip='UV')), a('SeparateXYZ', 1, i0=a.yer(tip='UV')); k = a.mat('ABSOLUTE', a.mat('MULTIPLY_ADD', w_, 2., -1.)); sg = a.mat('SIGN', a.mat('SUBTRACT', w_, .5)); f = a.mat('ADD', a.mat('MULTIPLY_ADD', u, float(N), bas), a.mat('ADD', a.mat('MULTIPLY', sg, .21), a.mat('MULTIPLY', k, .10))); d = a.mat('ABSOLUTE', a.mat('SUBTRACT', a.mat('FRACT', a.mat('ADD', f, .5)), .5)); y = a.ramp(d, (.012, .8), (.045, 0.)); o = a.ramp(k, (.012, 1.), (.045, 0.)); g = a.gur(1.4, 6); in_ = a.mat('SINE', a.mat('MULTIPLY', d, 95.))
+        c = a.kar(a.ramp(g, (.30, 0.), (.70, 1.)), renk[1], renk[0]); c = a.kar(a.ramp(k, (.0, 0.), (1., .30)), c, renk[1]); c = a.kar(a.ramp(d, (.05, .22), (.40, 0.)), c, renk[2]); c = a.kar(y, c, renk[2]); c = a.kar(o, c, 'c9df98'); h = a.mat('ADD', a.mat('MULTIPLY', y, -.8), a.mat('ADD', a.mat('MULTIPLY', o, 1.1), a.mat('MULTIPLY', in_, .045)))
+        return dict(Base_Color=c, Normal=a.kab(h, .55, .018, a.kab(a.gur(5, 5), .16, .05)))
+    me.materials.append(M('devet', mt, Roughness=.30, Coat_Weight=.55, Coat_Roughness=.16, Subsurface_Weight=.14, Subsurface_Scale=.05, Subsurface_Radius=(.5, 1., .2))); duzenle(ob, 'SOLIDIFY', thickness=.008, offset=0.); boru(c[:int(n * .96)], np.linspace(.030, .006, int(n * .96)) * en * 1.1, et('a8c56c', '6f9440', .4, .2, .5)); return ob
+if __name__ == '__main__':
+    temiz(); AC, KO = ('4f9c1e', '1f5a10', 'b4d870'), ('1f6a22', '08280c', '74b054')
+    devetabani((-1.35, -.75), (-1.42, 1.62), .52, (-.10, .1), 7, 1, .30, KO, False, .22); devetabani((-1.9, -1.0), (-1.72, 1.02), .55, (.05, 0), 7, 2, .02, ('378422', '103e0e', '94c864'), False, .22); devetabani((-1.0, -1.2), (.36, .55), .40, (0, .1), 6, 3, .22, KO, False, .16)
+    egrelti((-1.15, -1.3), (-.82, 1.18), (-.06, 0), .40, 32, 3, .12, 0); egrelti((-.9, -1.55), (1.22, -.86), (0, .22), .40, 34, 4, -.05, 1)
+    devetabani((-.9, -1.95), (1.66, -1.52), .40, (0, .16), 7, 5, .04, KO, False, .16); devetabani((-1.55, -1.35), (.10, .02), .70, (-.10, .16), 6, 6, -.34, AC, True, .30); devetabani((-1.1, -2.0), (1.02, -1.42), .56, (0, .10), 6, 7, -.42, ('2f7f1c', '0d340b', '8cc258'), True, .26); palmiye((-2.0, -2.1), (.10, -2.02), (0, .16), .42, 24, 4, -.62, 1)
+    devetabani((-1.7, -2.3), (-2.2, -.55), .50, (0, 0), 6, 8, -.10, KO, False, .2); devetabani((-1.9, -2.2), (-.6, -1.30), .50, (0, .1), 6, 9, -.30, ('378422', '103e0e', '94c864'), False, .2)
+    ebegumeci(-1.24, -1.12, .43, 14); plumeria(-1.68, -.74, .30, 20, -.72); plumeria(-.70, -1.62, .30, 44, -.80, (12, 0, -8)); isik(.95); malzeme.BAKIS = ('Standard', 'None'); bpy.context.scene.render.film_transparent = True; foto(f'{ARG[0]}/leaf_corner.png', int(os.environ.get('EN', 512)), int(os.environ.get('EN', 512)), 4., int(os.environ.get('ORN', 96)), .04, 110, (0, 0, 0), .0)

@@ -1,0 +1,11 @@
+// Gölge haritasının karşılaştırmalı okunması bazı aygıtlarda çalışmaz (iPhone simülatörü): açılışta küçük bir sahneyle denenir,
+// olmuyorsa aynı görünümü veren düz okumaya geçilir. Malzemeler derlenmeden önce çağrılmalı.
+import * as T from 'three';
+const BASIT = /* glsl */`{ float a_ = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) * 6.2831853, t_ = 0.; vec2 y_ = max(shadowRadius, .8) * 1.35 / shadowMapSize;
+  for (int i = 0; i < 9; i++) { float q_ = a_ + float(i) * 2.39996323; t_ += step(shadowCoord.z, textureLod(shadowMap, shadowCoord.xy + vec2(cos(q_), sin(q_)) * sqrt((float(i) + .5) / 9.) * y_, 0.).r); } shadow = t_ / 9.; }`;
+export function golgeSec(r) {
+  r.shadowMap.type = T.PCFShadowMap; const s = new T.Scene(), k = new T.OrthographicCamera(-1, 1, 1, -1, .1, 10), l = new T.DirectionalLight(0xffffff, 3), h = new T.WebGLRenderTarget(4, 4), b = new Uint8Array(4); k.position.set(0, 0, 5);
+  l.position.set(0, 0, 5); l.castShadow = true; l.shadow.mapSize.set(64, 64); const c = l.shadow.camera; c.left = c.bottom = -2; c.right = c.top = 2; c.near = .5; c.far = 9; const p = new T.Mesh(new T.PlaneGeometry(3, 3), new T.MeshLambertMaterial({ color: 0xffffff })), u = new T.Mesh(new T.BoxGeometry(.2, .2, .2), new T.MeshLambertMaterial()); u.castShadow = true; u.position.set(1.6, 1.6, 1); p.receiveShadow = true; s.add(l, p, u);
+  const e = r.shadowMap.autoUpdate; r.shadowMap.autoUpdate = true; r.setRenderTarget(h); r.render(s, k); r.readRenderTargetPixels(h, 1, 1, 1, 1, b); r.setRenderTarget(null); r.shadowMap.autoUpdate = e; const iyi = b[0] > 100;
+  for (const m of [p, u]) { m.geometry.dispose(); m.material.dispose(); } l.dispose(); h.dispose();
+  if (!iyi || /[?&]golge=duz/.test(location.search)) { const a = T.ShaderChunk.shadowmap_pars_fragment, i = a.indexOf('SHADOWMAP_TYPE_BASIC\n\n\t\tfloat getShadow'), j = a.indexOf('float depth = textureLod( shadowMap, shadowCoord.xy, 0.0 ).r;', i), n = a.indexOf('return mix( 1.0, shadow, shadowIntensity );', j); if (j > 0 && n > 0) T.ShaderChunk.shadowmap_pars_fragment = a.slice(0, j) + BASIT + '\n}\n' + a.slice(n); r.shadowMap.type = T.BasicShadowMap; return 'düz'; } return 'karşılaştırmalı'; }

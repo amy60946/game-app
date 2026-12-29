@@ -43,8 +43,8 @@ def pus():
     # iki küçük bulut kol
     m.bone('arm_l', (.38, -.20, .24)); H = Field((.28, -.52, .06), (.70, -.08, .42), .0055); H.ell((.43, -.25, .235), (.105, .09, .085), .03); H.ell((.52, -.31, .235), (.085, .08, .08), .04); H.ell((.575, -.33, .275), .05, .022); H.ell((.50, -.33, .305), .036, .02)
     m.sdf('kol', 'arm_l', H, lambda v, n: mix(hexc('FFFFFF'), hexc('C3D7EF'), smooth(.4, -.8, n[:, 2])), 460, w=1.2, mirror=True)
-    m.bone('damla', (0, 0, .10)); D = Field((-.36, -.2, -.02), (.36, .2, .22), .0055)
-    for x, z in ((-.22, .055), (0, .02), (.22, .055)): D.tube([(x, 0, z + .10, .012), (x, 0, z + .05, .024), (x, 0, z + .028, .028)], 6, .0)
+    m.bone('damla', (0, 0, .10)); D = Field((-.36, -.2, -.02), (.36, .2, .27), .0055)
+    for x, z in ((-.22, .115), (0, .07), (.22, .115)): D.tube([(x, 0, z + .10, .012), (x, 0, z + .05, .024), (x, 0, z + .028, .028)], 6, .0)
     m.sdf('damlalar', 'damla', D, lambda v, n: mix(hexc('7FC4F2'), hexc('D9F1FF'), smooth(-.2, .9, n[:, 2] - n[:, 1] * .6)), 260)
     return m
 
@@ -164,7 +164,7 @@ def bag(m, F):
 
 def face(m, S, x, z, r, mz, mw, lid_c, lid_e, brow_c, iris, by, lip, rm, tilt=-8, parent='body', out=.13, sink=.35, mouth_=True, gul=.24, ac=0., open0=40, brow_r=None, bw=1.05, pupil=.60, low=True, up=.02, mh=.42, bx=.0, weye=2.2, arch=.0):
     """Ortak yüz: göz + üst/alt kapak + kaş + ağız. Kemikler: eye_*, lid_*, low_*, brow_*, mouth."""
-    c = A([x, float(S(x, z)) + r * sink, z]); m.bone('eye_l', c, parent); m.bone('eye_r', c * [-1, 1, 1], parent)
+    c = A([x, float(S(x, z)) + r * sink, z]); m.goz = dict(c=c, r=r, out=out, up=up, iris=iris); m.bone('eye_l', c, parent); m.bone('eye_r', c * [-1, 1, 1], parent)
     m.surf('goz', 'eye_l', lambda a, b: eye(c, r, a, b, *iris[:2], rim=iris[2], out=out, pupil=pupil, up=up), (120, 72), (22, 9), w=weye, mirror=True, shade=.25)
     m.bone('lid_l', c, parent); m.bone('lid_r', c * [-1, 1, 1], parent); m.surf('kapak', 'lid_l', lambda a, b: lid(c, r, a, b, lid_c, lid_e, open0, out=out, tilt=tilt, up=up), (48, 36), (15, 8), w=1., mirror=True, shade=0)
     if low: m.bone('low_l', c, parent); m.bone('low_r', c * [-1, 1, 1], parent); m.surf('altkapak', 'low_l', lambda a, b: lid(c, r, a, b, lid_c, lid_e, 58, 150, out=out, lower=True, tilt=0, up=up), (48, 30), (13, 7), w=.8, mirror=True, shade=0)

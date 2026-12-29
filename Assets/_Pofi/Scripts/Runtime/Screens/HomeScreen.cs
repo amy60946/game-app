@@ -25,21 +25,22 @@ namespace Pofi.Screens
         private RectTransform _tidyBtn;
         private readonly RectTransform[] _careBtns = new RectTransform[4];   // Besle, Yıka, Oyna, Topla (gösterge sırasıyla aynı)
         private Coach _coach;
-        private static readonly string[] GaugeIcons = { "food_apple", "clean_soap", "ui_heart", "home_bed" };
+        private static readonly string[] GaugeIcons = { "food_apple", "clean_soap", "ui_heart", "ui_broom" };
         private Text _coins, _feedCount, _washCount;
         private GoldProfile _prof;
         private Image _xpBar;
         private SpeechBubble _bubble;
         private float _tick, _idle;
-        private bool _night;
 
         protected override void Build()
         {
             var def = App.Data.Pet(App.State.PetId);
+            BottomStack.RightRoom = 570f;   // sağ alttaki bakım düğmeleri: yazı "Oyna"nın üstüne binmesin (27 Aralık 2026)
             App.Stage.AllowDrag = true;
             App.Stage.SetRoom(true, App.State.HomePaint);
             App.Stage.SetCamera(HomeEye, HomePitch, 34f);   // oda bütünüyle görünür, Okti ortada
             App.Stage.ShowPet(def, App.Growth, App.State.Inventory.Equipped.Values);
+            if (Logic.Home.HomeLayout.Clamp(App.State, App.Levels.IsUnlocked("home_expansion", App.Level))) App.Save();
             App.Stage.SetHomeItems(App.State.Home, App.Levels.IsUnlocked("home_expansion", App.Level));
             App.RecordActivity("home_entered");
 
@@ -50,7 +51,7 @@ namespace Pofi.Screens
             _coins = GoldKit.CurrencyPill(Root, "ui_coin", new Vector2(1f, 1f), new Vector2(CoinRight - 120f * GoldKit.K, -(24f + 24f) * GoldKit.K));
 
             var row = new List<(string key, string icon, string ex, System.Action act)>
-                { ("home.daily", "ui_star", "#C26A08", () => QuestPanel()), ("album.button", "ui_album", "#7A4A12", () => App.Open(AppPage.Album)) };
+                { ("hud.tasks", "ui_star", "#C26A08", () => QuestPanel()), ("album.button", "ui_album", "#7A4A12", () => App.Open(AppPage.Album)) };
             // hediye gelen ev eşyası seviyesi gelmeden de yerleştirilir (kullanıcı kararı 27 Ekim 2026: hediye hemen kullanılsın)
             if (App.Levels.IsUnlocked("home_decor", App.Level) || Logic.Mail.GiftBook.HasPlaceable(App.State.Gifts, App.Data)) row.Add(("decor.button", "home_lamp", "#7A4A12", () =>
             {
@@ -83,7 +84,7 @@ namespace Pofi.Screens
                     : a == CareAction.Wash ? () => OpenTray(ItemCategory.Cleaning, CareAction.Wash)
                     : a == CareAction.Play ? PlayBall : (System.Action)TidyUp;
                 var (b, _, _) = GoldKit.Icon3D(Root, icons[i], 104f * GoldKit.K, new Vector2(1f, 0f), new Vector2(i % 2 == 0 ? -470f : -250f, i < 2 ? 450f : 230f),
-                    Theme.Hex(extrude[i]), act, T(labels[i]), GoldKit.Tone.Green, i * 0.35f, "round");
+                    Theme.Hex(extrude[i]), act, T(labels[i]), GoldKit.Tone.Green, i * 0.35f, "act_base");
                 if (a == CareAction.Tidy) _tidyBtn = (RectTransform)b.transform;
                 _careBtns[i] = (RectTransform)b.transform;
                 if (a == CareAction.Feed) _feedCount = GoldKit.Gem(b.transform);
@@ -109,11 +110,11 @@ namespace Pofi.Screens
             Refresh();
             if (Onboarding.Pending(App.State, Onboarding.Home))
             {
-                _coach = Coach.Show(Root, Onboarding.Home, T("tip.home"), TipGesture.Tap, () => RectTransformUtility.WorldToScreenPoint(null, _tidyBtn.position));
-                Spotlight.For(_coach, () => RectTransformUtility.WorldToScreenPoint(null, _tidyBtn.position), 130f);   // GB21-8
+                _coach = Coach.Show(Root, Onboarding.Home, T("tip.home"), TipGesture.Tap, () => Ui.ScreenOf(_tidyBtn));
+                Spotlight.For(_coach, () => Ui.ScreenOf(_tidyBtn), 130f);   // GB21-8
             }
             else if (!GuideCoach() && !DecorCoach()) _bubble.Say(T("pet.welcome", App.State.PetName), 4f);
-            ApplyNight(true);
+            App.Stage.SetSky(Th.Sky); App.Stage.Idle();
         }
 
         /// <summary>
@@ -156,12 +157,12 @@ namespace Pofi.Screens
         {
             if (_tidy != null || _play != null || App.Stage.Pet == null) return;
             if (_coach != null) { _coach.Done(); _coach = null; }
-            if (_tray != null) { Destroy(_tray.gameObject); _tray = null; }
+            CloseTray();
             var cg = Root.GetComponent<CanvasGroup>(); if (cg == null) cg = Root.gameObject.AddComponent<CanvasGroup>();
             cg.alpha = 0f; cg.blocksRaycasts = false; App.Stage.AllowDrag = false;
             _tidy = TidySession.Begin(App, tidied =>
             {
-                if (this == null || App == null) return;
+                if (this == null || App == null || App.State == null) return;      // Topla sürerken oturum bitti: ekran zaten kapanıyor
                 _tidy = null; cg.alpha = 1f; cg.blocksRaycasts = true; App.Stage.AllowDrag = true;
                 App.Stage.SetHomeItems(App.State.Home, App.Levels.IsUnlocked("home_expansion", App.Level)); App.Stage.Glide(HomeEye, HomePitch, 34f);
                 if (tidied) Care(CareAction.Tidy);
@@ -191,9 +192,9 @@ namespace Pofi.Screens
             if (Guide.Current(App.State, App.Level) != null) return false;
             if (!Logic.App.FeatureTours.DecorPending(App.State, id => App.Levels.IsUnlocked(id, App.Level))) return false;
             var btn = _decorBtn;
-            _coach = Coach.Show(Root, "tour_decor", T("decor.tour_open"), TipGesture.Tap, () => RectTransformUtility.WorldToScreenPoint(null, btn.position),
+            _coach = Coach.Show(Root, "tour_decor", T("decor.tour_open"), TipGesture.Tap, () => Ui.ScreenOf(btn),
                 null, 99, null, null, T("decor.tour_open"));
-            Spotlight.For(_coach, () => RectTransformUtility.WorldToScreenPoint(null, btn.position), 130f);
+            Spotlight.For(_coach, () => Ui.ScreenOf(btn), 130f);
             return true;
         }
 
@@ -211,9 +212,9 @@ namespace Pofi.Screens
             var btn = g == null ? null : g.Id == "tidy" ? _careBtns[3] : g.Id == "play" ? _careBtns[2] : g.Id == "quests" ? _questBtn : null;
             if (btn == null) return GuideToClose(ref _coach, id => id == "home" || id == "tidy" || id == "play" || id == "quests");   // sıradaki iş adada: çarpı
             _coach = Coach.Show(Root, "guide_" + g.Id, T(g.TextKey, App.State.PetName) + "  " + T("guide.reward", g.Xp), TipGesture.Tap,
-                () => RectTransformUtility.WorldToScreenPoint(null, btn.position), null, 3, Guide.Label(App.State),
+                () => Ui.ScreenOf(btn), null, 3, Guide.Label(App.State),
                 null, T(g.TextKey, App.State.PetName));
-            Spotlight.For(_coach, () => RectTransformUtility.WorldToScreenPoint(null, btn.position), 130f);   // GB21-8
+            Spotlight.For(_coach, () => Ui.ScreenOf(btn), 130f);   // GB21-8
             return true;
         }
 
@@ -223,12 +224,11 @@ namespace Pofi.Screens
             if (_tick >= 1f)
             {
                 _tick = 0f;
-                if (!GuideCoach()) DecorCoach();
+                if (_play == null && _tidy == null && !GuideCoach()) DecorCoach();   // oyun ve toplama sürerken ipucu yeniden konuşmaz
                 App.State.Stats.Tick(App.UtcNow, App.Decay);
                 Refresh();
-                ApplyNight(false);
             }
-            _idle += Time.deltaTime;
+            if (_play == null && _tidy == null) _idle += Time.deltaTime;
             if (_idle > 18f)
             {
                 _idle = 0f;
@@ -236,22 +236,13 @@ namespace Pofi.Screens
             }
         }
 
-        private void ApplyNight(bool force)
-        {
-            var night = PetCare.IsNight(App.LocalNow);
-            if (!force && night == _night) return;
-            _night = night;
-            App.Stage.SetSky(night ? Theme.Hex("#22306B") : Th.Sky);
-            App.Stage.SetSleeping(night);
-        }
-
         private void Refresh()
         {
             var st = App.State;
             for (var i = 0; i < 4; i++) _prof.SetNeed(i, st.Stats[Kinds[i]]);
             _coins.text = st.Wallet.Available.ToString();
-            _prof.SetName(st.PetName, st.Badges.Count);
-            _prof.SetXp(App.Levels, st.Xp.TotalXp, App.Level, T("hud.xp_max"));
+            _prof.SetName(st.PetName, Logic.Meta.Badges.Count(App.Data.Badges, st.Badges));
+            _prof.SetXp(App.Levels, st.Xp.TotalXp, App.Level, T("hud.xp_max"), st.Xp.TotalXp);
             _feedCount.text = Count(ItemCategory.Food).ToString();
             _washCount.text = Count(ItemCategory.Cleaning).ToString();
         }
@@ -265,10 +256,18 @@ namespace Pofi.Screens
 
         private RectTransform _tray;
 
+        /// <summary>Tepsi kapanır; tepsideki eşyayı gösteren el de onunla gider (kalırsa silinmiş düğmeyi arıyordu).</summary>
+        private void CloseTray()
+        {
+            if (_coach != null && (_coach.Id == Onboarding.Feed || _coach.Id == Onboarding.Wash)) { _coach.Done(); _coach = null; }
+            if (_tray != null) Destroy(_tray.gameObject);
+            _tray = null;
+        }
+
         /// <summary>Evde de yiyecek/sabun pete sürüklenir (adayla aynı el becerisi).</summary>
         private void OpenTray(string category, CareAction action)
         {
-            if (_tray != null) { Destroy(_tray.gameObject); _tray = null; return; }
+            if (_tray != null) { CloseTray(); return; }
             var items = App.State.Inventory.Counts.Where(kv => kv.Value > 0).Select(kv => App.Data.Item(kv.Key))
                 .Where(it => it != null && it.Category == category).ToList();
             if (items.Count == 0) { Care(action); return; }   // yoksa: "dükkândan al" mesajı
@@ -286,7 +285,7 @@ namespace Pofi.Screens
                 d.Dropped = pos =>
                 {
                     if (Vector2.Distance(pos, PetScreen()) > Screen.height * 0.22f) return false;
-                    if (_tray != null) { Destroy(_tray.gameObject); _tray = null; }
+                    CloseTray();
                     CareWith(action, it);
                     return true;
                 };
@@ -297,8 +296,8 @@ namespace Pofi.Screens
             if (_coach == null && Onboarding.Pending(App.State, tip))   // el eşyayı Okti'ye taşır, yapılana kadar gidip gelir
             {
                 _coach = Coach.Show(Root, tip, T("tip." + tip, Logic.Core.TurkishSuffix.Genitive(App.State.PetName)), TipGesture.Drag,
-                    () => RectTransformUtility.WorldToScreenPoint(null, first.position), PetScreen, 99, null, null, null, Ui.Icon(firstId));
-                Spotlight.ForDrag(_coach, () => RectTransformUtility.WorldToScreenPoint(null, first.position), PetScreen, 140f);   // GB21-8
+                    () => first != null ? RectTransformUtility.WorldToScreenPoint(null, first.position) : PetScreen(), PetScreen, 99, null, null, null, Ui.Icon(firstId));
+                Spotlight.ForDrag(_coach, () => first != null ? RectTransformUtility.WorldToScreenPoint(null, first.position) : PetScreen(), PetScreen, 140f);   // GB21-8
             }
         }
 
@@ -307,7 +306,7 @@ namespace Pofi.Screens
         private void CareWith(CareAction a, ItemDef item)
         {
             var st = App.State;
-            var r = a == CareAction.Feed ? PetCare.Feed(st.Stats, st.Inventory, item, App.LocalNow) : PetCare.Wash(st.Stats, st.Inventory, item, App.LocalNow);
+            var r = a == CareAction.Feed ? PetCare.Feed(st.Stats, st.Inventory, item) : PetCare.Wash(st.Stats, st.Inventory, item);
             if (r == CareResult.Ok)
             {
                 var tip = a == CareAction.Feed ? Onboarding.Feed : Onboarding.Wash;
@@ -329,19 +328,18 @@ namespace Pofi.Screens
         private void Care(CareAction a)
         {
             var st = App.State;
-            var local = App.LocalNow;
             CareResult r;
             switch (a)
             {
                 case CareAction.Feed:
                     var food = First(ItemCategory.Food);
-                    r = food == null ? (PetCare.IsNight(local) ? CareResult.Sleeping : CareResult.NoItem) : PetCare.Feed(st.Stats, st.Inventory, food, local);
+                    r = food == null ? CareResult.NoItem : PetCare.Feed(st.Stats, st.Inventory, food);
                     break;
                 case CareAction.Wash:
                     var soap = First(ItemCategory.Cleaning);
-                    r = soap == null ? (PetCare.IsNight(local) ? CareResult.Sleeping : CareResult.NoItem) : PetCare.Wash(st.Stats, st.Inventory, soap, local);
+                    r = soap == null ? CareResult.NoItem : PetCare.Wash(st.Stats, st.Inventory, soap);
                     break;
-                case CareAction.Play: r = PetCare.Play(st.Stats, local); break;
+                case CareAction.Play: r = PetCare.Play(st.Stats); break;
                 default:
                     r = PetCare.Tidy(st.Stats);
                     if (Onboarding.Pending(st, Onboarding.Home)) { Onboarding.Done(st, Onboarding.Home); if (_coach != null) { _coach.Done(); _coach = null; } }

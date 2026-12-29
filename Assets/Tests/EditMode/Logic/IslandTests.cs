@@ -63,10 +63,19 @@ namespace Pofi.Tests.Logic
         public void Beklemedeki_oyunlar_seviye_kutlamasinda_listelenmez()
         {
             var up = new Pofi.Logic.Progression.LevelUp { From = 2, To = 3 };
-            up.Unlocked.AddRange(new[] { "region_surf_beach", "minigame_surf", "region_game_hut", "minigame_runner", "card_color_match", "shop_hats", "minigame_coconut" });
+            up.Unlocked.AddRange(new[] { "region_surf_beach", "minigame_surf", "region_game_hut", "minigame_runner", "minigame_bilinmeyen", "shop_hats", "minigame_coconut" });
             GameHold.FilterLevelUp(up, Map);
-            // Oyun Kulübesi artık Gezegen Koşusu'nu açar (25 Ekim 2026); kart oyunları beklemede
+            // Oyun Kulübesi artık Gezegen Koşusu'nu açar (25 Ekim 2026)
             CollectionAssert.AreEquivalent(new[] { "region_surf_beach", "minigame_surf", "shop_hats", "minigame_coconut", "region_game_hut", "minigame_runner" }, up.Unlocked);
+        }
+
+        /// <summary>Haritadaki her küçük oyun açılır; tanınmayan ya da çıkarılmış kimlik hiçbir ekran açmaz.</summary>
+        [Test]
+        public void Acilabilen_kucuk_oyunlar()
+        {
+            foreach (var r in Map.Regions) if (IslandMap.KindOf(r.Target, out var id) == RegionTargetKind.MiniGame) Assert.IsTrue(GameHold.Playable(id), r.Id);
+            foreach (var id in new[] { "dive", "dive_lake", "sand" }) Assert.IsTrue(GameHold.Playable(id));
+            foreach (var id in new[] { null, "", "help_pet", "cards", "bilinmeyen" }) Assert.IsFalse(GameHold.Playable(id));
         }
 
         [Test]
@@ -74,7 +83,6 @@ namespace Pofi.Tests.Logic
         {
             Assert.AreEqual(RegionTargetKind.Page, IslandMap.KindOf("page:shop", out var a)); Assert.AreEqual("shop", a);
             Assert.AreEqual(RegionTargetKind.MiniGame, IslandMap.KindOf("minigame:surf", out a)); Assert.AreEqual("surf", a);
-            Assert.AreEqual(RegionTargetKind.Cards, IslandMap.KindOf("cards", out _));
             Assert.AreEqual(RegionTargetKind.Soon, IslandMap.KindOf("soon", out _));
             Assert.AreEqual(RegionTargetKind.Soon, IslandMap.KindOf(null, out _));
         }
@@ -143,6 +151,30 @@ namespace Pofi.Tests.Logic
             Assert.IsTrue(Pofi.Logic.Meta.DailyChest.Ready(s.DailyQuests) == (ready.Count == s.DailyQuests.Ids.Count));
         }
 
+        /// <summary>Oguz, 26 Aralık 2026: "Kumsalda bir kale kur" oynanmadan bitmiş görünüyordu. Gün dönünce görev listesi yenileniyor
+        /// ama dünkü sayaçlar ilk eyleme kadar "bugün" sayılıyordu.</summary>
+        [Test]
+        public void Dunku_oyun_bugunun_gorevini_bitirmez()
+        {
+            var data = TestData.Load();
+            var levels = new LevelTable(data.Levels);
+            var s = GameState.NewFor("child_a", DateTime.UtcNow);
+            s.Xp.TotalXp = levels.TotalXpFor(12);
+            for (var day = 0; day < 40; day++)
+            {
+                var local = new DateTime(2026, 11, 1, 9, 0, 0).AddDays(day);
+                Activity.EnsureQuests(s, data, levels, local);   // sabah görev penceresi açılır: henüz hiçbir şey yapılmadı
+                Assert.AreEqual(0, Pofi.Logic.Meta.DailyQuests.Ready(s.DailyQuests, data, s.Counters).Count, "gün " + day + ": oynanmadan biten görev");
+                foreach (var id in s.DailyQuests.Ids)
+                {
+                    Assert.AreEqual(0, Pofi.Logic.Meta.DailyQuests.Progress(data.DailyQuests.First(q => q.Id == id), s.Counters), id);
+                    Assert.AreEqual(0, Activity.ClaimQuest(s, data, levels, id).QuestXp, id);
+                }
+                foreach (var q in data.DailyQuests) Activity.Record(s, data, levels, q.Counter, q.Target, local.AddHours(5));   // gün boyu hepsi oynanır
+                Assert.AreEqual(s.DailyQuests.Ids.Count, Pofi.Logic.Meta.DailyQuests.Ready(s.DailyQuests, data, s.Counters).Count);
+            }
+        }
+
         [Test]
         public void Bitmemis_gorevin_odulu_alinmaz()
         {
@@ -159,29 +191,6 @@ namespace Pofi.Tests.Logic
 
 namespace Pofi.Tests.Logic
 {
-    public class CardSessionTests
-    {
-        [Test]
-        public void Zorluk_bantan_baslar_uyarlanir_ve_kayitta_kalir()
-        {
-            var s = GameState.NewFor("c", DateTime.UtcNow);
-            var d = CardSession.Difficulty(s, "card_domino", AgeBand.A);
-            Assert.AreEqual(AgeBandProfile.For(AgeBand.A).MiniGameDifficulty, d.Level, 1e-4);
-            Assert.AreEqual(8, CardSession.Finish(s, "card_domino", AgeBand.A, false));
-            CardSession.Finish(s, "card_domino", AgeBand.A, false);
-            Assert.Less(CardSession.Difficulty(s, "card_domino", AgeBand.A).Level, d.Level + 1e-4f);
-            Assert.Greater(CardSession.Finish(s, "card_domino", AgeBand.A, true), 8);
-
-            var back = SaveCodec.Deserialize(SaveCodec.Serialize(s, DateTime.UtcNow));
-            Assert.AreEqual(s.CardDifficulty["card_domino"].Level, back.CardDifficulty["card_domino"].Level, 1e-4);
-            var levels = new LevelTable(TestData.Load().Levels);
-            foreach (var g in CardSession.Games) Assert.Greater(levels.UnlockLevel(g), 0, g);
-        }
-    }
-}
-
-namespace Pofi.Tests.Logic
-{
     public class SparkleTests
     {
         [Test]
@@ -189,8 +198,8 @@ namespace Pofi.Tests.Logic
         {
             var data = TestData.Load();
             var terrain = TestData.Terrain();
-            var a = Sparkles.ForDay(20000, "child_a", 8, false, data.Collection, terrain);
-            var b = Sparkles.ForDay(20000, "child_a", 8, false, data.Collection, terrain);
+            var a = Sparkles.ForDay(20000, "child_a", 8, data.Collection, terrain);
+            var b = Sparkles.ForDay(20000, "child_a", 8, data.Collection, terrain);
             Assert.AreEqual(Sparkles.PerDay, a.Count);
             foreach (var s in a) Assert.IsTrue(terrain.Walkable(s.X, s.Z), "parıltıya yürünebilmeli");
             CollectionAssert.AreEqual(a.Select(s => s.EntryId), b.Select(s => s.EntryId));
@@ -198,7 +207,6 @@ namespace Pofi.Tests.Logic
             {
                 var e = data.Collection.First(x => x.Id == s.EntryId);
                 Assert.AreNotEqual("fish", e.Category);
-                Assert.AreNotEqual("night", e.Time);
                 Assert.LessOrEqual(e.Level, 8);
             }
             var st = new SparkleState();

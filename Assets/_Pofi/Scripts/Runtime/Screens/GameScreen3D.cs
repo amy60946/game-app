@@ -47,7 +47,7 @@ namespace Pofi.Screens
         private Color _ambSky, _ambEq, _ambGround;
         private bool _musicLow;
         private float _lastTouch = -9f;
-        private int _finger = -1;
+        private int _finger = -1; private bool _late;      // yeni basan parmağın ilk karesi henüz verilmedi
         private bool _mouse, _restored;
         private readonly Dictionary<Color, Material> _fallbacks = new Dictionary<Color, Material>();
         private Coroutine _reveal;
@@ -76,7 +76,7 @@ namespace Pofi.Screens
             _restored = true; Playing = false;
             if (App != null && App.Stage != null)
             {
-                App.Stage.SetSky(App.Theme.Sky);
+                Nature.End(App.Stage); App.Stage.SetSky(App.Theme.Sky);
                 RenderSettings.ambientSkyColor = _ambSky; RenderSettings.ambientEquatorColor = _ambEq; RenderSettings.ambientGroundColor = _ambGround;
                 foreach (var l in _lights) if (l.L != null) { l.L.transform.rotation = l.Rot; l.L.color = l.Col; l.L.intensity = l.Int; }
                 App.Stage.AllowDrag = true;
@@ -246,13 +246,19 @@ namespace Pofi.Screens
             if (Input.touchCount > 0)
             {
                 _lastTouch = Time.unscaledTime;
+                // Parmak değişimi aynı karede olabilir (biri kalkarken öteki basar): bu kare "bırakıldı" sayılır, yeni parmak sonraki karede başlar
+                var up = false;
                 for (var i = 0; i < Input.touchCount; i++)
                 {
                     var t = Input.GetTouch(i);
-                    if (_finger < 0 && t.phase == TouchPhase.Began && !OverUi(t.fingerId)) { _finger = t.fingerId; began = true; }
-                    if (t.fingerId != _finger) continue;
-                    if (t.phase == TouchPhase.Ended || t.phase == TouchPhase.Canceled) { _finger = -1; return false; }
-                    pos = t.position; return true;
+                    if (t.fingerId == _finger && (t.phase == TouchPhase.Ended || t.phase == TouchPhase.Canceled)) { _finger = -1; _late = false; up = true; }
+                }
+                for (var i = 0; i < Input.touchCount; i++)
+                {
+                    var t = Input.GetTouch(i);
+                    if ((_finger < 0 || _finger == t.fingerId) && t.phase == TouchPhase.Began && !OverUi(t.fingerId)) { _finger = t.fingerId; _late = true; }
+                    if (up || t.fingerId != _finger) continue;
+                    began = _late; _late = false; pos = t.position; return true;
                 }
                 return false;
             }
@@ -299,11 +305,12 @@ namespace Pofi.Screens
         {
             Playing = false;
             Ui.Clear(Root);
-            var root = Modal(780f, out var box, closeOutside: false);
+            var root = Modal(780f, out var box, closeOutside: false); root.GetComponent<ModalMark>().Back = Leave;
             ModalTitle(box, T("mg." + Id + ".title"));
             var how = HowTo;
-            var lab = Ui.Label(box, how, Th.Font(40), Th.Text, new Vector2(0.5f, 0.78f), new Vector2(820f, 130f), FontStyle.Bold);
-            VoiceButton.Attach((RectTransform)lab.transform, new Vector2(30f, 0f)).SetText(how);
+            var lab = Ui.Label(box, how, Th.Font(40), Th.Text, new Vector2(0.5f, 0.78f), new Vector2(790f, 205f), FontStyle.Bold); Ui.FitDown(lab, 26);      // iri yazıda (iPad) kurdeleye ve resme taşıyordu
+            MusicButton.Place(MusicButton.Corner);
+            VoiceButton.Attach((RectTransform)lab.transform, new Vector2(46f, -37f)).SetText(how);
             Audio.Voice.Say(how);
             IntroArt(box);
             Ui.Button(box, Th, StartText, new Vector2(0.5f, 0.14f), new Vector2(430f, 112f), () => { Destroy(root.gameObject); Begin(); }, true, new Vector2(155f, 0f), 48, false, GoldKit.RibbonGreenBot);
@@ -355,7 +362,7 @@ namespace Pofi.Screens
             var xp = Earn(stars, xpWanted);
 
             Ui.Clear(Root);
-            var root = Modal(900f, out var box, closeOutside: false);
+            var root = Modal(900f, out var box, closeOutside: false); root.GetComponent<ModalMark>().Back = Leave;
             ModalTitle(box, title);
             var pops = new List<RectTransform>(); var low = false;      // resim varsa satır onun altına iner
             if (stars < 0)
@@ -387,7 +394,7 @@ namespace Pofi.Screens
             if (xp.Grant.CapReached || xp.Grant.Granted < xp.Grant.Requested)
                 Ui.Label(box, T("mg.cap"), Th.Font(28), Th.SubtleText, new Vector2(0.5f, low ? 0.562f : 0.6f), new Vector2(860f, 44f));
             var card = Ui.Rect(box, "Fact", new Vector2(0.5f, 0.41f), new Vector2(840f, 230f));
-            var ci = card.gameObject.AddComponent<Image>(); ci.sprite = GoldKit.Capsule(GoldKit.CreamTop, GoldKit.CreamBot); ci.type = Image.Type.Sliced; ci.raycastTarget = false; ci.pixelsPerUnitMultiplier = 0.8f;
+            Page.Note(card, Page.Plain);
             var icon = !string.IsNullOrEmpty(factIcon) && Ui.IconImage(card, factIcon, new Vector2(0.11f, 0.5f), 150f) != null;
             var fx = icon ? 0.58f : 0.5f; var fw = icon ? 630f : 780f;
             Ui.Label(card, factTitle, Th.Font(34), GoldKit.CreamInk, new Vector2(fx, 0.8f), new Vector2(fw, 50f), FontStyle.Bold);
@@ -402,7 +409,7 @@ namespace Pofi.Screens
         private System.Collections.IEnumerator Reveal(List<RectTransform> stars, List<RectTransform> cells, Text gain, int xp, LivePortrait pet, RectTransform card, string fact)
         {
             var cover = Ui.Fill(card, "Back");
-            var bi = cover.gameObject.AddComponent<Image>(); bi.sprite = GoldKit.Capsule(Theme.Hex("#4A7CF0"), Theme.Hex("#2A4FB8")); bi.type = Image.Type.Sliced; bi.raycastTarget = false; bi.pixelsPerUnitMultiplier = 0.8f;
+            Page.Plaque(cover);
             Ui.IconImage(cover, "ui_star", new Vector2(0.5f, 0.5f), 130f);
             yield return new WaitForSecondsRealtime(0.25f); var note = 0;
             foreach (var s in stars)

@@ -54,6 +54,13 @@ namespace Pofi.World
         public void Show(Vector2 target) { if (!_on) { _route.Clear(); _planWait = 0f; } _target = target; _on = true; }
         public void Hide() { _on = false; }
 
+        /// <summary>Okları o anda kaldırır: film başlayınca bu sınıf işlemez, sönmesi yarıda kalan ok çimende donup kalıyordu (28 Aralık 2026).</summary>
+        public void Vanish()
+        {
+            _on = false; if (_fade <= 0f) return; _fade = 0f;
+            foreach (var a in _arrows) if (a != null) a.gameObject.SetActive(false); if (_marker != null) _marker.gameObject.SetActive(false);
+        }
+
         /// <summary>Okların izlediği rota (ayıklama: PofiDebug).</summary>
         public Pofi.Logic.Island.GuideRoute Route => _route;
 
@@ -88,8 +95,13 @@ namespace Pofi.World
                 var sp = _spots[i];
                 var h = _world.Terrain.Height(sp.X, sp.Z);
                 if (h < -0.05f) { a.gameObject.SetActive(false); continue; }   // denizde ok yok
-                a.localPosition = new Vector3(sp.X, h + 0.09f, sp.Z);
-                a.localRotation = Quaternion.Euler(90f, Mathf.Atan2(sp.Dx, sp.Dz) * Mathf.Rad2Deg, 0f);   // ok yürüme yönüne bakar
+                // ok yürüme yönüne bakar ve yere yatar: yamaçta düz duran okun bir ucu toprağa gömülüyor, öteki havada kalıyordu (28 Aralık 2026)
+                var dir = new Vector2(sp.Dx, sp.Dz); dir = dir.sqrMagnitude > 1e-6f ? dir.normalized : Vector2.up; var g = _world.Terrain; const float R = 0.42f * ArrowSize;
+                float front = g.Height(sp.X + dir.x * R, sp.Z + dir.y * R), back = g.Height(sp.X - dir.x * R, sp.Z - dir.y * R), right = g.Height(sp.X + dir.y * R, sp.Z - dir.x * R), left = g.Height(sp.X - dir.y * R, sp.Z + dir.x * R);
+                var along = new Vector3(dir.x * 2f * R, Mathf.Clamp(front - back, -1.6f * R, 1.6f * R), dir.y * 2f * R); var side = new Vector3(dir.y * 2f * R, Mathf.Clamp(right - left, -1.6f * R, 1.6f * R), -dir.x * 2f * R);
+                var up = Vector3.Cross(along, side).normalized; if (up.y < 0f) up = -up;
+                a.localPosition = new Vector3(sp.X, Mathf.Max(h, (front + back) * 0.5f, (right + left) * 0.5f), sp.Z) + up * 0.09f;
+                a.localRotation = Quaternion.LookRotation(-up, along);
                 a.localScale = Vector3.one * ArrowSize;
                 // ışık dalgası: arkadan öne akar (1,4 sn)
                 var ph = Mathf.Repeat(_t / 1.4f - i * 0.11f, 1f);
@@ -104,7 +116,8 @@ namespace Pofi.World
             _marker.localPosition = new Vector3(_target.x, ty + 3.1f + bounce * 0.45f, _target.y);
             if (cam != null) _marker.rotation = Quaternion.LookRotation(_marker.position - cam.transform.position, Vector3.up);
             _marker.localScale = Vector3.one * (1.6f + 0.1f * bounce);
-            var mc = gold; mc.a = _fade; _markerMat.color = mc;
+            var mc = gold; mc.a = _fade * (cam == null ? 1f : Mathf.Clamp01((Vector3.Distance(cam.transform.position, _marker.position) - 7f) / 2.5f));   // dibine gelince göstergeleri örtmez
+            _markerMat.color = mc;
         }
 
         private static Transform Quad(Transform parent, string name, Texture2D tex, out Material mat)

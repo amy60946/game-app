@@ -21,6 +21,30 @@ namespace Pofi.Tests.Logic
             }
         }
 
+        [Test]
+        public void Yamactaki_kaya_havada_durmaz_duzdeki_gomulmez()
+        {
+            var data = TestData.Load(); var map = new IslandMap(TestData.ReadText("regions.json"), new LevelTable(data.Levels));
+            var t = new IslandTerrain(map.Regions, map.Terrain, TestData.Island()); int buried = 0, flat = 0;
+            foreach (var p in t.Props())
+            {
+                if (!p.Asset.StartsWith("r_boulder")) continue; var b = t.Bury(p.X, p.Z, p.Size);
+                Assert.That(b, Is.InRange(0f, p.Size * 0.55f + 0.001f)); if (b > 0.3f) buried++; if (b == 0f) flat++;
+            }
+            Assert.Greater(buried, 5); Assert.Greater(flat, 100);
+            foreach (var p in t.Props()) if (p.Asset.StartsWith("r_boulder")) Assert.LessOrEqual(t.Steep(p.X, p.Z, p.Size), 1.3f, "yar yüzünde kaya");
+        }
+
+        [Test]
+        public void Sonradan_konan_engelin_icine_girilmez()
+        {
+            var data = TestData.Load(); var map = new IslandMap(TestData.ReadText("regions.json"), new LevelTable(data.Levels));
+            var t = new IslandTerrain(map.Regions, map.Terrain, TestData.Island()); var w = t.NearestWalkable(-13f, -47.5f, 10f);
+            var tm = t.Temple.Value; Assert.IsTrue(t.InTemplePond(tm.X + 8.2f, tm.Z - 7.5f)); Assert.IsFalse(t.InTemplePond(tm.X, tm.Z)); Assert.IsFalse(t.Walkable(tm.X + 8.2f, tm.Z - 7.5f), "havuzda yürünmez");
+            Assert.IsTrue(t.Walkable(w.x, w.z)); t.BlockLate(w.x, w.z, 0.95f); Assert.IsFalse(t.Walkable(w.x, w.z));
+            var yan = t.NearestWalkable(w.x, w.z + 2.1f, 3f); Assert.IsTrue(t.Walkable(yan.x, yan.z)); Assert.Greater(Math.Abs(yan.x - w.x) + Math.Abs(yan.z - w.z), 0.9f);
+        }
+
         private static readonly DateTime Now = new DateTime(2026, 10, 15, 12, 0, 0, DateTimeKind.Utc);
 
         [Test]
@@ -49,6 +73,18 @@ namespace Pofi.Tests.Logic
             foreach (var n in a) foreach (var m in a) if (n != m) Assert.Greater(IslandTerrain.Dist(n.X, n.Z, m.X, m.Z), 3f);
             // ilk kütükler meydana yakın (çocuk hemen bulsun)
             Assert.Less(a.Where(n => n.Kind == GatherKind.Log).Min(n => IslandTerrain.Dist(n.X, n.Z, T.PlazaX, T.PlazaZ)), 22f);
+        }
+
+        /// <summary>Oyundaki adada bulunacak her şeye kara yoluyla varılır; adacık ve kıyı kayalığı yürünebilir ama <see cref="IslandTerrain.OnFoot"/> değildir.</summary>
+        [Test]
+        public void Malzeme_ve_pariltilar_adacikta_kalmaz()
+        {
+            var t = TestData.Terrain();
+            foreach (var n in Gathering.Place(t)) Assert.IsTrue(t.OnFoot(n.X, n.Z), $"{n.Kind} ({n.X:0}; {n.Z:0})");
+            foreach (var r in t.Regions) { var (x, z) = t.Door(r); var w = t.NearestWalkable(x, z); Assert.IsTrue(t.OnFoot(w.x, w.z), r.Id + " kapısı"); }
+            var islet = t.NearestWalkable(23.5f, -79f, 5f);
+            Assert.IsFalse(t.OnFoot(islet.x, islet.z), "açıktaki adacığa yüzülür");
+            Assert.AreEqual(0, t.FindPath(t.PlazaX, t.PlazaZ, islet.x, islet.z).Count, "yol arama ile aynı sonuç");
         }
 
         [Test]

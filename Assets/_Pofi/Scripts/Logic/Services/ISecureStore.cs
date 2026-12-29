@@ -9,6 +9,8 @@ namespace Pofi.Logic.Services
         string Get(string key);
         void Set(string key, string value);
         void Delete(string key);
+        /// <summary>Kayıt var mı. Okunamayan kayıt da "var"dır: <see cref="Get"/> geçici hatada null döner, o kayıt yok sayılıp silinmesin.</summary>
+        bool Exists(string key);
     }
 
     public sealed class MemorySecureStore : ISecureStore
@@ -18,5 +20,6 @@ namespace Pofi.Logic.Services
         public string Get(string key) => _d.TryGetValue(key, out var v) ? v : null;
         public void Set(string key, string value) => _d[key] = value;
         public void Delete(string key) => _d.Remove(key);
+        public bool Exists(string key) => _d.ContainsKey(key);
     }
 }

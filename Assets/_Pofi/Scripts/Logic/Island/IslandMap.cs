@@ -24,7 +24,7 @@ namespace Pofi.Logic.Island
         public float Z => Pos != null && Pos.Length > 1 ? Pos[1] : 0f;
     }
 
-    public enum RegionTargetKind { Page, MiniGame, Cards, Soon }
+    public enum RegionTargetKind { Page, MiniGame, Soon }
 
     public sealed class RegionView
     {
@@ -90,7 +90,6 @@ namespace Pofi.Logic.Island
         {
             arg = null;
             if (string.IsNullOrEmpty(target) || target == "soon") return RegionTargetKind.Soon;
-            if (target == "cards") return RegionTargetKind.Cards;
             var i = target.IndexOf(':');
             if (i > 0) arg = target.Substring(i + 1);
             if (target.StartsWith("page:")) return RegionTargetKind.Page;

@@ -16,6 +16,7 @@ namespace Pofi.Tests.Logic
             var t = TestData.Terrain(); var f = new Flora(t); _all = new List<Plant>();
             for (var j = (int)(t.MinZ / Flora.Chunk) - 1; j <= t.MaxZ / Flora.Chunk; j++)
             for (var i = (int)(t.MinX / Flora.Chunk) - 1; i <= t.MaxX / Flora.Chunk; i++) f.Fill(i, j, _all);
+            var dip = new HashSet<Plant>(f.SkirtPlants); _all.RemoveAll(dip.Contains);      // yapı dibindekiler ayrı sınanır
             return _all;
         }
 
@@ -37,6 +38,19 @@ namespace Pofi.Tests.Logic
                     Assert.That(d2, Is.GreaterThanOrEqualTo(9f), at + " kapı " + r.Id);
                 }
             }
+        }
+
+        [Test]
+        public void Yapinin_dibinde_bitki_var_kapisi_acik()
+        {
+            var t = TestData.Terrain(); var f = new Flora(t); var say = new Dictionary<string, int>();
+            foreach (var p in f.SkirtPlants)
+            {
+                var r = t.BuildingAt(p.X, p.Z); Assert.IsNotNull(r, p.X.ToString("0.0") + ";" + p.Z.ToString("0.0")); say[r.Id] = say.TryGetValue(r.Id, out var n) ? n + 1 : 1;
+                var (dx, dz) = t.Door(r); Assert.That((dx - p.X) * (dx - p.X) + (dz - p.Z) * (dz - p.Z), Is.GreaterThan(1f), r.Id);
+            }
+            TestContext.WriteLine(string.Join(", ", say.Select(k => k.Key + " " + k.Value)));
+            foreach (var id in new[] { "region_home", "region_shop", "region_task_board", "region_lighthouse" }) Assert.That(say.TryGetValue(id, out var n) ? n : 0, Is.InRange(6, 60), id);
         }
 
         [Test]

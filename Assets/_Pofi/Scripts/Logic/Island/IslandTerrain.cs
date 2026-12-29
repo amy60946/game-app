@@ -154,6 +154,7 @@ namespace Pofi.Logic.Island
             _props = _field != null
                 ? BakedProps(baked.Layout).Where(p => !InLake(p.X, p.Z) && StreamClear(p) && !Regions.Any(r => !r.Water && Dist(p.X, p.Z, r.X, r.Z) < r.Size * 0.62f + 1f)).ToList()
                 : BuildProps();
+            _props.RemoveAll(p => p.Asset.StartsWith("r_boulder") && Steep(p.X, p.Z, p.Size) > 1.3f);      // yar yüzüne yapışık kaya boşlukta duruyor görünüyordu (28 Aralık 2026)
             foreach (var p in _props)
             {
                 if (p.Asset == "b_temple") { BlockTempleSolids(p.X, p.Z); continue; }   // teras yürünür; salon, köşk, duvar, taş, fener engel
@@ -178,6 +179,8 @@ namespace Pofi.Logic.Island
                 }
             }
             CliffPines = Wilds.Cliffs(this, _props); foreach (var w in CliffPines) BlockDisc(w.X, w.Z, 0.45f);      // gövdenin içinden geçilmez
+            var shop = _field != null ? Regions.FirstOrDefault(r => r.Id == ShopYard.Region) : null;      // dükkânın önündeki pazar yerinin eşyası
+            if (shop != null) foreach (var w in ShopYard.Things) { var (wx, wz) = ShopYard.At(shop, w.X, w.Z); BlockDisc(wx, wz, w.Radius); }
             BuildSwim();      // engellerden sonra: sığdaki kayanın içinden yüzülmez
             BuildMain();
             if (_field != null) ResolveDoors();
@@ -270,6 +273,13 @@ namespace Pofi.Logic.Island
             new Deck { X = -29.3f, Z = -19.3f, Yaw = 7f, Length = 5.4f, Width = 2.6f, Y = 6.42f, Slope = -0.055f, Arc = 0.12f },
             new Deck { X = -25.85f, Z = -12.4f, Yaw = -6f, Length = 6.4f, Width = 1.5f, Y = 6.48f, Slope = -0.075f, Arc = -6.4f * NatureShape.RopeSag, Rope = true },
         };
+
+        /// <summary>Tapınak terasındaki küçük havuzun üstü mü? (çim ve ot dikilmez)</summary>
+        public bool InTemplePond(float x, float z)
+        {
+            if (!_temple.HasValue) return false;
+            float a = (x - _temple.Value.X - 8.2f) / 2.45f, b = (z - _temple.Value.Z + 7.5f) / 1.75f; return a * a + b * b < 1f;
+        }
 
         private bool TempleHeight(float x, float z, out float h)
         {
@@ -568,8 +578,6 @@ namespace Pofi.Logic.Island
 
         // ------------------------------------------------------------------ bölgeler
 
-        /// <summary>Bölge yapısının dönüşü (derece): 0 = önü güneye (−z, kuşbakışı kameraya) bakar.</summary>
-        public static float FacingDeg(RegionDef r) => r.Yaw;
 
         /// <summary>Kapı noktası: yapının önünde, tabanın hemen dışında.</summary>
         public (float x, float z) Door(RegionDef r)
@@ -584,9 +592,9 @@ namespace Pofi.Logic.Island
         /// <summary>Nokta bir yapının tabanının içinde mi (yürünemez)?</summary>
         public RegionDef BuildingAt(float x, float z)
         {
-            foreach (var r in Regions)
+            for (var n = 0; n < Regions.Count; n++)      // süzülürken her karede sorulur
             {
-                if (r.Foot != null && r.Foot.Length >= 3)
+                var r = Regions[n]; if (r.Foot != null && r.Foot.Length >= 3)
                 {
                     // yapının kendi eksenlerinde: önü kapıya doğru (−sin, −cos), sağı (cos, −sin)
                     var a = r.Yaw * (float)Math.PI / 180f;
@@ -620,6 +628,44 @@ namespace Pofi.Logic.Island
             return _walk[j * _nx + i];
         }
 
+        private bool[] _onFoot;
+
+        /// <summary>
+        /// Meydandan (ve ona bağlı bütün kapılardan) yürüyerek varılan yer mi (26 Aralık 2026). <see cref="Walkable"/> tek başına yetmez: kıyıdaki kayalıklar ve
+        /// adacıklar da yürünebilir ama oraya kara yolu yoktur; çocuğun bulacağı şey (sürpriz, parıltı, malzeme) böyle yere konmaz.
+        /// Kurallar <see cref="FindPath"/> ile aynı (8 yön, köşe kesilmez).
+        /// </summary>
+        public bool OnFoot(float x, float z)
+        {
+            var i = (int)Math.Round((x - MinX) / Cell); var j = (int)Math.Round((z - MinZ) / Cell);
+            if (i < 0 || j < 0 || i >= _nx || j >= _nz || !_walk[j * _nx + i]) return false;
+            if (_onFoot == null) FillOnFoot();
+            return _onFoot[j * _nx + i];
+        }
+
+        private void FillOnFoot()
+        {
+            _onFoot = new bool[_nx * _nz];
+            var s = NearestWalkable(PlazaX, PlazaZ);
+            if (float.IsNaN(s.x)) { Array.Copy(_walk, _onFoot, _walk.Length); return; }
+            var first = (int)Math.Round((s.z - MinZ) / Cell) * _nx + (int)Math.Round((s.x - MinX) / Cell);
+            var queue = new Queue<int>(); _onFoot[first] = true; queue.Enqueue(first);
+            while (queue.Count > 0)
+            {
+                var k = queue.Dequeue(); int ci = k % _nx, cj = k / _nx;
+                for (var dj = -1; dj <= 1; dj++)
+                for (var di = -1; di <= 1; di++)
+                {
+                    int ni = ci + di, nj = cj + dj;
+                    if (ni < 0 || nj < 0 || ni >= _nx || nj >= _nz) continue;
+                    var n = nj * _nx + ni;
+                    if (_onFoot[n] || !_walk[n]) continue;
+                    if (di != 0 && dj != 0 && (!_walk[cj * _nx + ni] || !_walk[nj * _nx + ci])) continue;
+                    _onFoot[n] = true; queue.Enqueue(n);
+                }
+            }
+        }
+
         // ------------------------------------------------------------------ yüzme (22 Aralık 2026)
 
         /// <summary>Deniz yüzeyi (m; MapWorld su ağıyla aynı) ve kıyıdan en çok açılma (m).</summary>
@@ -636,6 +682,29 @@ namespace Pofi.Logic.Island
                 if (i >= 0 && j >= 0 && i < _nx && j < _nz && Dist(MinX + i * Cell, MinZ + j * Cell, x, z) <= r) Block(j * _nx + i);
         }
         private void Block(int k) { _walk[k] = false; _solid[k] = true; }
+
+        /// <summary>
+        /// Kum kalesinin yeri: bir kez seçilir. Ada oturum boyunca saklandığı için her dönüşte yeniden aranınca eski yer kendi engeliyle dolu
+        /// çıkıyor, kale yana kayıyor ve kumsalda görünmez engeller birikiyordu (28 Aralık 2026).
+        /// </summary>
+        public (float x, float z) CastleSpot(float x, float z, float r)
+        {
+            if (_castle == null) { var w = NearestWalkable(x, z, 10f); _castle = w; if (!float.IsNaN(w.x)) BlockLate(w.x, w.z, r); }
+            return _castle.Value;
+        }
+        private (float x, float z)? _castle;
+
+        /// <summary>Ada kurulduktan sonra konan küçük engel (kum kalesi). Yalnız karada kullanılır: yüzme haritası yeniden kurulmaz.</summary>
+        public void BlockLate(float x, float z, float r)
+        {
+            for (var j = (int)Math.Ceiling((z - r - MinZ) / Cell); j <= (z + r - MinZ) / Cell; j++)
+                for (var i = (int)Math.Ceiling((x - r - MinX) / Cell); i <= (x + r - MinX) / Cell; i++)
+                {
+                    if (i < 0 || j < 0 || i >= _nx || j >= _nz) continue; float dx = MinX + i * Cell - x, dz = MinZ + j * Cell - z;
+                    if (dx * dx + dz * dz > r * r || !_walk[j * _nx + i]) continue; Block(j * _nx + i); if (_main != null) _main[j * _nx + i] = false;      // süzülen arkadaş da içine inmez
+                }
+            _onFoot = null;      // yürüyerek varılan yerler yeniden bulunur
+        }
 
         /// <summary>
         /// Yüzülebilen yerler: yürünebilir bir kıyıdan suyun içinden <see cref="SwimReach"/> metreye kadar (göl dahil). Kıyıya
@@ -929,22 +998,50 @@ namespace Pofi.Logic.Island
             return (Math.Max(dx, dz) + 0.4142f * Math.Min(dx, dz)) * Cell;
         }
 
+        /// <summary>
+        /// İki nokta arası düz yürünebilir mi: çizginin geçtiği her hücreye bakılır, hücre köşesinden geçerken iki yanına da. Yarım hücrelik adımlarla
+        /// bakılınca çizgi engelin köşesini kesiyor, arkadaş orada takılıp yolu yeniden arıyordu (28 Aralık 2026).
+        /// </summary>
         public bool LineWalkable(float ax, float az, float bx, float bz)
         {
-            var d = Dist(ax, az, bx, bz);
-            var n = Math.Max(1, (int)(d / (Cell * 0.5f)));
-            for (var i = 1; i <= n; i++)
+            double u = (ax - MinX) / Cell + 0.5, v = (az - MinZ) / Cell + 0.5, du = (bx - ax) / Cell, dv = (bz - az) / Cell;
+            int i = (int)Math.Floor(u), j = (int)Math.Floor(v), si = du > 0 ? 1 : -1, sj = dv > 0 ? 1 : -1;
+            var tu = Math.Abs(du) < 1e-9 ? double.MaxValue : ((du > 0 ? i + 1 : i) - u) / du; var tv = Math.Abs(dv) < 1e-9 ? double.MaxValue : ((dv > 0 ? j + 1 : j) - v) / dv;
+            var su = Math.Abs(du) < 1e-9 ? double.MaxValue : 1 / Math.Abs(du); var sv = Math.Abs(dv) < 1e-9 ? double.MaxValue : 1 / Math.Abs(dv);
+            while (true)
             {
-                var k = i / (float)n;
-                if (!Walkable(ax + (bx - ax) * k, az + (bz - az) * k)) return false;
+                if (tu > 1 && tv > 1) return Open(i, j) || (i == (int)Math.Floor(u) && j == (int)Math.Floor(v));      // başladığı hücreye bakılmaz: arkadaş zaten orada
+                if (Math.Abs(tu - tv) < 1e-4) { if (!Open(i + si, j) || !Open(i, j + sj)) return false; i += si; j += sj; tu += su; tv += sv; }
+                else if (tu < tv) { i += si; tu += su; }
+                else { j += sj; tv += sv; }
+                if (!Open(i, j)) return false;
             }
-            return true;
         }
+        private bool Open(int i, int j) => i >= 0 && j >= 0 && i < _nx && j < _nz && _walk[j * _nx + i];
 
         // ------------------------------------------------------------------ süsler
 
         /// <summary>Belirlenimci süs yerleşimi: kumsalda palmiye/kaya, çimende çalı/çiçek, patika boyunca fener, iskelede sandık/kayık.</summary>
         public List<PropSpot> Props() => new List<PropSpot>(_props);
+
+        /// <summary>
+        /// Yamaçtaki kaya ne kadar gömülür (27 Aralık 2026: yalnız ortası zemine değen kaya yar yüzünde havada duruyordu). Düz yerde 0; dikte alt kenarı
+        /// zemine yaklaşana kadar, en çok boyunun %55'i.
+        /// </summary>
+        public float Bury(float x, float z, float size)
+        {
+            var low = Height(x, z); var y = low; var r = size * 0.35f;
+            for (var k = 0; k < 8; k++) low = Math.Min(low, Height(x + r * (float)Math.Cos(k * Math.PI / 4), z + r * (float)Math.Sin(k * Math.PI / 4)));
+            return Math.Max(0f, Math.Min(y - low - size * 0.12f, size * 0.55f));
+        }
+
+        /// <summary>Nesnenin altındaki zeminin dikliği (yükseklik farkı / en).</summary>
+        public float Steep(float x, float z, float size)
+        {
+            var r = Math.Max(0.4f, size * 0.5f); float lo = float.MaxValue, hi = float.MinValue;
+            for (var k = 0; k < 8; k++) { var h = Height(x + r * (float)Math.Cos(k * Math.PI / 4), z + r * (float)Math.Sin(k * Math.PI / 4)); lo = Math.Min(lo, h); hi = Math.Max(hi, h); }
+            return (hi - lo) / (2f * r);
+        }
 
         private List<PropSpot> BuildProps()
         {

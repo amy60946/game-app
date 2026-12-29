@@ -22,8 +22,11 @@ namespace Pofi.World
                 1.5f * power, 0.5f * power, 0.2f + 0.1f * power, 1.2f, 3.5f, 1.4f, false);
 
         /// <summary>Su sıçraması: yukarı fırlayıp düşen damlalar.</summary>
-        public static void Splash(Vector3 at, float power) =>
+        public static void Splash(Vector3 at, float power)
+        {
+            if (World.Splash.Play(at, power)) return;
             Make(at + Vector3.up * 0.05f, Mathf.RoundToInt(6 + 9 * power), 0.65f, new Color(0.93f, 0.99f, 1f, 0.9f), 1.5f * power + 0.3f, 3.4f * Mathf.Sqrt(power), 0.09f + 0.05f * power, 9f, 0.4f, -0.4f, true);
+        }
 
         /// <summary>Şelalenin dibinde yükselen ince sis.</summary>
         public static void Mist(Vector3 at) => Make(at, 3, 1.5f, new Color(0.96f, 0.99f, 1f, 0.3f), 0.5f, 0.9f, 0.8f, 0.1f, 1.1f, 1.3f, false);

@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Threading.Tasks;
 using Pofi.Logic.App;
 using Pofi.Logic.Core;
@@ -38,7 +39,7 @@ namespace Pofi.Core
         /// <summary>Pişmiş v6 adası (Resources/Data/island_v6.bytes + island_v6_layout.json); yoksa null (eski prosedürel ada).</summary>
         public BakedIsland Island { get; private set; }
 
-        /// <summary>Açık mini oyunun kimliği (coconut, help_pet, swim, surf, ski).</summary>
+        /// <summary>Açık mini oyunun kimliği (bkz. GameHold.Playable).</summary>
         public string MiniGameId { get; private set; }
         /// <summary>Oyun ekranları her turun başında çağırır (kullanım sayımı, ortak akislar.md §9.2).</summary>
         public void GameStarted() => Telemetry.GameStarted(Logic.Analytics.UsageNames.Game(Page, MiniGameId));
@@ -74,15 +75,15 @@ namespace Pofi.Core
         {
             var svc = Mail;
             if (svc == null) return null;
-            var epoch = _sessionEpoch; var ct = _sessionCts.Token;
+            var epoch = _sessionEpoch; var ct = _sessionCts.Token; var ask = ++_mailAsk;
             System.Collections.Generic.List<Logic.Mail.MailMessage> list;
             try { list = await svc.MessagesAsync(100, ct); }
             catch (OperationCanceledException) when (epoch != _sessionEpoch) { return null; }
             catch (Exception e) { Debug.LogException(e); return null; }
             if (epoch != _sessionEpoch) return null;   // geç yanıt başka oturuma uygulanmaz
-            if (list != null) MailUnread = Logic.Mail.MailBox.UnreadCount(list);
+            if (list != null && ask > _mailGot) { _mailGot = ask; _mailNow = list; MailUnread = Logic.Mail.MailBox.UnreadCount(list.Where(m => _mailRead == null || m.CreatedAt > _mailRead.Value)); }      // geç gelen eski yanıt okunmuş mektubun bayrağını geri kaldırmaz
             // 1 Aralık listesi, Moyo Oyun 5: yeni mektubun haberini adada Mavi getirir (her mektup bir kez). Posta açıkken haber verilmez.
-            if (list != null && State != null)
+            if (list != null && State != null && ask == _mailGot)      // geç gelen eski yanıt, yeni mektubun "söylendi" işaretini silmesin
             {
                 var fresh = Logic.Mail.MailBox.Tell(State.Gifts, list);
                 if (fresh.Count > 0)
@@ -100,7 +101,10 @@ namespace Pofi.Core
             return list;
         }
 
-        public void MailRead() => MailUnread = 0;
+        private System.Collections.Generic.List<Logic.Mail.MailMessage> _mailNow;
+        /// <summary>Gösterilen en yeni mektuba kadar okundu; yanıt beklenirken gelen daha yeni mektup okunmamış kalır.</summary>
+        public void MailRead(DateTime? until) { if (until != null && (_mailRead == null || until > _mailRead)) _mailRead = until; MailUnread = until == null || _mailNow == null ? 0 : Logic.Mail.MailBox.UnreadCount(_mailNow.Where(m => m.CreatedAt > _mailRead.Value)); }
+        private int _mailAsk, _mailGot; private DateTime? _mailRead;
 
         public Logic.Mail.IGiftService Gifts => (Logic.Mail.IGiftService)_remote ?? Backend;
 
@@ -109,64 +113,82 @@ namespace Pofi.Core
         // yetkisi o zaman eklenir). Ebeveynin Moyo'daki anahtarı oturumda en çok 10 dakikada bir okunur.
 
         /// <summary>Bu derlemede ve bu oturumda çocuğa bildirim akışı çalışabilir mi.</summary>
-        public bool PushAvailable => Server != null && Server.Push && OnServer && _remote != null && PushBridge.Native;
+        public bool PushAvailable => PushTest || (Server != null && Server.Push && OnServer && _remote != null && PushBridge.Native);
+        /// <summary>Ayıklama (`PofiDebug push test`): deneme koduyla girilen oyunda da bildirim sorusunun bütün akışı denenir; sunucuya bir şey gitmez.</summary>
+        public bool PushTest;
         /// <summary>Ebeveyn Moyo'da "Çocuğa bildirim"i açtı (son okunan değer).</summary>
         public bool PushEnabledByParent { get; private set; }
         private DateTime _pushReadAt = DateTime.MinValue;
         private bool _pushRegistered;   // bu oturumda cihaz anahtarı kaydedildi
+        private Task _pushSending;      // anahtar kaydı yolda: çıkış onu bekler, yoksa az sonra kaydedilen anahtar önceki çocukta kalırdı
+        private bool _pushChecking;     // cihazın gerçek izni soruluyor: yanıt gelmeden davet çıkmaz (izin isteği yarıda kesilirdi)
 
         /// <summary>Davet kartı şimdi gösterilebilir mi (ada sakin bir andayken MapScreen sorar).</summary>
         /// İzin ilk açılışta istenir (kullanıcı kararı 19 Aralık 2026); ebeveynin anahtarını beklemez, anahtar kaydı bekler (RegisterPush).
-        public bool PushOfferDue => PushAvailable && State != null
-            && Logic.App.ChildPush.ShouldOffer(State.Push ?? (State.Push = new Logic.App.ChildPushState()), UtcNow);
+        public bool PushOfferDue => PushAvailable && State != null && !_pushChecking
+            && Logic.App.ChildPush.ShouldOffer(State.Push ?? (State.Push = new Logic.App.ChildPushState()));
 
         private async Task RefreshChildPush()
         {
-            if (!PushAvailable || State == null || UtcNow - _pushReadAt < TimeSpan.FromMinutes(10)) return;
-            _pushReadAt = UtcNow;
+            if (!PushAvailable || _remote == null || State == null || UtcNow - _pushReadAt < TimeSpan.FromMinutes(10)) return;
+            _pushReadAt = UtcNow; var epoch = _sessionEpoch;
             var mine = State.Push ?? (State.Push = new Logic.App.ChildPushState());
+            if (Logic.App.ChildPush.Renew(mine)) Save();   // eski, ebeveyn kapılı kartın sayıları yeni soruyu engellemez
             if (!mine.Known)   // izin durumu eski kurulumdan kalmış olabilir: ebeveynin anahtarını beklemeden cihaza sorulur (soru açılmaz)
             {
                 var answer = new TaskCompletionSource<string>();
-                PushBridge.Request(false, (token, why) => answer.TrySetResult(token != null ? null : why));
-                var state = await answer.Task;
+                PushBridge.Request(false, (token, why) => answer.TrySetResult(token != null ? null : why), false);
+                _pushChecking = true; string state;
+                try { state = await answer.Task; } finally { _pushChecking = false; }
                 if (State == null || State.Push != mine) return;
                 if (Logic.App.ChildPush.Check(mine, state)) Save();
             }
+            await DropPushKeys(mine);
+            if (State == null || State.Push != mine || epoch != _sessionEpoch) return;
             bool? on;
             try { on = await _remote.ChildPushEnabledAsync(); }
             catch (Exception e) { Debug.LogException(e); return; }
-            if (on == null || State == null) return;
+            if (on == null || State == null || epoch != _sessionEpoch) return;   // yanıt önceki çocuğun oturumuna ait olabilir
             PushEnabledByParent = on.Value;
             if (Logic.App.ChildPush.ParentSwitch(State.Push ?? (State.Push = new Logic.App.ChildPushState()), on.Value)) Save();
             if (!on.Value) { _pushRegistered = false; return; }   // ebeveyn kapattı: sunucu anahtarları sildi, yeniden açarsa yeniden kaydedilir
             var st = State.Push ?? (State.Push = new Logic.App.ChildPushState());
             if (!_pushRegistered && Logic.App.ChildPush.ShouldRegister(st, true))
-                PushBridge.Request(false, (token, why) => { _ = RegisterPush(token, why, null); });
+                PushBridge.Request(false, (token, why) => { if (epoch == _sessionEpoch && State?.Push == st && Logic.App.ChildPush.ShouldRegister(st, true)) _ = RegisterPush(token, why, null); }, true);      // beklerken "İstemiyorum" dendiyse ya da çocuk değiştiyse yanıt uygulanmaz (27 Aralık 2026)
         }
 
         /// <summary>
         /// Veli kapının arkasında "İzin ver" dedi: iOS sorusu açılır, izin verilirse cihaz anahtarı kaydedilir.
         /// <paramref name="done"/>: "ok" | "denied" (iOS izni yok) | "later" (izin var, anahtar şimdi alınamadı: sonraki açılışta yeniden).
         /// </summary>
-        public void AcceptChildPush(Action<string> done)
+        public void AcceptChildPush(Action<string> done)      // "gone": bu arada karar ya da oturum değişti, yanıt geçmez
         {
             if (!PushAvailable || State == null) { done?.Invoke("later"); return; }
-            PushBridge.Request(true, (token, why) => { _ = RegisterPush(token, why, done); });
+            var asked = _sessionEpoch; var ask = ++_pushAsk;
+            PushBridge.Request(true, (token, why) => { if (asked == _sessionEpoch && ask == _pushAsk) _ = RegisterPush(token, why, done); else done?.Invoke("gone"); }, PushEnabledByParent);
         }
+
+        private int _pushAsk;
 
         /// <summary>Veli kapının arkasında "İstemiyorum" dedi: kart kendiliğinden bir daha çıkmaz.</summary>
         public void RefuseChildPush()
         {
+            _pushAsk++;      // bekleyen "olur" sorusunun geç gelen yanıtı bu kararı geri çevirmesin
             if (State == null) return;
             var st = State.Push ?? (State.Push = new Logic.App.ChildPushState());
-            var had = st.Token;
             Logic.App.ChildPush.Refuse(st);
-            st.Token = null;
+            Logic.App.ChildPush.Forget(st);   // daha önce kaydedilmiş anahtar varsa sunucudan silinir; ağ yoksa sırada bekler
             _pushRegistered = false;
             Save();
-            var remote = _remote;   // daha önce kaydedilmiş anahtar varsa sunucudan silinir (veli fikrini değiştirdi)
-            if (remote != null && !string.IsNullOrEmpty(had)) _ = remote.UnregisterPushTokenAsync(had);
+            _ = DropPushKeys(st);
+        }
+
+        /// <summary>Kullanılmayacak anahtarları sunucudan siler; ağ yoksa liste kayıtta kalır, sonraki okumada yeniden denenir.</summary>
+        private async Task DropPushKeys(Logic.App.ChildPushState st)
+        {
+            var epoch = _sessionEpoch;
+            try { if (await Logic.App.ChildPush.DropAsync(st, _remote) && epoch == _sessionEpoch && State?.Push == st) Save(); }
+            catch (Exception e) { Debug.LogException(e); }
         }
 
         private async Task RegisterPush(string token, string why, Action<string> done)
@@ -177,7 +199,7 @@ namespace Pofi.Core
             {
                 if (why == "denied") { Logic.App.ChildPush.Deny(st); Save(); done?.Invoke("denied"); return; }
                 if (why == "off" || why == "unasked") { if (Logic.App.ChildPush.Lost(st)) Save(); done?.Invoke("denied"); return; }   // bu cihazda izin yok: davet yeniden çıkabilir
-                if (done != null) { Logic.App.ChildPush.Accept(st); Save(); }   // izin verildi, anahtar gelmedi (ağ): sonraki oturumda yeniden
+                if (done != null) { if (why == "nokey") Logic.App.ChildPush.Accept(st); else Logic.App.ChildPush.Unanswered(st); Save(); }   // nokey: izin var, anahtar gelmedi (ağ). Yanıt hiç gelmediyse izin verilmiş sayılmaz
                 done?.Invoke("later");
                 return;
             }
@@ -185,15 +207,24 @@ namespace Pofi.Core
             // Cihaz anahtarı yalnız ebeveyn Moyo'da "Çocuğa bildirim"i açtıysa sunucuya gider (veli izni olmadan veri işlenmez;
             // hukuk_notlari 32 Ek 19 Aralık). Açınca RefreshChildPush (en çok 10 dakikada bir) kaydeder.
             if (!PushEnabledByParent) { Save(); done?.Invoke("wait"); return; }
-            var remote = _remote;
+            if (token.Length == 0) { Save(); _pushReadAt = DateTime.MinValue; done?.Invoke("ok"); return; }      // ebeveyn tam o sırada açtı: anahtar ilk okumada alınır
+            var remote = _remote; var epoch = _sessionEpoch;
             var err = Logic.Services.ServiceError.Network;
             if (remote != null && Logic.App.ChildPush.PlatformOf(token) != null)
             {
-                try { err = await remote.RegisterPushTokenAsync(token); }
+                var sending = remote.RegisterPushTokenAsync(token); _pushSending = sending;
+                try { err = await sending; }
                 catch (Exception e) { Debug.LogException(e); }
+                if (_pushSending == sending) _pushSending = null;
             }
-            if (State == null) { done?.Invoke("later"); return; }
-            if (err == Logic.Services.ServiceError.None) { st.Token = token; _pushRegistered = true; }
+            if (err == Logic.Services.ServiceError.None) Logic.App.ChildPush.Registered(st, token);      // çıkış ve "İstemiyorum" bu anahtarı bulup siler
+            if (State == null || epoch != _sessionEpoch) { done?.Invoke("later"); return; }
+            if (st.Refused)   // beklerken "İstemiyorum" dendi: az önce kaydedilen anahtar geri alınır
+            {
+                Logic.App.ChildPush.Forget(st); Save(); _ = DropPushKeys(st);
+                done?.Invoke("denied"); return;
+            }
+            if (err == Logic.Services.ServiceError.None) _pushRegistered = true;
             Save();
             done?.Invoke(err == Logic.Services.ServiceError.None ? "ok" : "later");
         }
@@ -205,7 +236,7 @@ namespace Pofi.Core
         /// </summary>
         private void CheckPushTap()
         {
-            if (!PushBridge.Native) return;
+            if (!PushBridge.Taps || !Foreground.Ready) return;      // bildirime dokununca oyun daha yeni öne geliyor
             _tapPoll += Time.unscaledDeltaTime;
             if (_tapPoll < 1f) return;
             _tapPoll = 0f;
@@ -217,12 +248,15 @@ namespace Pofi.Core
         /// <summary>Çıkışta / bağlantı kapanınca: bu cihazın anahtarı sunucudan silinir (en iyi çaba), cihazdaki durum sıfırlanır.</summary>
         private async Task DropPushToken()
         {
-            var token = State?.Push?.Token;
+            var st = State?.Push;
             var remote = _remote;
-            if (PushBridge.Native) PushBridge.TakeTap();   // Bekleyen dokunma başka hesaba taşınmasın.
+            if (PushBridge.Taps) PushBridge.TakeTap();   // Bekleyen dokunma başka hesaba taşınmasın.
             _pushRegistered = false; PushEnabledByParent = false; _pushReadAt = DateTime.MinValue;
-            if (remote == null || string.IsNullOrEmpty(token)) return;
-            try { await remote.UnregisterPushTokenAsync(token); }
+            if (remote == null || st == null) return;
+            var sending = _pushSending;
+            if (sending != null) { await Task.WhenAny(sending, Task.Delay(6000)); await Task.Yield(); }      // yoldaki kayıt bitsin: RegisterPush anahtarı yazar, aşağıda silinir
+            Logic.App.ChildPush.Forget(st);      // anahtar çocuğun kaydında kalmaz; ağ yoksa silinecekler listesinde bekler
+            try { await Logic.App.ChildPush.DropAsync(st, remote); }
             catch (Exception e) { Debug.LogException(e); }
         }
 
@@ -372,6 +406,7 @@ namespace Pofi.Core
         }
 
         private static string SaveKey(string childId) => "pofi.save." + childId;
+        private const string SpareSave = ".okunamayan";   // okunamayan kaydın kopyası (SaveMend.Open)
         private static string ServerKey(string childId) => "pofi.mockserver." + childId;
 
         private async void Awake()
@@ -382,6 +417,10 @@ namespace Pofi.Core
             Instance = this;
             gameObject.AddComponent<AndroidBack>().Init(this);   // yalnız Android'de çalışır
             _memory = gameObject.AddComponent<MemoryCare>();
+            gameObject.AddComponent<TouchRoom>();                // küçük düğmelere görünmeyen dokunma payı
+#if POFI_SIM
+            gameObject.AddComponent<SimCommands>();              // Mac'teki iPhone benzetimi: komutlar dosyadan
+#endif
 
             Data = GameData.Load(ReadData);
             Loc = new Localization(ReadData("tr.json")) { Hero = () => State?.PetName };
@@ -408,24 +447,27 @@ namespace Pofi.Core
             var build = Resources.Load<TextAsset>("build_number");
             BuildLabel = GameVersion.Display(build != null ? build.text.Trim() : null);
 
+            World.ViewCare.Begin();                                  // giriş ve seçim ekranı da cihazın kademesiyle çizilir
             Stage = Stage.Create(Theme.Sky);
             Stage.ItemLookup = Data.Item;
             Ui.EnsureEventSystem();
             Canvas = Ui.CreateCanvas("Canvas", 0);
             Overlay = Ui.CreateCanvas("Overlay", 10);
             Audio.Haptics.InitAudioSession();                        // iOS: sessiz düğmesine rağmen ses (WebGL'de index.html yapar)
+            Audio.AudioGuard.Begin();                                // görüşme, Siri, kulaklık değişimi: ses kendiliğinden geri gelir
+            Foreground.Init(gameObject);                             // öne dönüşte gelen iş ekran oturunca çalışır
             DeepLink.Init();                                         // pofiadasi://baglan?kod= (QR; giriş ekranı kodu kutuya yazar)
             Audio.Music.Init(Audio.Music.DefaultVolume);           // arka plan müziği (ilk dokunuşta duyulur)
             var safeOverlay = Ui.Fill(Overlay.transform, "Safe");     // iPhone çentiği: köşe düğmeleri güvenli alanda
             safeOverlay.gameObject.AddComponent<SafeArea>();
             MusicButton.Create(safeOverlay, this);
             LongPressInfo.UseLayer(Overlay.transform);              // E4 uzun bas bilgi baloncukları en üstte
-            LookToggle.Create(safeOverlay);                          // görsel stil çalışması (kapalı: Look.StudyToggle)
 #if !UNITY_WEBGL || UNITY_EDITOR
             var cover = ShowLoadingCover();                          // Y1–Y5 (WebGL'de index.html gösterir)
 #endif
 
-            var restored = await Auth.RestoreAsync();
+            ChildSession restored = null;
+            try { restored = await Auth.RestoreAsync(); } catch (Exception e) { Debug.LogException(e); }      // açılış hiçbir koşulda yarıda kalmaz: giriş ekranı gelir
             if (restored != null) OnSignedIn(restored, route: false);
             Route();
             // ilk ekrana kadar geçen süre (hedef iPhone 11'de < 10 sn; canlıya alma 2.2)
@@ -495,7 +537,8 @@ namespace Pofi.Core
             MapSpot = null;   // başka çocuk / yeni oturum: kapıdan başla
             Theme = Theme.For(session.AgeBand);
             Levels.UseBand(session.AgeBand);   // seviye eşikleri yaş grubuna göre (S1)
-            var saved = SaveCodec.Deserialize(Store.Get(SaveKey(session.ChildId)));
+            var spare = SaveKey(session.ChildId) + SpareSave;
+            var saved = SaveMend.Open(Store.Get(SaveKey(session.ChildId)), Store.Get(spare), v => Store.Set(spare, v), () => Store.Delete(spare));
             Adopt(AppFlow.BelongsTo(saved, session) ? saved : GameState.NewFor(session.ChildId, UtcNow));
             Levels.Remember(State.Xp);   // eski kayıtlarda en yüksek seviye yok: bugünkü seviye taban olur
 
@@ -507,7 +550,7 @@ namespace Pofi.Core
                 _remote = new SupabaseGameService(Server.Url, Server.PublishableKey, _http,
                     SessionToken.Bind(() => epoch == _sessionEpoch, () => Router.Server.AccessToken), Store);
                 _remoteChecked = false;
-                Sync = new SyncCoordinator(_remote, _remote, _remote, Data, _remote) { Levels = Levels };
+                Sync = new SyncCoordinator(_remote, _remote, _remote, Data, _remote) { Levels = Levels, Clock = () => LocalNow };
             }
             else
             {
@@ -518,7 +561,7 @@ namespace Pofi.Core
                 DemoParent.EnsureToday(Backend, LocalNow);
                 DemoParent.EnsureRewards(Backend);
                 DemoParent.EnsureMail(Backend, UtcNow);
-                Sync = new SyncCoordinator(Backend, Backend, Backend, Data, Backend) { Levels = Levels };
+                Sync = new SyncCoordinator(Backend, Backend, Backend, Data, Backend) { Levels = Levels, Clock = () => LocalNow };
             }
             // sunucunun listesi gelene kadar yeni eşya ne satılır ne sandıktan çıkar; null yalnız sahte arka uçta ("süzme yok")
             Logic.Shop.Shelf.Known = _remote is Logic.Shop.IShelfService ? Logic.Shop.Shelf.Known ?? new System.Collections.Generic.HashSet<string>() : null;
@@ -530,7 +573,7 @@ namespace Pofi.Core
         private void Adopt(GameState state)
         {
             State = state;
-            State.Stats ??= PetStats.New(UtcNow);
+            State.Stats ??= PetStats.New(UtcNow); SaveMend.Settle(State, Data);
             Theme.TextScale = State.Settings.TextScale;
             Theme.ReduceMotion = State.Settings.ReduceMotion;
             Audio.Sfx.Volume = State.Settings.SfxVolume;
@@ -561,13 +604,17 @@ namespace Pofi.Core
             if (Router.Server.RefreshRejected) return false;   // oturum sunucuda bitti: senkron yok, CheckRevoked giriş ekranına döndürür
             if (_remoteChecked) return true;
             var xpBefore = State.Xp.TotalXp;
-            var r = await SaveRestore.CheckAsync(_remote, session.ChildId, State.HasPet, State.LastSavedUtcTicks, ct, UtcNow.Ticks, xpBefore);
+            var r = await SaveRestore.CheckAsync(_remote, session.ChildId, State.HasPet, State.LastSavedUtcTicks, ct, UtcNow.Ticks, xpBefore, State.Healed);
             if (!r.Reached || epoch != _sessionEpoch || State == null) return false;
             _remoteChecked = true;
+            var mend = r.Mend ?? (State.Healed && State.Xp.TotalXp != xpBefore ? r.Adopt : null);
+            if (mend != null) { SaveMend.From(State, mend); Save(); Route(); }   // cihazda boş çıkan bölümler yedekten geri geldi; ekran yeni hâliyle kurulur
+            else if (r.Adopt == null && !r.Unreadable) State.MendParts = null;   // geri alınacak yedek yok
             if (r.Unreadable && Sync != null) Sync.BackupLocked = true;   // sunucudaki yedek bu sürümde okunamıyor: üstüne yazılmaz
             // Yanıt beklenirken çocuk XP kazandıysa karar eski anlık görüntüye göreydi: yedek alınmaz, sonraki açılışta yeniden bakılır
             if (r.Adopt != null && State.Xp.TotalXp == xpBefore)
             {
+                SaveMend.Carry(State, r.Adopt, true);      // bu cihazda kazanılıp daha gönderilmeyenler kaybolmaz
                 r.Adopt.Push = State.Push ?? new Logic.App.ChildPushState();   // bildirim izni bu cihazındır, yedekten gelmez
                 Adopt(r.Adopt);
                 // Zaman ancak alınan yedek yerele gerçekten yazıldıysa işlenir (kapanma ya da dolu depolama: yeniden karşılaştırılır)
@@ -609,13 +656,13 @@ namespace Pofi.Core
         private async void ForgetDevice()
         {
             var id = Session?.ChildId;
-            var pushToken = State?.Push?.Token; var pushRemote = _remote;
-            if (PushBridge.Native) PushBridge.TakeTap();   // Bekleyen dokunma başka hesaba taşınmasın.
+            var push = State?.Push; Logic.App.ChildPush.Forget(push);
+            var dropped = Logic.App.ChildPush.DropAsync(push, _remote);      // istek oturum kapanmadan yola çıkar: sonra belirteç verilmiyor, anahtar sunucuda kalıyordu
+            if (PushBridge.Taps) PushBridge.TakeTap();   // Bekleyen dokunma başka hesaba taşınmasın.
             _pushRegistered = false; PushEnabledByParent = false; _pushReadAt = DateTime.MinValue;
             ClearSession();            // önce: otomatik kayıt silinen kaydı yeniden yazmasın
             UI.Memories.Forget(id);    // anı resimleri de yalnız bu çocuğun
-            Telemetry.Restart();       // oturum kapandı: bekleyen olaylar gönderilemez
-            if (id != null) { Store.Delete(SaveKey(id)); Store.Delete(ServerKey(id)); Store.Delete(SupabaseGameService.SeenKeyPrefix + id); }
+            if (id != null) { Store.Delete(SaveKey(id)); Store.Delete(SaveKey(id) + SpareSave); Store.Delete(ServerKey(id)); Store.Delete(SupabaseGameService.SeenKeyPrefix + id); }
             Store.Delete(SupabaseGameService.LocalSaveKey);
             PrefsStore.TryWrite(() =>
             {
@@ -624,12 +671,11 @@ namespace Pofi.Core
                 PlayerPrefs.Save();
             });
             Route();
-            if (pushRemote != null && !string.IsNullOrEmpty(pushToken))
-            {
-                // bu cihaza artık bildirim gelmesin (en iyi çaba: oturum iptal edildiyse sunucu reddeder; anahtarı sunucu da siler)
-                try { await pushRemote.UnregisterPushTokenAsync(pushToken); }
-                catch (Exception e) { Debug.LogException(e); }
-            }
+            // bu cihaza artık bildirim gelmesin (en iyi çaba: oturum iptal edildiyse sunucu reddeder; anahtarı sunucu da siler)
+            var epoch = _sessionEpoch;
+            try { await dropped; }
+            catch (Exception e) { Debug.LogException(e); }
+            if (epoch != _sessionEpoch) return;      // beklerken başka çocuk girdi: onun oturumu kapatılmaz (eski belirtecin yerine yenisi yazıldı)
             try { await Auth.SignOutAsync(); }   // oturum belirteci ve çocuk kaydı (Keychain)
             catch (Exception e) { Debug.LogException(e); }
         }
@@ -660,7 +706,11 @@ namespace Pofi.Core
                 if (again && State != null) _ = SyncNow();
                 return null;
             }
-            if (report == null || State == null) return report;
+            if (report == null || State == null)
+            {
+                if (again && State != null) _ = SyncNow();   // eşitleme hatayla bitti: o sırada gelen istek ("Yaptım") beklemesin
+                return report;
+            }
             if (report.Offline && await CheckRevoked(epoch)) return report;
             if (epoch != _sessionEpoch || State == null) return null;   // denetim sürerken oturum değişti
             if (!report.Offline) { _ = FlushTelemetry(); _ = MarkNotificationsRead(); }
@@ -683,12 +733,12 @@ namespace Pofi.Core
                 var skill = Logic.Tasks.SkillCatalog.Label(rw.Skill);
                 Toast.Cheer(Overlay.transform, Theme, rw.NewTier > 0 ? Loc.Get("skill.tier." + rw.NewTier, skill) : Loc.Get("skill.star", skill, rw.Stars));
             }
-            Notices.Add(NoticeDigest.Build(report.TaskEvents, report.RewardEvents));
+            Notices.Add(NoticeDigest.Build(report.TaskEvents, report.RewardEvents, LocalNow));
             if (report.RealTaskXp > 0) XpGained?.Invoke(report.RealTaskXp);
             // görünmez günlük pay doldu (M7): sınır değil, ulaşılmış hedef gibi sıcak bir haber
             if (report.RealTaskGoalReached) Toast.Cheer(Overlay.transform, Theme, Loc.Get("tasks.xp_goal"));
             if (report.SelfStarted > 0) { Toast.Cheer(Overlay.transform, Theme, Loc.Get("tasks.self_started")); RecordActivity("self_started", report.SelfStarted); }
-            if (report.LevelUp != null) { Telemetry.Track("level.up", new System.Collections.Generic.Dictionary<string, object> { ["level"] = report.LevelUp.To }); Data.SunBook.FilterLevelUp(report.LevelUp); if (OysterMoment.Showing || StageView.Hidden) _deferredUp = report.LevelUp; else LevelUpCelebration.Show(this, report.LevelUp); }
+            CelebrateLevel(report.LevelUp);
             if (!string.IsNullOrEmpty(report.AgeBand)) ApplyAgeBand(Logic.Profile.AgeBandProfile.Parse(report.AgeBand), report.AgeBand);
             var approved = 0;
             foreach (var ev in report.TaskEvents) if (ev.Kind == Logic.Tasks.TaskEventKind.Approved) approved++;
@@ -718,8 +768,11 @@ namespace Pofi.Core
             Theme.ReduceMotion = State.Settings.ReduceMotion;
             Stage.SetSky(Theme.Sky);
             Levels.UseBand(band);
+            var up = Levels.Check(State.Xp, 0);      // yeni grubun eşikleri daha düşükse seviye yükselir: hediyesi ve kutlaması atlanmaz (28 Aralık 2026)
+            if (up != null) up.Gifts = LevelGifts.Claim(State, Data, up);
             Router?.Server?.RememberAgeBand(raw);
             Save();
+            CelebrateLevel(up);
         }
 
         /// <summary>Haritadaki bölgeye gir. Henüz yapılmamış yerler için petin söyleyeceği cümle <paramref name="say"/>'e gider.</summary>
@@ -733,12 +786,7 @@ namespace Pofi.Core
                         : arg == "festival" ? AppPage.Festival : arg == "lighthouse" ? AppPage.Lighthouse : AppPage.Home);
                     break;
                 case RegionTargetKind.MiniGame:
-                    if (MiniGameScreen.Supports(arg) || arg == Logic.Runner.RunnerTheme.Id) { MiniGameId = arg; Open(AppPage.MiniGame); }
-                    else say(Loc.Get("map.soon", region.Name));
-                    break;
-                case RegionTargetKind.Cards:
-                    if (CardsScreen.Available) Open(AppPage.Cards);
-                    else say(Loc.Get("map.soon", region.Name));
+                    if (!OpenMiniGame(arg)) say(Loc.Get("map.soon", region.Name));
                     break;
                 default:
                     say(Loc.Get("map.soon", region.Name));
@@ -746,10 +794,13 @@ namespace Pofi.Core
             }
         }
 
-        public void OpenMiniGame(string id)
+        /// <summary>Küçük oyunu açar; tanınmayan kimlik hiçbir şey açmaz.</summary>
+        public bool OpenMiniGame(string id)
         {
+            if (!GameHold.Playable(id)) return false;
             MiniGameId = id;
             Open(AppPage.MiniGame);
+            return true;
         }
 
         /// <summary>XP kazancı (mini oyun, masa oyunu…): günlük sınır, seviye atlama ve kutlama burada.</summary>
@@ -766,20 +817,28 @@ namespace Pofi.Core
             if (r.LevelUp != null) r.LevelUp.Gifts = LevelGifts.Claim(State, Data, r.LevelUp);   // hediye XP ile aynı kayıtta: kutlama ertelenip oyun kapansa da kaybolmaz
             Save();
             if (r.Grant.Granted > 0) XpGained?.Invoke(r.Grant.Granted);
-            Data.SunBook.FilterLevelUp(r.LevelUp);   // Güneş Taşı ile açılan içerik seviye kutlamasında yer almaz
-            GameHold.FilterLevelUp(r.LevelUp, Map);  // beklemedeki oyunlar da (GB17-18)
-            if (r.LevelUp != null)
-            {
-                Telemetry.Track("level.up", new System.Collections.Generic.Dictionary<string, object> { ["level"] = r.LevelUp.To });
-                // mini oyun / kart oyunu sonucu ekrandayken kutlama üst üste binmesin (kullanıcı GB17-7): adaya dönünce açılır
-                if (DefersLevelUp(Page) || OysterMoment.Showing || StoryPlayer.Playing || LevelUpCelebration.Showing) _deferredUp = LevelUp.Merge(_deferredUp, r.LevelUp);
-                else LevelUpCelebration.Show(this, r.LevelUp);
-            }
+            CelebrateLevel(r.LevelUp);
             return r;
         }
 
+        /// <summary>
+        /// Seviye atlandı: şimdi ya da ekran boşalınca kutlanır. Eşitlemeden gelen seviye de aynı kapıdan geçer: ebeveyn onayı mini oyunun
+        /// ortasında gelince kutlama oyunun üstüne açılıyor, bekleyen kutlamayı da siliyordu (27 Aralık 2026).
+        /// </summary>
+        private void CelebrateLevel(LevelUp up)
+        {
+            if (up == null) return;
+            Data.SunBook.FilterLevelUp(up);   // Güneş Taşı ile açılan içerik seviye kutlamasında yer almaz
+            GameHold.FilterLevelUp(up, Map);  // beklemedeki oyunlar da (GB17-18)
+            Telemetry.Track("level.up", new System.Collections.Generic.Dictionary<string, object> { ["level"] = up.To });
+            if (LevelUpWaits) _deferredUp = LevelUp.Merge(_deferredUp, up); else LevelUpCelebration.Show(this, up);
+        }
+
+        /// <summary>Mini oyun ya da kart oyunu sonucu, istiridye, hikâye, film ya da başka kutlama ekrandayken seviye kutlaması bekler (kullanıcı GB17-7).</summary>
+        private bool LevelUpWaits => DefersLevelUp(Page) || OysterMoment.Showing || StageView.Hidden || LevelUpCelebration.Showing || GrowUpCard.Showing;
+
         private LevelUp _deferredUp;
-        private static bool DefersLevelUp(AppPage p) => p == AppPage.MiniGame || p == AppPage.Cards || p == AppPage.Lighthouse;
+        private static bool DefersLevelUp(AppPage p) => p == AppPage.MiniGame || p == AppPage.Lighthouse || p == AppPage.Festival;
 
         /// <summary>Güneş Taşı uçuşu: ada görünene kadar bekler, o sırada sayaç eski sayıda kalır.</summary>
         private System.Collections.IEnumerator FlyStones(int n)
@@ -793,7 +852,7 @@ namespace Pofi.Core
         /// <summary>Ertelenmiş seviye kutlaması (oyundan dönüşte).</summary>
         private void ShowDeferredLevelUp()
         {
-            if (_deferredUp == null || LevelUpCelebration.Showing || GrowUpCard.Showing || DefersLevelUp(Page) || OysterMoment.Showing || StageView.Hidden || State == null) return;
+            if (_deferredUp == null || State == null || LevelUpWaits) return;
             var up = _deferredUp; _deferredUp = null;
             LevelUpCelebration.Show(this, up);
         }
@@ -817,10 +876,10 @@ namespace Pofi.Core
             finally { _welcomeBusy = false; }
             if (r == null || State == null || State != state) return;
             if (r.Ok || r.AlreadyClaimed) State.SeenTips.Add(WelcomeFlag);
-            if (r.Balance >= 0) State.Wallet.ApplyServerSnapshot(r.Balance, System.Array.Empty<string>());
+            var got = r.Ok && r.Balance >= 0 ? State.Wallet.Gift(r.Balance, r.Coins) : 0;      // fazlası (o sırada gelen onay) eşitlemeyle kutlanır
             if (Session != null && Backend != null) Store.Set(ServerKey(Session.ChildId), Backend.Export());
             Save();
-            if (!r.Ok || r.Coins <= 0) return;
+            if (got <= 0) return;      // eşitleme bu inciyi zaten getirip kutladıysa ikinci kez kutlanmaz
             CoinBurst.Play(Overlay.transform, Theme, Loc.Get("welcome.coins", r.Coins), r.Coins);
         }
 
@@ -846,7 +905,7 @@ namespace Pofi.Core
             foreach (var b in r.NewBadges) { Toast.Cheer(Overlay.transform, Theme, Loc.Get("badge.earned", b.Name)); BadgeMoment.Show(Overlay.transform, b.Name); }
             if (r.NewBadges.Count > 0) BadgeEarned?.Invoke(r.NewBadges.Count);
             // K1 A: biten görev ödülünü kendiliğinden vermez; haber + Görev düğmesi zıplar, çocuk Görevler'de "Al"a dokunur
-            foreach (var q in r.QuestsReady) Toast.Cheer(Overlay.transform, Theme, Loc.Get("quest.ready", q.Text));
+            foreach (var q in r.QuestsReady) Toast.Cheer(Overlay.transform, Theme, Loc.Get("quest.ready", Loc.ForFriend(q.Text)));
             // GB20-5a: ilk biten görevde el Görev'i gösterir (rehberin görev adımını geçmiş ya da rehbersiz oyuncu; rehber kendi gösterir)
             if (r.QuestsReady.Count > 0 && !State.SeenTips.Contains(QuestWhereFlag) && !Guide.Active(State, Level)) QuestWherePending = true;
             if (r.BadgeXp > 0) GrantXp(r.BadgeXp, XpSource.Achievement);
@@ -868,10 +927,11 @@ namespace Pofi.Core
         public bool ClaimQuest(string questId)
         {
             if (State == null) return false;
+            Activity.EnsureQuests(State, Data, Levels, LocalNow);      // pencere gece yarısı açık kaldıysa dünün görevi bugüne yazılmaz
             var r = Activity.ClaimQuest(State, Data, Levels, questId);
             if (r.QuestsDone.Count == 0) return false;
             Telemetry.Track("quest.claim", new System.Collections.Generic.Dictionary<string, object> { ["quest"] = questId });
-            Toast.Cheer(Overlay.transform, Theme, r.QuestsDone[0].Text + "  " + Loc.Get("xp.gain", r.QuestXp));
+            Toast.Cheer(Overlay.transform, Theme, Loc.ForFriend(r.QuestsDone[0].Text) + "  " + Loc.Get("xp.gain", r.QuestXp));
             Audio.Sfx.Play(Audio.SfxKind.Success);
             State.SeenTips.Add(QuestWhereFlag);   // görevlerin yerini artık biliyor
             QuestWherePending = false;
@@ -882,13 +942,13 @@ namespace Pofi.Core
         }
 
         /// <summary>Okti ile oyun ritmi (K2 B): iki sayılan top oyunu arası 20 sn, getiri 12 → 8 → 5; yalnız oturumda.</summary>
-        public readonly PlayRhythm PlayRhythm = new PlayRhythm();
+        public PlayRhythm PlayRhythm { get; private set; } = new PlayRhythm();
 
         /// <summary>Top oyunu bitti (adada ya da evde): mutluluk + "oyna" sayacı (görev "3 kez oyna" gerçek oyunu sayar).</summary>
         public CareResult FinishBallGame()
         {
             if (State == null) return CareResult.Resting;
-            var r = PetCare.Play(State.Stats, LocalNow, PlayRhythm.Take(UtcNow));
+            var r = PetCare.Play(State.Stats, PlayRhythm.Take(UtcNow));
             if (r == CareResult.Ok) { Save(); RecordActivity("pet_played"); }
             return r;
         }
@@ -921,13 +981,45 @@ namespace Pofi.Core
             Route();
         }
 
+        /// <summary>
+        /// Arkadaş seçiminden adaya (26 Aralık 2026, Oguz iPhone 13: "karakteri seçip oyuna bir türlü giremedim, takılıyor ekran"): ada tek seferde
+        /// kurulur ve telefonda birkaç saniye sürer. Önce yükleme görseli çizilir, seçim ekranı bellekten bırakılır, ada onun arkasında kurulur.
+        /// </summary>
+        public void EnterIsland() { if (!_entering) StartCoroutine(Enter()); }
+        private bool _entering, _building, _routeMissed;
+
+        private System.Collections.IEnumerator Enter()
+        {
+            _entering = true; LoadingCover cover = null;
+            try { cover = ShowLoadingCover(); } catch (Exception e) { Debug.LogException(e); }
+            yield return null; yield return null;      // görsel ekrana gelsin
+            if (_screen != null) { _screen.gameObject.SetActive(false); Destroy(_screen.gameObject); _screen = null; }
+            if (_memory != null) yield return _memory.SweepNow();
+            Page = AppPage.Map; _building = true; Route(); _building = false; _routeMissed = false;
+            yield return null; yield return null;
+            if (cover != null) cover.Close();
+            _entering = false;
+            if (_routeMissed) Route();      // ada kurulurken oturum kapandı ya da kayıt değişti: istek kaybolmaz
+        }
+
+        private bool _signingOut;
+
         public async void SignOut()
         {
-            Save();
-            await FlushTelemetry();
-            await DropPushToken();   // bu cihaza artık bildirim gelmesin (oturum kapanmadan önce: çağrı oturum ister)
-            Telemetry.Restart();
-            await Auth.SignOutAsync();
+            if (_signingOut) return;   // ağ yavaşken ikinci dokunuş, sonradan açılan yeni oturumu kapatmasın
+            _signingOut = true;
+            try
+            {
+                Save();
+                await FlushTelemetry();
+                await DropPushToken();   // bu cihaza artık bildirim gelmesin (oturum kapanmadan önce: çağrı oturum ister)
+                Telemetry.Restart();
+                await Auth.SignOutAsync();
+            }
+            catch (Exception e) { Debug.LogException(e); }   // çıkış yine tamamlanır
+            finally { _signingOut = false; }
+            if (Session == null) return;                     // bu arada oturum zaten kapandı (bağlantı kaldırıldı)
+            Save();                                          // beklerken oynanan da kayda geçer
             ClearSession();
             Route();
         }
@@ -936,7 +1028,7 @@ namespace Pofi.Core
         {
             // Çıkışta bu çocuğun sunucu yedek zamanı da unutulur (yeniden girişte sunucu ile baştan karşılaştırılır)
             if (Session?.ChildId != null) Store.Delete(SupabaseGameService.SeenKeyPrefix + Session.ChildId);
-            NewSessionScope();
+            Toast.Clear(); NewSessionScope(); Telemetry.Restart();      // oturum kapandı: bekleyen kullanım olayları sonraki çocuğun hesabıyla gönderilmez
             _deferredUp = null; PartyQueue.CancelAll(Overlay != null ? Overlay.transform : null);      // önceki çocuğun kutlaması sonrakine geçmez
             Session = null;
             State = null;
@@ -958,7 +1050,9 @@ namespace Pofi.Core
             _backupWarned = false;
             _welcomeRetried = false;
             PendingGifts = new System.Collections.Generic.List<Logic.Mail.ParentGift>();   // önceki çocuğun hediyeleri görünmez
-            MailUnread = 0;
+            MailUnread = 0; _mailNow = null; _mailRead = null; PlayRhythm = new PlayRhythm();      // önceki çocuğun mektubu ve oyun ritmi sonrakine geçmez
+            Notices.Clear(); QuestGo = null; QuestWherePending = false;                      // önceki çocuğun haberi ve hedefi sonrakine gösterilmez
+            _pushRegistered = false; PushEnabledByParent = false; _pushReadAt = DateTime.MinValue;   // bildirim anahtarı her çocukta yeniden sorulur
         }
 
         private int _saveHold;
@@ -991,9 +1085,10 @@ namespace Pofi.Core
 
         public void Route()
         {
+            if (_entering && !_building) { _routeMissed = true; if (State == null && _screen != null) _screen.gameObject.SetActive(false); return; }      // ada yükleme kapağı arkasında kurulmak üzere: arada gelen eşitleme ikinci kez kurmasın
             var next = AppFlow.Decide(Session, State);
             CurrentScreen = next;
-            BottomStack.Floor = 0f;   // alt kenardaki yazılar: her ekran kendi alt düğmesi varsa yükseltir
+            BottomStack.PillX = 0.5f; BottomStack.Floor = BottomStack.RightRoom = 0f;   // alt kenardaki yazılar: her ekran kendi alt düğmesi varsa yükseltir
             Telemetry.Screen(Logic.Analytics.UsageNames.Screen(next, Page));
             if (_screen != null)
             {
@@ -1003,10 +1098,9 @@ namespace Pofi.Core
             if (_memory != null) _memory.ScreenChanging(next == AppScreen.Home ? Page : next == AppScreen.PetSelect ? AppPage.Friend : AppPage.Settings);
             Stage.SetPetVisible(true);
             Stage.SetHomeItems(null, false);   // ev eşyaları yalnızca ev ekranında
-            Stage.SetSleeping(false);
+            Stage.Idle();
             Stage.SetBackdrop(null);
             Stage.SetRoom(false); Stage.SetScene(null); World.SeasonLook.Clear();      // kış karı yalnız adada: bahçe, dükkân ve oyunlar kendi rengiyle
-            Stage.SetBeach(false);             // kumsal görseli yalnız giriş ve tanışma ekranında (ekran kendisi açar)
             Stage.Swiped = null;
             Stage.StrokePet = false; Stage.Petted = null;   // okşama yalnız evde (K2 B; ada kendi girişini kullanır)
             MusicButton.Place(MusicButton.DefaultX);   // pencere çarpısı yanına kaymışsa geri al
@@ -1027,7 +1121,6 @@ namespace Pofi.Core
                         case AppPage.Map: _screen = root.gameObject.AddComponent<MapScreen>(); break;
                         case AppPage.MiniGame:   // Oyun Kulübesi koşusu kendi 3B ekranında (25 Ekim 2026)
                             if (MiniGameId == Logic.Runner.RunnerTheme.Id) _screen = root.gameObject.AddComponent<RunnerScreen>();
-                            else if (MiniGameId == "coconut") _screen = root.gameObject.AddComponent<CoconutScreen>();   // 23 Aralık 2026: sipariş oyunu
                             else if (MiniGameId == "cave") _screen = root.gameObject.AddComponent<CrystalScreen>();   // 22 Aralık 2026: yerlerin kendi 3B oyunları
                             else if (MiniGameId == "swim") _screen = root.gameObject.AddComponent<ReefScreen>();
                             else if (MiniGameId == "dive" || MiniGameId == "dive_lake") _screen = root.gameObject.AddComponent<DiveScreen>();      // kıyıdan ya da gölden serbest dalış
@@ -1036,9 +1129,8 @@ namespace Pofi.Core
                             else if (MiniGameId == "surf") _screen = root.gameObject.AddComponent<SailScreen>();
                             else if (MiniGameId == "fishing") _screen = root.gameObject.AddComponent<WhaleScreen>();
                             else if (MiniGameId == "sand") _screen = root.gameObject.AddComponent<SandScreen>();      // kumsaldaki kova (bölge değil, MapScreen.Wonders)
-                            else _screen = root.gameObject.AddComponent<MiniGameScreen>();
+                            else _screen = root.gameObject.AddComponent<CoconutScreen>();      // 23 Aralık 2026: sipariş oyunu
                             break;
-                        case AppPage.Cards: _screen = root.gameObject.AddComponent<CardsScreen>(); break;
                         case AppPage.Garden: _screen = root.gameObject.AddComponent<GardenScreen>(); break;
                         case AppPage.Album: _screen = root.gameObject.AddComponent<AlbumScreen>(); break;
                         case AppPage.Friend: _screen = root.gameObject.AddComponent<PetSelectScreen>(); break;
@@ -1071,8 +1163,10 @@ namespace Pofi.Core
             if (State != null && State.HasPet)
             {
                 _autosync += Time.unscaledDeltaTime;
-                if (_autosync > 20f) _ = SyncNow();
-                if (Notices.Count > 0)
+                if (_autosync > 20f && !_syncing) { _autosync = 0f; _ = SyncNow(); }   // eşitleme sürerken her karede "bir tur daha" istenmez
+                if (Notices.Count > 0 && CalmMoment && Foreground.Ready)
+                {
+                    var told = false; System.Collections.Generic.List<Logic.App.Notice> wait = null;
                     foreach (var n in Notices.Drain(CalmMoment))
                     {
                         // yeni ev görevi, ebeveynin "Tekrar dene"si, hediye: adadaysa haberi postacı Mavi getirir (kullanıcı, 24 Ekim 2026)
@@ -1080,13 +1174,17 @@ namespace Pofi.Core
                         if (mavi != null && Page == AppPage.Map)
                         {
                             var map = FindAnyObjectByType<Screens.MapScreen>();
+                            // Mavi haberleri tek tek söyler: aynı eşitlemede gelen ikinci haber birincinin üstüne yazılmaz, şerit kapanınca gelir
+                            if (map != null && (told || map.MaviTelling)) { (wait ??= new System.Collections.Generic.List<Logic.App.Notice>()).Add(n); continue; }
                             // mektup ve hediye haberine dokununca Posta açılır (Moyo Oyun 5); macera haberine dokununca Görevler
                             var toMail = n.Key.StartsWith("notice.mail_") || n.Key.StartsWith("notice.gift_");
-                            if (map != null && map.MaviNews(Loc.Get(mavi, n.Args), toMail ? () => Open(AppPage.Mail) : (System.Action)null)) continue;
+                            if (map != null && map.MaviNews(Loc.Get(mavi, n.Args), toMail ? () => Open(AppPage.Mail) : (System.Action)null)) { told = true; continue; }
                         }
                         if (n.Happy) { Toast.Cheer(Overlay.transform, Theme, Loc.Get(n.Key, n.Args), true); Audio.Sfx.Play(Audio.SfxKind.Success); }
                         else Toast.Post(Overlay.transform, Theme, Loc.Get(n.Key, n.Args));
                     }
+                    if (wait != null) Notices.Add(wait);
+                }
             }
         }
 
@@ -1115,7 +1213,7 @@ namespace Pofi.Core
         {
             if (paused) { Save(); Telemetry.Pause(); _ = FlushTelemetry(); return; }
             Telemetry.Resume();                 // uzun aradan sonra yeni oturum (sonraki gönderimde bildirilir), açık ekran yeniden yazılır
-            if (State != null && State.HasPet) _ = SyncNow();   // öne gelince yeni görev/mesaj hemen gelsin
+            Foreground.Run(() => { if (State != null && State.HasPet) _ = SyncNow(); });   // öne gelince yeni görev/mesaj hemen gelsin
             Audio.Haptics.InitAudioSession();   // iOS: Unity öne gelince oturumu "ambient"e çeviriyor; playback'e geri al
             Audio.Music.Resume();
         }

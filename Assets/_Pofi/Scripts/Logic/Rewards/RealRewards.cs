@@ -61,6 +61,8 @@ namespace Pofi.Logic.Rewards
         public string Status;
         public string Note;            // ebeveynin notu
         public string CreatedAt;
+        /// <summary>Bu cihazdan az önce gönderildi, sunucunun listesinde henüz görülmedi (kayda yazılmaz).</summary>
+        [Newtonsoft.Json.JsonIgnore] public bool JustSent;
     }
 
     /// <summary>Ebeveynin taş düşürmesi (sun_stone_ledger reason = penalty): neden çocuğa sakin dille gösterilir.</summary>
@@ -138,6 +140,17 @@ namespace Pofi.Logic.Rewards
             Spendable = Math.Max(0, value.Value);
             SpendableKnown = true;
         }
+        public int GoalQuantity = 1;                            // hedefteki adet
+        /// <summary>Son sayılan istek: kayıtta tutulur, oyun kapanıp açılınca aynı istek ikinci kez sayılmaz.</summary>
+        public string Counted;
+        /// <summary>Sunucu aynı ödül için bekleyen isteği geri döndürebilir: aynı istek bir kez sayılır.</summary>
+        public bool CountOnce(string requestId) { if (requestId != null && requestId == Counted) return false; Counted = requestId; return true; }
+        /// <summary>İstek sunucuya ulaştı: bekleyen olarak hemen yazılır. Sonraki eşitleme gecikir ve ebeveyn o arada karar verirse haberi kaybolmaz.</summary>
+        public void Sent(string requestId, RealReward reward, int quantity)
+        {
+            if (string.IsNullOrEmpty(requestId) || reward == null || Requests.Any(r => r.Id == requestId)) return;
+            Requests.Add(new RewardRequest { JustSent = true, Id = requestId, RewardId = reward.Id, Title = reward.Title, Quantity = Math.Max(1, quantity), Cost = reward.Cost * Math.Max(1, quantity), Unit = reward.Unit, Amount = reward.UnitAmount * Math.Max(1, quantity), Source = "child", Status = RewardStatus.Pending });
+        }
         public string GoalId;                                   // çocuğun hedef seçtiği ödül ("N taş kaldı")
 
         public RewardRequest Pending => Requests.FirstOrDefault(r => r.Status == RewardStatus.Pending);
@@ -152,8 +165,8 @@ namespace Pofi.Logic.Rewards
         {
             var events = new List<RewardEvent>();
             if (snap == null) return events;
-            var before = Requests.ToDictionary(r => r.Id ?? "", r => r.Status);
-            var requests = (snap.Requests ?? new List<RewardRequest>()).Where(x => x != null && !string.IsNullOrEmpty(x.Id)).ToList();
+            var before = Requests.GroupBy(r => r.Id ?? "").ToDictionary(g => g.Key, g => g.Last().Status);   // aynı istek iki kez gelse de eşitleme durmaz
+            var requests = (snap.Requests ?? new List<RewardRequest>()).Where(x => x != null && !string.IsNullOrEmpty(x.Id)).GroupBy(x => x.Id).Select(g => g.Last()).ToList();
             var deductions = (snap.Deductions ?? new List<StoneDeduction>()).Where(x => x != null && !string.IsNullOrEmpty(x.Id)).ToList();
             if (Synced)
             {
@@ -180,12 +193,20 @@ namespace Pofi.Logic.Rewards
                 foreach (var d in deductions) Seen.Add("d:" + d.Id);
             }
             Rewards = (snap.Rewards ?? new List<RealReward>()).Where(x => x != null && !string.IsNullOrEmpty(x.Id)).ToList();
+            // istek gönderilmeden önce yola çıkmış eski yanıt onu içermez: bir kez korunur, sonraki eşitleme gerçeği getirir
+            foreach (var r in Requests.Where(x => x.JustSent && x.Status == RewardStatus.Pending && requests.All(y => y.Id != x.Id)).ToList()) { r.JustSent = false; requests.Add(r); }
             Requests = requests;
             Spendable = Math.Max(0, snap.Spendable);
             SpendableKnown = true;
             Synced = true;
             if (GoalId != null && Find(GoalId) == null) GoalId = null;   // ebeveyn kaldırdıysa hedef düşer
-            if (Seen.Count > 400) Seen = new HashSet<string>(Seen.Skip(Seen.Count - 200));
+            if (Seen.Count > 400)
+            {
+                // sunucunun hâlâ gönderdikleri hep kalır: yoksa eski bir taş düşürme yeniden haber olurdu
+                var live = new HashSet<string>(requests.Select(r => r.Id).Concat(deductions.Select(d => "d:" + d.Id)));
+                var skip = Seen.Count - 200;
+                Seen = new HashSet<string>(Seen.Where((id, i) => i >= skip || live.Contains(id)));
+            }
             return events;
         }
     }

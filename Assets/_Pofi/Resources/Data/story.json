@@ -2372,7 +2372,7 @@
   {
    "id": "req_kiskac_coconut",
    "who": "kiskac",
-   "text": "Tezgâhıma 2 hindistan cevizi koyalım mı?",
+   "text": "Tezgâhıma 2 Hindistan cevizi koyalım mı?",
    "need": "food_coconut",
    "count": 2,
    "xp": 8,
@@ -2453,7 +2453,7 @@
   {
    "id": "req_hisir_coconut",
    "who": "hisir",
-   "text": "...yengeçlere 3 hindistan cevizi versek sevinirler.",
+   "text": "...yengeçlere 3 Hindistan cevizi versek sevinirler.",
    "need": "food_coconut",
    "count": 3,
    "xp": 10,

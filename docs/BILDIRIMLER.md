@@ -35,7 +35,7 @@ Kural kodda: `Assets/_Pofi/Scripts/Logic/App/Notices.cs`, testi `NoticeTests`.
 
 ### 2. Cihaz bildirimi (push, oyun kapalıyken): KOD HAZIR, KAPALI
 
-- `PushPolicy.Enabled = false` durumunda oyun cihaz anahtarını sunucuya kaydetmez (`register_push_token` çağrılmaz). Bu yüzden çocuğun telefonuna hiçbir bildirim gitmez.
+- Ebeveyn Leikki'de açmadıkça oyun cihaz anahtarını sunucuya kaydetmez (`ChildPush`). Bu yüzden çocuğun telefonuna hiçbir bildirim gitmez.
 - İleride açılırsa kurallar şunlardır:
   - **Ebeveyn açar:** ParentApp → çocuk ayarı. Varsayılan kapalıdır.
   - **Yalnız olumlu ya da nötr türler:** `task_assigned`, `task_approved`, `reward_given`. Ret, "yapamadı" ve hatırlatma hiçbir zaman push olmaz.
@@ -51,23 +51,28 @@ Kural kodda: `Assets/_Pofi/Scripts/Logic/App/Notices.cs`, testi `NoticeTests`.
 ## Güncelleme — çocuğa anlık bildirim, oyun tarafı (2 Aralık 2026)
 
 Kullanıcı kararı K7 B (2 Kasım 2026) ve "bildirim fonksiyonunu da yaz" (2 Aralık 2026). Yukarıdaki "KOD HAZIR, KAPALI" bölümünün
-yerine geçer. Kurallar sunucuda (ortak `akislar.md` "Çocuğa push"): varsayılan kapalı, yalnız ebeveyn Moyo'da açarsa, günde en çok
+yerine geçer. Kurallar sunucuda (ortak `akislar.md` "Çocuğa push"): varsayılan kapalı, yalnız ebeveyn Leikki'de açarsa, günde en çok
 bir, sessiz saatlerde hiç, metin genel ("Adada yeni bir haber var!").
 
 Oyunun yaptığı (yalnız iOS uygulaması, yalnız "push" işaretli derleme):
 
 1. Her eşitlemede (en çok 10 dakikada bir) `child_push_settings_me()` okunur.
 2. **26 Aralık 2026 kullanıcı kararı: izni çocuk verir.** İlk girişte, arkadaş seçildikten sonra ve ada açılmadan önce tek kısa
-   pencere: "Sana adadan haber gönderelim mi?" (çocuk Moyo'yu bilmez, metinde adı geçmez; ailenin onayı yalnız "Evet, gönder"den sonraki
+   pencere: "Sana adadan haber gönderelim mi?" (çocuk Leikki'yi bilmez, metinde adı geçmez; ailenin onayı yalnız "Evet, gönder"den sonraki
    kısa yazıda). Aynı boyda iki düğme: yeşil "Evet, gönder" → iOS / Android'in kendi sorusu; açık renkli, kolay okunan "Şimdi değil". "Ebeveynine göster" ve ebeveyn sorusu (çarpma) kalktı. Eski kayıt ve yeniden kurulumda adada, iki
-   ipucu arasında sorulur. En çok 3 kez, aralarında en az 20 saat.
+   ipucu arasında sorulur. **En çok iki kez (kullanıcı kararı 26 Aralık 2026, akşam):** "Şimdi değil" diyene ikinci ve son soru,
+   beklemeden, çocuk ilk kez "Yaptım" dediğinde (`ChildPush.TaskDone`, `TasksScreen.AskPush`: sevinç yazısı ve sesi bitince). "Evet, gönder" diyene ya da
+   cihazın iznini reddedene yeniden sorulmaz. Ebeveyn Leikki'deki anahtarı kapalıyken açarsa istek yenidir: bir kez daha sorulur.
+   Deneme koduyla bütün akış: `PofiDebug push test new`.
+   Eski "Ebeveynine göster" kartının sayıları bu soruyu engellemez: `ChildPush.Renew` onları bir kez siler (63'te eski oyuncuya soru hiç çıkmıyordu,
+   izin istenmediği için oyun iPhone Ayarlar › Bildirimler'de de görünmüyordu). iPhone'da verilmiş ya da reddedilmiş izin korunur.
 3. Oyun Kids Category dışında olduğundan Apple 1.3'teki ebeveyn kapısı şartı uygulanmaz; Kids'e geçilirse kapı geri gelmelidir.
-4. İzin tek başına bildirim başlatmaz: cihaz anahtarı yalnız ebeveyn Moyo'da "Çocuğa bildirim"i açtıysa `register_push_token(anahtar, 'child', 'ios')` ile kaydedilir; her oturumda yenilenir.
-5. Veli fikrini değiştirirse: ebeveyn kapısı › Ayarlar › "Çocuğa bildirim". Çıkışta anahtar `unregister_push_token` ile silinir.
+4. İzin tek başına bildirim başlatmaz: cihaz anahtarı yalnız ebeveyn Leikki'de "Çocuğa bildirim"i açtıysa `register_push_token(anahtar, 'child', 'ios')` ile kaydedilir; her oturumda yenilenir.
+5. "Şimdi değil" diyen sonradan açabilir: adada profil menüsü › **Haberler** (yalnız izin verilmemişken görünür) aynı çocuk sorusunu açar; çarpma sorusu çıkmaz ve sorulan iki sorunun sayısına girmez (26 Aralık 2026). Cihazın izni kapatılmışsa nereden açılacağını söyler. Veli için Ayarlar › "Çocuğa bildirim" satırı durur (Ayarlar'ın tamamı ebeveyn sorusunun arkasında). Çıkışta anahtar `unregister_push_token` ile silinir.
 
 Kod: `Logic/App/ChildPush.cs` (kurallar, testli), `Runtime/Core/PushBridge.cs` + `Plugins/iOS/PofiNative.mm` `PofiPush*` (iOS),
 `GameBootstrap` (ayar okuma, kayıt), `ScreenBase.ChildPushAsk` (çocuğa soru), `PetSelectScreen` ve `MapScreen.Push.cs` (ne zaman), `ScreenBase.ChildPushExplain` (Ayarlar'daki veli açıklaması).
 
 Henüz denenmedi: yerel (iOS) kod ve bildirim yetkisi ilk kez "push" işaretli TestFlight derlemesinde doğrulanır
-(`docs/TESTFLIGHT.md` "Çocuğa bildirim"). Bildirimin çalışması için ayrıca Moyo'daki ebeveyn anahtarı gerekir.
+(`docs/TESTFLIGHT.md` "Çocuğa bildirim"). Bildirimin çalışması için ayrıca Leikki'deki ebeveyn anahtarı gerekir.
 

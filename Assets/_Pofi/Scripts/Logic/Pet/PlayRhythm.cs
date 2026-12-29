@@ -16,14 +16,16 @@ namespace Pofi.Logic.Pet
         public static readonly float[] Gains = { 12f, 8f, 5f };
 
         private DateTime? _last, _lastPet;
+        /// <summary>Geçen süre; telefonun saati geri alındıysa bekleme uzamaz.</summary>
+        private static double Since(DateTime utc, DateTime last) { var s = (utc - last).TotalSeconds; return s < 0 ? double.MaxValue : s; }
         private int _streak;
 
         /// <summary>Yeni bir top oyunu sayılabilir mi?</summary>
-        public bool Ready(DateTime utc) => _last == null || (utc - _last.Value).TotalSeconds >= GapSeconds;
+        public bool Ready(DateTime utc) => _last == null || Since(utc, _last.Value) >= GapSeconds;
 
         /// <summary>Sıradaki oyuna kalan saniye (hazırsa 0).</summary>
         public int SecondsLeft(DateTime utc) =>
-            _last == null ? 0 : Math.Max(0, (int)Math.Ceiling(GapSeconds - (utc - _last.Value).TotalSeconds));
+            _last == null ? 0 : (int)Math.Ceiling(Math.Max(0, GapSeconds - Since(utc, _last.Value)));
 
         /// <summary>Sıradaki oyunun mutluluk getirisi (oynamadan bakmak için).</summary>
         public float NextGain(DateTime utc) => Gains[Math.Min(StreakAt(utc), Gains.Length - 1)];
@@ -41,11 +43,11 @@ namespace Pofi.Logic.Pet
         /// <summary>Okşama: getirisi (sık okşamada 0; kalpler ve ses yine çıkar).</summary>
         public float Pet(DateTime utc)
         {
-            if (_lastPet != null && (utc - _lastPet.Value).TotalSeconds < PetGapSeconds) return 0f;
+            if (_lastPet != null && Since(utc, _lastPet.Value) < PetGapSeconds) return 0f;
             _lastPet = utc;
             return PetHappiness;
         }
 
-        private int StreakAt(DateTime utc) => _last == null || (utc - _last.Value).TotalSeconds >= ResetSeconds ? 0 : _streak;
+        private int StreakAt(DateTime utc) => _last == null || Since(utc, _last.Value) >= ResetSeconds ? 0 : _streak;
     }
 }

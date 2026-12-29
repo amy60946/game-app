@@ -9,7 +9,6 @@
     { "id": "badge_coconut_50",   "name": "Ceviz avcısı",         "counter": "coconuts_caught",  "target": 50,  "xp": 30 },
     { "id": "badge_fish_all",     "name": "Bütün balıklar",       "counter": "fish_species",     "target": 8,   "xp": 80 },
     { "id": "badge_harvest_20",   "name": "Yeşil parmak",         "counter": "harvests",         "target": 20,  "xp": 40 },
-    { "id": "badge_cards_10",     "name": "Masa oyunu dostu",     "counter": "card_games_played","target": 10,  "xp": 30 },
     { "id": "badge_master",       "name": "Ada ustası",           "counter": "level",            "target": 15,  "xp": 100 }
   ]
 }

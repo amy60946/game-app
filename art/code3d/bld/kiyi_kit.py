@@ -343,6 +343,7 @@ def bake(out_dir, name, high, decim=(), weights=(), tex=1024, budget=None, ao_di
     if floor is not None: drop_floor(low, floor)
     for o in high:
         if re.search(LOW_ONLY, _key(o.name)): bpy.data.objects.remove(o)
+    kw.setdefault('extras', BK._sinir_isareti)
     tris = PB.export_proxy(os.path.join(out_dir, name), hi, low, target=budget, size=tex, nsize=tex, cage=cage, ray=ray,
                            cull_hidden=True, uv_weight='uvw', dilate=16, ao_dist=ao_dist, ao_strength=ao_strength, **kw)
     print(name, 'üçgen', tris, flush=True)

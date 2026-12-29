@@ -162,6 +162,8 @@ namespace Pofi.UI
         public static float CanvasWidth(RectTransform root) =>
             root.rect.width > 1f ? root.rect.width : 1080f * Screen.width / Mathf.Max(1, Screen.height);
 
+        public static float CanvasHeight(RectTransform root) => root.rect.height > 1f ? root.rect.height : 1080f;
+
         public static float FitScale(float neededWidth, float available) =>
             Mathf.Clamp01(available / Mathf.Max(1f, neededWidth));
 
@@ -193,6 +195,12 @@ namespace Pofi.UI
         }
 
         /// <summary>Çapa noktası (0–1) ve piksel boyutuyla yerleştirilmiş dikdörtgen.</summary>
+        /// <summary>
+        /// Arayüz öğesinin ekran noktası; öğe silindiyse ekran dışı (el görünmez). Sayfa yenilenince ipucu eli silinmiş hücreyi okumaya
+        /// devam ediyordu (29 Aralık 2026): web sürümünde oyunu durdurur, telefonda ipucunu dondurur.
+        /// </summary>
+        public static Vector2 ScreenOf(RectTransform rt) => rt != null ? RectTransformUtility.WorldToScreenPoint(null, rt.position) : new Vector2(-9999f, -9999f);
+
         public static RectTransform Rect(Transform parent, string name, Vector2 anchor, Vector2 size, Vector2 offset = default)
         {
             var go = new GameObject(name, typeof(RectTransform));
@@ -264,15 +272,18 @@ namespace Pofi.UI
             InputField.ContentType type, int fontSize = 64)
         {
             var rt = Rect(parent, "Input", anchor, size * th.Scale);
-            var img = Panel(rt, Color.white, th.Radius);
-            var outline = rt.gameObject.AddComponent<Outline>();
-            outline.effectColor = new Color(th.Primary.r, th.Primary.g, th.Primary.b, 0.6f);
-            outline.effectDistance = new Vector2(4f, -4f);
+            var wood = Skin.Load9("field", 76f); Image img;
+            if (wood != null) { img = rt.gameObject.AddComponent<Image>(); img.sprite = wood; img.type = Image.Type.Sliced; img.pixelsPerUnitMultiplier = Mathf.Max(1.2f, 170f / Mathf.Max(60f, rt.sizeDelta.y)); }      // ahşap çerçeveli, içe gömük kâğıt
+            else
+            {
+                img = Panel(rt, Color.white, th.Radius); var outline = rt.gameObject.AddComponent<Outline>();
+                outline.effectColor = new Color(th.Primary.r, th.Primary.g, th.Primary.b, 0.6f); outline.effectDistance = new Vector2(4f, -4f);
+            }
             var field = rt.gameObject.AddComponent<InputField>();
             field.targetGraphic = img;
             var inner = Fill(rt, "Area");
             inner.offsetMin = new Vector2(30f, 10f); inner.offsetMax = new Vector2(-30f, -10f);
-            var ph = Label(inner, placeholder, th.Font(fontSize), new Color(th.SubtleText.r, th.SubtleText.g, th.SubtleText.b, 0.5f), new Vector2(0.5f, 0.5f), inner.rect.size);
+            var ph = Label(inner, placeholder, th.Font(fontSize), new Color(th.SubtleText.r, th.SubtleText.g, th.SubtleText.b, 0.78f), new Vector2(0.5f, 0.5f), inner.rect.size);
             Stretch(ph.rectTransform);
             ph.fontStyle = FontStyle.Italic;
             var txt = Label(inner, "", th.Font(fontSize), th.Text, new Vector2(0.5f, 0.5f), inner.rect.size, FontStyle.Bold);

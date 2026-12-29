@@ -27,6 +27,8 @@ namespace Pofi.UI
         private void OnEnable() => _alive++;
         private void OnDisable() => _alive--;
         /// <summary>Bir ödül anı ekranda: arkadaki ipuçları görünmez olur, bitince geri gelir.</summary>
+        /// <summary>Başka bir kutlama ekranda: istiridye onun üstüne açılmaz, bitince yükselir (27 Aralık 2026).</summary>
+        public static bool OtherMoment => _alive > 0 || GrowUpCard.Showing || Screens.LevelUpCelebration.Showing;
         public static bool AnyMoment => _alive > 0 || OysterMoment.Showing || GrowUpCard.Showing || Screens.LevelUpCelebration.Showing;
 
         /// <summary>Günlük sandık: basılı tut, sarsılsın, patlasın; içinden ödül kartı çıkar.</summary>
@@ -153,7 +155,8 @@ namespace Pofi.UI
         private RectTransform _pearl, _heart; private Image _halo; private Text _num;
 
         /// <summary>İstiridye ekranda: seviye kutlaması üstüne binmez, kapanınca açılır.</summary>
-        public static bool Showing { get; private set; }
+        private static readonly System.Collections.Generic.List<OysterMoment> Line = new System.Collections.Generic.List<OysterMoment>();
+        public static bool Showing => Line.Count > 0;
         private Action _done;
 
         public static bool Play(Transform overlay, string text, int coins, Action done = null)
@@ -168,7 +171,7 @@ namespace Pofi.UI
             m._group = root.gameObject.AddComponent<CanvasGroup>();
             m._img = rt.gameObject.AddComponent<Image>(); m._img.sprite = closed; m._img.preserveAspect = true;
             m._text = text;
-            RewardFlight.Reserve("coin", coins); m._reserved = true; m._done = done; Showing = true;      // sayaç inciler uçana dek eski sayıyı gösterir
+            RewardFlight.Reserve("coin", coins); m._reserved = true; m._done = done; Line.Add(m);      // sayaç inciler uçana dek eski sayıyı gösterir
             Audio.Sfx.Play(Audio.SfxKind.Whoosh);
             return true;
         }
@@ -179,8 +182,8 @@ namespace Pofi.UI
 
         private void Update()
         {
-            if (_open < 0f && StageView.Hidden) { _group.alpha = 0f; _t = 0f; return; }      // açılış, hikâye ya da film bitsin, istiridye sonra yükselir
-            if (_open < 0f) _group.alpha = 1f;
+            if (_open < 0f && (StageView.Hidden || ChestMoment.OtherMoment || Line[0] != this)) { _group.alpha = 0f; _group.blocksRaycasts = false; _t = 0f; return; }      // açılış, hikâye ya da film bitsin, istiridye sonra yükselir
+            if (_open < 0f) { _group.alpha = 1f; _group.blocksRaycasts = true; }      // beklerken alttaki "Harika!" düğmesine basılabilsin (27 Aralık 2026)
             var dt = StageView.Step; _t += dt;
             if (_open < 0f)
             {
@@ -200,7 +203,7 @@ namespace Pofi.UI
             if (was < 0.55f && _open >= 0.55f) Audio.Sfx.Harp(0, 0.8f); if (was < 0.78f && _open >= 0.78f) Audio.Sfx.Harp(2, 0.8f); if (was < 1.01f && _open >= 1.01f) Audio.Sfx.Harp(3, 0.8f);
             if (!_flown && _open >= 1.75f) { _flown = true; Release(); RewardFlight.Fly(_overlay, "coin", "ui_coin", _coins, RectTransformUtility.WorldToScreenPoint(null, _pearl.position)); }
             _group.alpha = Mathf.Clamp01((3.3f - _open) / 0.4f);
-            if (_open > 3.3f) { Showing = false; var d = _done; _done = null; Destroy(_root); d?.Invoke(); }
+            if (_open > 3.3f) { Line.Remove(this); var d = _done; _done = null; Destroy(_root); d?.Invoke(); }
         }
 
         private void Open()
@@ -219,7 +222,7 @@ namespace Pofi.UI
         }
 
         private void Release() { if (_reserved) { _reserved = false; RewardFlight.Reserve("coin", -_coins); } }
-        private void OnDestroy() { Release(); Showing = false; }
+        private void OnDestroy() { Release(); Line.Remove(this); }
     }
 
     /// <summary>Parmakla konfeti: dokunulan ya da savrulan yerden, savurma yönünde bir tutam kâğıt fırlar.</summary>
@@ -251,7 +254,7 @@ namespace Pofi.UI
         private int _from, _to;
         private float _t;
         private bool _landed;
-        private string _end;
+        private string _end, _child;
         private Core.GameBootstrap _app;
         private const float Gap = 150f;
         public static bool Showing { get; private set; }
@@ -262,7 +265,7 @@ namespace Pofi.UI
             var cg = root.gameObject.AddComponent<CanvasGroup>(); cg.blocksRaycasts = false; cg.interactable = false;
             var s = root.gameObject.AddComponent<DayPathStrip>();
             Showing = true;
-            s._app = app; s._to = stop;
+            s._app = app; s._to = stop; s._child = app.State.ChildId;
             s._from = -1; for (var i = 0; i < done.Length; i++) if (done[i] && i != stop) s._from = i;   // önceki duraktan gelir
             s._strip = Ui.Rect(root, "Strip", new Vector2(0.5f, 1f), new Vector2(Gap * 5f + 90f, 170f), new Vector2(0f, 200f));
             var bg = s._strip.gameObject.AddComponent<Image>(); bg.raycastTarget = false;
@@ -312,7 +315,7 @@ namespace Pofi.UI
             {
                 _landed = true;
                 Bump.Play(_stones[_to], 0.4f); Audio.Sfx.Play(Audio.SfxKind.Chime); Audio.Haptics.Light();
-                if (_end != null)
+                if (_end != null && _app.State != null && _app.State.ChildId == _child)      // oturum kapandıysa önceki çocuğun haberi gösterilmez
                 {
                     ConfettiHand.Fire((RectTransform)transform, new Vector2(Screen.width * 0.5f, Screen.height * 0.8f), Vector2.up * 300f, 26);
                     Toast.Post(_app.Overlay.transform, _app.Theme, _end);

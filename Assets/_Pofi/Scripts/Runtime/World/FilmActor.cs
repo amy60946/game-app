@@ -38,8 +38,28 @@ namespace Pofi.World
         public bool Off => _off;
         public Vector2 Flat => new Vector2(At.x, At.z);
         /// <summary>Kabarma ve yükselmeyle birlikte gözün baktığı orta nokta (dünya).</summary>
+        /// <summary>Arkadaş çömelip oturur (ayakları yerde kalır).</summary>
+        public bool Crouch;
+        private Transform Body => _okti != null ? _okti.transform : _model;
+        public void Touch(FilmActor to) => HandHold.Touch(this, Body, to);
+        public void PointAt(Vector3 dir) => HandHold.Point(this, Body, dir);
         public Vector3 Point(float k) => transform.parent.TransformPoint(At + Vector3.up * (Lift + Height * _puff * k));
         public float Lift => _float;
+        private Transform _head; private float _headRest;
+        /// <summary>Baş, ayakta duruşundan ne kadar yukarıda (sıçrama, alkış, dans): kadraj payı buna göre açılır (28 Aralık 2026).</summary>
+        public float HeadUp => _head == null || _okti == null ? Mathf.Max(0f, _lastUp) : Mathf.Clamp(_head.position.y - transform.parent.TransformPoint(At + Vector3.up * _float).y - _headRest, 0f, Height * 0.5f);
+        /// <summary>Elindeki fener (Bekçi Nur); yoksa null.</summary>
+        public Transform Lamp { get; private set; }
+        private Quaternion _slope = Quaternion.identity;
+        /// <summary>Yerde yatan uzun parça yokuşa uyar: bir ucu kuma gömülüp öteki ucu havada kalmaz.</summary>
+        public void LieDown(float half)
+        {
+            if (Ground == null) return; var along = Quaternion.Euler(0f, _yaw, 0f) * Vector3.right; var over = Quaternion.Euler(0f, _yaw, 0f) * Vector3.forward;
+            float G(Vector3 d) { var p = At + d; return Ground(p.x, p.z); }
+            float a0 = G(-along * half), a1 = G(along * half), b0 = G(-over * 0.25f), b1 = G(over * 0.25f);
+            _slope = Quaternion.FromToRotation(Vector3.up, Vector3.Cross(over * 0.5f + Vector3.up * (b1 - b0), along * half * 2f + Vector3.up * (a1 - a0)).normalized);
+            At.y = Mathf.Max((a0 + a1) * 0.5f, G(Vector3.zero)) - 0.01f; transform.localPosition = At;
+        }
         public Func<float, float, float> Ground;
 
         public static FilmActor Create(Transform parent, string id, Transform model, Vector3 local, float height, float yaw, Func<float, float, float> ground)
@@ -54,7 +74,7 @@ namespace Pofi.World
                 model.SetParent(root, false);
                 a._model = model; a._pos0 = model.localPosition; a._scale0 = model.localScale; a._rends = model.GetComponentsInChildren<Renderer>(true);
                 a._mood = model.GetComponentInChildren<IMood>(true);
-                foreach (var t in model.GetComponentsInChildren<Transform>(true)) { if (t.name == "wing_l") a._wingL = t; else if (t.name == "wing_r") a._wingR = t; }
+                foreach (var t in model.GetComponentsInChildren<Transform>(true)) { if (t.name == "wing_l") a._wingL = t; else if (t.name == "wing_r") a._wingR = t; else if (t.name == "lantern") a.Lamp = t; }
                 if (a._wingL != null) a._wingL0 = a._wingL.localRotation; if (a._wingR != null) a._wingR0 = a._wingR.localRotation;
             }
             return a;
@@ -68,6 +88,9 @@ namespace Pofi.World
             var on = new List<Renderer>(); foreach (var r in a._rends) if (r.enabled) on.Add(r); a._rends = on.ToArray();   // zaten kapalı parçalar (gizli tişört) açılmasın
             a._mood = w.GetComponentInChildren<IMood>(true);
             a.Hat = HatOf(w, on, height);
+            foreach (var t in w.GetComponentsInChildren<Transform>(true)) if (t.name == "Head" || t.name.EndsWith(":Head")) { a._head = t; break; }
+            var rest = w.GetComponentInChildren<RestPose>(true); if (rest == null) a._head = null;
+            if (a._head != null) using (rest.Hold()) a._headRest = a._head.position.y - w.transform.position.y;
             return a;
         }
 
@@ -108,9 +131,18 @@ namespace Pofi.World
         }
 
         public void Place(Vector3 at) { _ride = null; _move = -1f; At = at; }
-        public void Ride(FilmActor on, float up, Vector3 off) { _ride = on; _rideUp = up; _rideOff = off; _move = -1f; if (on != null) At = RideAt(); }   // aynı anda kurulan kadraj eşyanın yeni yerini görsün
+        public void Ride(FilmActor on, float up, Vector3 off, float side = 0f) { HeldYaw = float.NaN; _ride = on; _rideUp = up; _rideOff = off; RideSide = side; _move = -1f; if (on != null) { At = RideAt(); if (up > 0.05f) HandHold.Add(on, on._okti != null ? on._okti.transform : on._model, this); } }   // aynı anda kurulan kadraj eşyanın yeni yerini görsün
         private Vector3 RideAt() => _ride.At + Vector3.up * (_ride._float + _ride.Height * _ride._puff * _rideUp + Mathf.Max(0f, _ride._lastUp)) + _rideOff * _ride._puff;
         private Vector3 _rideOff;
+        /// <summary>Taşıyanın hangi yanında (+ sağ eli, − sol eli); 0'a yakınsa iki elde.</summary>
+        public float RideSide { get; private set; }
+        public bool RidesOn(FilmActor a) => _ride == a;
+        /// <summary>Taşıyan (yoksa null): taşıyan bu planda çizilmiyorsa eşyası da çizilmez (28 Aralık 2026: mektup havada tek başına kalıyordu).</summary>
+        public FilmActor Rider => _ride;
+        /// <summary>Eldeki eşya yerine konurken taşıyanın yönü. Aynı anda "dön" ve "kes" denince eşya bir sonraki karede döner: kadraj dönmüş yerini kullanır (28 Aralık 2026: listenin yıldızları ekran dışında kalıyordu).</summary>
+        public float HeldYaw = float.NaN;
+        public Vector3 HeldAt => _ride == null || float.IsNaN(HeldYaw) ? At : _ride.At + Quaternion.Euler(0f, _ride.Yaw - HeldYaw, 0f) * (At - _ride.At);
+        public bool Shown => !_off && !_solo;
 
         private void LateUpdate()
         {
@@ -148,14 +180,15 @@ namespace Pofi.World
             if (_okti != null)
             {
                 var ground = Ground != null ? Ground(At.x, At.z) : At.y;
-                _okti.Perform(At.x, At.z, _yaw + nodY + _roll, walk ? (_moveDur > 0f && (_to - _from).magnitude / _moveDur > 2.6f ? "run" : "walk") : "idle", At.y - ground + up + hop);
+                _okti.Perform(At.x, At.z, _yaw + nodY + _roll, walk ? (_moveDur > 0f && (_to - _from).magnitude / _moveDur > 2.6f ? "run" : "walk") : Crouch ? "squat" : "idle", At.y - ground + up + hop);
+                if (Crouch && !walk) { _okti.PerformHold("squat", 0.86f); _held = true; } else if (_held) { _held = false; _okti.PerformHold("squat", -1f); }
                 transform.localPosition = At; return;
             }
             if (_mood != null) { _mood.Talking = Talking; _mood.Fly = _float > 0.3f ? 1f : 0f; }
             var breathe = Prop ? 0f : Mathf.Sin(_t * 2.6f + _seed) * 0.015f + _talk * Mathf.Sin(_t * 15f) * 0.022f;
             transform.localPosition = At + Vector3.up * (up + hop) + new Vector3(Mathf.Sin(_t * 47f), 0f, Mathf.Cos(_t * 41f)) * Shiver * 0.03f;
             var sway = Prop ? 0f : Mathf.Sin(_t * 1.6f + _seed) * 2f + (walk ? Mathf.Sin(_t * 13f) * 6f * gait : 0f);
-            transform.localRotation = Quaternion.Euler(0f, _yaw + nodY + _roll, 0f) * Quaternion.Euler(_lean + nodX + _talk * Mathf.Sin(_t * 7.3f) * 2.5f, 0f, sway);
+            transform.localRotation = (_ride == null ? _slope : Quaternion.identity) * Quaternion.Euler(0f, _yaw + nodY + _roll, 0f) * Quaternion.Euler(_lean + nodX + _talk * Mathf.Sin(_t * 7.3f) * 2.5f, 0f, sway);
             var wide = _puff * (1f + squash * 0.6f - breathe * 0.5f);
             transform.localScale = new Vector3(wide, _puff * (1f - squash + breathe), wide);
             if (_model != null) { _model.localPosition = _pos0; _model.localScale = _scale0; }
@@ -169,7 +202,8 @@ namespace Pofi.World
         private float _lastUp;
 
         /// <summary>Okti geri verilir: görünürlüğü sahneden önceki gibi, artık buradan sürülmez.</summary>
-        public void Release() { if (_okti == null) return; _off = _solo = false; if (_rends != null) foreach (var r in _rends) if (r != null) r.enabled = true; _okti = null; }
+        private bool _held;
+        public void Release() { if (_okti == null) return; if (_held) { _held = false; _okti.PerformHold("squat", -1f); } _off = _solo = false; if (_rends != null) foreach (var r in _rends) if (r != null) r.enabled = true; _okti = null; }
         private void OnDestroy() => Release();
 
         private static void Spring(ref float x, ref float v, float to, float k, float damp, float dt)

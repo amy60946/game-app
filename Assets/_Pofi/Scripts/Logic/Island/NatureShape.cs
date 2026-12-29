@@ -101,9 +101,9 @@ namespace Pofi.Logic.Island
                 }
             }
             var nr = new P3[p.Length]; var o = m.Count; var w = n + 1;
-            for (var j = 0; j < rows - 1; j++) for (var i = 0; i < n; i++) { int x = j * w + i, y = x + 1, u = x + w, v = u + 1; foreach (var (f, g, h) in new[] { (x, u, y), (y, u, v) }) { var c = P3.Cross(p[g] - p[f], p[h] - p[f]); nr[f] += c; nr[g] += c; nr[h] += c; } }
+            for (var j = 0; j < rows - 1; j++) for (var i = 0; i < n; i++) { int x = j * w + i, y = x + 1, u = x + w, v = u + 1; foreach (var (f, g, h) in new[] { (x, y, u), (y, v, u) }) { var c = P3.Cross(p[g] - p[f], p[h] - p[f]); nr[f] += c; nr[g] += c; nr[h] += c; } }
             for (var j = 0; j < rows; j++) for (var i = 0; i < w; i++) { var x = j * w + i; m.Add(p[x], nr[x], 0f, 0f, ao[j] * Lerp(0.45f, 1f, Smooth(p[x].Y / 0.5f)), 0.42f, j < 4 * sub ? 0.8f : 0.1f, Rock); }
-            for (var j = 0; j < rows - 1; j++) for (var i = 0; i < n; i++) { int x = o + j * w + i, u = x + w; m.Tri(x, u, x + 1); m.Tri(x + 1, u, u + 1); }
+            for (var j = 0; j < rows - 1; j++) for (var i = 0; i < n; i++) { int x = o + j * w + i, u = x + w; m.Tri(x, x + 1, u); m.Tri(x + 1, u + 1, u); }      // dış yüz dışarı, tünelin yüzü içeri bakar (27 Aralık 2026: tersti, kaya kütlesi hiç çizilmiyordu)
             return m;
         }
 
@@ -219,6 +219,34 @@ namespace Pofi.Logic.Island
             return m;
         }
 
+        /// <summary>Kıyıya vurmuş ağaç: kabuğu soyulmuş, kıvrık, uca incelen gövde; kırık dal dipleri, iki ucu kapalı (boyu ~1,6 m).</summary>
+        public static TreeMesh Driftwood(int variant)
+        {
+            var m = new TreeMesh(); var r = new Random(6900 + variant * 37); const int n = 9; var path = new List<P3>(); var ph = R(r, 0f, 6f); var bend = R(r, 0.07f, 0.12f);
+            for (var i = 0; i <= n; i++) { var u = i / (float)n; path.Add(new P3((u - 0.5f) * 1.6f, 0.085f + 0.05f * u * u, bend * (float)Math.Sin(u * 4.2f + ph))); }
+            Tube(m, path, i => Lerp(0.115f, 0.050f, i / (float)n) * (i == 0 ? 0.82f : 1f + 0.10f * (float)Math.Sin(i * 1.9f + ph)), 12, Plank, R(r, 0.3f, 0.7f), i => 0.92f, 0f, 0.10f, variant + 41, true);
+            for (var k = 0; k < 3; k++)      // kırık dallar
+            {
+                var at = path[2 + k * 2]; var a = 0.5f + k * 1.0f + R(r, -0.2f, 0.2f); var d = new P3(R(r, 0.2f, 0.7f), (float)Math.Sin(a), (float)Math.Cos(a)).Norm(); var l = R(r, 0.12f, 0.24f);
+                Tube(m, new List<P3> { at + d * 0.04f, at + d * (0.06f + l * 0.5f), at + d * (0.06f + l) + new P3(0.03f, 0.01f, 0f) }, i => 0.036f - 0.009f * i, 8, Plank, 0.45f, i => 0.9f, 0f, 0.08f, k + 47, true);
+            }
+            return m;
+        }
+
+        /// <summary>Oturulan kütük: dibi köklere açılan kesik gövde, üstünde yaş halkaları (kök ucundan uca ~1,2 m, boy 0,7 m).</summary>
+        public static TreeMesh Stump(int variant)
+        {
+            var m = new TreeMesh(); var r = new Random(6500 + variant * 17); var lean = R(r, -0.03f, 0.03f); var flare = new[] { 1.38f, 1.16f, 1.03f, 0.98f, 0.96f, 0.95f }; var path = new List<P3>();
+            for (var i = 0; i < flare.Length; i++) { var u = i / (float)(flare.Length - 1); path.Add(new P3(lean * u, -0.06f + 0.72f * (float)Math.Pow(u, 1.3), -lean * u)); }
+            Tube(m, path, i => 0.38f * flare[i], 20, Bark, R(r, 0.3f, 0.7f), i => i == 0 ? 0.55f : 0.92f, 1f, 0.05f, variant + 21, true); var n = 4 + variant % 2; var ph = R(r, 0f, 6f);
+            for (var k = 0; k < n; k++)
+            {
+                var a = ph + Tau * k / n + R(r, -0.3f, 0.3f); var d = new P3((float)Math.Cos(a), 0f, (float)Math.Sin(a)); var l = R(r, 0.16f, 0.26f);
+                Tube(m, new List<P3> { d * 0.30f + new P3(0, 0.20f, 0), d * 0.46f + new P3(0, 0.07f, 0), d * (0.50f + l) + new P3(0, -0.06f, 0) }, i => 0.13f - 0.035f * i, 9, Bark, 0.5f, i => 0.8f, 0.6f, 0.05f, k + 5, false);
+            }
+            return m;
+        }
+
         // ------------------------------------------------------------ mantarlar
 
         /// <summary>Boy boy mantar öbeği: ince sap, yuvarlak şapka, altında açık renk etek. Renk: kırmızı benekli ya da altın sarısı.</summary>
@@ -233,6 +261,59 @@ namespace Pofi.Logic.Island
                 Cap(m, c + lean + new P3(0, h * 0.94f, 0), cap, variant % 2 == 0 ? 0.35f : 0.65f, r);
             }
             return m;
+        }
+
+        /// <summary>Zıplatan mantar (25 Aralık 2026): tek iri, basık şapka (yarıçap ~0,85 m), kabarık benekler, altında lameller,
+        /// sapında etek; dibinde iki küçük kardeşi. Üstüne basılan yer düzdür.</summary>
+        public static TreeMesh BounceShroom()
+        {
+            var m = new TreeMesh(); var r = new Random(77); const int S = 40, K = 12; const float Rad = 0.85f, Up = 0.36f;
+            Trunk(m, new P3(0, -0.04f, 0), 0.46f, 0.25f, 0.17f, r);
+            float H(float t) => Up + 0.30f * (float)Math.Pow(Math.Max(0f, 1f - t * t), 0.62) - 0.05f * t * t * t * t;      // t: 0 tepe, 1 kenar
+            var o = m.Count;
+            for (var j = 0; j <= K; j++) for (var i = 0; i <= S; i++)
+            {
+                var t = (float)Math.Sin(j / (float)K * Math.PI / 2); var a = Tau * i / S; var wave = 1f + 0.025f * (float)Math.Sin(a * 3f + 1f) * t; var y = H(t);
+                var g = t > 0.985f ? 6f : (H(Math.Max(0f, t - 0.02f)) - H(Math.Min(1f, t + 0.02f))) / (Rad * 0.04f); var n = new P3((float)Math.Cos(a) * g, 1f, (float)Math.Sin(a) * g).Norm();
+                m.Add(new P3((float)Math.Cos(a) * Rad * t * wave, y, (float)Math.Sin(a) * Rad * t * wave), n, 0.35f, 0.9f, 1f, 0.35f + 0.65f * t * t, 0f, Plain);
+            }
+            for (var j = 0; j < K; j++) for (var i = 0; i < S; i++) { int a = o + j * (S + 1) + i, b = a + S + 1; m.Tri(a, a + 1, b); m.Tri(a + 1, b + 1, b); }
+            const int L = 72; var u = m.Count;      // lameller: sapın dibinden kenara inen ince kıvrımlar
+            for (var i = 0; i <= L; i++)
+            {
+                var a = Tau * i / L; var c = (float)Math.Cos(a); var q = (float)Math.Sin(a); var fold = i % 2 == 0 ? 0f : 0.045f; var side = i % 2 == 0 ? 0.6f : -0.6f; var n = new P3(-q * side, -0.8f, c * side).Norm();
+                m.Add(new P3(c * 0.16f, Up + 0.10f + fold * 0.6f, q * 0.16f), n, 0.05f, 0f, 0.42f, 0.55f, 0f, Plain); m.Add(new P3(c * Rad * 0.985f, H(1f) + 0.012f + fold * 0.35f, q * Rad * 0.985f), n, 0.05f, 0f, i % 2 == 0 ? 0.85f : 0.5f, 0.75f, 0f, Plain);
+            }
+            for (var i = 0; i < L; i++) { int a = u + i * 2, b = a + 2; m.Tri(a, a + 1, b); m.Tri(b, a + 1, b + 1); }      // aşağı bakar: şapkanın altı alttan görünür
+            for (var k = 0; k < 30; k++)      // benekler: tepede iri, kenarda ufak
+            {
+                var t = (float)Math.Sqrt((k + 0.6f) / 31f) * 0.93f; var a = k * 2.39996f; var y = H(t); var g = (H(Math.Max(0f, t - 0.03f)) - H(t + 0.03f)) / (Rad * 0.06f);
+                Wart(m, new P3((float)Math.Cos(a) * Rad * t, y, (float)Math.Sin(a) * Rad * t), new P3((float)Math.Cos(a) * g, 1f, (float)Math.Sin(a) * g).Norm(), R(r, 0.055f, 0.100f) * (1.20f - 0.55f * t), r);
+            }
+            foreach (var (x, z, h, c) in new[] { (0.62f, 0.52f, 0.20f, 0.15f), (-0.50f, 0.72f, 0.15f, 0.11f) }) { Trunk(m, new P3(x, -0.03f, z), h, c * 0.30f, c * 0.22f, r); Cap(m, new P3(x, h * 0.92f, z), c, 0.35f, r); }
+            return m;
+        }
+
+        private static void Trunk(TreeMesh m, P3 c, float h, float r0, float r1, Random r)
+        {
+            const int S = 18, K = 7; var o = m.Count; var ph = R(r, 0f, 6f);
+            for (var j = 0; j <= K; j++) for (var i = 0; i <= S; i++)
+            {
+                var t = j / (float)K; var a = Tau * i / S; var ring = j == 5 ? 1.32f : 1f; var rad = (Lerp(r0, r1, t) + r0 * 0.35f * (1f - t) * (1f - t) * (1f - t)) * ring * (1f + 0.03f * (float)Math.Sin(a * 9f + ph));
+                m.Add(c + new P3((float)Math.Cos(a) * rad, h * (j == 5 ? 0.66f : t), (float)Math.Sin(a) * rad), new P3((float)Math.Cos(a), j == 5 ? 0.5f : 0.1f, (float)Math.Sin(a)).Norm(), 0.05f, 0f, 0.45f + 0.5f * Math.Min(1f, t * 2f), 0.92f, 0f, Plain);
+            }
+            for (var j = 0; j < K; j++) for (var i = 0; i < S; i++) { int a = o + j * (S + 1) + i, b = a + S + 1; m.Tri(a, b, a + 1); m.Tri(a + 1, b, b + 1); }
+        }
+
+        private static void Wart(TreeMesh m, P3 c, P3 up, float rad, Random r)
+        {
+            const int S = 8; var side = new P3(up.Y, -up.X, 0f).Norm(); var fwd = new P3(side.Y * up.Z - side.Z * up.Y, side.Z * up.X - side.X * up.Z, side.X * up.Y - side.Y * up.X); var top = m.Add(c + up * (rad * 0.42f), up, 0.05f, 0f, 1f, 1f, 0f, Plain); var ph = R(r, 0f, 6f);
+            for (var q = 0; q < 2; q++) for (var i = 0; i < S; i++)
+            {
+                var a = Tau * i / S + ph; var d = side * (float)Math.Cos(a) + fwd * (float)Math.Sin(a); var w = rad * (q == 0 ? 0.62f : 1f) * R(r, 0.86f, 1.10f);
+                m.Add(c + d * w + up * (q == 0 ? rad * 0.30f : -0.012f), (up * (q == 0 ? 0.8f : 0.25f) + d).Norm(), 0.05f, 0f, q == 0 ? 1f : 0.62f, 0.96f, 0f, Plain);
+            }
+            for (var i = 0; i < S; i++) { var j = (i + 1) % S; m.Tri(top, top + 1 + j, top + 1 + i); m.Tri(top + 1 + i, top + 1 + j, top + 1 + S + i); m.Tri(top + 1 + j, top + 1 + S + j, top + 1 + S + i); }
         }
 
         private static void Cap(TreeMesh m, P3 c, float rad, float pal, Random r)

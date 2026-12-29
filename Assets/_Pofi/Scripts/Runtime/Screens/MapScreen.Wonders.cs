@@ -14,16 +14,22 @@ namespace Pofi.Screens
     {
         private TempleGarden _temple; private const float SandReach = 3.4f; private Vector2? _sandAt; private LeafDance _leaves; private PusRain _rain;
 
+        /// <summary>Kum kalesinin önü: Seki kalenin içine değil karşısına gider.</summary>
+        private Vector2 BesideSand() { var p = _terrain.NearestWalkable(_sandAt.Value.x, _sandAt.Value.y + 2.1f, 3f); return new Vector2(p.x, p.z); }
+
         private void BuildWonders()
         {
             Toast.Cheered -= OnCheered; Toast.Cheered += OnCheered;
-            var ok = _world.Walker != null ? _world.Walker.transform : null; var w = _terrain.NearestWalkable(-8f, -46f, 10f);
+            var ok = _world.Walker != null ? _world.Walker.transform : null; var w = _terrain.Baked != null ? _terrain.CastleSpot(-13f, -47.5f, 0.95f) : default;
             if (_terrain.Baked != null)
             {
                 _sandAt = new Vector2(w.x, w.z); var root = new GameObject("sand_spot").transform; root.SetParent(_world.transform, false); root.localPosition = new Vector3(w.x, _terrain.Height(w.x, w.z) - 0.04f, w.z); root.localRotation = Quaternion.Euler(0f, 150f, 0f);
                 RealAssets.ItemFootprint("decor_sandcastle", root, 1.7f); var star = RealAssets.EnvScaled("p_starfish", root, 0.9f); if (star != null) star.localPosition = new Vector3(1.25f, 0.02f, -0.5f); _world.Plants?.KeepClear(w.x, w.z, 2.2f);
             }
-            if (_terrain.Temple.HasValue) { var tm = _terrain.Temple.Value; _temple = TempleGarden.Build(_world.transform, new Vector3(tm.X, tm.Y, tm.Z)); }
+            if (_terrain.Temple.HasValue) { var tm = _terrain.Temple.Value; _temple = TempleGarden.Build(_world.transform, new Vector3(tm.X, tm.Y, tm.Z));
+                // göz hizasındaki fenerler ve bayraklar Okti'nin önüne gelince solar (26 Aralık 2026: yaprak dansında arkadaşın önünü kapatıyordu)
+                if (_world.GetComponent<World.CameraClear>() is { } clear) foreach (Transform c in _temple.GetComponentsInChildren<Transform>()) if (c.name.StartsWith("lantern") || c.name.StartsWith("banner")) clear.Add(c, 0f);
+            }
             Delights.Create(_world, () => _overview || _cine || StoryPlayer.Playing);
             if (ok == null) return; _leaves = LeafDance.Create(_world, ok, App.State.Counters.Total("leaves_danced") + Day, () => _overview || _cine || StoryPlayer.Playing, OnLeafShape); if (_leaves != null) _leaves.First = () => { if (App.State.Counters.Total("leaves_danced") == 0) _toast.Say(T("leaves.pile")); };
             StartRain();
@@ -82,6 +88,7 @@ namespace Pofi.Screens
             if (_pusDayBuilt != Day && PusMoves(_pusMood)) { if (!_storyBusy) { UpdatePus(); StartRain(); } return; }   // gece yarısı: yeni yer, yeni kılık
             if (_pusMood != Logic.Story.PusMood.Hiding || _pus == null) return;
             SeekPus(false); if (_pusTold < 0f || PusFoundToday || _storyBusy || (_pusTold -= dt) > 0f) return;
+            _pusTold = -1f;      // bir kez: süre tam sıfıra inince ikinci kez söylüyordu
             var p = _pus.transform.localPosition; var near = _views.OrderBy(v => (v.Region.X - p.x) * (v.Region.X - p.x) + (v.Region.Z - p.z) * (v.Region.Z - p.z)).FirstOrDefault();
             if (near != null) MaviNews(T("pus.seek", near.Region.Name), () => { });
         }

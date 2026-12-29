@@ -53,7 +53,7 @@ namespace Pofi.Screens
             Ambient("#A9DDE8", "#7FBFD0", "#5C93A0");
             Lamp("Sun", 58f, 24f, new Color(0.96f, 1f, 0.92f), 1.15f);
             Lamp("Rim", 20f, 190f, new Color(0.45f, 0.85f, 1f), 0.6f);
-            _bedMat = ShaderMat("Pofi/Seabed", Theme.Hex("#D8CB98")); _bedMat.SetVector("_Origin", Origin); _bedMat.SetFloat("_HalfW", ReefDive.HalfW);
+            Nature.Dive(App.Stage, Origin.y + 7f, false); _bedMat = ShaderMat("Pofi/Seabed", Theme.Hex("#D8CB98")); _bedMat.SetVector("_Origin", Origin); _bedMat.SetFloat("_HalfW", ReefDive.HalfW);
             DepthTones();
             Shape("Sand", Root3, Quad(-60f, -30f, 60f, 150f), _bedMat, Vector3.zero).GetComponent<MeshRenderer>().receiveShadows = true;
             _column = ShaderMat("Pofi/Beam", Theme.Hex("#BFF4FF")); _column.SetColor("_Color", new Color(0.75f, 1f, 0.92f)); _column.SetFloat("_Intensity", 0.34f); _column.SetFloat("_Soft", 1.8f); _column.SetFloat("_Fade", 0.9f);

@@ -39,12 +39,13 @@ namespace Pofi.Screens
         {
             _pet = App.Data.Pet(App.State.PetId); var W = Ui.CanvasWidth(Root); _sw = W >= 1800f ? 790f : 640f; _tile = Mathf.Min(192f, (_sw - 96f - 2f * 18f) / Cols);
             App.Stage.SetRoom(true, App.State.HomePaint); App.Stage.AllowDrag = true;
-            PetCamera(Mathf.Clamp((W - _sw - 176f) * 0.5f / W, 0.2f, 0.4f), 0.135f, 0.83f, World.PetModels.RealHeight * World.PetModels.StageScale(App.Growth));      // Okti soldaki boşluğun ortasında, bütün boyuyla
+            PetCamera(Mathf.Clamp((W - _sw - 176f) * 0.5f / W, 0.2f, 0.4f), 0.135f, 0.80f, World.PetModels.RealHeight * World.PetModels.StageScale(App.Growth));      // Okti soldaki boşluğun ortasında, bütün boyuyla
             App.Stage.ShowPet(_pet, App.Growth, App.State.Inventory.Equipped.Values);
 
+            BottomStack.RightRoom = _sw + 44f;      // konuşma balonu dolap kâğıdının üstüne binmesin (27 Aralık 2026)
             _sheet = Ui.Rect(Root, "Sheet", new Vector2(1f, 0.5f), new Vector2(_sw, 800f), new Vector2(-_sw * 0.5f - 34f, -34f)); Page.Sheet(_sheet);
             var rail = Ui.Rect(Root, "Rail", new Vector2(1f, 0.5f), new Vector2(128f, 700f), new Vector2(-_sw - 34f - 58f, -34f));
-            Ui.Panel(Ui.Rect(rail, "Edge", new Vector2(0.5f, 0.5f), rail.sizeDelta, new Vector2(0f, -5f)), new Color(0.42f, 0.25f, 0.11f, 0.95f), 46f).raycastTarget = false; Ui.Panel(Ui.Rect(rail, "Wood", new Vector2(0.5f, 0.5f), rail.sizeDelta - new Vector2(4f, 4f)), new Color(0.76f, 0.54f, 0.31f, 0.98f), 44f).raycastTarget = false; Ui.Panel(Ui.Rect(rail, "Inner", new Vector2(0.5f, 0.5f), rail.sizeDelta - new Vector2(18f, 18f)), new Color(0.66f, 0.44f, 0.23f, 0.95f), 38f).raycastTarget = false;
+            Page.Rail(rail);
             for (var i = 0; i < Slot.All.Length; i++)
             {
                 var slot = Slot.All[i];
@@ -52,6 +53,7 @@ namespace Pofi.Screens
                 _spots[i] = (RectTransform)b.transform; LongPressInfo.Add(b.gameObject, T("wardrobe.slot." + slot));
             }
             _ring = Ui.Rect(Root, "Ring", Vector2.zero, new Vector2(230f, 230f)); _ringImg = _ring.gameObject.AddComponent<Image>(); _ringImg.sprite = GoldKit.Annulus; _ringImg.raycastTarget = false; _ringImg.color = Color.clear;
+            var coins = Candy.Badge(Root, "ui_coin", App.State.Wallet.Available.ToString(), new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(CoinRight, -24f), 84f, 250f); coins.gameObject.AddComponent<CoinLive>().Init(App, coins);      // fiyatların yanında incisi de görünür
             _items = Ui.Fill(_sheet, "Items"); _bubble = Bubble();
             NavBar(AppPage.Wardrobe);
             _guideVisit = Guide.Is(App.State, App.Level, "wear");
@@ -82,9 +84,9 @@ namespace Pofi.Screens
             var mine = Usable(); _occ = Logic.Shop.Occasions.Pick(mine, System.DateTime.Now.DayOfYear, _turn); if (_occ == null) return;
             _goal = Logic.Shop.Occasions.Goal(_occ, mine); _worn = Logic.Shop.Occasions.Worn(_occ, App.State.Inventory.Equipped.Values); _occDone = _worn >= _goal;
             if (_occDone) { _turn++; var next = Logic.Shop.Occasions.Pick(mine, System.DateTime.Now.DayOfYear, _turn); if (next == null || next == _occ) { _occ = null; return; } _occ = next; _goal = Logic.Shop.Occasions.Goal(_occ, mine); _worn = Logic.Shop.Occasions.Worn(_occ, App.State.Inventory.Equipped.Values); _occDone = _worn >= _goal; if (_occDone) { _occ = null; return; } }
-            _sign = Ui.Rect(Root, "Outside", new Vector2(0f, 1f), new Vector2(430f, 136f), new Vector2(247f, -96f)); Page.Plaque(_sign); var hit = _sign.GetComponent<Image>(); if (hit != null) hit.raycastTarget = true;
-            Ui.IconImage(_sign, _occ.Icon, new Vector2(0f, 0.5f), 118f, new Vector2(74f, 2f)); var t = Ui.Label(_sign, T("occ." + _occ.Id), Th.Font(34), Page.Cream, new Vector2(0f, 0.66f), new Vector2(264f, 52f), FontStyle.Bold, TextAnchor.MiddleLeft, new Vector2(272f, 0f)); t.resizeTextForBestFit = true; t.resizeTextMinSize = 20; t.resizeTextMaxSize = Th.Font(34); t.raycastTarget = false;
-            _dots = Ui.Rect(_sign, "Dots", new Vector2(0f, 0.30f), new Vector2(200f, 46f), new Vector2(240f, 0f)); var say = T("occ." + _occ.Id + ".ask"); var b = _sign.gameObject.AddComponent<Button>(); b.transition = Selectable.Transition.None; b.onClick.AddListener(() => _bubble.Say(say, 6f)); _sign.gameObject.AddComponent<PressBounce>(); Dots(); _bubble.Say(say, 7f);
+            _sign = Ui.Rect(Root, "Outside", new Vector2(0f, 1f), new Vector2(372f, 124f), new Vector2(200f, -82f)); Page.Plaque(_sign); var hit = _sign.GetComponent<Image>(); if (hit != null) hit.raycastTarget = true;
+            Ui.IconImage(_sign, _occ.Icon, new Vector2(0f, 0.5f), 102f, new Vector2(66f, 2f)); var t = Ui.Label(_sign, T("occ." + _occ.Id), Th.Font(34), Page.Cream, new Vector2(0f, 0.66f), new Vector2(228f, 50f), FontStyle.Bold, TextAnchor.MiddleLeft, new Vector2(240f, 0f)); t.resizeTextForBestFit = true; t.resizeTextMinSize = 20; t.resizeTextMaxSize = Th.Font(34); t.raycastTarget = false;
+            _dots = Ui.Rect(_sign, "Dots", new Vector2(0f, 0.30f), new Vector2(200f, 46f), new Vector2(226f, 0f)); var say = T("occ." + _occ.Id + ".ask"); var b = _sign.gameObject.AddComponent<Button>(); b.transition = Selectable.Transition.None; b.onClick.AddListener(() => _bubble.Say(say, 6f)); _sign.gameObject.AddComponent<PressBounce>(); Dots(); _bubble.Say(say, 7f);
         }
 
         private void Dots()
@@ -124,11 +126,11 @@ namespace Pofi.Screens
             if (_slot != item.Slot && slotIdx >= 0)
             {
                 var spot = _spots[slotIdx];
-                key = "guide_wear_slot"; say = T("guide.wear_slot"); at = () => RectTransformUtility.WorldToScreenPoint(null, spot.position);
+                key = "guide_wear_slot"; say = T("guide.wear_slot"); at = () => Ui.ScreenOf(spot);
             }
             else if (_cells.TryGetValue(item.Id, out var cell) && cell != null)
             {
-                key = "guide_wear_item"; say = T("guide.wear_item", item.Name); at = () => RectTransformUtility.WorldToScreenPoint(null, cell.position);
+                key = "guide_wear_item"; say = T("guide.wear_item", item.Name); var id = item.Id; at = () => Ui.ScreenOf(_cells.TryGetValue(id, out var c) ? c : null);   // yuvaya yeniden dokununca hücreler yeniden kurulur: el yenisini izler
             }
             else return;
             if (_coach != null && _coach.Id == key) return;
@@ -153,9 +155,9 @@ namespace Pofi.Screens
 
         private Vector2 BoneAt(int i)
         {
-            var pet = App.Stage.Pet; if (pet == null || i < 0) return Vector2.zero; var k = Root.rect.width / Mathf.Max(1f, Screen.width); var bone = Find(pet, SlotBones[i]); Vector3 w;
+            var pet = App.Stage.Pet; if (pet == null || i < 0) return Vector2.zero; var ui = new UiFrame(Root); var bone = Find(pet, SlotBones[i]); Vector3 w;
             if (bone != null) w = bone.position; else { var b = World.RealAssets.WorldBounds(pet); w = b.center + Vector3.up * b.extents.y * (i == 0 ? 0.9f : i == 1 ? 0.5f : i == 2 ? -0.1f : i == 3 ? 0f : -0.2f); }
-            var sp = App.Stage.Camera.WorldToScreenPoint(w); return new Vector2(sp.x * k, sp.y * k);
+            var sp = App.Stage.Camera.WorldToScreenPoint(w); return new Vector2(ui.X(sp.x), ui.Y(sp.y));
         }
 
         private static Transform Find(Transform t, string name)
@@ -182,10 +184,10 @@ namespace Pofi.Screens
                 var cell = Ui.Rect(_items, "Item " + item.Id, new Vector2(0.5f, 1f), new Vector2(_tile, _tile), new Vector2((n % Cols - 1) * (_tile + gap), -72f - _tile * 0.5f - n / Cols * (_tile + gap)));
                 var bg = Ui.Panel(cell, on ? new Color(0.90f, 0.58f, 0.14f) : new Color(0.72f, 0.51f, 0.29f), 30f); Ui.Panel(Ui.Rect(cell, "Face", new Vector2(0.5f, 0.5f), new Vector2(_tile - 10f, _tile - 10f), new Vector2(0f, 1f)), on ? new Color(1f, 0.91f, 0.62f) : new Color(0.995f, 0.965f, 0.875f), 26f).raycastTarget = false;
                 Ui.IconImage(cell, item.Id, new Vector2(0.5f, have ? 0.52f : 0.58f), _tile * (have ? 0.74f : 0.62f)); if (on) Ui.IconImage(cell, "ui_check", new Vector2(0.90f, 0.90f), 62f); var ok = CosmeticFit.Evaluate(_pet, item).Allowed;
-                if (!have || !ok) foreach (var img in cell.GetComponentsInChildren<Image>()) if (img != bg) img.color *= new Color(1f, 1f, 1f, 0.55f);
+                if (!have || !ok) foreach (var img in cell.GetComponentsInChildren<Image>()) if (img != bg) img.color *= new Color(1f, 1f, 1f, locked || !ok ? 0.5f : 0.88f);      // alınabilen eşya kilitliden belirgin canlı
                 if (locked) Candy.Badge(cell, "ui_star", T("wardrobe.level", item.Level), new Vector2(0.5f, 0f), new Vector2(0.5f, 0.5f), new Vector2(0f, 12f), 46f, 128f); else if (!have) Candy.Badge(cell, "ui_coin", item.Price.ToString(), new Vector2(0.5f, 0f), new Vector2(0.5f, 0.5f), new Vector2(0f, 12f), 46f, 128f);
                 foreach (var g in cell.GetComponentsInChildren<Graphic>()) if (g != bg) g.raycastTarget = false;
-                var d = cell.gameObject.AddComponent<DragItem>(); d.Layer = Root; d.Tapped = () => { if (have) Toggle(item, on); else if (locked) _bubble.Say(T("wardrobe.locked", item.Level)); else App.Open(AppPage.Shop); };
+                var d = cell.gameObject.AddComponent<DragItem>(); d.Layer = Root; d.Tapped = () => { if (have) Toggle(item, on); else if (locked) _bubble.Say(T("wardrobe.locked", item.Level)); else { ShopScreen.ShowItem(item); App.Open(AppPage.Shop); } };
                 if (have) { d.IconId = item.Id; d.Dragging = p => _dragging = true; d.Cancelled = () => _dragging = false; d.Dropped = p => { _dragging = false; if (on || !App.Stage.PetHit(p)) return false; Toggle(item, false); return true; }; }
                 cell.gameObject.AddComponent<PressBounce>(); LongPressInfo.Add(cell.gameObject, item.Name); _cells[item.Id] = cell;
             }

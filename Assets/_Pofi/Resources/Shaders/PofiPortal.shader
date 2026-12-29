@@ -5,6 +5,8 @@ Shader "Pofi/Portal"
 {
     Properties
     {
+        [NoScaleOffset] _Dunya ("Dünya resmi", 2D) = "black" {}
+        _Resim ("Resim var", Range(0, 1)) = 0
         _Lit ("Canlılık", Range(0, 1)) = 0
         _Ripple ("Dalga", Range(0, 1)) = 0
         _Full ("Tüm ekran", Range(0, 1)) = 0
@@ -26,6 +28,7 @@ Shader "Pofi/Portal"
             #pragma fragment frag
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             CBUFFER_START(UnityPerMaterial)
+                half _Resim;
                 half _Lit;
                 half _Ripple;
                 half _Full;
@@ -34,6 +37,7 @@ Shader "Pofi/Portal"
                 half _Zoom;
             CBUFFER_END
             TEXTURE2D(_PofiNoise); SAMPLER(sampler_PofiNoise);
+            TEXTURE2D(_Dunya); SAMPLER(sampler_Dunya);
             struct Attributes { float4 positionOS : POSITION; float2 uv : TEXCOORD0; };
             struct Varyings { float4 positionCS : SV_POSITION; float2 uv : TEXCOORD0; };
             Varyings vert(Attributes v) { Varyings o; o.positionCS = TransformObjectToHClip(v.positionOS.xyz); o.uv = v.uv; return o; }
@@ -64,6 +68,7 @@ Shader "Pofi/Portal"
                     float3 nn = float3(q, sqrt(1.0 - d2)); half3 g = N(float2(nn.x * 0.42 + _Time.y * 0.012, nn.y * 0.42 + 0.2)), w = N(float2(nn.x * 0.9 + _Time.y * 0.02, nn.y * 0.55 + 0.7));
                     half3 land = lerp(half3(0.075, 0.300, 0.620), half3(0.300, 0.560, 0.180), smoothstep(0.50, 0.55, g.r)); land = lerp(land, half3(0.90, 0.95, 1.0), smoothstep(0.58, 0.72, w.g) * 0.85);
                     half lit = saturate(dot(nn, normalize(float3(-0.5, 0.6, 0.62)))) * 1.15 + 0.18; half3 pl = land * lit + half3(0.35, 0.75, 1.0) * pow(1.0 - nn.z, 2.5) * 0.9;
+                    pl = lerp(pl, SAMPLE_TEXTURE2D_LOD(_Dunya, sampler_Dunya, q * 0.4525 + 0.5, 1.0).rgb * 1.15 + half3(0.10, 0.24, 0.40) * pow(1.0 - nn.z, 2.0), _Resim);
                     c = lerp(c, pl, smoothstep(1.0, 0.94, d2));
                 }
                 else c += half3(0.40, 0.80, 1.0) * saturate(1.0 - (sqrt(d2) - 1.0) * 3.2) * 0.55;

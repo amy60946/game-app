@@ -1,0 +1,12 @@
+cave | minigame cave; wait 5; shot giris; game start; wait 2; game auto 1 | 5 | çözülen [2-9] | 90
+swim | minigame swim; wait 5; shot giris; game start; wait 2; game auto 1 | 5 | bahçe 3/3 | 90
+hike | minigame hike; wait 5; shot giris; game start; wait 2; game auto 1; wait 25; shot oyun; game finish; wait 6 | 1 | | 60
+ski | minigame ski; wait 5; shot giris; game start; wait 2; game auto 1; wait 25; shot oyun; game finish; wait 6 | 1 | | 60
+surf | minigame surf; wait 5; shot giris; game start; wait 2; game auto 1; wait 25; shot oyun; game finish; wait 6 | 1 | | 60
+fishing | minigame fishing; wait 5; shot giris; game start; wait 2; game auto 1; wait 25; shot oyun; game finish; wait 6 | 1 | | 60
+sand | minigame sand; wait 5; shot giris; game start; wait 2; game auto 1; wait 25; shot oyun; game finish; wait 6 | 1 | | 60
+fener | open Lighthouse; wait 5; shot giris; game start; wait 2; game auto 1; wait 30; shot oyun; game finish; wait 8 | 1 | | 70
+festival | open Festival; wait 5; shot giris; game start; wait 2; game auto 1; wait 25; shot oyun; game finish; wait 6 | 1 | | 60
+kosu | minigame runner; wait 7; shot giris; run start; wait 2; run auto 1; wait 25; shot oyun; run result; wait 6 | 1 | | 60
+gol | minigame dive_lake; wait 5; shot giris; game auto 1 | 5 | açıldı True | 80
+ceviz | minigame coconut; wait 5; shot giris; game start; wait 2; game auto 1 | 5 | bitti | 100

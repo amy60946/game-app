@@ -12,10 +12,11 @@ namespace Pofi.Logic.Core
 
         public Localization(string json) { _s = JsonConvert.DeserializeObject<File>(json).Strings; }
 
-        public bool Has(string key) => _s.ContainsKey(key);
+        public bool Has(string key) => key != null && _s.ContainsKey(key);
 
         public string Get(string key, params object[] args)
         {
+            if (key == null) return "";
             if (!_s.TryGetValue(key, out var v)) return "[" + key + "]";
             var r = Named(args == null || args.Length == 0 ? v : string.Format(v, args));
             if (_s.TryGetValue(key + ".say", out var say)) Remember(r, Named(args == null || args.Length == 0 ? say : string.Format(say, args)));
@@ -29,15 +30,18 @@ namespace Pofi.Logic.Core
         /// </summary>
         public System.Func<string> Hero;
 
-        private static readonly System.Text.RegularExpressions.Regex OktiWord = new System.Text.RegularExpressions.Regex("Okti(?:'(nin|ye|yi))?(?![A-Za-zçğıöşüÇĞİÖŞÜ'])");
+        private static readonly System.Text.RegularExpressions.Regex OktiWord = new System.Text.RegularExpressions.Regex("Okti(?:'(nin|yle|ye|yi))?(?![A-Za-zçğıöşüÇĞİÖŞÜ'])");
 
         private string Named(string text) => Named(text, Hero?.Invoke());
+
+        /// <summary>tr.json dışındaki metin (günlük görev adı gibi) bugünkü arkadaşın adıyla.</summary>
+        public string ForFriend(string text) => Named(text);
 
         /// <summary>Metindeki "Okti"yi (ekiyle birlikte) verilen ada çevirir.</summary>
         public static string Named(string text, string hero)
         {
             if (string.IsNullOrEmpty(hero) || hero == "Okti" || text.IndexOf("Okti", System.StringComparison.Ordinal) < 0) return text;
-            return OktiWord.Replace(text, m => m.Groups[1].Value == "nin" ? TurkishSuffix.Genitive(hero) : m.Groups[1].Value == "ye" ? TurkishSuffix.Dative(hero)
+            return OktiWord.Replace(text, m => m.Groups[1].Value == "nin" ? TurkishSuffix.Genitive(hero) : m.Groups[1].Value == "ye" ? TurkishSuffix.Dative(hero) : m.Groups[1].Value == "yle" ? TurkishSuffix.With(hero)
                 : m.Groups[1].Value == "yi" ? TurkishSuffix.Accusative(hero) : hero);
         }
 

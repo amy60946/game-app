@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace Pofi.Logic.Island
 {
-    public enum PlantKind { Fern, TallGrass, Lupin, Daisy, Poppy, Broadleaf, Reed, Shrub, Clover, Clod, SnowTuft, SnowStone, SnowSprig, SnowDrift }
+    public enum PlantKind { Fern, TallGrass, Lupin, Daisy, Poppy, Broadleaf, Reed, Shrub, Clover, Bluebell, Marigold, Clod, SnowTuft, SnowStone, SnowSprig, SnowDrift }
 
     /// <summary>Tek bitki öbeği: yer (ada metresi), yön (derece), boy çarpanı, ton (0..1; renk çeşidi).</summary>
     public struct Plant
@@ -52,6 +52,40 @@ namespace Pofi.Logic.Island
             }
             var hut = Gathering.HutSite(terrain);
             KeepClear(hut.x, hut.z, 4.5f);
+            foreach (var r in terrain.Regions) Skirt(r);
+        }
+
+        private readonly List<Plant> _skirt = new List<Plant>();
+
+        /// <summary>Yapı dibindeki bitkiler (yürünmez tabanın içinde, duvarla sınırı arasında).</summary>
+        public IReadOnlyList<Plant> SkirtPlants => _skirt;
+
+        // Yapının dibi çıplak durmasın (25 Aralık 2026): modele işlenmiş iri çiçeklerin yerine adanın kendi bitkileri, duvar boyunca. Kapı önü açık kalır.
+        private void Skirt(RegionDef r)
+        {
+            if (r.Water) return;
+            var tower = r.Id == "region_lighthouse"; if (!tower && (r.Foot == null || r.Foot.Length < 3 || r.Id == "region_game_hut")) return;
+            float a = r.Yaw * (float)Math.PI / 180f, sin = (float)Math.Sin(a), cos = (float)Math.Cos(a); const float inset = 0.36f;
+            void Put(float side, float fwd, int n)
+            {
+                var roll = Hash(n * 7 + 3, (int)(r.X * 3f) + n); if (roll > 0.80f) return;
+                side += (Hash(n, 41) - 0.5f) * 0.34f; fwd += (Hash(41, n) - 0.5f) * 0.34f;
+                float x = r.X + side * cos - fwd * sin, z = r.Z - side * sin - fwd * cos;
+                if (_t.PathDistance(x, z) < 0.35f || _t.Height(x, z) < 0.35f) return;
+                var k = Hash(n + 13, n * 3 + (int)r.Z);
+                var kind = k < 0.24f ? PlantKind.Fern : k < 0.46f ? PlantKind.Broadleaf : k < 0.72f ? PlantKind.TallGrass : k < 0.82f ? PlantKind.Lupin : k < 0.92f ? PlantKind.Daisy : PlantKind.Clover;
+                _skirt.Add(new Plant { Kind = kind, X = x, Z = z, Yaw = Hash(n, n + 5) * 360f, Scale = 0.62f + 0.34f * Hash(n + 29, 7), Tone = Hash(7, n + 31) });
+            }
+            var i = 0;
+            if (tower)
+            {
+                var rad = r.Size * 0.5f * 0.86f;
+                for (var g = 40f; g <= 320f; g += 15f) Put(rad * (float)Math.Sin(g * Math.PI / 180.0), rad * (float)Math.Cos(g * Math.PI / 180.0), i++);
+                return;
+            }
+            float w = r.Foot[0] - inset, f = r.Foot[1] - inset, b = r.Foot[2] - inset;
+            for (var y = -b; y <= f; y += 0.72f) { Put(-w, y, i++); Put(w, y, i++); }
+            for (var q = -w + 0.6f; q < w - 0.3f; q += 0.72f) { Put(q, -b, i++); if (Math.Abs(q) > w * 0.58f) Put(q, f, i++); else i++; }
         }
 
         private static bool IsTree(string a) => a != null && a != "t_bush" && a.StartsWith("t_", StringComparison.Ordinal);
@@ -86,6 +120,8 @@ namespace Pofi.Logic.Island
             for (var j = 0; j < PerSide; j++)
             for (var i = 0; i < PerSide; i++)
                 if (TryPlant(ci * PerSide + i, cj * PerSide + j, out var p)) into.Add(p);
+            foreach (var s in _skirt)
+                if ((int)Math.Floor(s.X / Chunk) == ci && (int)Math.Floor(s.Z / Chunk) == cj) into.Add(s);
         }
 
         /// <summary>Izgara gözündeki bitki (yoksa false).</summary>
@@ -112,7 +148,10 @@ namespace Pofi.Logic.Island
             var shore = lake < 2.4f ? Smooth(2.4f, 1.0f, lake) : 0f;
             d = Math.Max(d * clump, shore * 0.75f * (0.5f + 0.5f * clump));
             d *= Village(x, z);
-            var carpet = roll > d;                                       // ağaç altında boş kalan yer yonca halısıyla dolar: koyu, sık orman zemini
+            // çan çiçeği ve turuncu çiçek tarlaları (zemin maskesiyle aynı yerler): uzakta da boya değil gerçek çiçek görünür
+            float bell = _t.Bluebell(x, z), orange = _t.OrangeFlower(x, z);
+            var field = path > PathClearTall && shore <= 0f && Math.Max(bell, orange) > 0.12f && roll < Math.Min(0.88f, Math.Max(bell, orange) * 1.5f);
+            var carpet = !field && roll > d;                                       // ağaç altında boş kalan yer yonca halısıyla dolar: koyu, sık orman zemini
             if (carpet && (shade < 0.30f || roll > 0.25f + shade * 0.75f)) return false;
 
             foreach (var (kx, kz, kr) in _keep)
@@ -127,6 +166,7 @@ namespace Pofi.Logic.Island
             var pick = Hash(gx - 31, gz + 47);
             var kind = Pick(x, z, pick, shade, edge, shore);
             if (carpet) kind = PlantKind.Clover;
+            else if (field) kind = bell >= orange ? PlantKind.Bluebell : PlantKind.Marigold;
             if (kind == PlantKind.Shrub && (path < 1.9f || Hash(gx - 31, gz + 47) < 0.90f && TooClose(gx, gz))) kind = PlantKind.TallGrass;
             if ((kind == PlantKind.Lupin || kind == PlantKind.Reed || kind == PlantKind.Fern) && path < PathClearTall) kind = PlantKind.Daisy;
             var size = Hash(gx + 5, gz - 13);
@@ -172,10 +212,10 @@ namespace Pofi.Logic.Island
         {
             if (shore > 0.3f) return pick < 0.6f ? PlantKind.Reed : PlantKind.TallGrass;
             if (shade > 0.42f)
-                return pick < 0.50f ? PlantKind.Fern : pick < 0.72f ? PlantKind.Broadleaf : pick < 0.82f ? PlantKind.TallGrass : pick < 0.90f ? PlantKind.Shrub : PlantKind.Lupin;
+                return pick < 0.48f ? PlantKind.Fern : pick < 0.68f ? PlantKind.Broadleaf : pick < 0.77f ? PlantKind.TallGrass : pick < 0.85f ? PlantKind.Shrub : pick < 0.94f ? PlantKind.Bluebell : PlantKind.Lupin;
             // çiçekler tek tek değil, tür tür öbeklenir
             var s = Noise(x * 0.13f + 40f, z * 0.13f + 9f);
-            var flower = s < 0.38f ? PlantKind.Daisy : s < 0.5f ? PlantKind.Poppy : s < 0.68f ? PlantKind.Lupin : PlantKind.Daisy;
+            var flower = s < 0.38f ? PlantKind.Daisy : s < 0.5f ? PlantKind.Poppy : s < 0.66f ? PlantKind.Lupin : s < 0.72f ? PlantKind.Marigold : PlantKind.Daisy;
             if (edge > 0.4f) return pick < 0.52f ? PlantKind.TallGrass : pick < 0.84f ? flower : pick < 0.92f ? PlantKind.Shrub : PlantKind.Fern;
             return pick < 0.34f ? PlantKind.TallGrass : pick < 0.86f ? flower : pick < 0.95f ? PlantKind.Shrub : PlantKind.Broadleaf;
         }

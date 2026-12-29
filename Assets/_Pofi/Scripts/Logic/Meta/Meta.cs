@@ -40,6 +40,9 @@ namespace Pofi.Logic.Meta
 
     public static class Badges
     {
+        /// <summary>Gösterilecek rozet sayısı: yalnız bugünkü kitapta olanlar (güncellemeyle kalkan rozet eski kayıtta durur ama Defter'de görünmez).</summary>
+        public static int Count(IEnumerable<BadgeDef> defs, ICollection<string> owned) => defs.Count(d => owned.Contains(d.Id));
+
         /// <summary>Yeni kazanılan rozetler (owned kümesine eklenir).</summary>
         public static List<BadgeDef> Evaluate(IEnumerable<BadgeDef> defs, Counters c, ISet<string> owned)
         {
@@ -123,9 +126,16 @@ namespace Pofi.Logic.Meta
         public static void EnsureForToday(DailyQuestState st, GameData data, Func<string, bool> isUnlocked, string childId, DateTime local)
         {
             var day = Economy.XpSystem.DayNumber(local);
-            if (st.Day == day && st.Ids.Count > 0) return;
+            var known = st.Ids.Where(id => data.DailyQuests.Any(q => q.Id == id)).ToList();
+            if (st.Day == day && st.Ids.Count > 0 && known.Count == st.Ids.Count) return;
             var pool = data.DailyQuests.Where(q => isUnlocked(q.Unlock)).OrderBy(q => q.Id, StringComparer.Ordinal).ToList();
             var rng = new Random(day * 31 + StableHash(childId));
+            if (st.Day == day && st.Ids.Count > 0)
+            {
+                // güncellemeyle kalkan görev (27 Aralık 2026: masa oyunları) o günün yerini boş bırakmasın: yenisi gelir, alınmışlar durur; yoksa sandık o gün açılamazdı
+                st.Ids = known.Concat(pool.Select(q => q.Id).Where(id => !known.Contains(id)).OrderBy(_ => rng.Next())).Take(Math.Max(known.Count, data.DailyQuestsPerDay)).ToList();
+                st.Claimed.RemoveAll(id => !st.Ids.Contains(id)); return;
+            }
             st.Day = day;
             st.Claimed.Clear();
             st.ChestOpened = false;
@@ -214,6 +224,13 @@ namespace Pofi.Logic.Meta
             c.SetMax(e.Category + "_species", c.Total(e.Category + "_species") + 1);
             return true;
         }
+
+        /// <summary>
+        /// Dalışta karşılaşılan balık: seviyeye uyan, daha tanışılmamış olanların en erken açılanı (eşitse listedeki sıra); hepsi tanışıldıysa null.
+        /// Balıklar 23 Aralık 2026'da oltayla birlikte Defter'de kazanılamaz kalmıştı (27 Aralık 2026).
+        /// </summary>
+        public static CollectionEntryDef NextFish(IEnumerable<CollectionEntryDef> all, ISet<string> owned, int level) =>
+            all.Where(e => e.Category == "fish" && e.Level <= level && !owned.Contains(e.Id)).OrderBy(e => e.Level).FirstOrDefault();
 
         public static (int found, int total) Completion(IEnumerable<CollectionEntryDef> all, ISet<string> owned, string category)
         {

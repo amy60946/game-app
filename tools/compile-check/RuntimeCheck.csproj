@@ -22,6 +22,7 @@
     <!-- Packages/manifest.json'da olmayan Unity modülleri: kodda kullanılırsa CI'daki gibi burada da derleme hatası olsun -->
     <Reference Remove="$(UnityRef)/unityengine.modules/lib/**/UnityEngine.ParticleSystemModule.dll" />
     <Reference Remove="$(UnityRef)/unityengine.modules/lib/**/UnityEngine.AIModule.dll" />
+    <Reference Remove="$(UnityRef)/unityengine.modules/lib/**/UnityEngine.ScreenCaptureModule.dll" />
     <Reference Remove="$(UnityRef)/unityengine.modules/lib/**/UnityEngine.ClothModule.dll" />
     <Reference Remove="$(UnityRef)/unityengine.modules/lib/**/UnityEngine.TerrainModule.dll" />
     <Reference Remove="$(UnityRef)/unityengine.modules/lib/**/UnityEngine.TerrainPhysicsModule.dll" />

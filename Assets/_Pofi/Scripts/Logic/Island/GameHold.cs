@@ -11,8 +11,12 @@ namespace Pofi.Logic.Island
     {
         /// <summary>Açık mini oyunlar (23 Aralık 2026: dağ, tepe, sahil ve iskele de açıldı): Ceviz Yakala + Oyun Kulübesi'nde Gezegen Koşusu (25 Ekim 2026, kart oyunlarının yerine).</summary>
         public static readonly HashSet<string> ActiveMiniGames = new HashSet<string> { "coconut", "runner", "cave", "swim", "hike", "ski", "surf", "fishing" };
-        /// <summary>Masa/kart oyunları (Oyun Kulübesi) da beklemede.</summary>
-        public static bool CardsOnHold = true;
+
+        /// <summary>Bölgesi olmayan, adanın kendisinden açılan küçük oyunlar: kıyıdan ve gölden dalış, kumsaldaki kova.</summary>
+        private static readonly HashSet<string> Roaming = new HashSet<string> { "dive", "dive_lake", "sand" };
+
+        /// <summary>Ekranı olan, açılabilen küçük oyun mu?</summary>
+        public static bool Playable(string id) => id != null && (ActiveMiniGames.Contains(id) || Roaming.Contains(id));
 
         public static bool MiniGameOnHold(string id) => !string.IsNullOrEmpty(id) && !ActiveMiniGames.Contains(id);
 
@@ -20,15 +24,13 @@ namespace Pofi.Logic.Island
         {
             if (r == null) return false;
             var kind = IslandMap.KindOf(r.Target, out var arg);
-            return kind == RegionTargetKind.MiniGame ? MiniGameOnHold(arg) : kind == RegionTargetKind.Cards && CardsOnHold;
+            return kind == RegionTargetKind.MiniGame && MiniGameOnHold(arg);
         }
 
-        /// <summary>Özellik anahtarı (levels.json / daily_quests.json "unlock": minigame_swim, card_color_match …) beklemede mi?</summary>
+        /// <summary>Özellik anahtarı (levels.json / daily_quests.json "unlock": minigame_swim …) beklemede mi?</summary>
         public static bool FeatureOnHold(string feature)
         {
-            if (string.IsNullOrEmpty(feature)) return false;
-            if (feature.StartsWith("minigame_")) return MiniGameOnHold(feature.Substring("minigame_".Length));
-            return CardsOnHold && feature.StartsWith("card_");
+            return !string.IsNullOrEmpty(feature) && feature.StartsWith("minigame_") && MiniGameOnHold(feature.Substring("minigame_".Length));
         }
 
         /// <summary>Seviye kutlamasında beklemedeki oyunlar ve yerleri "açıldı" diye listelenmez.</summary>

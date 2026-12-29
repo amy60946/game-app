@@ -98,7 +98,6 @@
       "shop_soap",
       "shop_glasses",
       "minigame_coconut",
-      "minigame_help_pet",
       "hut_site"
     ],
     "2": [
@@ -111,17 +110,14 @@
       "shop_hats",
       "region_game_hut",
       "minigame_runner",
-      "card_color_match",
       "minigame_surf"
     ],
     "4": [
-      "card_domino",
       "home_decor",
       "real_rewards"
     ],
     "5": [
       "region_ski_hill",
-      "card_tower",
       "minigame_ski",
       "growth_genc"
     ],

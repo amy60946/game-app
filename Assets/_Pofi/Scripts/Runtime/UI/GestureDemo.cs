@@ -18,10 +18,10 @@ namespace Pofi.UI
         {
             var rt = Ui.Rect(box, "GestureDemo", new Vector2(0.5f, 0.46f), new Vector2(W, H)); var back = Ui.Panel(rt, new Color(0.42f, 0.27f, 0.12f, 0.13f), 34f); back.raycastTarget = false;
             var d = rt.gameObject.AddComponent<GestureDemo>(); d._move = move; d._t0 = Time.unscaledTime; var n = targets.Length; d._at = new RectTransform[n];
-            if (move == Move.Beat) for (var i = 0; i < n; i++) Pic(rt, GoldKit.Annulus, Spot(move, i, n), 104f, new Color(0.45f, 0.28f, 0.12f, 0.7f));
+            if (move == Move.Beat) for (var i = 0; i < n; i++) Pic(rt, Ui.Icon("yer_davul") ?? GoldKit.Annulus, Spot(move, i, n), 128f, Color.white);      // boş çember değil, oyundaki davul
             for (var i = 0; i < n; i++) d._at[i] = Pic(rt, targets[i].Art, Spot(move, i, n), move == Move.Hold ? 128f : 96f, targets[i].Tint);
             if (move == Move.Hold) d._grow = Pic(rt, GoldKit.Annulus, Vector2.zero, 60f, new Color(1f, 0.80f, 0.25f, 0.95f));
-            if (runner != null) d._runner = Pic(rt, runner, Vector2.zero, move == Move.Catch ? 142f : 112f, Color.white);
+            if (runner != null) d._runner = Pic(rt, runner, Vector2.zero, move == Move.Catch ? 142f : 112f, Color.white); if (runner != null && move == Move.Hold) d._runner.SetSiblingIndex(d._at[0].GetSiblingIndex());
             var rip = Pic(rt, GoldKit.Annulus, Vector2.zero, 90f, new Color(1f, 0.85f, 0.35f, 0f)); d._ripple = rip.GetComponent<Image>();
             d._hand = Pic(rt, Ui.Icon("ui_hand"), Vector2.zero, 108f, Color.white); d._hand.pivot = new Vector2(0.24f, 0.92f); d.Update(); return d;
         }
@@ -64,7 +64,7 @@ namespace Pofi.UI
                 case Move.Hold:
                 {
                     // kısa dokunuş: yakındaki taşa; basılı tutup bırakma: uzaktakine
-                    Vector2 up = new Vector2(0f, 74f), a = Spot(_move, 0, n) + up, b = Spot(_move, 1, n) + up, c = Spot(_move, 2, n) + up; var p = a; var press = 0f; var charge = 0f;
+                    Vector2 up = new Vector2(0f, 60f), a = Spot(_move, 0, n) + up, b = Spot(_move, 1, n) + up, c = Spot(_move, 2, n) + up; var p = a; var press = 0f; var charge = 0f;
                     if (t < 0.12f) press = Bump01((t - 0.04f) / 0.08f); else if (t < 0.28f) p = Hop(a, b, (t - 0.12f) / 0.16f, 46f); else if (t < 0.36f) p = b; else if (t < 0.64f) { p = b; press = 1f; charge = (t - 0.36f) / 0.28f; } else if (t < 0.84f) p = Hop(b, c, (t - 0.64f) / 0.20f, 92f); else p = c;
                     if (_runner != null) { _runner.anchoredPosition = p; _runner.localScale = new Vector3(1f + 0.12f * charge, 1f - 0.16f * charge, 1f); }
                     var hand = new Vector2(70f, -44f); _grow.anchoredPosition = hand + new Vector2(-4f, 8f); _grow.sizeDelta = Vector2.one * Mathf.Lerp(46f, 128f, charge); _grow.GetComponent<Image>().color = new Color(1f, 0.80f, 0.25f, charge > 0f ? 0.95f : press * 0.6f); Hand(hand, 1f - 0.16f * press, t); break;

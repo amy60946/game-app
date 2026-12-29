@@ -79,6 +79,19 @@ namespace Pofi.Audio
             _src.PlayOneShot(Notes[id], Volume * 0.8f); Haptics.Light();
         }
 
+        /// <summary>Ses motoru baştan kuruldu: üretilmiş efektler boşaldı, gerekince yeniden üretilir.</summary>
+        public static void Rebuild()
+        {
+            void Drop(AudioClip c) { if (c != null) Object.Destroy(c); }
+            if (_src != null) _src.Stop();
+            foreach (var c in Clips.Values) Drop(c); Clips.Clear();
+            foreach (var c in PartyClips.Values) Drop(c); PartyClips.Clear();
+            Drop(_bell); _bell = null;
+            for (var i = 0; i < Drums.Length; i++) { Drop(Drums[i]); Drums[i] = null; }
+            for (var i = 0; i < Notes.Length; i++) { Drop(Notes[i]); Notes[i] = null; }
+            if (_steps != null) foreach (var c in _steps) Drop(c); _steps = null;
+        }
+
         private static void EnsureSource()
         {
             if (_src != null) return;

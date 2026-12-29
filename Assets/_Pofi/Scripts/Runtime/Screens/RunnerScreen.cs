@@ -66,7 +66,7 @@ namespace Pofi.Screens
         private float _slowmo = 1f;
         // hız ve derinlik efektleri (kullanıcı: "hız, derinlik ve ayrıntı en iyi şekilde geçsin")
         private readonly Transform[] _puffs = new Transform[12];
-        private readonly float[] _puffAge = new float[12];
+        private readonly float[] _puffAge = new float[12]; private readonly bool[] _puffBig = new bool[12];
         private int _puffNext;
         private float _stepT, _bob, _speedNorm;
         private RectTransform _lines;
@@ -77,6 +77,7 @@ namespace Pofi.Screens
         private float _lastTouch = -10f;
         private Vector2 _mousePress; private bool _mouseDown, _mouseSwiped;
 
+        private bool _taken; private int _factN; private Pofi.Logic.MiniGames.MiniGameResult _res; private XpResult _xp; private Coroutine _reveal;
         private int Played => App.State.Counters.Total("runner_played");
 
         protected override void Build()
@@ -98,8 +99,8 @@ namespace Pofi.Screens
         private void Intro()
         {
             Ui.Clear(Root);
-            var root = Modal(840f, out var box, closeOutside: false);   // 4:3 tablette kart müzik düğmesine değmesin
-            ModalTitle(box, Title);
+            var root = Modal(840f, out var box, closeOutside: false); root.GetComponent<ModalMark>().Back = () => App.Open(AppPage.Map);   // 4:3 tablette kart müzik düğmesine değmesin
+            ModalTitle(box, Title); MusicButton.Place(MusicButton.Corner);
             // GB20-12a (kullanıcı, 2 Kasım 2026: "çok uzun yazı → çok kısa, sesli hikâye"; benchmark WarioWare tek fiil, Subway Surfers
             // yazısız kovalamaca): tek kısa cümle, sesli; kaydırma hareketleri ilk iki koşudaki yavaş öğreticide gösterilir
             var how = T("mg.runner.howto", App.State.PetName);
@@ -119,9 +120,9 @@ namespace Pofi.Screens
                 cap.lineSpacing = 0.82f; cap.raycastTarget = false;
             }
             // GB20-12b: düğmeler üst üste binmesin — Başla (yeşil, büyük) sağda, Çık solda, ikisi de kutunun içinde aynı hizada
-            Ui.Button(box, Th, T("mg.start"), new Vector2(0.62f, 0.13f), new Vector2(430f, 112f), () => { Destroy(root.gameObject); Play(); },
-                true, default, 48, true, GoldKit.RibbonGreenBot);
-            Ui.Button(box, Th, T("mg.exit"), new Vector2(0.24f, 0.13f), new Vector2(280f, 88f), () => App.Open(AppPage.Map), false, default, 34);
+            Ui.Button(box, Th, T("mg.start"), new Vector2(0.64f, 0.13f), new Vector2(450f, 116f), () => { Destroy(root.gameObject); Play(); },
+                true, default, 48, false, GoldKit.RibbonGreenBot);
+            Ui.Button(box, Th, T("mg.exit"), new Vector2(0.21f, 0.13f), new Vector2(290f, 96f), () => App.Open(AppPage.Map), false, default, 34, false);
         }
 
         /// <summary>Uzay takımları: takım, kask/başlık, sırt parçası (art/code3d/space_wear; dükkânda da satılır).</summary>
@@ -175,7 +176,7 @@ namespace Pofi.Screens
         /// <summary>Yeni parkur: dünya ve sayaçlar baştan.</summary>
         private void Reset(int seed)
         {
-            _seed = seed;
+            _seed = seed; _press.Clear(); _swiped.Clear(); _mouseDown = _mouseSwiped = false;      // önceki koşuda basılı kalan parmak yeni koşuda hareket üretmesin
             _course = new RunnerCourse(App.Session.AgeBand, seed);
             _run = new RunnerRun(_course);
             foreach (var l in _live) Put(l.Key, l.T);
@@ -281,6 +282,16 @@ namespace Pofi.Screens
         private void EndRun()
         {
             _ending = true;
+            // Kazanılanlar koşunun bittiği AN kayda geçer: kutlamayı beklemeden adaya dönen de alır
+            _factN = RunnerTheme.FactIndex(Played, RunnerTheme.FactCount(RunnerTheme.Current)); _res = _run.Result();
+            App.SaveTogether(() =>
+            {
+                _xp = App.GrantXp(_res.SuggestedXp, XpSource.MiniGame);
+                App.RecordActivity("runner_played");
+                if (_run.Finished) App.RecordActivity("runner_finished");
+                App.RecordActivity("minigames_played");   // Okti'nin günlüğü (H5)
+                App.State.Counters.SetMax("runner_best_m", Mathf.RoundToInt(_run.Z));
+            });
             foreach (var r in _petRenderers) if (r != null) r.enabled = true;   // son çarpmada yanıp sönerken kalmasın
             _endTimer = _run.Finished ? 1.8f : 1.9f;
             HideTeach();
@@ -299,17 +310,10 @@ namespace Pofi.Screens
 
         private void Results()
         {
-            var res = _run.Result();
+            var res = _res; var xp = _xp; var factN = _factN;
             var theme = RunnerTheme.Current;
-            var factN = RunnerTheme.FactIndex(Played, RunnerTheme.FactCount(theme));
-            var xp = App.GrantXp(res.SuggestedXp, XpSource.MiniGame);
-            App.RecordActivity("runner_played");
-            if (_run.Finished) App.RecordActivity("runner_finished");
-            App.RecordActivity("minigames_played");   // Okti'nin günlüğü (H5)
-            App.State.Counters.SetMax("runner_best_m", Mathf.RoundToInt(_run.Z));
-            App.Save();
 
-            var root = Modal(900f, out var box, closeOutside: false);
+            var root = Modal(900f, out var box, closeOutside: false); root.GetComponent<ModalMark>().Back = () => App.Open(AppPage.Map);
             ModalTitle(box, T(_run.Finished ? "runner.finish_title" : "runner.out_title"));
             // toplanan + puan + XP
             var row = Ui.Rect(box, "Row", new Vector2(0.5f, 0.8f), new Vector2(860f, 110f));
@@ -323,8 +327,7 @@ namespace Pofi.Screens
                 Ui.Label(box, T("runner.out_text"), Th.Font(34), Th.SubtleText, new Vector2(0.5f, 0.69f), new Vector2(860f, 60f));
             // bilgi kartı (kart bulunduysa "Kartta yazan")
             var card = Ui.Rect(box, "Fact", new Vector2(0.5f, 0.47f), new Vector2(840f, 240f));
-            var ci = card.gameObject.AddComponent<Image>(); ci.sprite = GoldKit.Capsule(GoldKit.CreamTop, GoldKit.CreamBot); ci.type = Image.Type.Sliced; ci.raycastTarget = false;
-            ci.pixelsPerUnitMultiplier = 96f / 120f;
+            Page.Note(card, Page.Plain);
             if (_run.CardFound) Ui.IconImage(card, _kit.CardIcon, new Vector2(0.09f, 0.5f), 120f);
             var fx = _run.CardFound ? 0.56f : 0.5f;
             var fw = _run.CardFound ? 660f : 780f;
@@ -333,15 +336,17 @@ namespace Pofi.Screens
             var factLab = Ui.Label(card, factText, Th.Font(36), GoldKit.CreamInk, new Vector2(fx, 0.4f), new Vector2(fw, 150f));
             _factToSay = factText;
             VoiceButton.Attach(card, new Vector2(-10f, -6f)).SetText(factText);
-            Ui.Button(box, Th, T("mg.again"), new Vector2(0.62f, 0.12f), new Vector2(430f, 112f), () =>
+            Ui.Button(box, Th, T("mg.again"), new Vector2(0.64f, 0.12f), new Vector2(450f, 116f), () =>
             {
-                Destroy(root.gameObject);
+                if (_taken) return; _taken = true;      // aynı karede ikinci parmak
+                if (_reveal != null) { StopCoroutine(_reveal); _reveal = null; }      // kart açılışı silinen karta dokunmasın
+                Audio.Voice.StopIf(_factToSay); Destroy(root.gameObject);
                 App.RecordActivity("runner_retry");
                 Reset(Environment.TickCount);
                 Play();
-            }, true, default, 48, true, GoldKit.RibbonGreenBot);
-            Ui.Button(box, Th, T("mg.exit"), new Vector2(0.24f, 0.12f), new Vector2(280f, 88f), () => App.Open(AppPage.Map), false, default, 34);
-            StartCoroutine(CardReveal(card, _run.CardFound));
+            }, true, default, 48, false, GoldKit.RibbonGreenBot);
+            Ui.Button(box, Th, T("mg.exit"), new Vector2(0.21f, 0.12f), new Vector2(290f, 96f), () => App.Open(AppPage.Map), false, default, 34, false);
+            _taken = false; _reveal = StartCoroutine(CardReveal(card, _run.CardFound));
         }
 
         private string _factToSay;
@@ -358,8 +363,7 @@ namespace Pofi.Screens
             rays.SetSiblingIndex(card.GetSiblingIndex());
             var ri = rays.gameObject.AddComponent<RawImage>(); ri.texture = LevelUpCelebration.RaysTex(); ri.raycastTarget = false; ri.color = new Color(1f, 0.85f, 0.4f, 0f);
             var back = Ui.Fill(card, "Back");
-            var bi = back.gameObject.AddComponent<Image>(); bi.sprite = GoldKit.Capsule(Theme.Hex("#4A7CF0"), Theme.Hex("#2A4FB8")); bi.type = Image.Type.Sliced; bi.raycastTarget = false;
-            bi.pixelsPerUnitMultiplier = 96f / 120f;
+            Page.Plaque(back);
             Ui.IconImage(back, found ? _kit.CardIcon : "ui_star", new Vector2(0.5f, 0.5f), 150f);
             var flash = Ui.Fill(card, "Flash");
             var fi = flash.gameObject.AddComponent<Image>(); fi.color = new Color(1f, 1f, 1f, 0f); fi.raycastTarget = false;
@@ -426,6 +430,9 @@ namespace Pofi.Screens
                             if (_press.TryGetValue(t.fingerId, out var p0) && !_swiped.Contains(t.fingerId) && (t.position - p0).magnitude > thresh)
                             { act = Dir(t.position - p0); _swiped.Add(t.fingerId); }
                             break;
+                        case TouchPhase.Canceled:      // sistem kesti (bildirim, hareket): zıplama sayılmaz
+                            _press.Remove(t.fingerId); _swiped.Remove(t.fingerId);
+                            break;
                         default:
                             if (_press.TryGetValue(t.fingerId, out var p1) && !_swiped.Contains(t.fingerId))
                                 act = (t.position - p1).magnitude > thresh ? Dir(t.position - p1) : RunAction.Jump;
@@ -471,17 +478,16 @@ namespace Pofi.Screens
             return best < _run.TargetLane ? RunAction.Left : RunAction.Right;
         }
 
+        private readonly List<Obstacle> _row = new List<Obstacle>(); private readonly List<int> _gone = new List<int>();
         private float NextRow(out List<Obstacle> row)
         {
-            row = null;
+            row = null; var z = float.MaxValue; _row.Clear();
             foreach (var o in _course.Obstacles)
-                if (o.Z + RunnerRun.Depth > _run.Z)
-                {
-                    var z = o.Z;
-                    row = _course.Obstacles.Where(x => Mathf.Abs(x.Z - z) < 0.1f).ToList();
-                    return z;
-                }
-            return float.MaxValue;
+            {
+                if (row == null) { if (o.Z + RunnerRun.Depth <= _run.Z) continue; z = o.Z; row = _row; }
+                if (Mathf.Abs(o.Z - z) < 0.1f) _row.Add(o); else if (o.Z > z + 0.1f) break;
+            }
+            return z;
         }
 
         // ------------------------------------------------------------ öğretici
@@ -502,7 +508,8 @@ namespace Pofi.Screens
             bool Needed() => full ? (row[0].Kind == Hazard.Low ? !_run.Jumping : !_run.Sliding) : row.Any(o => o.Lane == _run.TargetLane);
             if (_teach == null && !_teachBlock)
             {
-                if (_taught.Contains(key) || !Needed() || d > _run.Speed * 1.05f) return;
+                // zıplama ve kayma 0,75 sn sürer: el daha erken çıkarsa doğru hareketi hemen yapan çocuk engelden önce yere iniyordu
+                if (_taught.Contains(key) || !Needed() || d > (full ? RunnerRun.Depth + _run.Speed * 0.4f : _run.Speed * 1.05f)) return;
                 _taught.Add(key);
                 if (full) _teach = row[0].Kind; else _teachBlock = true;
                 ShowTeach(full ? row[0].Kind : Hazard.Block, row);
@@ -628,8 +635,11 @@ namespace Pofi.Screens
         private float _craterFrom = -1f, _craterTo = -1f;
         private bool InCrater(float z, float pad = 0f) => z > _craterFrom - pad && z < _craterTo + pad;
 
+        private bool _real;      // gerçek uzay (26 Aralık 2026): siyah gök, Ay toprağı, resimden Dünya
+
         private void BuildWorld()
         {
+            if (_kit.Space) { Nature.Begin(App.Stage); _real = Nature.On; }
             _world = new GameObject("RunnerWorld").transform;
             _world.position = Origin;
             _far = new GameObject("Far").transform;     // uzak sırtlar: çok yavaş yaklaşır (derinlik)
@@ -640,6 +650,7 @@ namespace Pofi.Screens
             _ground = new GameObject("Ground").transform;
             _ground.SetParent(_world, false);
             var baseMat = Mat(Theme.Hex(_kit.Space ? "#8C86AD" : "#E9C887"), 0.06f);
+            if (_real) { var ay = Shader.Find("Pofi/Moon"); if (ay != null) { baseMat = new Material(ay); baseMat.SetColor("_BaseColor", new Color(0.47f, 0.455f, 0.43f)); _owned.Add(baseMat); } }
             for (var s = -1; s <= 1; s += 2)
             {
                 var pl = GameObject.CreatePrimitive(PrimitiveType.Plane).transform;
@@ -686,19 +697,20 @@ namespace Pofi.Screens
         private void BuildMoonSky()
         {
             _ambSky = RenderSettings.ambientSkyColor; _ambEq = RenderSettings.ambientEquatorColor; _ambGround = RenderSettings.ambientGroundColor;
-            App.Stage.SetSkyTones(Theme.Hex("#06081C"), Theme.Hex("#141842"), Theme.Hex("#3E3576"), Theme.Hex("#2A2552"), 0f, 0f);
+            if (!_real) App.Stage.SetSkyTones(Theme.Hex("#06081C"), Theme.Hex("#141842"), Theme.Hex("#3E3576"), Theme.Hex("#2A2552"), 0f, 0f);
+            Nature.Space(new Vector3(0.147f, 0.09f, 0.985f));
             RenderSettings.ambientSkyColor = Theme.Hex("#8E95CC");
             RenderSettings.ambientEquatorColor = Theme.Hex("#ABA0CC");
             RenderSettings.ambientGroundColor = Theme.Hex("#726B94");
             foreach (var l in App.Stage.GetComponentsInChildren<Light>())
             {
                 _lights.Add((l, l.transform.rotation, l.color, l.intensity));
-                if (l.name == "Sun") { l.transform.rotation = Quaternion.Euler(24f, 68f, 0f); l.color = new Color(1f, 0.96f, 0.9f); l.intensity = 1.4f; }
-                else if (l.name == "Rim") { l.transform.rotation = Quaternion.Euler(14f, 200f, 0f); l.color = new Color(0.55f, 0.72f, 1f); l.intensity = 0.6f; }
+                if (l.name == "Sun") { l.transform.rotation = Quaternion.Euler(24f, 68f, 0f); l.color = new Color(1f, 0.96f, 0.9f); l.intensity = _real ? 1.3f : 1.4f; }
+                else if (l.name == "Rim") { l.transform.rotation = Quaternion.Euler(14f, 200f, 0f); l.color = new Color(0.55f, 0.72f, 1f); l.intensity = _real ? 0f : 0.6f; }
             }
             var rng = new System.Random(7);
             // yıldızlar: ufkun üstünde, önde ve iki yanda
-            for (var i = 0; i < 160; i++)
+            for (var i = 0; !_real && i < 160; i++)
             {
                 var az = ((float)rng.NextDouble() * 2f - 1f) * 100f * Mathf.Deg2Rad;
                 var el = Mathf.Lerp(3f, 70f, Mathf.Pow((float)rng.NextDouble(), 0.85f)) * Mathf.Deg2Rad;
@@ -710,18 +722,22 @@ namespace Pofi.Screens
             }
             // soluk bulutsu: gök tek renk kalmasın
             string[] neb = { "#7A4FD8", "#3A8FD0", "#C25AA8" };
-            for (var i = 0; i < 3; i++)
+            for (var i = 0; !_real && i < 3; i++)
             {
                 var n = GainFx.Glow(_sky, Theme.Hex(neb[i]), 0.14f, false);
                 n.localPosition = new Vector3(Mathf.Lerp(-420f, 420f, i / 2f), Mathf.Lerp(150f, 260f, (float)rng.NextDouble()), 760f);
                 n.localScale = Vector3.one * Mathf.Lerp(260f, 380f, (float)rng.NextDouble());
             }
             // Dünya (sağ önde, ufkun biraz üstünde; koştukça büyür) ve küçük halkalı gezegen (sol üst)
-            FarProp(_sky, "rs_earth", new Vector3(95f, 36f, 640f), -20f, () => Planet(20f, "#3E8EE0", "#5BC27A", false));
-            _earth = _sky.GetChild(_sky.childCount - 1);
-            _earth.localScale *= 2f;
+            _earth = _real ? RealEarth() : null;
+            if (_earth == null)
+            {
+                FarProp(_sky, "rs_earth", new Vector3(95f, 36f, 640f), -20f, () => Planet(20f, "#3E8EE0", "#5BC27A", false));
+                _earth = _sky.GetChild(_sky.childCount - 1);
+                _earth.localScale *= 2f;
+            }
             _earthScale = _earth.localScale;
-            FarProp(_sky, "rs_planet", new Vector3(-280f, 160f, 660f), 25f, () => Planet(14f, "#F2B36B", "#E88A5A", true));
+            if (!_real) FarProp(_sky, "rs_planet", new Vector3(-280f, 160f, 660f), 25f, () => Planet(14f, "#F2B36B", "#E88A5A", true));
             // uzak sırtlar (krater duvarları / dağlar): açık-mavimsi, yavaş yaklaşır
             for (var i = 0; i < 6; i++)
             {
@@ -730,6 +746,17 @@ namespace Pofi.Screens
                 FarProp(_far, "rs_ridge", new Vector3(x, -1.5f, Mathf.Lerp(230f, 480f, (float)rng.NextDouble())), (float)rng.NextDouble() * 40f - 20f,
                     () => Hill(Mathf.Lerp(140f, 220f, (float)rng.NextDouble()), Mathf.Lerp(22f, 38f, (float)rng.NextDouble()), "#8F8DC4"));
             }
+        }
+
+        /// <summary>Resimden Dünya: ışığı koşudaki güneşin yönünden (Resources/Nature/dunya; art/gercekci/pisir/ay.py). Kenarındaki ince hava ve gece yarısı resmin içinde.</summary>
+        private Transform RealEarth()
+        {
+            var sh = Shader.Find("Pofi/Globe"); var tex = Resources.Load<Texture2D>("Nature/dunya"); if (sh == null || tex == null) return null;
+            var go = GameObject.CreatePrimitive(PrimitiveType.Quad); go.name = "Earth"; Destroy(go.GetComponent<Collider>());
+            var m = new Material(sh); m.SetTexture("_BaseMap", tex); _owned.Add(m);
+            var mr = go.GetComponent<Renderer>(); mr.sharedMaterial = m; mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; mr.receiveShadows = false;
+            go.transform.SetParent(_sky, false); go.transform.localPosition = new Vector3(104f, 70f, 640f); go.transform.localScale = Vector3.one * (96f / 0.905f);
+            return go.transform;
         }
 
         private void BuildDesertFar()
@@ -834,7 +861,7 @@ namespace Pofi.Screens
             {
                 var pr = Mathf.Pow(_run.Progress, 1.25f);
                 _earth.localScale = _earthScale * Mathf.Lerp(1f, 2.6f, pr);
-                _earth.localPosition = new Vector3(Mathf.Lerp(95f, 40f, pr), Mathf.Lerp(36f, 30f, pr), 640f);
+                _earth.localPosition = _real ? new Vector3(Mathf.Lerp(104f, 40f, pr), Mathf.Lerp(70f, 62f, pr), 640f) : new Vector3(Mathf.Lerp(95f, 40f, pr), Mathf.Lerp(36f, 30f, pr), 640f);
             }
             Dust(dt);
             _lastHeight = _run.Height;
@@ -850,7 +877,7 @@ namespace Pofi.Screens
                 _puffAge[i] += dt;
                 var a = _puffAge[i] / 0.55f;
                 if (a >= 1f) { pf.gameObject.SetActive(false); continue; }
-                var k = pf.name == "big" ? 1.6f : 1f;
+                var k = _puffBig[i] ? 1.6f : 1f;
                 pf.localScale = Vector3.one * k * (0.3f + 0.9f * a) * (1f - a * a);
                 pf.localPosition += Vector3.up * dt * 0.5f;
             }
@@ -868,10 +895,10 @@ namespace Pofi.Screens
             var i = _puffNext++ % _puffs.Length;
             if (_puffs[i] == null)
             {
-                _puffs[i] = GainFx.Glow(_world, new Color(0.86f, 0.83f, 0.96f), 0.55f, false);
+                _puffs[i] = GainFx.Glow(_world, _real ? new Color(0.80f, 0.77f, 0.72f) : new Color(0.86f, 0.83f, 0.96f), _real ? 0.34f : 0.55f, false);
             }
             var pf = _puffs[i];
-            pf.name = size > 1.2f ? "big" : "puff";
+            _puffBig[i] = size > 1.2f;
             pf.gameObject.SetActive(true);
             pf.localPosition = _holder.localPosition + new Vector3(offset.x, offset.y - _run.Height, offset.z);
             pf.localScale = Vector3.one * 0.3f;
@@ -968,7 +995,7 @@ namespace Pofi.Screens
                     _spawnRocks++;
                     if (InCrater(rz, 2f)) continue;
                     var sd = _decorRng.NextDouble() < 0.5 ? -1f : 1f;
-                    var pb = Live("rs_pebble", () => Rocks(), new Vector3(sd * (5.5f + (float)_decorRng.NextDouble() * 4f), 0f, rz), (float)_decorRng.NextDouble() * 360f, rz + 3f);
+                    var pb = Live("rs_pebble", () => _real ? RealAssets.EnvScaled("rs_rocks", _world, 1f) ?? Rocks() : Rocks(), new Vector3(sd * (5.5f + (float)_decorRng.NextDouble() * 4f), 0f, rz), (float)_decorRng.NextDouble() * 360f, rz + 3f);
                     pb.localScale = Vector3.one * Mathf.Lerp(0.14f, 0.38f, (float)_decorRng.NextDouble());
                 }
             }
@@ -1030,7 +1057,8 @@ namespace Pofi.Screens
                 Put(_live[j].Key, _live[j].T);
                 _live.RemoveAt(j);
             }
-            foreach (var kv in _pickObjs.Where(kv => kv.Value == null || !kv.Value.gameObject.activeSelf).ToList()) _pickObjs.Remove(kv.Key);
+            _gone.Clear(); foreach (var kv in _pickObjs) if (kv.Value == null || !kv.Value.gameObject.activeSelf) _gone.Add(kv.Key);
+            foreach (var id in _gone) _pickObjs.Remove(id);
         }
 
         /// <summary>
@@ -1295,7 +1323,17 @@ namespace Pofi.Screens
                     t.localScale = Vector3.one * 2.2f;
                 }
             }
-            GainFx.Glow(t, _kit.Space ? new Color(1f, 0.92f, 0.55f) : new Color(1f, 0.85f, 0.3f), 0.85f, false).localScale = Vector3.one * (_kit.Space ? 2.6f : 1.1f);
+            if (_real)
+            {
+                // kuyruklu yıldız: çekirdeği saran buz buharı ve güneşten uzağa savrulan toz kuyruğu
+                GainFx.Glow(t, new Color(0.72f, 0.89f, 1f), 0.62f, false).localScale = Vector3.one * 2.7f;
+                for (var i = 0; i < 10; i++)
+                {
+                    var k = (i + 1) / 10f; var g = GainFx.Glow(t, Color.Lerp(new Color(0.78f, 0.91f, 1f), new Color(1f, 0.88f, 0.70f), k), 0.40f * Mathf.Pow(1f - k, 1.1f) + 0.03f, false);
+                    g.localPosition = new Vector3(k * 3.3f, k * k * 1.5f + k * 0.25f, k * 0.8f); g.localScale = Vector3.one * Mathf.Lerp(1.5f, 2.5f, k);
+                }
+            }
+            else GainFx.Glow(t, _kit.Space ? new Color(1f, 0.92f, 0.55f) : new Color(1f, 0.85f, 0.3f), 0.85f, false).localScale = Vector3.one * (_kit.Space ? 2.6f : 1.1f);
             foreach (var r in t.GetComponentsInChildren<Renderer>()) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             return t;
         }
@@ -1506,7 +1544,7 @@ namespace Pofi.Screens
                 if (_kit.Space)
                 {
                     // uzay göğü ve serin ışık geri alınır (ada / ev gündüz)
-                    App.Stage.SetSky(App.Theme.Sky);
+                    Nature.End(App.Stage); App.Stage.SetSky(App.Theme.Sky);
                     RenderSettings.ambientSkyColor = _ambSky; RenderSettings.ambientEquatorColor = _ambEq; RenderSettings.ambientGroundColor = _ambGround;
                     foreach (var l in _lights) if (l.L != null) { l.L.transform.rotation = l.Rot; l.L.color = l.Col; l.L.intensity = l.Int; }
                     SpeedLine.Strength = 0f;

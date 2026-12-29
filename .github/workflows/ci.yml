@@ -12,6 +12,10 @@ on:
         description: "Android'i derle ve Google Play dahili testine yükle (testçilere hemen açılır)"
         type: boolean
         default: false
+      sim:
+        description: "Deneme: Mac'teki Android benzetimi için derle (yalnız APK, komut dosyası açık; Play'e gitmez, önizleme yenilenmez)"
+        type: boolean
+        default: false
       store:
         description: "Mağaza sürümü: deneme kodları ve deneme paneli kapalı (Play'de üretime yalnız bununla derlenen çıkar)"
         type: boolean
@@ -19,7 +23,7 @@ on:
 
 # Play'e yükleyen çalışma ayrı sırada: aynı dala gelen push yüklemeyi yarıda kesmesin
 concurrency:
-  group: ${{ inputs.play && 'play' || 'ci' }}-${{ github.ref }}
+  group: ${{ inputs.play && 'play' || inputs.sim && 'sim' || 'ci' }}-${{ github.ref }}
   cancel-in-progress: ${{ !inputs.play }}
 
 # En az yetki (güvenlik denetimi 24 Ekim 2026): yazma yalnız gereken işte (test sonucu → checks, önizleme dalı → contents).
@@ -35,7 +39,8 @@ jobs:
       - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9   # v4
         with:
           dotnet-version: "8.0.x"
-      - run: dotnet test tests-dotnet --logger "console;verbosity=normal"
+      # Bütün testler + her işlev en az bir testte çalışıyor mu (27 Aralık 2026)
+      - run: AYRINTI=normal bash tools/kapsam.sh
       - name: Oyuna yalnız yayınlanabilir sunucu anahtarı girer
         run: bash tools/ci/test-server-config.sh
       - name: iPhone imza betiği yalnız kendi sertifikasını iptal eder
@@ -94,10 +99,12 @@ jobs:
           testMode: editmode
           githubToken: ${{ secrets.GITHUB_TOKEN }}
           checkName: Unity EditMode testleri
+          cliVersion: v0.1.86   # sabit: 'latest' her işte GitHub'a kimliksiz soruyor, sınır dolunca iş 403 ile düşüyordu (28 Aralık 2026)
 
   # iPhone'da tarayıcıdan açılan önizleme. Çıktı `webgl-preview` dalına yazılır.
   build-webgl:
     needs: [unity-tests]
+    if: ${{ !inputs.sim }}
     permissions:
       contents: write   # webgl-preview dalına yazar
     runs-on: ubuntu-latest
@@ -154,9 +161,12 @@ jobs:
 
   build-android:
     needs: [unity-tests]
-    if: github.event_name == 'workflow_dispatch' && (inputs.android || inputs.play || inputs.store)
+    if: github.event_name == 'workflow_dispatch' && (inputs.android || inputs.play || inputs.store || inputs.sim)
     runs-on: ubuntu-latest
     steps:
+      - name: Deneme derlemesi mağazaya gidemez
+        if: inputs.sim && (inputs.play || inputs.store)
+        run: echo "::error::sim ile play ya da store birlikte seçilemez"; exit 1
       - name: Play yüklemesi hazır mı? (derlemeden önce, yarım saat boşa gitmesin)
         if: inputs.play
         env:
@@ -203,11 +213,12 @@ jobs:
           allowDirtyBuild: true   # server.json / build_number.txt derleme öncesi yazılıyor (gerçek sunucu anahtarı gelince "kirli dal" hatası)
           # Google Play (docs/android/README.md): secret'lar varsa imzalı AAB, yoksa deneme APK'sı (BuildScript karar verir)
           androidVersionCode: ${{ github.run_number }}
-          androidKeystoreName: pofi-upload.keystore
-          androidKeystoreBase64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
-          androidKeystorePass: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          androidKeyaliasName: ${{ secrets.ANDROID_KEY_ALIAS }}
-          androidKeyaliasPass: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          androidKeystoreName: ${{ !inputs.sim && 'pofi-upload.keystore' || '' }}   # sim: imzasız deneme APK'sı
+          androidKeystoreBase64: ${{ !inputs.sim && secrets.ANDROID_KEYSTORE_B64 || '' }}
+          androidKeystorePass: ${{ !inputs.sim && secrets.ANDROID_KEYSTORE_PASSWORD || '' }}
+          androidKeyaliasName: ${{ !inputs.sim && secrets.ANDROID_KEY_ALIAS || '' }}
+          androidKeyaliasPass: ${{ !inputs.sim && secrets.ANDROID_KEY_PASSWORD || '' }}
+          customParameters: ${{ inputs.sim && '-androidSimulator 1' || '' }}
       - name: AAB'den emülatöre kurulacak APK (aynı anahtarla)
         # İmzalı derlemede Unity yalnız AAB üretir; emülatöre ve telefona doğrudan kurulamaz. bundletool aynı yükleme
         # anahtarıyla tek parça (universal) APK çıkarır; Play'e yine AAB yüklenir.
@@ -227,6 +238,8 @@ jobs:
           [ "$yedek" = false ] || { echo "::error::Android telefon yedeği kapalı değil (allowBackup=${yedek:-yok}); PofiNative.androidlib manifesti birleşmemiş"; exit 1; }
           kural=$(java -jar "$RUNNER_TEMP/bundletool.jar" dump manifest --bundle="$aab" --xpath=/manifest/application/@android:dataExtractionRules || true)
           [ -n "$kural" ] || { echo "::error::Android 12+ aktarım kuralı (dataExtractionRules) pakette yok"; exit 1; }
+          izin=$(java -jar "$RUNNER_TEMP/bundletool.jar" dump manifest --bundle="$aab" --xpath=/manifest/uses-permission/@android:name)
+          ! grep -qiE 'AD_ID|ACCESS_ADSERVICES' <<< "$izin" || { echo "::error::Pakette reklam kimliği izni var (çocuk uygulamasında olamaz): $izin"; exit 1; }
           java -jar "$RUNNER_TEMP/bundletool.jar" build-apks --bundle="$aab" --output="$RUNNER_TEMP/out.apks" --mode=universal \
             --ks="$ks" --ks-key-alias="$KEY_ALIAS" --ks-pass="file:$RUNNER_TEMP/ks.pass" --key-pass="file:$RUNNER_TEMP/key.pass"
           unzip -o -q "$RUNNER_TEMP/out.apks" universal.apk -d "$RUNNER_TEMP"
@@ -240,7 +253,7 @@ jobs:
           bash tools/ci/android-signature.sh build/Android build/Android/yukleme-anahtari-sha256.txt
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02   # v4
         with:
-          name: pofi-adasi-android
+          name: ${{ inputs.sim && 'pofi-android-sim' || 'pofi-adasi-android' }}
           path: build/Android
 
   # Google Play dahili testi (kullanıcı isteği, 24 Aralık 2026). Yalnız elle başlatılan ve "play" işaretli çalışmada;

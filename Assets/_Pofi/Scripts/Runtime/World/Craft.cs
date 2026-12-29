@@ -12,7 +12,7 @@ namespace Pofi.World
     /// </summary>
     internal sealed class Craft
     {
-        public const float Paint = 0f, Wood = 0.2f, Weave = 0.4f, Cloth = 0.6f, Stone = 0.8f, Shine = 1f;
+        public const float Paint = 0f, Wood = 0.2f, Weave = 0.4f, Cloth = 0.6f, Stone = 0.8f, Shine = 1f, Lime = 0.1f, Soil = 0.3f;
 
         private readonly List<Vector3> _v = new List<Vector3>(), _n = new List<Vector3>();
         private readonly List<Vector2> _u = new List<Vector2>(), _x = new List<Vector2>();
@@ -53,7 +53,8 @@ namespace Pofi.World
                 {
                     float u = i / (float)nu, w = j / (float)nv; var p = f(u, w);
                     float u0 = Mathf.Max(0f, u - e), u1 = Mathf.Min(1f, u + e), w0 = Mathf.Max(0f, w - e), w1 = Mathf.Min(1f, w + e);
-                    var n = Vector3.Cross(f(u, w1) - f(u, w0), f(u1, w) - f(u0, w)); if (n.sqrMagnitude < 1e-14f) n = Vector3.up; if (flip) n = -n;
+                    var n = Vector3.Cross(f(u, w1) - f(u, w0), f(u1, w) - f(u0, w)); if (n.sqrMagnitude < 1e-14f) { float uu = Mathf.Clamp(u, 0.01f, 0.99f), ww = Mathf.Clamp(w, 0.02f, 0.98f); n = Vector3.Cross(f(uu, ww + e) - f(uu, ww - e), f(uu + e, ww) - f(uu - e, ww)); if (n.sqrMagnitude < 1e-16f) n = flip ? Vector3.down : Vector3.up; }   // uç nokta: yön komşusundan (28 Aralık 2026: havuzun ortası ters bakıp mavi leke oluyordu)
+                    if (flip) n = -n;
                     if (tint != null) Tint = tint(u, w);
                     Add(p, n, new Vector2(u * size.x, w * size.y), shade != null ? shade(u, w) : 1f);
                 }
@@ -147,6 +148,13 @@ namespace Pofi.World
                     var a = Add(P(-1f, true), n, new Vector2(0f, -i[ax]), 1.08f); var b = Add(P(1f, true), n, new Vector2(0f, i[ax]), 1.08f); var c = Add(P(1f, false), n, new Vector2(bevel, i[ax]), 1.08f); var d = Add(P(-1f, false), n, new Vector2(bevel, -i[ax]), 1.08f);
                     if (su * sw > 0) Quad(a, b, c, d); else Quad(d, c, b, a);
                 }
+            }
+            // köşe üçgenleri: pahların buluştuğu yerde delik kalmasın (26 Aralık 2026)
+            for (var q = 0; q < 8; q++)
+            {
+                var s = new Vector3((q & 1) == 0 ? -1f : 1f, (q & 2) == 0 ? -1f : 1f, (q & 4) == 0 ? -1f : 1f); var o = new int[3];
+                for (var ax = 0; ax < 3; ax++) { var p = Vector3.zero; for (var k = 0; k < 3; k++) p[k] = s[k] * (k == ax ? h[k] : i[k]); o[ax] = Add(p, s, new Vector2(p.x, p.y), 1.08f); }
+                Tri(o[0], o[1], o[2]);
             }
             return this;
         }

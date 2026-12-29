@@ -19,6 +19,9 @@ namespace Pofi.Logic.App
         /// <summary>Sayaç dışında "zaten yapılmış" sayılma koşulu (eski kayıtlar için); null = yok.</summary>
         public Func<GameState, bool> AlreadyDone;
         public string TextKey => "guide." + Id;
+        private string _done, _did;
+        internal string DoneKey => _done ?? (_done = Guide.Prefix + Id);      // rehber her karede bakar: metin bir kez birleştirilir
+        internal string DidKey => _did ?? (_did = Guide.DidPrefix + Counter);
     }
 
     /// <summary>
@@ -49,7 +52,7 @@ namespace Pofi.Logic.App
         public static string Label(GameState s) => Label(BasicsCount + DoneCount(s));
 
         /// <summary>Giyilebilir eşya mı (katalogdan; <see cref="Configure"/>)? Varsayılan: hiçbiri.</summary>
-        public static Func<string, bool> IsWearable = id => false;
+        public static Func<string, bool> IsWearable;
         /// <summary>Sv1'de alınabilen en ucuz giyilebilir eşyanın fiyatı (hoş geldin coin'i bunu karşılar).</summary>
         public static int FirstWearPrice = 15;
 
@@ -79,7 +82,7 @@ namespace Pofi.Logic.App
             data?.Items.Where(i => i.IsWearable && Shop.Shelf.OnSale(i) && i.Level <= 1 && i.Price > 0 && i.Price <= coins)
                 .OrderBy(i => i.Fancy).ThenBy(i => i.Price).FirstOrDefault();
 
-        private static bool OwnsWearable(GameState s) => s.Inventory.Owned.Any(id => IsWearable(id));
+        private static bool OwnsWearable(GameState s) => IsWearable != null && s.Inventory.Owned.Any(IsWearable);
 
         public static readonly IReadOnlyList<GuideStep> Steps = new List<GuideStep>
         {
@@ -109,7 +112,7 @@ namespace Pofi.Logic.App
             // hoş geldin görevi (kullanıcı, 26 Ekim 2026): Mavi "panoya sana bir görev bıraktım" der; Okti panoya gider (Kıskaç'ın pano
             // sahnesi), Ev Görevleri'nin en üstündeki Mavi kartında "Yaptım" → ilk (hediye) Güneş Taşı. Taş yalnız adada geçer (GB19).
             new GuideStep { Id = "gift", Counter = "gift_stone", Xp = 10, AlreadyDone = s => s.SunStones.Gift > 0 },
-            new GuideStep { Id = "clear", Counter = "hut_fog_cleared", Xp = 15,
+            new GuideStep { Id = "clear", Counter = HutFogCleared, Xp = 15,
                 AlreadyDone = s => SunStoneBook.PlacedIn(s.SunStones, SunStoneBook.HutSpot) > 0 },                           // kulübe yerindeki sis
             new GuideStep { Id = "gather", Counter = "hut_ready", Xp = 20,
                 AlreadyDone = s => s.Gather != null && (s.Gather.HutBuilt || Gathering.CanBuild(s.Gather)) },
@@ -121,7 +124,7 @@ namespace Pofi.Logic.App
 
         public static GuideStep Get(string id) => Steps.FirstOrDefault(x => x.Id == id);
 
-        public static bool IsDone(GameState s, GuideStep st) => s.SeenTips.Contains(Prefix + st.Id);
+        public static bool IsDone(GameState s, GuideStep st) => s.SeenTips.Contains(st.DoneKey);
 
         /// <summary>Rehber açık mı (pet var, bitmedi; Sv3'ü geçmiş oyuncu ancak zinciri başlatmışsa)?</summary>
         public static bool Active(GameState s, int level) =>
@@ -131,8 +134,9 @@ namespace Pofi.Logic.App
         public static GuideStep Current(GameState s, int level)
         {
             if (!Active(s, level)) return null;
-            foreach (var st in Steps)
+            for (var i = 0; i < Steps.Count; i++)
             {
+                var st = Steps[i];
                 if (IsDone(s, st)) continue;
                 if (level < st.MinLevel) continue;
                 if (st.Ready != null && !st.Ready(s) && !Did(s, st)) continue;
@@ -142,11 +146,15 @@ namespace Pofi.Logic.App
         }
 
         /// <summary>Tamamlanan adım sayısı ve toplam (panelde "3/15").</summary>
-        public static int DoneCount(GameState s) => s == null ? 0 : Steps.Count(st => IsDone(s, st));
+        public static int DoneCount(GameState s)
+        {
+            if (s == null) return 0;
+            var n = 0; for (var i = 0; i < Steps.Count; i++) if (IsDone(s, Steps[i])) n++; return n;
+        }
 
         /// <summary>Adımın eylemi daha önce yapıldı mı (sayaç, rehber işareti ya da özel koşul)?</summary>
         public static bool Did(GameState s, GuideStep st) =>
-            s.SeenTips.Contains(DidPrefix + st.Counter) || s.Counters.Total(st.Counter) > 0 || (st.AlreadyDone != null && st.AlreadyDone(s));
+            s.SeenTips.Contains(st.DidKey) || s.Counters.Total(st.Counter) > 0 || (st.AlreadyDone != null && st.AlreadyDone(s));
 
         /// <summary>
         /// Oyuncu eylemi (RecordActivity): eylemi işaretler ve rehberi ilerletir. Sırası gelmiş ve yapılmış adımlar tamamlanır;
@@ -173,6 +181,7 @@ namespace Pofi.Logic.App
         {
             if (s == null) return;
             CatchUpHutFog(s, level);
+            if (HutFogLost(s, level)) return;      // sis kalkarken oyun kapanmıştı: adım ada kurulurken ödülüyle sayılır, burada sessizce geçilmez (27 Aralık 2026)
             if (level > MaxLevel && DoneCount(s) == 0) { s.SeenTips.Add(DoneFlag); return; }
             OnActivity(s, level, null);
         }
@@ -188,6 +197,16 @@ namespace Pofi.Logic.App
                 || s.SeenTips.Contains(DoneFlag) || (level > MaxLevel && DoneCount(s) == 0);
             if (_book.CatchUpHutFog(s.SunStones, old)) s.Story.Seen.Add(HutFogScene);
         }
+
+        /// <summary>Kulübe sisi kalkınca sayılan etkinlik (rehberin "clear" adımı).</summary>
+        public const string HutFogCleared = "hut_fog_cleared";
+
+        /// <summary>
+        /// Taş kondu ama sisin kalkışı bitmeden oyun kapandı mı? Taş hemen kayda geçer, etkinlik sahnenin sonunda sayılır:
+        /// arada kapanınca sis bir daha gelmez, rehber "taşı koy"da kalırdı. Ada kurulurken bakılır.
+        /// </summary>
+        public static bool HutFogLost(GameState s, int level) =>
+            _book != null && s != null && Is(s, level, "clear") && _book.IsRepaired(s.SunStones, SunStoneBook.HutSpot);
 
         /// <summary>Kulübe sisi kalkınca oynayan kısa sahne (story.json).</summary>
         public const string HutFogScene = Story.StoryScenes.HutFog;

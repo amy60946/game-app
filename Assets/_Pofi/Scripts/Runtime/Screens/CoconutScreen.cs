@@ -24,18 +24,22 @@ namespace Pofi.Screens
 
         private sealed class Fly { public Transform T; public Vector3 From, To; public float K, Sec, Arc, Spin, Rest; public Transform Into; public bool Sfx; }
         private NutOrders _g; private readonly List<NutEvent> _ev = new List<NutEvent>(); private readonly Dictionary<Falling, Transform> _fruit = new Dictionary<Falling, Transform>(); private readonly List<Transform> _crowns = new List<Transform>(), _inBasket = new List<Transform>(); private readonly List<float> _shake = new List<float>(); private readonly List<Fly> _fly = new List<Fly>(); private readonly List<(Transform T, float Left)> _sand = new List<(Transform, float)>();
-        private Transform _okti, _pet, _basket, _cart, _crab; private float _x, _v, _tall = 1.6f, _squash, _end, _crabHop, _hop; private RectTransform _strip; private readonly List<(NutKind Kind, Image Icon)> _slots = new List<(NutKind, Image)>(); private HandHint _hand; private bool _photo, _paid, _saidWrong; private int _bag; private string _clip;
+        private int _pile; private Transform _okti, _pet, _basket, _cart, _crab; private float _x, _v, _tall = 1.6f, _squash, _end, _crabHop, _hop; private RectTransform _strip; private readonly List<(NutKind Kind, Image Icon)> _slots = new List<(NutKind, Image)>(); private HandHint _hand; private bool _photo, _paid, _saidWrong; private int _bag; private string _clip;
 
-        protected override void BuildWorld() { App.Stage.SetSkyTones(Theme.Hex("#3FA2EC"), Theme.Hex("#8FD2F8"), Theme.Hex("#E9F7FB"), Theme.Hex("#D5EDF7"), 0.9f, 1f); Ambient("#B9DAEE", "#C8BEA6", "#A28F70"); Lamp("Sun", 46f, -34f, new Color(1f, 0.95f, 0.85f), 1.28f); Lamp("Rim", 26f, 160f, new Color(0.78f, 0.93f, 1f), 0.35f); Haze("#CDE8F4", 0.5f, 30f, 70f); }
+        protected override void BuildWorld() { App.Stage.SetSkyTones(Theme.Hex("#3FA2EC"), Theme.Hex("#8FD2F8"), Theme.Hex("#E9F7FB"), Theme.Hex("#D5EDF7"), 0.9f, 1f); Ambient("#B9DAEE", "#C8BEA6", "#A28F70"); Lamp("Sun", 46f, -34f, new Color(1f, 0.95f, 0.85f), 1.28f); Lamp("Rim", 26f, 160f, new Color(0.78f, 0.93f, 1f), 0.35f); Haze("#CDE8F4", 0.5f, 30f, 70f); RealSky(-34f); }
 
         private static float Shore(float x) => 7.5f + 0.7f * Mathf.Sin(x * 0.33f) + 0.35f * Mathf.Sin(x * 0.9f + 1f);
         private static float Ground(float x, float z) => 0.03f * Mathf.Sin(x * 1.7f + z) * Mathf.Sin(z * 1.3f) - Mathf.Max(0f, z - Shore(x) + 2.2f) * 0.15f + Mathf.Max(0f, Mathf.Abs(x) - 7f) * 0.09f;
 
+        /// <summary>Denizin tabanı: kumsal + açıktaki iki kayanın eteği (dibinde köpük ve sığ turkuaz olmazsa kaya suyun üstünde asılı duruyor gibi görünür).</summary>
+        private static float Bed(float x, float z) => Mathf.Max(Ground(x, z), Mathf.Max(Skirt(x + 17f, z - 27f, 2.1f), Skirt(x - 20f, z - 33f, 4.4f)));
+        private static float Skirt(float x, float z, float r) => Mathf.Min(0.1f, -0.30f - (Mathf.Sqrt(x * x + z * z) - r) * 0.55f);
+
         protected override void Restart()
         {
             NewSet("Grove"); Rnd = new System.Random(DaySeed); _g = new NutOrders(Band, DaySeed); _fruit.Clear(); _crowns.Clear(); _shake.Clear(); _fly.Clear(); _sand.Clear(); _inBasket.Clear(); _x = _v = _squash = _end = _crabHop = _hop = 0f; _photo = _paid = _saidWrong = false; _clip = null;
-            Land("Beach", Ground, (x, z, y) => { var n = Mathf.PerlinNoise(x * 0.5f + 3f, z * 0.5f); var c = Color.Lerp(Sand, Sand * 0.93f, n); c = Color.Lerp(c, new Color(0.74f, 0.62f, 0.44f), Mathf.InverseLerp(Shore(x) - 1.9f, Shore(x) - 0.4f, z) * 0.7f); c = Color.Lerp(c, Color.Lerp(GrassDark, Grass, n), Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(6.2f, 8.2f, Mathf.Abs(x) + n * 1.5f))); c.a = c.g > c.r ? 0f : 1f; return c; }, -30f, 30f, -8f, 16f, 0.5f, 256);
-            Sea(-110f, 110f, 5f, 130f, 1.6f, (x, z) => (z - Shore(x)) * 1.1f, 0.06f).localPosition = Vector3.down * 0.30f;
+            Land("Beach", Ground, (x, z, y) => { var n = Mathf.PerlinNoise(x * 0.5f + 3f, z * 0.5f); var c = Color.Lerp(Sand, Sand * 0.93f, n); c = Color.Lerp(c, new Color(0.74f, 0.62f, 0.44f), Mathf.InverseLerp(Shore(x) - 1.9f, Shore(x) - 0.4f, z) * 0.7f); c = Color.Lerp(c, Color.Lerp(GrassDark, Grass, n), Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(6.2f, 8.2f, Mathf.Abs(x) + n * 1.5f))); c.a = c.g > c.r ? 0f : 1f; return c; }, -30f, 30f, -8f, Nature.On ? 30f : 16f, 0.5f, 256, -4.2f);
+            if (RealSea(Bed, -0.30f, -45f, -10f, 90f) == null) Sea(-110f, 110f, 5f, 130f, 1.6f, (x, z) => (z - Shore(x)) * 1.1f, 0.06f).localPosition = Vector3.down * 0.30f;
             for (var i = 0; i < _g.Palms; i++) { var k = (int)NutOrders.Tree(i); var p = GroveCraft.Palm(k, Set, out var cr); var c = GroveCraft.Crown(k); p.localPosition = new Vector3(_g.PalmX(i) - c.x, -0.04f, PalmZ - c.z - GroveCraft.Hang(k).z - (PalmZ - PlayZ)); _crowns.Add(cr); _shake.Add(0f); }
             for (var i = 0; i < 12; i++) { var s = i % 2 == 0 ? -1f : 1f; var x = s * R(6.6f, 16f); var z = R(1.5f, 7f); Model("palm", Set, new Vector3(x, Ground(x, z) - 0.1f, z), R(0.95f, 1.35f), R(0f, 360f), true, Grass, 5f); }
             for (var i = 0; i < 9; i++) { var s = i % 2 == 0 ? -1f : 1f; var x = s * R(4.6f, 11f); var z = R(3.4f, 7.4f); Rock(i % 3 == 0 ? RockKind.Slab : RockKind.Boulder, i % 5, new Vector3(x, Ground(x, z) - 0.2f, z), R(0.35f, 0.95f), R(0f, 360f)); } Rock(RockKind.Spire, 2, new Vector3(-17f, -2.3f, 27f), 3.8f, 30f); Rock(RockKind.Boulder, 1, new Vector3(20f, -2.6f, 33f), 4.4f, 90f);
@@ -87,12 +91,13 @@ namespace Pofi.Screens
                 case NutEventKind.Drop: if (f.Kind != NutKind.Leaf) Audio.Sfx.Play(Audio.SfxKind.Whoosh); break;
                 case NutEventKind.Caught:
                     _fruit.Remove(f); _squash = 1f; Audio.Sfx.Note(_g.Shower ? _g.Caught % 5 : Mathf.Min(4, _slots.Count(s => s.Icon.color.a > 0.9f)), false); Audio.Sfx.Play(f.Kind == NutKind.Golden ? Audio.SfxKind.Sparkle : Audio.SfxKind.Pop); Audio.Haptics.Light(); Tick1(e.As); if (f.Kind == NutKind.Golden && !_g.Shower) Say.Say(T("nut.golden"), 3f);
-                    if (t != null) { t.SetParent(_basket, true); var n = _inBasket.Count; var a = n * 2.4f; t.localPosition = new Vector3(Mathf.Cos(a) * (n % 6 == 0 ? 0f : 0.24f), 0.22f + 0.13f * (n / 6) + 0.03f * (n % 2), Mathf.Sin(a) * (n % 6 == 0 ? 0f : 0.22f)); t.localRotation = Quaternion.Euler(R(-30f, 30f), R(0f, 360f), R(-30f, 30f)); _inBasket.Add(t); if (_inBasket.Count > 14) { Destroy(_inBasket[0].gameObject); _inBasket.RemoveAt(0); } } break;
+                    if (t != null) { t.SetParent(_basket, true); if (_inBasket.Count == 0) _pile = 0; var n = _pile++ % 14; var a = n * 2.4f; t.localPosition = new Vector3(Mathf.Cos(a) * (n % 6 == 0 ? 0f : 0.24f), 0.22f + 0.13f * (n / 6) + 0.03f * (n % 2), Mathf.Sin(a) * (n % 6 == 0 ? 0f : 0.22f)); t.localRotation = Quaternion.Euler(R(-30f, 30f), R(0f, 360f), R(-30f, 30f)); _inBasket.Add(t); if (_inBasket.Count > 14) { Destroy(_inBasket[0].gameObject); _inBasket.RemoveAt(0); } } break;
                 case NutEventKind.Bounced:
                     _fruit.Remove(f); _squash = 0.5f; Audio.Sfx.Play(Audio.SfxKind.Clink); if (t != null) { var s = R(0f, 1f) > 0.5f ? 1f : -1f; _fly.Add(new Fly { T = t, From = t.localPosition, To = new Vector3(_x + s * R(1.1f, 1.7f), 0.14f, PlayZ - R(0.3f, 0.9f)), Sec = 0.8f, Arc = 0.9f, Spin = 300f * s, Rest = 2.6f }); } if (!_saidWrong) { _saidWrong = true; Say.Say(T("nut.wrong"), 4f); Audio.Voice.Say(T("nut.wrong")); } break;
                 case NutEventKind.Missed: _fruit.Remove(f); if (t != null) _fly.Add(new Fly { T = t, From = t.localPosition, To = new Vector3(t.localPosition.x, f.Kind == NutKind.Leaf ? 0.05f : 0.14f, PlayZ - 0.1f), Sec = f.Kind == NutKind.Leaf ? 0.8f : 0.22f, Spin = 90f, Rest = 2.6f, Sfx = f.Kind != NutKind.Leaf }); break;
                 case NutEventKind.OrderDone: StartCoroutine(Deliver()); break;
-                case NutEventKind.Shower: Say.Say(T("nut.shower"), 4f); Audio.Voice.Say(T("nut.shower")); if (_strip != null) Destroy(_strip.gameObject, 0.8f); _strip = null; break;
+                case NutEventKind.Finished: if (!_paid) { _paid = true; Pay(); } break;      // ödül bittiği AN: o karede çıkan da alır
+                case NutEventKind.Shower: Say.Say(T("nut.shower"), 4f); Audio.Voice.Say(T("nut.shower")); if (_strip != null) Destroy(_strip.gameObject, 0.8f); _strip = null; _slots.Clear(); break;
             }
         }
 

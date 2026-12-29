@@ -19,6 +19,12 @@ namespace Pofi.World
         private const float NearCell = 0.38f, MidCell = 0.85f, NearFrom = 4.2f, NearTo = 10f, MidTo = 24f;
 
         private Material _mat;
+        /// <summary>Gerçek görünümde Ay taşının rengi: mor tonun yerine hafif ılık gri; toz lekeleri silikleşir.</summary>
+        private static Color Ay(Color c)
+        {
+            if (!Nature.On) return c; var l = Mathf.Clamp(0.47f + ((c.r * 0.30f + c.g * 0.55f + c.b * 0.15f) - 0.58f) * 0.62f, 0.18f, 0.66f);
+            return new Color(l * 1.03f, l, l * 0.945f, c.a >= 0.99f ? 1f : c.a * 0.55f);
+        }
         private Mesh _pebble, _rock, _rim, _blob, _shard, _track;
         private readonly Dictionary<int, GameObject> _live = new Dictionary<int, GameObject>();
         private readonly Stack<GameObject> _free = new Stack<GameObject>();
@@ -117,7 +123,7 @@ namespace Pofi.World
                     var dark = Hash(gx - 9, gz + 4) < 0.55f;
                     var col = dark ? new Color(0.36f, 0.34f, 0.5f, 0.42f) : new Color(0.86f, 0.84f, 0.95f, 0.38f);
                     var r = (near ? 0.35f : 0.8f) + Hash(gx + 5, gz + 5) * (near ? 0.6f : 1.4f);
-                    list.Add(new Placed { M = Matrix4x4.TRS(new Vector3(x, y + 0.012f, z), tilt * yaw, new Vector3(r, 1f, r * (0.55f + h))), C = col.linear, Mesh = _blob });
+                    list.Add(new Placed { M = Matrix4x4.TRS(new Vector3(x, y + 0.012f, z), tilt * yaw, new Vector3(r, 1f, r * (0.55f + h))), C = Ay(col).linear, Mesh = _blob });
                 }
                 // küçük krater: kabarık açık kenar + koyu çukur
                 var r2 = Hash(gx - 31, gz + 77);
@@ -125,8 +131,8 @@ namespace Pofi.World
                 {
                     var d = near ? 0.5f + h * 1.1f : 1.0f + h * 2.4f;
                     var rimTone = 0.78f + Hash(gx + 3, gz + 3) * 0.14f;
-                    list.Add(new Placed { M = Matrix4x4.TRS(new Vector3(x, y - 0.01f, z), tilt * yaw, new Vector3(d, d * 0.9f, d)), C = new Color(rimTone, rimTone * 0.97f, rimTone + 0.08f, 1f).linear, Mesh = _rim });
-                    list.Add(new Placed { M = Matrix4x4.TRS(new Vector3(x, y + 0.008f, z), tilt * yaw, new Vector3(d * 0.75f, 1f, d * 0.75f)), C = new Color(0.3f, 0.28f, 0.45f, 0.62f).linear, Mesh = _blob });
+                    list.Add(new Placed { M = Matrix4x4.TRS(new Vector3(x, y - 0.01f, z), tilt * yaw, new Vector3(d, d * 0.9f, d)), C = Ay(new Color(rimTone, rimTone * 0.97f, rimTone + 0.08f, 1f)).linear, Mesh = _rim });
+                    list.Add(new Placed { M = Matrix4x4.TRS(new Vector3(x, y + 0.008f, z), tilt * yaw, new Vector3(d * 0.75f, 1f, d * 0.75f)), C = Ay(new Color(0.3f, 0.28f, 0.45f, 0.62f)).linear, Mesh = _blob });
                     continue;
                 }
                 // regolit çakılı kümeleri (adadaki çakıllardan sık): gri-leylak, sıcak ve serin tonlar
@@ -141,7 +147,7 @@ namespace Pofi.World
                         var sz = (near ? 0.04f : 0.07f) + Hash(gx + k, gz - k) * (near ? 0.1f : 0.16f);
                         var tone = Hash(gz + k * 3, gx - k);
                         var col = tone < 0.6f ? Color.Lerp(new Color(0.56f, 0.54f, 0.68f), new Color(0.78f, 0.76f, 0.86f), tone / 0.6f)
-                            : Color.Lerp(new Color(0.72f, 0.66f, 0.62f), new Color(0.5f, 0.46f, 0.52f), (tone - 0.6f) / 0.4f);
+                            : Color.Lerp(new Color(0.72f, 0.66f, 0.62f), new Color(0.5f, 0.46f, 0.52f), (tone - 0.6f) / 0.4f); col = Ay(col);
                         var px = x + ox; var pz = z + oz;
                         list.Add(new Placed { M = Matrix4x4.TRS(new Vector3(px, y - 0.008f, pz), tilt * yaw * Quaternion.Euler(0f, k * 70f, 0f),
                             new Vector3(sz, sz * (0.6f + tone * 0.6f), sz * (0.8f + r3))), C = col.linear, Mesh = _pebble });
@@ -153,7 +159,7 @@ namespace Pofi.World
                 {
                     var sz = near ? 0.16f + h * 0.22f : 0.25f + h * 0.55f;
                     var tone = Hash(gx - 4, gz - 4);
-                    var col = Color.Lerp(new Color(0.5f, 0.48f, 0.62f), new Color(0.7f, 0.68f, 0.8f), tone);
+                    var col = Ay(Color.Lerp(new Color(0.5f, 0.48f, 0.62f), new Color(0.7f, 0.68f, 0.8f), tone));
                     list.Add(new Placed { M = Matrix4x4.TRS(new Vector3(x, y - sz * 0.15f, z), tilt * yaw * Quaternion.Euler(r4 * 30f, 0f, h * 25f),
                         new Vector3(sz, sz * (0.55f + tone * 0.5f), sz * (0.8f + r1 * 0.5f))), C = col.linear, Mesh = _rock });
                 }
@@ -192,7 +198,7 @@ namespace Pofi.World
                     var x = bx + wig + w * 0.62f;
                     if (!Ground(x, z, out var y, out var nrm)) continue;
                     list.Add(new Placed { M = Matrix4x4.TRS(new Vector3(x, y + 0.01f, z), Quaternion.FromToRotation(Vector3.up, nrm) * Quaternion.Euler(0f, Mathf.Cos(z * 0.11f + lane) * 3f, 0f), new Vector3(0.32f, 1f, 2.1f)),
-                        C = new Color(0.38f, 0.36f, 0.52f, 0.5f).linear, Mesh = _track });
+                        C = Ay(new Color(0.38f, 0.36f, 0.52f, 0.5f)).linear, Mesh = _track });
                 }
             }
         }

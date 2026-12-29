@@ -57,13 +57,5 @@ namespace Pofi.Tests.Logic
             Assert.AreEqual("notice.more", shown.Last().Key);
             Assert.AreEqual(0, box.Count);
         }
-
-        [Test]
-        public void Push_kapali_ve_kurallari()
-        {
-            var noon = new DateTime(2026, 10, 22, 16, 0, 0);
-            Assert.IsFalse(PushPolicy.MaySend("task_assigned", noon, 0, true, false), "kod hazır ama kapalı");
-            Assert.IsFalse(Array.Exists(PushPolicy.AllowedKinds, k => k == "task_rejected" || k == "task_declined"), "olumsuz haber cihaz bildirimi olmaz");
-        }
     }
 }

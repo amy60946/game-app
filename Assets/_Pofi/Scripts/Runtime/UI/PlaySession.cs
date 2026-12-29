@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
 using Pofi.Core;
 using Pofi.Logic.App;
 using Pofi.Logic.Pet;
@@ -79,16 +80,16 @@ namespace Pofi.UI
 
         private void Pick()
         {
-            var layer = Ui.Fill(_root, "Pick");
+            var layer = Ui.Fill(_root, "Pick"); var picked = false;      // iki parmak iki oyunu birden açmasın
             var order = PlayToys.Order((int)(_app.LocalNow.Date - new DateTime(2026, 1, 1)).TotalDays);
-            Candy.Ribbon(layer, T("play.pick"), new Vector2(0.5f, 0f), new Vector2(0f, 452f), 92f, 38);
+            Candy.Ribbon(layer, T("play.pick"), new Vector2(0.5f, 1f), new Vector2(0f, -96f), 88f, 38);      // üstte: ortadayken arkadaşın yüzünü kapatıyordu (28 Aralık 2026)
             for (var i = 0; i < order.Length; i++)
             {
                 var toy = order[i];
                 // günün önerisi ortada ve biraz büyük
                 var x = i == 0 ? 0f : i == 1 ? -330f : 330f;
                 var (b, _, _) = GoldKit.Icon3D(layer, IconOf(toy), i == 0 ? 210f : 170f, new Vector2(0.5f, 0f), new Vector2(x, 200f), Theme.Hex("#27467E"),
-                    () => { Destroy(layer.gameObject); Play(toy); }, T(KeyOf(toy)), GoldKit.Tone.Green, i * 0.3f);
+                    () => { if (picked) return; picked = true; Destroy(layer.gameObject); Play(toy); }, T(KeyOf(toy)), GoldKit.Tone.Green, i * 0.3f);
                 Bump.Play(b.transform, 0.3f + i * 0.08f);
             }
             StartCoroutine(Wait());
@@ -447,12 +448,12 @@ namespace Pofi.UI
             var wand = Keep(HoopProp.Make(0.16f)).transform; wand.localScale = Vector3.one * h * 0.17f;
             Tray(game.Wish.Count, i => BubIcons[game.Wish[i]]);
             shown = 0;
-            var last = Vector2.zero;
-            _pad.Down = (id, p) => { last = p; Try(p); };
+            var last = new Dictionary<int, Vector2>();      // her parmağın kendi izi: iki parmak birbirinin savurması sayılmasın
+            _pad.Down = (id, p) => { last[id] = p; Try(p); };
             _pad.Move = (id, p) =>
             {
                 // parmakla savrulan hava: yakındaki baloncuklar esintiyle itilir
-                var d = p - last; last = p; if (d.sqrMagnitude < 4f) return;
+                var d = last.TryGetValue(id, out var was) ? p - was : Vector2.zero; last[id] = p; if (d.sqrMagnitude < 4f) return;
                 foreach (var b in _bubs)
                 {
                     var c = (Vector2)_cam.WorldToScreenPoint(b.T.position);
@@ -470,9 +471,9 @@ namespace Pofi.UI
                 var dt = Time.deltaTime; _idle += dt; wandT += dt; puff = Mathf.MoveTowards(puff, 0f, dt / 0.8f);
                 if (shown != game.Round && !game.Done)
                 {
-                    shown = game.Round;
-                    yield return Hold(0.55f);                               // dolan tepsi bir an görünsün
+                    yield return Hold(0.66f);                               // dolan tepsi görünsün, son baloncuk yuvasına varsın (uçuş 0,6 sn)
                     Tray(game.Wish.Count, i => BubIcons[game.Wish[i]]);
+                    shown = game.Round;                                     // yeni tepsi hazır: dokunuşlar yeniden sayılır
                     if (game.Ordered) Say("play.bubble_order");
                 }
                 var wantedOne = Wanted();
@@ -503,7 +504,7 @@ namespace Pofi.UI
 
             void Try(Vector2 p)
             {
-                var b = At(p); if (b == null || game.Done) return;
+                var b = At(p); if (b == null || game.Done || shown != game.Round) return;
                 NoHint();
                 var slot = game.Tap(b.Kind);
                 if (slot >= 0)
@@ -663,15 +664,19 @@ namespace Pofi.UI
             _pad.Down = (id, p) =>
             {
                 if (!open) return;
-                var best = Screen.height * 0.17f;
+                var best = float.MaxValue;
                 for (var i = 0; i < spots.Count; i++)
                 {
-                    var d = Vector2.Distance(p, _cam.WorldToScreenPoint(spots[i].T.position + Vector3.up * h * 0.45f));
-                    if (d < best) { best = d; tapped = i; }
+                    // sepetin ya da çalının göründüğü her yer sayılır: tutamağına ya da dibine dokunan çocuk da onu seçmiştir
+                    var mid = (Vector2)_cam.WorldToScreenPoint(spots[i].T.position + Vector3.up * h * 0.5f);
+                    var reach = Mathf.Max(Screen.height * 0.17f, Vector2.Distance(mid, _cam.WorldToScreenPoint(spots[i].T.position + Vector3.up * h * 1.15f)));
+                    var d = Vector2.Distance(p, mid);
+                    if (d < reach && d < best) { best = d; tapped = i; }
                 }
                 // iki saklanma yeri ekranda üst üste geldiyse dokunuş doğru olana sayılır: tur tıkanmaz
                 if (tapped >= 0 && game.Spot < spots.Count && (spots[tapped].T.position - spots[game.Spot].T.position).magnitude < h * 0.5f) tapped = game.Spot;
             };
+            _aims = () => spots.Where(s => s.T != null).Select(s => (Vector2)_cam.WorldToScreenPoint(s.T.position + Vector3.up * h * 1.05f)).ToList();
             var first = FirstTime("hide2");
             Func<Vector2> right = () => game.Spot < spots.Count ? (Vector2)_cam.WorldToScreenPoint(spots[game.Spot].T.position + Vector3.up * h * 0.5f) : Vector2.zero;
             while (!game.Done)
@@ -871,10 +876,15 @@ namespace Pofi.UI
             return $"{_toy} sayı={_count} yer={_side:0.0},{_depth:0.0} alan={_a.Side:0.0}×{_a.Depth:0.0} düzlem={_wide:0.00}×{_tall:0.00} baloncuk={_bubs.Count}";
         }
 
+        private Func<List<Vector2>> _aims;       // deneme dokunuşu: saklanma yerlerinin üst ucu (tutamak), çocuğun da dokunduğu yer
+
         private IEnumerator Search()
         {
-            for (var i = 0; i < 9 && _toy == PlayToy.Hide; i++)
-            { _pad.Down?.Invoke(77, new Vector2(Screen.width * (0.1f + i * 0.1f), Screen.height * 0.45f)); yield return new WaitForSeconds(0.25f); }
+            for (var i = 0; i < 6 && _toy == PlayToy.Hide; i++)
+            {
+                var at = _aims?.Invoke(); if (at == null || at.Count == 0) yield break;
+                _pad.Down?.Invoke(77, at[i % at.Count]); yield return new WaitForSeconds(0.45f);
+            }
         }
 
         private IEnumerator AutoPop() { for (var i = 0; i < 6; i++) { foreach (var b in _bubs.ToArray()) if (b.T != null) { _pad.Down?.Invoke(77, _cam.WorldToScreenPoint(b.T.position)); _pad.Up?.Invoke(77, Vector2.zero); } yield return new WaitForSeconds(0.4f); } }

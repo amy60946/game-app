@@ -100,7 +100,7 @@ TOSBI = ("bridge.tour_place", "bridge.tour_need.say", "bridge.tour_first.say")
 
 # GB20: sabit (değişen bilgisi olmayan) konuşma ve yönlendirme cümleleri — kim söylüyorsa onun sesiyle
 GB20_OKTI = ("glide.first", "play.ball_tip", "play.bubble_tip", "play.hide_tip", "play.ball_hold", "play.bubble_order", "play.hide_prints", "play.hide_basket", "care.clean", "care.ok.feed", "care.ok.wash", "care.ok.play", "care.ok.tidy", "care.full", "care.no_item", "care.sad.fullness",
-             "care.sad.cleanliness", "care.sad.happiness", "care.sad.home", "care.sleeping", "pet.welcome", "wardrobe.looks_good",
+             "care.sad.cleanliness", "care.sad.happiness", "care.sad.home", "pet.welcome", "wardrobe.looks_good",
              "runner.out_bubble", "runner.oops",
              "care.resting", "care.petted")   # K2 B (3 Kasım 2026): top oyunu arası, okşama
 GB20_MAVI = ("mavi.news_one", "mavi.stargate")   # K4 A: Yıldız Kapısı ilk yaklaşma
@@ -109,7 +109,7 @@ GB20_NARR = ("place.found", "care.full_quest", "care.clean_quest", "map.exit_tip
              "mg.fishing.wait", "mg.fishing.late", "map.site_fog", "map.pin_go", "map.hint_walk", "map.hint_overview", "gift.reveal",
              "gather.built_already", "gather.built", "garden.watered", "garden.planted", "garden.no_seed", "fire.done_today",
              "event.lighthouse.howto", "event.lighthouse.again", "decor.pick_first", "decor.occupied", "decor.hint", "bag.empty",
-             "voice.on", "tasks.xp_goal", "tasks.self_started", "chest.ready", "stones.all_done", "cards.tower_hint", "xp.rest")
+             "voice.on", "tasks.xp_goal", "tasks.self_started", "chest.ready", "stones.all_done", "xp.rest")
 
 
 def _first_wear_names(tr):

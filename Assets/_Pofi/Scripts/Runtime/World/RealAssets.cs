@@ -38,7 +38,7 @@ namespace Pofi.World
             var go = Object.Instantiate(prefab, root, false);
             go.name = "model";
             go.transform.localRotation = Quaternion.Euler(0f, 180f, 0f) * go.transform.localRotation;   // Meshy/Blender önü +Z → kameraya (−Z) dön
-            ApplyMaterial(go, $"Pets/{petId}/{petId}", 0.28f);
+            ApplyMaterial(go, $"Pets/{petId}/{petId}", 0.28f); FurLayers.Add(go, $"Pets/{petId}/{petId}");
             Fit(root, go.transform, height);
 
             RestPose.Capture(go);   // eşyalar bu duruşta yerleşir (animasyon başlamadan)
@@ -308,8 +308,12 @@ namespace Pofi.World
             return Materials.TryGetValue(texBase, out var m) ? m : null;
         }
 
+        private static bool PalmSkin(string t) => t.StartsWith("Env/gr_govde0") || t.StartsWith("Env/gr_govde2") || t.StartsWith("Env/gr_tac0") || t.StartsWith("Env/gr_tac2");
+
         private static void ApplyMaterial(GameObject go, string texBase, float smoothness)
         {
+            if (texBase.StartsWith("Env/t_palm_") || PalmSkin(texBase)) texBase = "Env/palm/palm";      // palmiyeler tek dokuyu paylaşır (art/gercekci/oyun/palmiye.py)
+            else if (texBase.StartsWith("Env/gr_")) texBase = "Env/gr_agac/gr_agac";      // Ceviz Yakala'nın muzu ve meyveleri (art/gercekci/oyun/koru.py)
             if (!Materials.TryGetValue(texBase, out var mat))
             {
                 if (_base == null) _base = Resources.Load<Material>("Materials/VinylPlaceholder");
@@ -328,9 +332,8 @@ namespace Pofi.World
                 Materials[texBase] = mat;
                 // görsel stil çalışması: petler/eşyalar "vinyl" (daha parlak), çevre mat; dış çizgi petlerde biraz kalın
                 var pet = texBase.StartsWith("Pets/");
-                var info = new LookInfo { LitSmooth = smoothness, ToonSmooth = pet ? 0.6f : texBase.StartsWith("Items/") ? 0.45f : 0.12f, Outline = pet ? 1.6f : 1.3f };
-                LookInfos[mat] = info;
-                SetLook(mat, info, Look.Stylized);
+                var info = new LookInfo { ToonSmooth = pet ? 0.6f : texBase.StartsWith("Items/") ? 0.45f : 0.12f, Outline = pet ? 1.6f : 1.3f };
+                SetLook(mat, info);
             }
             if (go == null) return;
             foreach (var r in go.GetComponentsInChildren<Renderer>(true))
@@ -354,31 +357,62 @@ namespace Pofi.World
             }
             var drop = new List<string>();
             foreach (var kv in Materials) if (kv.Value == null || !used.Contains(kv.Value)) drop.Add(kv.Key);
-            foreach (var k in drop) { if (!ReferenceEquals(Materials[k], null)) LookInfos.Remove(Materials[k]); Materials.Remove(k); }
+            foreach (var k in drop) Materials.Remove(k);
             LodPrefab.Clear();
         }
 
-        private struct LookInfo { public float LitSmooth, ToonSmooth, Outline; }
-        private static readonly Dictionary<Material, LookInfo> LookInfos = new Dictionary<Material, LookInfo>();
+        /// <summary>İkinci UV'sinde malzeme bilgisi olan yapılar: bld_kit.yuzey_uv ile yeniden dışa aktarılanlar (yoksa Pofi/Toon _Yapi kapalı kalmalı).</summary>
+        private static readonly HashSet<string> Surfaced = new HashSet<string> { "b_home", "b_shop", "b_hut", "b_task_board", "b_garden", "b_pier", "b_lighthouse", "b_surf", "b_temple", "p_fence", "p_lantern", "p_sign", "p_crates", "p_site", "p_coconut", "p_campfire", "p_driftwood" };
 
-        /// <summary>Önbellekteki tüm Meshy malzemelerini yeni stile (Pofi/Toon) ya da eski görünüme (URP Lit) geçirir.</summary>
-        internal static void ApplyLook(bool stylized)
+        /// <summary>
+        /// Yüzen canlının dalgası (Pofi/Toon _Swim; ağırlıklar ikinci UV'de, art/gercekci/model/denizoyun.py): kuyruk dalgasının boyu (model metresi), 0 yana (balık) 1 aşağı-yukarı (balina), yüzgecin çırpması, hız.
+        /// </summary>
+        private static readonly Dictionary<string, Vector4> Swims = new Dictionary<string, Vector4>
         {
-            foreach (var kv in LookInfos) SetLook(kv.Key, kv.Value, stylized);
-        }
+            { "sf_whale", new Vector4(0.34f, 1f, 0.10f, 1.5f) }, { "sf_dolphin", new Vector4(0.17f, 1f, 0.03f, 4.2f) }, { "sf_turtle", new Vector4(0.02f, 1f, 0.26f, 1.9f) }, { "sf_ray", new Vector4(0.05f, 0f, 0.24f, 2.1f) },
+            { "sf_fish", new Vector4(0.085f, 0f, 0.02f, 7.5f) }, { "sf_fish_b", new Vector4(0.080f, 0f, 0.02f, 7f) }, { "sf_seahorse", new Vector4(0.03f, 0f, 0.03f, 3f) }, { "rf_kelp", new Vector4(0.13f, 0f, 0f, 1.3f) },
+        };
 
-        private static void SetLook(Material m, LookInfo info, bool stylized)
+        private struct LookInfo { public float ToonSmooth, Outline; }
+
+        /// <summary>Ay toprağıyla örtülen modeller: (dokunun boyu m, 1 = modelin kendi yerinden, 1 = saydamlık boyalı parça). Dokunun boyu 40 m'lik zemin parçasını tam böler.</summary>
+        private static readonly Dictionary<string, Vector3> Moons = new Dictionary<string, Vector3>
         {
-            var sh = stylized ? Look.ToonShader : _base != null ? _base.shader : null;
+            ["rs_ground_a"] = new Vector3(8f, 0f, 1f), ["rs_ground_b"] = new Vector3(8f, 0f, 1f), ["rs_crater_bridge"] = new Vector3(8f, 0f, 1f),
+            ["rs_ridge"] = new Vector3(90f, 1f, 0f), ["rs_rocks"] = new Vector3(2.6f, 1f, 0f),
+        };
+
+        private static void SetLook(Material m, LookInfo info)
+        {
+            var sh = Look.ToonShader;
             if (m == null || sh == null) return;
+            if (m.name == "Env/sf_jelly/sf_jelly") { var jel = Shader.Find("Pofi/Jelly"); if (jel != null) { m.shader = jel; m.renderQueue = -1; return; } }      // saydam çan, nabız ve dokunaçlar gölgelendiricide
+            if (Moons.TryGetValue(m.name.Substring(m.name.LastIndexOf('/') + 1), out var ay))
+            {
+                // Ay toprağı ve taşı: dokusu dünyadan (zemin) ya da modelin kendi yerinden (dağ, taş); boyalı parça payı renk dokusunun saydamlığında
+                var mn = Shader.Find("Pofi/Moon"); if (mn != null) { m.shader = mn; m.renderQueue = -1; m.SetFloat("_Boy", ay.x); m.SetFloat("_Yerel", ay.y); m.SetFloat("_Boya", ay.z); return; }
+            }
+            if ((m.name.StartsWith("Env/kr_") || m.name.StartsWith("Env/fn_") || m.name.StartsWith("Env/rs_block/") || m.name.StartsWith("Env/rs_crystal") || m.name.StartsWith("Env/rs_comet/"))) { var kr = Shader.Find(m.name.StartsWith("Env/kr_cavern/") ? "Pofi/Cave" : "Pofi/Crystal"); if (kr != null) { m.shader = kr; m.renderQueue = -1; return; } }      // mağara ve fener takımı: kristalin içi, ayna, ıslak taş, metal, ışıyan cam
             if (m.shader != sh) m.shader = sh;
-            m.SetFloat("_Smoothness", stylized ? info.ToonSmooth : info.LitSmooth);
-            if (stylized) m.SetFloat("_OutlineWidth", info.Outline);
-            if (stylized && m.name.StartsWith("Env/"))
+            m.SetFloat("_Smoothness", info.ToonSmooth);
+            m.SetFloat("_OutlineWidth", info.Outline);
+            if (m.name.StartsWith("Env/"))
             {
                 // çevre: kenar ışığı az (soluk kaya "saydam" görünüyordu), taslaktan pişmiş normal tam güçte (22 Ekim 2026)
                 m.SetFloat("_Rim", 0.3f);
                 m.SetFloat("_BumpScale", 1f);
+                if (Surfaced.Contains(m.name.Substring(m.name.LastIndexOf('/') + 1))) m.SetFloat("_Yapi", 1f);      // yapının ikinci UV'si hangi yüzün ahşap, kumaş, taş olduğunu söyler (art/code3d/bld/bld_kit.py)
+                if (m.name.StartsWith("Env/res_")) m.SetFloat("_Tuy", 1f);      // adalı: renk dokusunun saydamlığı parlaklıktır (göz ıslak, kabuk cilalı, kumaş mat; art/code3d/adali/yuzey.py)
+                if (Swims.TryGetValue(m.name.Substring(m.name.LastIndexOf('/') + 1), out var swim)) { m.SetVector("_Swim", swim); m.SetFloat("_Rim", 0f); if (swim.z > 0f || swim.x > 0f) m.SetFloat("_Cull", 0f); }      // yüzgeçler ince: iki yüzü de çizilir
+                if (m.name == "Env/palm/palm" || m.name == "Env/gr_agac/gr_agac") { m.SetFloat("_Frond", 1f); m.SetFloat("_Cull", 0f); }      // yaprakçıklar tek kat: iki yüzü de çizilir
+            }
+            if (m.name.StartsWith("Items/")) { ItemWeave.Kind(m, m.name); m.SetFloat("_BumpScale", 1f); }      // kumaş, hasır, cila: boyanın üstünde yakından görünen doku
+            if (m.name.StartsWith("Pets/"))
+            {
+                // gerçekçi arkadaş (25 Aralık 2026): pul pul deri tam güçte, göz ve ağız ıslak parlar
+                var face = PetFace.Track(m.name.Substring(m.name.LastIndexOf('/') + 1));
+                if (face != null && (m.name.Contains("/pet_13_") || Resources.Load<Texture2D>(m.name + "_kurk") != null)) { m.SetFloat("_Tuy", 1f); m.SetFloat("_BumpScale", 1f); m.SetFloat("_Rim", 0.3f); }      // tüylü arkadaş ve ıslak derili Okti: göz, burun ve deri parlaklığı renk dokusunun saydamlığında (art/arkadas/kurk.py)
+                if (face != null && face.Real) { m.SetFloat("_Skin", 1f); m.SetFloat("_BumpScale", 1f); m.SetFloat("_Rim", 0.3f); }
             }
             // dış çizgi kapalı (kullanıcı kararı 15 Ekim 2026: yeni tasarımda nesne/karakter çevresinde çizgi olmayacak)
             m.SetShaderPassEnabled("SRPDefaultUnlit", false);

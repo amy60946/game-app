@@ -364,7 +364,7 @@ if PREVIEW:
             b.inputs["Base Color"].default_value = rgba
         b.inputs["Roughness"].default_value = 0.6
         return m
-    body.data.materials.clear(); body.data.materials.append(mat("skin", None, os.path.join(STAGE_DIR, NAME + "_basecolor.jpg")))
+    body.data.materials.clear(); body.data.materials.append(mat("skin", None, next(p for p in (os.path.join(STAGE_DIR, NAME + "_basecolor" + u) for u in (".jpg", ".png")) if os.path.exists(p))))
     body.hide_render = os.environ.get("WEAR_HIDE_BODY") == "1"   # yalnız giysiyi gör (boşluk denetimi)
     if SET:
         m = mat("set", None, os.path.join(os.environ["WEAR_OUT"], "skin_" + (NAME[7:] if NAME.startswith("pet_13_") else NAME) + "_basecolor.png"))

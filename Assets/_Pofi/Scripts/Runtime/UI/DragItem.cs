@@ -20,18 +20,18 @@ namespace Pofi.UI
         /// <summary>Sürüklenirken öğe kapandı (sayfa değişti, ekran kapandı): elde kalan bırakılmadan geri konur.</summary>
         public Action Cancelled;
         private RectTransform _ghost;
-        private bool _dragging;
+        private bool _dragging; private int _finger;      // iki parmak aynı eşyayı tutarsa yalnız ilki sayılır
 
         public void OnBeginDrag(PointerEventData e)
         {
-            _dragging = true;
+            if (_dragging) return; _dragging = true; _finger = e.pointerId;
             _ghost = Ui.IconImage(Layer, IconId, Vector2.zero, 150f);
             if (_ghost != null) _ghost.gameObject.AddComponent<Shadow>().effectDistance = new Vector2(0f, -10f);
             Move(e.position);
             transform.localScale = Vector3.one * 0.85f;
         }
 
-        public void OnDrag(PointerEventData e) { Move(e.position); Dragging?.Invoke(e.position); }
+        public void OnDrag(PointerEventData e) { if (!_dragging || e.pointerId != _finger) return; Move(e.position); Dragging?.Invoke(e.position); }
 
         private void Move(Vector2 screen)
         {
@@ -41,7 +41,7 @@ namespace Pofi.UI
 
         public void OnEndDrag(PointerEventData e)
         {
-            _dragging = false;
+            if (!_dragging || e.pointerId != _finger) return; _dragging = false;
             transform.localScale = Vector3.one;
             if (_ghost != null) Destroy(_ghost.gameObject);
             Dropped?.Invoke(e.position);

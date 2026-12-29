@@ -28,6 +28,7 @@ Shader "Pofi/Fog"
             #pragma fragment frag
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
 
+            float4 _PofiSky;
             CBUFFER_START(UnityPerMaterial)
                 float4 _Lit, _Shade, _Wind;
                 float _Alpha, _Fade;
@@ -84,11 +85,13 @@ Shader "Pofi/Fog"
                 if (i.info.x > 0.5)
                 {
                     // perde: yatayda kenar, dikeyde alt/üst sönümü; tutamlar yukarı doğru süzülür
-                    float2 q = float2(i.info.y * 0.32 + i.info.z, i.positionWS.y * 0.42 - t * 0.12);
+                    float u = abs(i.uv.x * 2.0 - 1.0), en = i.info.y / max(i.uv.x, 0.001);      // en: perdenin genişliği (m)
+                    float sik = lerp(2.6, 1.0, smoothstep(1.5, 5.0, en));                        // dar perdede (film) desen sıklaşır: düz gri levha değil, bulut tutamı
+                    float2 q = float2(i.info.y * 0.32 * sik + i.info.z, i.positionWS.y * 0.42 * sik - t * 0.12);
                     n = fbm(q + _Wind.xy * t * 0.25);
                     float h = i.uv.y;
                     float vert = smoothstep(0.0, 0.22, h) * (1.0 - smoothstep(0.35, 1.0, h));
-                    float side = 1.0 - pow(abs(i.uv.x * 2.0 - 1.0), 2.2);
+                    float side = lerp((1.0 - u * u) * (1.0 - u * u), 1.0 - pow(u, 2.2), smoothstep(1.5, 3.5, en));
                     // ince ayrıntı: hızlı küçük kıvrımlar perdenin kenarını yırtık, içini dolu yapar
                     float fine = vnoise(q * 3.7 + float2(t * 0.21, -t * 0.17));
                     alpha = vert * side * smoothstep(0.2, 0.68, n + (fine - 0.5) * 0.22);
@@ -107,6 +110,7 @@ Shader "Pofi/Fog"
                 float3 col = lerp(_Shade.rgb, _Lit.rgb, lit) * i.color.rgb;
                 float sun = saturate(_MainLightPosition.y) * 0.08;
                 col += sun;
+                if (_PofiSky.w > 0.5) col = lerp(float3(0.30, 0.37, 0.44), float3(0.60, 0.62, 0.62), lit) * lerp(float3(1.0, 1.0, 1.0), i.color.rgb, 0.5);      // gerçek ışıkta sis: parlamayan, gölgesi mavimsi
                 float d = distance(GetCameraPositionWS(), i.positionWS);
                 alpha *= saturate((d - 1.5) / 4.0);            // kameraya çok yakınsa sil
                 alpha *= i.color.a * _Alpha * (1.0 - _Fade);

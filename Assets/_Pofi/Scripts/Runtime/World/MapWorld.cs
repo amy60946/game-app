@@ -90,7 +90,7 @@ namespace Pofi.World
                 StreamView.Create(this);
                 BuildWilds();
                 // büyük ada (v6): bulut halkası ve kuşlar adayı çevreler; zirve 38 m, bulutlar üstünde
-                Clouds.Spawn(transform, new Vector3(0f, 0f, 0f), 135f, 16, 46f, 70f, 16f, 5);
+                if (!Nature.On) Clouds.Spawn(transform, new Vector3(0f, 0f, 0f), 135f, 16, 46f, 70f, 16f, 5);      // gerçek gökyüzünde bulut resmin içinde
                 Birds.Spawn(transform, new Vector3(0f, 0f, -10f), 105f, 4, 9);
             }
             else
@@ -134,7 +134,13 @@ namespace Pofi.World
             var gsh = Shader.Find("Pofi/Ground");
             var mat = gsh != null ? new Material(gsh) : PetModels.NewMaterial(Color.white, 0.12f);
             var tex = Resources.Load<Texture2D>("Env/ground_v6/ground_v6");
-            if (tex != null) mat.SetTexture("_BaseMap", tex);
+            if (tex != null)
+            {
+                mat.SetTexture("_BaseMap", tex);
+                // çimen telleri bittikleri yerin rengini aynı resimden alır (Pofi/Grass)
+                var o = transform.position; Shader.SetGlobalTexture("_PofiZemin", tex);
+                Shader.SetGlobalVector("_PofiZeminRect", new Vector4(f.X0 + o.x, f.Z0 + o.z, 1f / ((f.Nx - 1) * f.Step), 1f / ((f.Nz - 1) * f.Step)));
+            }
             mat.SetFloat("_RockStrata", 1f);   // dik yüzlerde tabaka bantları + dikey oluklar (taslaktaki kaya)
             var mask = Resources.Load<Texture2D>("Env/ground_v6/ground_v6_mask");   // r: kanyon kaldırımı (bake_game.py)
             if (mask != null) { mat.SetTexture("_MaskMap", mask); mat.SetFloat("_Cobble", 1f); }
@@ -175,6 +181,11 @@ namespace Pofi.World
             for (var i = 0; i < nx - 1; i++)
             {
                 var a = j * nx + i;
+                if (BakedField.Slash(verts[a].y, verts[a + 1].y, verts[a + nx].y, verts[a + nx + 1].y))
+                {
+                    tris[k++] = a; tris[k++] = a + nx; tris[k++] = a + nx + 1;
+                    tris[k++] = a; tris[k++] = a + nx + 1; tris[k++] = a + 1; continue;
+                }
                 tris[k++] = a; tris[k++] = a + nx; tris[k++] = a + 1;
                 tris[k++] = a + 1; tris[k++] = a + nx; tris[k++] = a + nx + 1;
             }
@@ -217,12 +228,19 @@ namespace Pofi.World
             _owned.Add(m);
             // GB20-9 (kullanıcı, 2 Kasım 2026: "göl su birikintisi gibi"): su yüzeyi gölün gerçek kıyısını izler (her 5°'de merkezden ilk kara,
             // IslandTerrain.LakeShore) + 0,45 m kıyının altına girer; eski 14,5 m'lik daire çanağın dışındaki alçak yerlere taşıyordu
-            const int seg = IslandTerrain.ShoreSteps;
+            // Çizilen yüzey 1°'lik adımlarla örülür ve derenin ağzına uzanır: şerit orada göle karışarak başlar (kıyı mantığı LakeShore'da aynı kalır)
+            const int seg = 360; var brook = Terrain.Stream; var bed = Terrain.Baked?.Field;
             var verts = new Vector3[seg + 1]; var tris = new int[seg * 3];
             for (var k = 0; k < seg; k++)
             {
                 var a = k * Mathf.PI * 2f / seg;
                 var rr = Terrain.LakeShore(a) + 0.45f;
+                for (var e = 0; brook != null && bed != null && e < 28; e++)
+                {
+                    var q = rr + 0.15f; float qx = lake.X + Mathf.Cos(a) * q, qz = lake.Z + Mathf.Sin(a) * q;
+                    if (bed.Height(qx, qz) >= lake.Level || brook.Edge(qx, qz, out var at) > 0.3f || at.S > 3.4f) break;
+                    rr = q;
+                }
                 verts[k + 1] = new Vector3(Mathf.Cos(a) * rr, 0f, Mathf.Sin(a) * rr);
                 tris[k * 3] = 0; tris[k * 3 + 1] = 1 + (k + 1) % seg; tris[k * 3 + 2] = 1 + k;
             }
@@ -257,10 +275,11 @@ namespace Pofi.World
                 var d = Terrain.LakeShore(a) + (asset == "t_bush" ? 1.4f + R() * 1.2f : 0.15f + R() * 0.8f);
                 var x = lake.X + Mathf.Cos(a) * d; var z = lake.Z + Mathf.Sin(a) * d;
                 if (Terrain.PathDistance(x, z) < 2.4f || Terrain.BuildingAt(x, z) != null || Terrain.Slope(x, z) > 0.9f) continue;
+                if (Terrain.Stream != null && Terrain.Stream.Edge(x, z) < (asset == "t_bush" ? 1.6f : 0.6f)) continue;   // derenin ağzı açık kalır: çalı suyun ortasında duruyordu
                 var sc = asset == "r_pebble" ? 0.18f + R() * 0.22f : asset == "t_bush" ? 0.45f + R() * 0.3f : 0.28f + R() * 0.18f;
                 var t = RealAssets.EnvScaled(asset, deco, sc, R() * 360f);
                 if (t == null) continue;
-                t.localPosition = new Vector3(x, Terrain.Height(x, z) - 0.04f, z);
+                t.localPosition = new Vector3(x, Terrain.Height(x, z) - 0.04f - (asset == "t_bush" ? 0f : Terrain.Bury(x, z, sc)), z);
                 if (asset == "r_pebble") foreach (var r in t.GetComponentsInChildren<Renderer>()) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             }
         }
@@ -309,6 +328,11 @@ namespace Pofi.World
             for (var i = 0; i < nx - 1; i++)
             {
                 var a = j * nx + i;
+                if (BakedField.Slash(verts[a].y, verts[a + 1].y, verts[a + nx].y, verts[a + nx + 1].y))
+                {
+                    tris[k++] = a; tris[k++] = a + nx; tris[k++] = a + nx + 1;
+                    tris[k++] = a; tris[k++] = a + nx + 1; tris[k++] = a + 1; continue;
+                }
                 tris[k++] = a; tris[k++] = a + nx; tris[k++] = a + 1;
                 tris[k++] = a + 1; tris[k++] = a + nx; tris[k++] = a + nx + 1;
             }
@@ -366,6 +390,8 @@ namespace Pofi.World
         private void BuildWater()
         {
             var t = Terrain;
+            Nature.Land(t, transform.position);
+            if (Nature.Sea(transform, -0.02f, _owned) != null) return;      // gerçekçi deniz (Pofi/Sea)
             var sh = Shader.Find("Pofi/Water");
             Material m;
             if (sh != null)
@@ -555,6 +581,12 @@ namespace Pofi.World
             else if (RegionAssets.TryGetValue(r.Id, out var asset))
             {
                 var m = RealAssets.EnvFootprint(asset, root, r.Size, 180f + r.Yaw);   // ham önü +z → güneye dön, sonra bölge açısı
+                if (r.Id == "region_pier") Nature.Pier(root.position, r.Yaw, r.Size);
+                if (r.Id == "region_shop")      // tezgâhın arkasındaki palmiye: adanın gerçek palmiyesi (25 Aralık 2026)
+                {
+                    var palm = RealAssets.EnvFootprint("palm", root, 3.1f, 40f);
+                    if (palm != null) palm.localPosition = Quaternion.Euler(0f, r.Yaw, 0f) * new Vector3(-0.7f, 0f, 1.95f) + Vector3.down * 0.1f;
+                }
             }
             if (root.childCount == 0) Placeholder(root, r, shown);
             var poolPad = root.Find("pool_pad");
@@ -576,6 +608,7 @@ namespace Pofi.World
             col.size = new Vector3(Mathf.Max(1f, b.size.x), Mathf.Max(1f, b.size.y), Mathf.Max(1f, b.size.z));
             Regions[r.Id] = root;
             LabelHeights[r.Id] = Mathf.Max(1.5f, b.max.y - root.position.y + 0.3f);
+            if (r.Id == ShopYard.Region && Terrain.Baked != null) ShopFront.Build(root, r.Yaw);      // önündeki pazar yeri (26 Aralık 2026); dokunma kutusundan sonra: meydana dokunmak dükkâna sokmasın
         }
 
         private void Placeholder(Transform root, RegionDef r, bool unlocked)
@@ -608,8 +641,14 @@ namespace Pofi.World
                 if (t == null) continue;
                 if (p.Asset == "p_crab") AddCrabMate(cell, p);
                 RealAssets.AddLod(t, p.Asset, p.Asset == "t_bush" || p.Asset.StartsWith("r_"));
-                t.localPosition = new Vector3(p.X, float.IsNaN(p.Y) ? Terrain.Height(p.X, p.Z) : p.Y, p.Z) - cell.localPosition;
+                t.localPosition = new Vector3(p.X, (float.IsNaN(p.Y) ? Terrain.Height(p.X, p.Z) : p.Y) - (p.Asset.StartsWith("r_boulder") ? Terrain.Bury(p.X, p.Z, p.Size) : 0f), p.Z) - cell.localPosition;
                 if (clear != null && (p.Asset.StartsWith("t_") || p.Asset == "palm" || (p.Asset.StartsWith("r_boulder") && p.Size > 1.6f))) clear.Add(t, 0f, TreeRoots.Has(p.Asset));
+                else if (clear != null && p.Asset.StartsWith("r_boulder") && p.Size > 0.6f) clear.Add(t, 0f, false, true);      // 29 Aralık 2026: "koyun" sahnesinde kameranın dibindeki kaya Pus'un yarısını örtüyordu
+                if (clear != null && p.Asset == "b_temple")
+                {
+                    Vector4 Part(float x, float z, float r, float h) { var q = transform.TransformPoint(new Vector3(p.X + x, 0f, p.Z + z)); return new Vector4(q.x, q.z, r, h); }
+                    clear.AddParts(t, 0.2f, Part(-10.5f, 6f, 4.4f, 14f), Part(-3f, 6.5f, 4.2f, 7f), Part(3f, 6.5f, 4.2f, 7f), Part(11.5f, 4.5f, 4f, 6f));   // yerleri IslandTerrain.BlockTempleSolids ile aynı
+                }
                 if (p.Asset != "p_crab")      // canlı: sırtı karlanmasın (kervan da aynı malzemeyi kullanır)
                     SeasonLook.Mark(t, p.Asset.StartsWith("t_round") || p.Asset == "t_birch" || p.Asset == "t_bush");
                 if (TreeRoots.Has(p.Asset))
@@ -1052,6 +1091,14 @@ namespace Pofi.World
             Apply();
         }
 
+        /// <summary>Klibi <paramref name="at"/> saniyesinde dondurur (çömelip oturma); eksi değer serbest bırakır.</summary>
+        public void PerformHold(string clip, float at)
+        {
+            var anim = _pet != null ? _pet.GetComponentInChildren<Animation>() : null; if (anim == null || anim.GetClip(clip) == null) return; var s = anim[clip];
+            if (at < 0f) { s.speed = 1f; return; }
+            if (s.enabled && s.time >= at) { s.time = at; s.speed = 0f; } else s.speed = 1f;
+        }
+
         public void EndPerform()
         {
             if (!Performing) return;
@@ -1200,12 +1247,13 @@ namespace Pofi.World
         public bool WalkTo(float x, float z, System.Action arrived = null)
         {
             var sx = _x; var sz = _z;
+            var moving = _route.Count > 0;
             _route.Clear();
             if (Hop.Gliding && !Free(_x, _z))
             {
                 // yarın üstündeyken yere dokunuldu: önce inilecek yere süzülür
                 var n = _world.Terrain.NearestLandable(_x, _z);
-                if (float.IsNaN(n.x)) { Arrived = null; return false; }      // DriftToLand indirir
+                if (float.IsNaN(n.x)) return NoWay(moving);      // DriftToLand indirir
                 sx = n.x; sz = n.z; _route.Add(new Vector2(sx, sz));
                 if (!_world.Terrain.Walkable(sx, sz)) foreach (var p in _world.Terrain.PathAshore(sx, sz)) { _route.Add(new Vector2(p.x, p.z)); sx = p.x; sz = p.z; }
             }
@@ -1213,13 +1261,13 @@ namespace Pofi.World
             {
                 // sudan çıkış: önce sudan geçen yolla kıyıya yüzer, oradan yürür
                 var swim = _world.Terrain.PathAshore(_x, _z);
-                if (swim.Count == 0) { Arrived = null; return false; }
+                if (swim.Count == 0) return NoWay(moving);
                 foreach (var p in swim) _route.Add(new Vector2(p.x, p.z));
                 sx = swim[swim.Count - 1].x; sz = swim[swim.Count - 1].z;
             }
             var path = _world.Terrain.FindPath(sx, sz, x, z);
             Arrived = arrived;
-            if (path.Count == 0) { _route.Clear(); return false; }
+            if (path.Count == 0) return NoWay(moving);
             foreach (var p in path) _route.Add(new Vector2(p.x, p.z));
             var total = 0f; var from = Position;
             foreach (var p in _route) { total += Vector2.Distance(from, p); from = p; }
@@ -1233,6 +1281,14 @@ namespace Pofi.World
             _route.Clear();
             Arrived = null;
             Play("idle");
+        }
+
+        /// <summary>Yeni hedefe yol yok: önceki yürüyüş biter, klibi de (yoksa olduğu yerde yürüyordu).</summary>
+        private bool NoWay(bool moving)
+        {
+            _route.Clear(); Arrived = null;
+            if (moving && _hold <= 0f) Play("idle");
+            return false;
         }
 
         private void Update()
@@ -1303,6 +1359,7 @@ namespace Pofi.World
                 var want = Mathf.Atan2(dir.x, dir.y) * Mathf.Rad2Deg;
                 _yaw = Mathf.MoveTowardsAngle(_yaw, want, 540f * Time.deltaTime);
             }
+            if (_hold <= 0f && _clip == null) Play(_speed > WalkSpeed ? "run" : "walk", "walk");      // yolda zıpladı ya da sevindi: klip bitince yürüyüş sürer
             Apply();
             Footsteps();
         }

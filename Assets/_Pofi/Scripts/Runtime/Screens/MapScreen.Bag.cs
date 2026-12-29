@@ -74,12 +74,19 @@ namespace Pofi.Screens
             _bagLast = total;
         }
 
+        /// <summary>Profil menüsü ya da çanta açık: ipucu eli, bildirim sorusu ve günün yolu üstlerine binmez, kapanınca gelir (27 Aralık 2026).</summary>
+        private bool PopOpen => _avatarMenu != null || _bagPop != null || ModalMark.Any;
+
+        /// <summary>Duran ipucu kalkar (bitmiş sayılmaz): eli az sonra açılan pencerenin üstüne dönmesin.</summary>
+        private void RestTip() { if (_coach == null) return; _coach.Done(); _coach = null; _tipGap = 0f; }
+
         private void ToggleBag()
         {
             if (_bagPop != null) { CloseBag(); return; }
             CloseAvatarMenu();
             var items = BagItems();
             if (items.Count == 0) { _toast.Say(T("bag.empty")); return; }
+            RestTip();
             _bagPop = Ui.Fill(Root, "BagPop");
             var catcher = _bagPop.gameObject.AddComponent<Image>(); catcher.color = new Color(0f, 0f, 0f, 0f);
             var close = _bagPop.gameObject.AddComponent<Button>(); close.transition = Selectable.Transition.None; close.onClick.AddListener(CloseBag);
@@ -177,27 +184,31 @@ namespace Pofi.Screens
         {
             if (_avatarMenu != null) { CloseAvatarMenu(); return; }
             CloseBag();
+            RestTip();
             Audio.Sfx.Play(Audio.SfxKind.Tap);
             _avatarMenu = Ui.Fill(Root, "AvatarMenu");
             var catcher = _avatarMenu.gameObject.AddComponent<Image>(); catcher.color = new Color(0f, 0f, 0f, 0f);
             var close = _avatarMenu.gameObject.AddComponent<Button>(); close.transition = Selectable.Transition.None; close.onClick.AddListener(CloseAvatarMenu);
             // 1 Aralık listesi, Moyo Oyun 5: menüde "Posta" da var (okunmamışta kırmızı sayı); altı düğme, kart sola yaslı aynı kenarda
-            var pop = Ui.Rect(_avatarMenu, "Pop", new Vector2(0f, 1f), new Vector2(1100f, 230f), new Vector2(570f, -420f));
+            // bildirim izni verilmemişse yedinci düğme "Haberler" (26 Aralık 2026): çocuk izni ebeveyn sorusu olmadan buradan da verebilir
+            var news = App.PushAvailable && (App.State.Push == null || !App.State.Push.Allowed);
+            var wide = news ? 1340f : 1130f; var x0 = -(wide - 230f) * 0.5f;   // uçtaki yazılar kartın kenarına değmesin
+            var pop = Ui.Rect(_avatarMenu, "Pop", new Vector2(0f, 1f), new Vector2(wide, 230f), new Vector2(20f + wide * 0.5f, -420f));
             CreamCard(pop, 230f);
             pop.gameObject.AddComponent<ClickSink>();
-            var friend = Item(null, T("menu.friend"), -450f, () => { CloseAvatarMenu(); App.Open(AppPage.Friend); });   // arkadaşını değiştir (24 Aralık 2026)
+            var friend = Item(null, T("menu.friend"), x0, () => { CloseAvatarMenu(); App.Open(AppPage.Friend); });   // arkadaşını değiştir (24 Aralık 2026)
             FriendFace(friend);
-            Item("ui_album", T("menu.diary"), -270f, () => { CloseAvatarMenu(); AlbumScreen.ShowBadges(); App.Open(AppPage.Album); });
-            var mail = Item("res_mavi_post", T("menu.mail"), -90f, () => { CloseAvatarMenu(); App.Open(AppPage.Mail); });
+            Item("ui_album", T("menu.diary"), x0 + 180f, () => { CloseAvatarMenu(); AlbumScreen.ShowBadges(); App.Open(AppPage.Album); });
+            var mail = Item("res_mavi_post", T("menu.mail"), x0 + 360f, () => { CloseAvatarMenu(); App.Open(AppPage.Mail); });
             var unread = App.MailUnread + App.PendingGifts.Count;
             if (unread > 0) Candy.Count(mail.transform).text = unread.ToString();
-            Item("ui_settings", T("menu.settings"), 90f, () => { CloseAvatarMenu(); ParentGate(() => App.Open(AppPage.Settings), msg => _toast.Say(msg)); });
-            var music = Item("ui_music", T("menu.music"), 270f, null);
+            Item("ui_settings", T("menu.settings"), x0 + 540f, () => { CloseAvatarMenu(); ParentGate(() => App.Open(AppPage.Settings), msg => _toast.Say(msg)); });
+            var music = Item("ui_music", T("menu.music"), x0 + 720f, null);
             var musicOff = Slash(music);
             musicOff.SetActive(!Audio.Music.On);
             music.onClick.AddListener(() => { MusicButton.ToggleMusic(); if (musicOff != null) musicOff.SetActive(!Audio.Music.On); });
             // sesli okuma aç/kapa (kullanıcı, 23 Ekim 2026): Müzik'in yanında; balon köşesindeki hoparlörle aynı ayar
-            var voice = Item("ui_voice", T("menu.voice"), 450f, null);
+            var voice = Item("ui_voice", T("menu.voice"), x0 + 900f, null);
             var voiceOff = Slash(voice);
             voiceOff.SetActive(!Audio.Voice.Enabled);
             voice.onClick.AddListener(() =>
@@ -206,6 +217,7 @@ namespace Pofi.Screens
                 if (voiceOff != null) voiceOff.SetActive(!Audio.Voice.Enabled);
                 _toast.Say(T(Audio.Voice.Enabled ? "voice.on" : "voice.off"));
             });
+            if (news) Item("act_bell", T("menu.news"), x0 + 1106f, () => { CloseAvatarMenu(); AskNews(); });
             pop.gameObject.AddComponent<PopIn>();
 
             GameObject Slash(Button b) => Candy.OffSlash(b.transform, 110f);   // giriş ekranındaki müzik düğmesiyle aynı kırmızı çizgi
@@ -280,10 +292,11 @@ namespace Pofi.Screens
         {
             if (_needChip == null) return;
             var show = _need != null && !_cine;
-            if (_needChip.gameObject.activeSelf != show)
+            var chip = show && !_overview;      // haritada yer imlerinin üstünü kapatıyordu; ihtiyaç sol üstteki değerlerde zaten görünür (28 Aralık 2026)
+            if (_needChip.gameObject.activeSelf != chip)
             {
-                _needChip.gameObject.SetActive(show);
-                if (show) { Bump.Play(_needChip, 0.3f); _needBounce = 0f; }
+                _needChip.gameObject.SetActive(chip);
+                if (chip) { Bump.Play(_needChip, 0.3f); _needBounce = 0f; }
             }
             if (show)
             {
@@ -313,16 +326,17 @@ namespace Pofi.Screens
             var show = _edgeOff > 0.6f && !_cine && App.State.PetName != null;
             if (_edge.gameObject.activeSelf != show) _edge.gameObject.SetActive(show);
             if (!show) return;
-            var k = Root.rect.width / Mathf.Max(1f, Screen.width);
-            var c = new Vector2(Screen.width, Screen.height) * 0.5f;
-            var d = new Vector2(sp.x, sp.y) - c;
+            var ui = new UiFrame(Root);
+            var c = Root.rect.size * 0.5f;
+            var d = ui.At(sp) - c;
             if (sp.z < 0f) d = -d;
             if (d.sqrMagnitude < 1f) d = Vector2.down;
             // ekran kenarına (içeriden 70 px) taşı
-            var m = 70f / k;
+            const float m = 70f;
             var sx = (c.x - m) / Mathf.Max(0.001f, Mathf.Abs(d.x)); var sy = (c.y - m) / Mathf.Max(0.001f, Mathf.Abs(d.y));
             var p = c + d * Mathf.Min(sx, sy);
-            _edge.anchoredPosition = p * k;
+            HudRects(); HudClear.Push(ref p.x, ref p.y, 66f, _hudRects, Root.rect.width, Root.rect.height);      // Görev ve Harita düğmelerinin üstüne binmez
+            _edge.anchoredPosition = p;
             var tip = _edge.Find("Tip");
             if (tip != null) { var a = Mathf.Atan2(d.y, d.x); tip.localPosition = new Vector3(Mathf.Cos(a) * 52f, Mathf.Sin(a) * 52f, 0f); }
             if (_edgeNeed != null)
@@ -404,6 +418,8 @@ namespace Pofi.Screens
                 _pitir = PlaceResident("pitir", new Vector2(gx, gz) + side * 2.8f - d * 0.4f, 2.55f, yaw - 14f, ground, pet);
                 Furniture("ad_hammock", _pitir, side * 1.5f - d * 1.9f, yaw + 14f);   // Pıtır'ın gölgesinde hamak
                 _hisir = PlaceResident("hisir", new Vector2(gx, gz) - side * 2.6f - d * 0.2f, 2.1f, yaw + 14f, ground, pet);
+                // boylu adalılar Seki ile kameranın arasına girince kalkar (28 Aralık 2026: bahçeden dönen Seki, Pıtır'ın arkasında kayboluyordu; yarı saydam bırakınca yaprakları yüzünde nokta nokta kalıyordu); filmde soldurulmaz
+                if (_world.GetComponent<World.CameraClear>() is { } clear) foreach (var r in new[] { _pitir, _hisir }) if (r != null) clear.Add(r.transform, 0.001f);
             }
             SpawnStoryResidents();
         }
@@ -506,6 +522,9 @@ namespace Pofi.Screens
 
         /// <summary>Haberi Mavi verir (adadaysa ve sakin bir andaysa). Olmazsa false: çağıran düz bildirim gösterir.
         /// Şeride dokununca <paramref name="onTap"/> (mektup / hediye: Posta), yoksa Görevler penceresi.</summary>
+        /// <summary>Mavi'nin haber şeridi açık: sıradaki haber bekler.</summary>
+        public bool MaviTelling => _news != null && _news.Showing;
+
         public bool MaviNews(string text, System.Action onTap = null)
         {
             if (!_built || _world == null || _world.Walker == null || _cine || _overview || StoryPlayer.Playing || !gameObject.activeInHierarchy) return false;

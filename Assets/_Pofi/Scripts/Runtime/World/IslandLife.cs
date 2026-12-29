@@ -60,7 +60,7 @@ namespace Pofi.World
     /// </summary>
     public sealed class CameraClear : MonoBehaviour
     {
-        private sealed class Entry { public Renderer[] R; public Vector2 C, Foot; public float Rad, Y0, Y1, Fade = 1f, Target = 1f, Min; public bool Rooted; }
+        private sealed class Entry { public Renderer[] R; public Vector2 C, Foot; public float Rad, Y0, Y1, Fade = 1f, Target = 1f, Min; public bool Rooted, Tinted, Film; public Vector4[] Parts; }
         private const float Cell = 8f;
         private readonly Dictionary<long, List<Entry>> _grid = new Dictionary<long, List<Entry>>();
         private readonly List<Entry> _active = new List<Entry>();
@@ -76,8 +76,10 @@ namespace Pofi.World
         public static int Cuts;
         /// <summary>Filmde bakılan nokta (dünya): soldurma Okti'ye değil buraya göre; yapılar saydamlaşmaz (fener konuşulurken görünmez oluyordu). Null = oyun.</summary>
         public static Vector3? Focus;
+        /// <summary>Filmde kadrajdaki oyuncuların yüzleri (dünya): kamerayla aralarına giren ağaç da solar.</summary>
+        public static readonly List<Vector3> Faces = new List<Vector3>();
 
-        private void OnDestroy() { PushRoots(0); Focus = null; }
+        private void OnDestroy() { PushRoots(0); Focus = null; Faces.Clear(); }
 
         private void PushRoots(int count)
         {
@@ -90,17 +92,32 @@ namespace Pofi.World
         public void Init(MapWorld world) { _world = world; _mpb = new MaterialPropertyBlock(); }
 
         /// <summary>Kamera önüne girince solacak nesne. <paramref name="min"/>: en az görünürlük (ağaç 0 = tam kaybolur;
-        /// yapı 0,3 = yarı saydam kalır, GB20-4: kamera eve girmek yerine ev solar, Diablo/Roblox Invisicam yöntemi).</summary>
-        public void Add(Transform t, float min = 0f, bool rooted = false)
+        /// yapı 0,3 = yarı saydam kalır, GB20-4: kamera eve girmek yerine ev solar, Diablo/Roblox Invisicam yöntemi).
+        /// <paramref name="film"/>: yalnız filmde solar (alçak kaya: oyunda kamera üstünden bakar, filmde göz hizasındaki kameranın önünü kapatır).</summary>
+        public void Add(Transform t, float min = 0f, bool rooted = false, bool film = false)
         {
             var rs = t.GetComponentsInChildren<Renderer>(true);
             if (rs.Length == 0) return;
             var b = rs[0].bounds;
             for (var i = 1; i < rs.Length; i++) b.Encapsulate(rs[i].bounds);
-            var e = new Entry { R = rs, Rooted = rooted, Foot = new Vector2(t.position.x, t.position.z), C = new Vector2(b.center.x, b.center.z), Rad = Mathf.Max(b.extents.x, b.extents.z) * 0.8f, Y0 = b.min.y, Y1 = b.max.y, Min = min };
+            var e = new Entry { R = rs, Rooted = rooted, Film = film, Foot = new Vector2(t.position.x, t.position.z), C = new Vector2(b.center.x, b.center.z), Rad = Mathf.Max(b.extents.x, b.extents.z) * 0.8f, Y0 = b.min.y, Y1 = b.max.y, Min = min };
             var key = Key(Mathf.FloorToInt(e.C.x / Cell), Mathf.FloorToInt(e.C.y / Cell));
             if (!_grid.TryGetValue(key, out var l)) _grid[key] = l = new List<Entry>();
             l.Add(e);
+        }
+
+        /// <summary>Avlusuna girilen geniş yapı (tapınak): tek ağdır ama önü kapatan yalnız yüksek parçalarıdır (köşk, salonlar).
+        /// Parça = merkez x, z (dünya), yarıçap, yükseklik. 26 Aralık 2026: tapınağın arkasındaki yolda köşkün çatısı ekranı kaplıyordu.</summary>
+        public void AddParts(Transform t, float min, params Vector4[] parts)
+        {
+            var rs = t.GetComponentsInChildren<Renderer>(true); if (rs.Length == 0) return;
+            var e = new Entry { R = rs, Foot = new Vector2(t.position.x, t.position.z), Y0 = t.position.y, Min = min, Parts = parts };
+            foreach (var p in parts)
+            {
+                var key = Key(Mathf.FloorToInt(p.x / Cell), Mathf.FloorToInt(p.y / Cell));
+                if (!_grid.TryGetValue(key, out var l)) _grid[key] = l = new List<Entry>();
+                if (!l.Contains(e)) l.Add(e);
+            }
         }
 
         private static long Key(int i, int j) => ((long)i << 32) ^ (uint)j;
@@ -114,6 +131,7 @@ namespace Pofi.World
             // çizgi yakınındaki hücreler: hedefe yeni giren nesneler aday
             var mn = Vector2.Min(new Vector2(a.x, a.z), new Vector2(b.x, b.z)) - Vector2.one * 6f;
             var mx = Vector2.Max(new Vector2(a.x, a.z), new Vector2(b.x, b.z)) + Vector2.one * 6f;
+            foreach (var f in Faces) { mn = Vector2.Min(mn, new Vector2(f.x, f.z) - Vector2.one * 3f); mx = Vector2.Max(mx, new Vector2(f.x, f.z) + Vector2.one * 3f); }
             foreach (var e in _active) e.Target = 1f;
             var near = (a - b).sqrMagnitude < 30f * 30f;                       // kuşbakışında (uzak kamera) soldurma yok
             if (near)
@@ -124,9 +142,9 @@ namespace Pofi.World
                 foreach (var e in l)
                 {
                     if (e.R[0] == null || !e.R[0].gameObject.activeInHierarchy) continue;   // yeniden kurulan bölgenin eski parçası
-                    if (Focus.HasValue && e.Min > 0f || !Blocks(e, a, b)) continue;
-                    e.Target = e.Min;   // tam kaybolur: 0,15 bırakınca büyük yaprak kartları gökyüzünde noktalı karo gibi kalıyordu
-                    if (!_active.Contains(e)) _active.Add(e);
+                    if (e.Film && !Focus.HasValue || Focus.HasValue && e.Min > 0f || !Blocks(e, a, b) && !HidesFace(e, a)) continue;
+                    e.Target = e.Min > 0f && Inside(e, a) ? 0f : e.Min;   // ağaç tam kaybolur (0,15 bırakınca yaprak kartları noktalı karo gibi kalıyordu); kamera yapının içindeyse yapı da (28 Aralık 2026)
+                    if (!_active.Contains(e)) { e.Tinted = e.R[0].HasPropertyBlock(); _active.Add(e); }      // kilitli yapının sönük rengi de bu blokta durur
                 }
             }
             var k = 1f - Mathf.Exp(-9f * Time.deltaTime);
@@ -137,30 +155,45 @@ namespace Pofi.World
                 e.Fade = Cuts > 0 || Mathf.Abs(e.Fade - e.Target) < 0.01f ? e.Target : Mathf.Lerp(e.Fade, e.Target, k);
                 if (e.Fade >= 0.999f)
                 {
-                    foreach (var r in e.R) if (r != null) r.SetPropertyBlock(null);
+                    foreach (var r in e.R) if (r != null) { if (e.Tinted) Put(r, 1f); else r.SetPropertyBlock(null); }
                     _active.RemoveAt(n);
                     continue;
                 }
-                _mpb.SetFloat(FadeId, e.Fade);
-                foreach (var r in e.R) if (r != null) r.SetPropertyBlock(_mpb);
+                foreach (var r in e.R) if (r != null) Put(r, e.Fade);
                 if (e.Rooted && roots < _roots.Length) _roots[roots++] = new Vector4(e.Foot.x, e.Foot.y, e.Fade, 1f);
             }
             PushRoots(roots);
             if (Cuts > 0) Cuts--;
         }
 
+        /// <summary>Kamera yapının içinde ya da duvarına üç adımdan yakın: yarı saydam duvar ekranın yarısını noktalarla kaplar, tam kalkar.</summary>
+        private static bool Inside(Entry e, Vector3 a) => e.Parts == null && a.y > e.Y0 && a.y < e.Y1 + 1f && new Vector2(a.x - e.C.x, a.z - e.C.y).sqrMagnitude < (e.Rad + 3f) * (e.Rad + 3f);
+
+        private void Put(Renderer r, float fade) { r.GetPropertyBlock(_mpb); _mpb.SetFloat(FadeId, fade); r.SetPropertyBlock(_mpb); }
+
+        private static bool HidesFace(Entry e, Vector3 a) { foreach (var f in Faces) if (Blocks(e, a, f)) return true; return false; }
+
         /// <summary>Kamera–pet doğru parçası nesnenin dikey silindirinden (taban–tepe, yarıçap) geçiyor mu? Parçanın silindir
         /// içindeki bütün aralığı denenir (GB19 çekimi: tacı petin üstüne taşan ağaçta en yakın nokta pet hizasında kalıyor,
         /// kameraya yakın kısım tacı kesse de solmuyordu). Petin hemen yanı (son %8) sayılmaz: yanındaki çalı yerinde kalır.</summary>
         private static bool Blocks(Entry e, Vector3 a, Vector3 b)
         {
+            // göz hizasındaki küçük şey (fener, bayrak): gövdenin ortasına giden çizgiye değmese de yüzün yarısını kapatır
+            if (e.Parts == null && e.Rad < 0.6f) return Blocks(e.C, e.Rad + 0.3f, e.Y0 - 0.2f, e.Y1 + 0.2f, e.Min, a, b) || Blocks(e.C, e.Rad + 0.3f, e.Y0 - 0.2f, e.Y1 + 0.2f, e.Min, a, b + Vector3.up * 0.5f);
+            if (e.Parts == null) return Blocks(e.C, e.Rad, e.Y0, e.Y1, e.Min, a, b);
+            foreach (var p in e.Parts) if (Blocks(new Vector2(p.x, p.y), p.z, e.Y0, e.Y0 + p.w, e.Min, a, b)) return true;
+            return false;
+        }
+
+        private static bool Blocks(Vector2 c, float rad, float y0, float y1, float min, Vector3 a, Vector3 b)
+        {
             var a2 = new Vector2(a.x, a.z);
             var ab = new Vector2(b.x - a.x, b.z - a.z); var l2 = ab.sqrMagnitude;
             // kamera ağacın dallarının içindeyse (göz hizası kamerada sık olur) ekranı kaplayan kesik dallar da kalkar
-            if (e.Min <= 0f && a.y > e.Y0 && a.y < e.Y1 && (a2 - e.C).magnitude < e.Rad * 1.25f + 0.3f) return true;
+            if (min <= 0f && a.y > y0 && a.y < y1 && (a2 - c).magnitude < rad * 1.25f + 0.3f) return true;
             if (l2 < 1e-4f) return false;
-            var r = e.Rad + 0.35f;
-            var f = a2 - e.C;
+            var r = rad + 0.35f;
+            var f = a2 - c;
             var bq = Vector2.Dot(f, ab); var cq = f.sqrMagnitude - r * r;
             var disc = bq * bq - l2 * cq;
             if (disc < 0f) return false;
@@ -169,7 +202,7 @@ namespace Pofi.World
             if (t0 > t1) return false;
             var yHi = Mathf.Lerp(a.y, b.y, t0); var yLo = Mathf.Lerp(a.y, b.y, t1);
             if (yHi < yLo) { var q = yHi; yHi = yLo; yLo = q; }
-            return yHi > e.Y0 + 0.2f && yLo < e.Y1;
+            return yHi > y0 + 0.2f && yLo < y1;
         }
     }
 

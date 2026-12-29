@@ -38,7 +38,7 @@ namespace Pofi.UI
             }
             Shade(root, true); Shade(root, false);
             // oyunun logosu (Resources/Art/logo, 23 Aralık 2026); dosya yoksa yazı
-            if (!Screens.LoginScreen.Logo(root, new Vector2(0.5f, 0.80f), 330f)) Candy.Caption(root, "Moyo Oyun", 96, new Vector2(0.5f, 0.9f), new Vector2(1200f, 130f), Vector2.zero, Candy.Deep(Candy.Orange));
+            if (!Screens.LoginScreen.Logo(root, new Vector2(0.5f, 0.80f), 330f)) Candy.Caption(root, "Leikki Oyun", 96, new Vector2(0.5f, 0.9f), new Vector2(1200f, 130f), Vector2.zero, Candy.Deep(Candy.Orange));
             // ilerleme: ahşap olukta dolan bal (açılış süresince)
             var bar = Ui.Rect(root, "Bar", new Vector2(0.5f, 0.60f), new Vector2(BarW + 36f, 58f));
             var trough = bar.gameObject.AddComponent<Image>(); trough.raycastTarget = false; trough.type = Image.Type.Sliced; trough.sprite = Skin.Track ?? Ui.Rounded; if (Skin.Track == null) trough.color = new Color(0.30f, 0.18f, 0.08f, 0.85f); trough.pixelsPerUnitMultiplier = 5.4f;

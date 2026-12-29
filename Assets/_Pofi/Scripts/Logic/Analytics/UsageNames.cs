@@ -14,13 +14,13 @@ namespace Pofi.Logic.Analytics
 
         public static readonly HashSet<string> Screens = new HashSet<string>
         {
-            "login", "petselect", "home", "map", "tasks", "shop", "wardrobe", "minigame", "cards", "garden", "album",
+            "login", "petselect", "home", "map", "tasks", "shop", "wardrobe", "minigame", "garden", "album",
             "settings", "decorate", "festival", "lighthouse", "mail", "friend",
         };
 
         public static readonly HashSet<string> Games = new HashSet<string>
         {
-            "runner", "cards", "coconut", "cave", "swim", "dive", "hike", "ski", "surf", "fishing", "sand", "lighthouse", "festival",
+            "runner", "coconut", "cave", "swim", "dive", "hike", "ski", "surf", "fishing", "sand", "lighthouse", "festival",
         };
 
         public static string Screen(AppScreen screen, AppPage page) =>

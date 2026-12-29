@@ -18,6 +18,7 @@ namespace Pofi.Screens
     /// </summary>
     public sealed partial class MapScreen : ScreenBase
     {
+        private int _sparkDay;
         private static IslandTerrain _terrain;   // oturum boyunca bir kez kurulur
 
         private MapWorld _world;
@@ -57,6 +58,7 @@ namespace Pofi.Screens
             if (_terrain == null) _terrain = new IslandTerrain(App.Map.Regions, App.Map.Terrain, App.Island);
             _views = App.Map.View(App.Level, App.State.VisitedRegions, App.Data.SunBook, App.State.SunStones);
             World.PropCuller.Radius = 95f; QualitySettings.lodBias = 1f;
+            Nature.Begin(App.Stage); World.ViewCare.Begin();
             _world = MapWorld.Create(_views, _terrain);
             SeasonLook.Apply(_world, App.LocalNow);   // H6: gerçek takvimle mevsim
 
@@ -75,8 +77,8 @@ namespace Pofi.Screens
 
             if (App.Levels.IsUnlocked(Sparkles.UnlockId, App.Level))
             {
-                _sparkles = Sparkles.Open(App.State.Sparkles, Day, Sparkles.ForDay(Day, App.State.ChildId, App.Level,
-                    Logic.Pet.PetCare.CollectTime(App.LocalNow), App.Data.Collection, _terrain));
+                _sparkDay = Day; _sparkles = Sparkles.Open(App.State.Sparkles, Day, Sparkles.ForDay(Day, App.State.ChildId, App.Level,
+                    App.Data.Collection, _terrain));
                 foreach (var sp in _sparkles) _sparkleObjs[sp.Index] = _world.AddSparkle(sp.Index, sp.X, sp.Z, !App.State.Collection.Contains(sp.EntryId));
             }
 
@@ -88,14 +90,14 @@ namespace Pofi.Screens
             WindColumn.PlaceAll(_world);
             _rings = SkyRings.Create(_world);
             BuildFinds();
-            CrabCaravan.Place(_world);
+            CrabCaravan.Place(_world); Tortoises.Place(_world);
             if (_world.Walker != null) { BindWalker(); }
             var taken = App.State.Story.SurpriseDay == Day ? App.State.Story.SurprisesTaken : null;
             for (var i = 0; i < _surprises.Count; i++)
             {
                 var sp = _surprises[i];
                 if (taken != null && taken.Contains(sp.Def.Id)) continue;
-                SurpriseView.Create(_world.transform, i, sp.Def.Kind, new Vector3(sp.X, _terrain.Height(sp.X, sp.Z), sp.Z));
+                SurpriseView.Create(_world.transform, i, sp.Def.Kind, new Vector3(sp.X, _terrain.Height(sp.X, sp.Z), sp.Z)); _world.Plants?.KeepClear(sp.X, sp.Z, 1.6f);   // otların arasında kaybolmasın
             }
 
             // H2 posta kutusu: Evim'in kapısının yanında; okunmamış mesajda bayrak kalkık
@@ -108,6 +110,7 @@ namespace Pofi.Screens
                 var mx = hx + side.x; var mz = hz + side.y;
                 _mailbox = Mailbox.Create(_world.transform, new Vector3(mx, _terrain.Height(mx, mz), mz), Mathf.Atan2(d.x, d.y) * Mathf.Rad2Deg);
                 _mailbox.Unread = App.MailUnread > 0 || App.PendingGifts.Count > 0;   // ebeveyn mesajı ya da hediye paketi
+                _terrain.BlockLate(mx, mz, 0.5f);      // direğin içinden geçilmez
             }
 
             BuildResidents();   // K: Kıskaç, Mavi, Pus (3B)
@@ -115,7 +118,7 @@ namespace Pofi.Screens
             BuildVoyage();      // keşif teknesi (22 Aralık 2026)
             _world.gameObject.AddComponent<World.SeaLife>().Init(_world, id => App.State.Counters.Total("friend_" + id) > 0,
                 () => _overview || _cine || StoryPlayer.Playing);   // tanışılan deniz dostları açıkta görünür
-            _labelLayer = Ui.Fill(Root, "Labels");
+            _labelLayer = Ui.Fill(Root, "Labels"); _rootGroup = Root.gameObject.GetComponent<CanvasGroup>(); if (_rootGroup == null) _rootGroup = Root.gameObject.AddComponent<CanvasGroup>(); _rootGroup.alpha = 0f;   // ilk karede yer adları daha yerine konmadı: köşede üst üste görünüyordu (28 Aralık 2026)
             BuildRequests();   // H4: adalı istekleri (kapıda baloncuk)
             foreach (var v in _views) _labels[v.Region.Id] = Label(v);
             BuildPlaceLabels();
@@ -130,8 +133,9 @@ namespace Pofi.Screens
             _toast = Bubble();
 
             SnapCamera();
-            _toast.Say(T("map.hint_walk"));
+            if (Onboarding.Pending(App.State, Onboarding.Walk) || Onboarding.Pending(App.State, Onboarding.Look)) _toast.Say(T("map.hint_walk"));      // yürümeyi bilen çocuğa her girişte söylenmez (el o sırada başka yeri gösteriyordu)
             if (_mailbox != null) RefreshMailFlag();   // baloncuk kurulduktan sonra: sahte arka uç eşzamanlı döner
+            if (Guide.HutFogLost(App.State, App.Level)) App.RecordActivity(Guide.HutFogCleared);   // sis kalkarken oyun kapanmıştı
             CatchUpMavi();   // GB17: Mavi'nin sahnesi artık olayla; rehberi kapalı eski oyuncuda sayılır
             StartCoroutine(StoryCheck());
             _built = true;   // Ö4: sırası gelen hikâye sahnesi
@@ -142,6 +146,7 @@ namespace Pofi.Screens
         private void ToggleMode()
         {
             _overview = !_overview;
+            if (_overview && _world.Walker != null) { _stickFinger = int.MinValue; _fingers.Clear(); EndStick(); _world.Walker.Steer(Vector2.zero); _world.Walker.Stop(); }   // harita açıkken yürümez, varınca sayfa açılmaz
             if (_overview) WideView(true);   // dönüşte kamera yere yaklaşınca daralır (UpdateCamera)
             if (_overview)
             {
@@ -201,6 +206,7 @@ namespace Pofi.Screens
         // Kuşbakışında Okti'nin yeri: altın çerçeveli yüz rozeti + aşağı bakan uç + kırmızı kurdele, ayağının altında genişleyen altın halka.
         private RectTransform _here, _hereBob, _hereRing;
 
+        private RectTransform _hereTag;
         private void BuildHereMarker()
         {
             _hereRing = Ui.Rect(_labelLayer, "HereRing", Vector2.zero, new Vector2(170f, 64f));
@@ -220,7 +226,7 @@ namespace Pofi.Screens
                 var pi = Ui.Rect(inner, "Pic", new Vector2(0.5f, 0.5f), new Vector2(116f, 116f), new Vector2(0f, -3f)).gameObject.AddComponent<Image>();
                 pi.sprite = pic; pi.preserveAspect = true; pi.raycastTarget = false;
             }
-            GoldKit.Ribbon(_hereBob, T("map.here"), GoldKit.Tone.Red, 54f, 32, new Vector2(0.5f, 0f), new Vector2(0f, 156f));
+            _hereTag = (RectTransform)GoldKit.Ribbon(_hereBob, T("map.here"), GoldKit.Tone.Red, 54f, 32, new Vector2(0.5f, 0f), new Vector2(0f, 156f)).transform.parent;
             _here.gameObject.SetActive(false); _hereRing.gameObject.SetActive(false);
         }
 
@@ -251,7 +257,7 @@ namespace Pofi.Screens
             _boardBalloon.gameObject.SetActive(false);
         }
 
-        private void UpdateBoardBalloon(Camera cam, float scale, Vector3 petPos)
+        private void UpdateBoardBalloon(Camera cam, UiFrame ui, Vector3 petPos)
         {
             if (_boardBalloon == null || !_world.Regions.TryGetValue("region_task_board", out var t)) return;
             var lh = _world.LabelHeights.TryGetValue("region_task_board", out var hh) ? hh : 2.5f;
@@ -260,13 +266,14 @@ namespace Pofi.Screens
                 : t.position + Vector3.up * Mathf.Min(lh * 0.55f, 1.8f) + cam.transform.right * 2.2f;
             var sp = cam.WorldToScreenPoint(at);
             var on = _boardCount > 0 && !_cine && sp.z > 0f && (_overview || Vector3.Distance(t.position, petPos) < 45f);
+            if (on && !_overview && (ui.X(sp.x) < 50f || ui.X(sp.x) > Root.rect.width - 50f)) on = false;      // kenarda yarısı kesik durmasın
             if (_boardBalloon.gameObject.activeSelf != on) { _boardBalloon.gameObject.SetActive(on); if (on) Bump.Play(_boardBalloon, 0.3f); }
             if (!on) return;
-            _boardBalloon.anchoredPosition = new Vector2(sp.x * scale, sp.y * scale);
+            _boardBalloon.anchoredPosition = new Vector2(ui.X(sp.x), _overview ? ui.Y(sp.y) : Mathf.Min(ui.Y(sp.y), Root.rect.height - LabelRoom(ui.X(sp.x), 75f) - 160f));
             _boardNum.text = _boardCount.ToString();
         }
 
-        private void UpdateHereMarker(Camera cam, float scale)
+        private void UpdateHereMarker(Camera cam, UiFrame ui)
         {
             if (_here == null) return;
             var w = _world.Walker;
@@ -276,14 +283,61 @@ namespace Pofi.Screens
                 var foot = cam.WorldToScreenPoint(w.transform.position);
                 var head = cam.WorldToScreenPoint(w.transform.position + Vector3.up * 2.2f * w.transform.lossyScale.y);
                 on = foot.z > 0f;
-                _here.anchoredPosition = new Vector2(head.x * scale, head.y * scale + 10f);
-                _hereRing.anchoredPosition = new Vector2(foot.x * scale, foot.y * scale);
+                _here.anchoredPosition = new Vector2(ui.X(head.x), ui.Y(head.y) + 10f);
+                _hereRing.anchoredPosition = new Vector2(ui.X(foot.x), ui.Y(foot.y));
+                var ha = _here.anchoredPosition; _hereTag.anchoredPosition = new Vector2(0f, HudClear.Free(ha.x, ha.y + 183f, 110f, 34f, _hudRects) ? 156f : -96f);      // üstte sayaç varsa yazı Okti'nin altına geçer
                 var t = Mathf.Repeat(Time.unscaledTime, 1.4f) / 1.4f;   // halka dışa doğru açılıp söner
                 _hereRing.localScale = Vector3.one * Mathf.Lerp(0.4f, 1.5f, t);
                 _hereRing.GetComponent<Image>().color = new Color(1f, 0.82f, 0.3f, 0.9f * (1f - t));
                 _hereBob.anchoredPosition = new Vector2(0f, Theme.ReduceMotion ? 0f : Mathf.Abs(Mathf.Sin(Time.unscaledTime * 3f)) * 14f);
             }
             if (_here.gameObject.activeSelf != on) { _here.gameObject.SetActive(on); _hereRing.gameObject.SetActive(on); if (on) Bump.Play(_here, 0.3f); }
+        }
+
+        private readonly List<(RectTransform rt, float z, bool on)> _tags = new List<(RectTransform, float, bool)>();
+        private static readonly System.Comparison<(RectTransform rt, float z, bool on)> TagNear = (a, b) => a.z.CompareTo(b.z);
+
+        /// <summary>Adadaki yazının üst sınırı (ekranın üstünden pay): gösterge şeridinin, sağ kenarda Posta simgesinin altına iner; simgenin arkasında kalmaz.</summary>
+        private float LabelRoom(float x, float half)
+        {
+            if (_mailWrap == null || !_mailWrap.gameObject.activeSelf) return 282f;
+            var left = Root.rect.width - 190f - half;
+            return Mathf.Lerp(282f, 257f * G + 72f, Mathf.InverseLerp(left - 120f, left, x));
+        }
+
+        private readonly Dictionary<string, Vector2> _tagOff = new Dictionary<string, Vector2>();
+
+        /// <summary>Yer adının üst kenarı (adın ortasından): üstündeki "Oyna!" ve "Yeni!" ile birlikte.</summary>
+        private static float TagTop(RectTransform tag) { var play = tag.Find("Play") != null; return tag.Find("New") != null ? (play ? 185f : 83f) : play ? 130f : 32f; }
+
+        /// <summary>
+        /// Yer adı, üstündeki düğmelerle birlikte göstergelerin yanına kayar (28 Aralık 2026: "Acıktım" etiketi yeşil "Oyna!"yı örtüyordu).
+        /// false: yakında boş yer yok, ad o an gizlenir.
+        /// </summary>
+        private bool ClearTag(string id, RectTransform rt, ref Vector2 tag)
+        {
+            HudRects(); var up = TagTop(rt); float hw = Mathf.Max(rt.sizeDelta.x * 0.5f, up > 100f ? 126f : 0f) + 6f, hh = (up + 32f) * 0.5f + 4f;
+            // yere arkadan yaklaşırken ad ve "Oyna!" arkadaşın yüzüne binmez, başının üstüne çıkar (28 Aralık 2026); sınırda gidip gelmesin diye çıkmış ad biraz geç iner
+            var pet = PetBox(); var had = _tagOff.TryGetValue(id, out var before) && before.y > 40f ? 24f : -14f;
+            var lift = pet.X1 > pet.X0 && tag.x + hw + had > pet.X0 && tag.x - hw - had < pet.X1 && tag.y < pet.Y1 && tag.y + 32f + up > pet.Y0 ? pet.Y1 + 6f - tag.y : 0f;
+            float x = tag.x, y = tag.y + 32f + lift + (up - 32f) * 0.5f, x0 = x, y0 = y;      // adın dayanağı alt kenarıdır (kutu 32 birim aşağıda sayılınca ad "Acıktım"ın, "Yeni!" sayacın altında kalıyordu)
+            if (!HudClear.Push(ref x, ref y, hw, hh, _hudRects, Root.rect.width, Root.rect.height) || Mathf.Abs(x - x0) + Mathf.Abs(y - y0) > 280f) { _tagOff.Remove(id); return false; }
+            var to = new Vector2(x - x0, y - y0 + lift); var off = _tagOff.TryGetValue(id, out var was) ? Vector2.Lerp(was, to, 1f - Mathf.Exp(-9f * Time.deltaTime)) : to;
+            _tagOff[id] = off; tag += off; return true;
+        }
+
+        private static bool TagsMeet(RectTransform a, RectTransform b)
+        {
+            var d = a.anchoredPosition - b.anchoredPosition;
+            return Mathf.Abs(d.x) < (a.sizeDelta.x + b.sizeDelta.x) * 0.5f - 12f && Mathf.Abs(d.y) < 60f;
+        }
+
+        /// <summary>Ad, panonun balonunun arkasında mı kalıyor? Öyleyse yazının yarısı okunmaz; balon panoyu zaten gösterir (27 Aralık 2026).</summary>
+        private bool UnderBoard(RectTransform tag)
+        {
+            if (_boardBalloon == null || !_boardBalloon.gameObject.activeSelf) return false;
+            var d = tag.anchoredPosition - _boardBalloon.anchoredPosition;      // ikisinin de dayanağı alt ortası
+            return Mathf.Abs(d.x) < tag.sizeDelta.x * 0.5f + 60f && d.y > -56f && d.y < 146f;
         }
 
         private RectTransform Label(RegionView v)
@@ -295,24 +349,31 @@ namespace Pofi.Screens
                 : v.Spot != null && v.StonesLeft > 0 ? v.Region.Name + " · " + T("map.stones_short", v.StonesLeft)   // Güneş Taşı ile açılır (sis önce kalkar)
                 : v.OnHold ? v.Region.Name + " · " + T("map.soon_short")                          // oyunu beklemede (GameHold)
                 : v.Region.Name + " · Sv " + v.UnlockLevel;
-            Candy.Tag(rt, text, v.Unlocked ? new Color(0.1f, 0.36f, 0.68f, 0.86f) : new Color(0.3f, 0.32f, 0.42f, 0.82f), 30, 64f);
+            GoldKit.PaperTag(rt, text, 64f, 30, !v.Unlocked);      // yırtık kâğıt etiket, kapalı yer soluk (25 Aralık 2026)
             var hasPlay = v.Unlocked && IsPlayPlace(v.Region);
             if (hasPlay)
             {
                 // oyun yerinin üstünde "Oyna!" çağrısı
                 var play = Ui.Rect(rt, "Play", new Vector2(0.5f, 1f), new Vector2(220f, 84f), new Vector2(0f, 56f));
-                var img = play.gameObject.AddComponent<Image>();
-                img.sprite = Ui.Rounded; img.type = Image.Type.Sliced; img.color = Candy.Green; img.raycastTarget = false;
-                var o = play.gameObject.AddComponent<Outline>(); o.effectColor = Color.white; o.effectDistance = new Vector2(4f, -4f);
-                Candy.Caption(play, T("hud.play"), 44, new Vector2(0.5f, 0.5f), new Vector2(220f, 84f));
+                GoldKit.RimCapsule(play, Theme.Hex("#58B63E"), Theme.Hex("#2B7D2A"));
+                GoldKit.Caption(play, T("hud.play"), 84f, 44, new Vector2(0.5f, 0.5f), Vector2.zero);
                 Hover.On(play, 7f, 0.07f);
+                // düğme gibi görünüyor, düğme gibi de çalışır: dokununca arkadaş kapıya yürür ve girer (28 Aralık 2026; eskiden arkadaki nesneye dokunulmuş sayılıyordu)
+                var hit = Ui.Fill(play, "Hit").gameObject.AddComponent<Image>(); hit.color = new Color(1f, 1f, 1f, 0.004f); hit.raycastTarget = true;
+                var pb = play.gameObject.AddComponent<Button>(); pb.targetGraphic = hit; pb.transition = Selectable.Transition.None;
+                pb.onClick.AddListener(() =>
+                {
+                    if (_overview) { _toast.Say(T("map.overview_walk", v.Region.Name)); return; }
+                    if (_cine || _world.Walker == null) return;
+                    Audio.Sfx.Play(Audio.SfxKind.Tap); var (dx, dz) = _terrain.Door(v.Region); GoTo(dx, dz, () => EnterRegion(v));
+                });
             }
             if (v.IsNew)
             {
                 // "Oyna!" baloncuğu varsa onun üstünde (üst üste binip ikisi de okunmuyordu)
                 var badge = Ui.Rect(rt, "New", new Vector2(0.5f, 1f), new Vector2(120f, 50f), new Vector2(0f, hasPlay ? 128f : 26f));
-                Ui.Panel(badge, Th.Danger, 25f).raycastTarget = false;
-                Ui.Label(badge, T("map.new"), Th.Font(26), Color.white, new Vector2(0.5f, 0.5f), new Vector2(120f, 50f), FontStyle.Bold);
+                GoldKit.RimCapsule(badge, Theme.Hex("#E2463C"), Theme.Hex("#A51D1C"), 3f);
+                GoldKit.Caption(badge, T("map.new"), 50f, Th.Font(26), new Vector2(0.5f, 0.5f), Vector2.zero);
                 Hover.On(badge, 5f, 0.08f);
             }
             return rt;
@@ -330,7 +391,7 @@ namespace Pofi.Screens
         {
             if (_cine)
             {
-                pos = _cinePos; look = _cineLook; fov = _cineFov;
+                pos = _cinePos; look = _cineLook; fov = _cineFov; if (_set != null) FilmKeep(_set, pos, ref look, ref fov);
                 return;
             }
             if (_overview || _world.Walker == null)
@@ -368,7 +429,8 @@ namespace Pofi.Screens
             if (CountRole(Role.Look) > 0) _lookHold = LookReturnAfter;
             _backBlend = Mathf.MoveTowards(_backBlend, running && _follow.Back ? 1f : 0f, dt / 0.3f);
             _runBlend = Mathf.MoveTowards(_runBlend, running ? 1f : 0f, Time.deltaTime * 1.5f);
-            var fwd = Quaternion.Euler(0f, _camYaw, 0f) * Vector3.forward;
+            _wallYaw = Mathf.MoveTowards(_wallYaw, w.Swimming || w.Gliding || w.Performing ? 0f : WallSide(p + Vector3.up * (hgt * 0.9f), 5.2f * Mathf.Max(0.85f, scale)), Logic.Island.WallCam.Speed * dt);
+            var fwd = Quaternion.Euler(0f, _camYaw + _wallYaw, 0f) * Vector3.forward;
             _glideBlend = Mathf.MoveTowards(_glideBlend, w.Gliding ? 1f : 0f, dt / (w.Gliding ? 0.7f : 0.45f));
             var gb = Mathf.SmoothStep(0f, 1f, _glideBlend);      // süzülürken görüş açılır, ada ayakların altında kalır
             // durunca yakınlaşır (Okti çocuğa döner), dalarken suya iner
@@ -403,21 +465,27 @@ namespace Pofi.Screens
                 targetPitch = pitch; found = true; break;
             }
             _camPitch = Mathf.Lerp(_camPitch, found ? targetPitch : 42f, 1f - Mathf.Exp(-3f * dt));
-            fwd = Quaternion.Euler(0f, _camYaw, 0f) * Vector3.forward;
+            fwd = Quaternion.Euler(0f, _camYaw + _wallYaw, 0f) * Vector3.forward;
             var dir = Boom(_camPitch, fwd);
             if (CameraBlocked(pivot, dir, dist, out var hitDist)) dist = Mathf.Max(dist * 0.7f, hitDist - 0.3f);
             pos = pivot + dir * dist;
             float fx = pos.x - MapWorld.Origin.x, fz = pos.z - MapWorld.Origin.z;      // kamera ne yere ne suya girer
             var floor = _world.transform.TransformPoint(new Vector3(0f, Mathf.Max(_terrain.Height(fx, fz) + 0.8f, _terrain.WaterLevel(fx, fz) + 0.55f), 0f)).y;
             if (pos.y < floor) pos.y = floor;
+            var sight = pos - pivot; var far = sight.magnitude;      // yar dibinde: arkadaş kayanın ardında kalıyorsa kamera kayanın önüne geçer (28 Aralık 2026)
+            if (far > 1.7f && SightBlocked(pivot, sight / far, far, out var wall)) pos = pivot + sight / far * Mathf.Max(1.6f, wall - 0.3f);
             fov = Mathf.Lerp(52f, 54f, _runBlend) + CamFovAdd + 6f * gb;   // durunca görüş daralmasın (kullanıcı geri bildirimi)
             if (CamLookUp != 0f) look += Vector3.up * CamLookUp;
             // yokuş: tırmanırken bakış yola ve tepeye kalkar, inerken aşağıdaki manzaraya iner (yumuşak; adım adım sallanmaz)
             var ax = p.x - MapWorld.Origin.x + _aheadDir.x * 5f; var az = p.z - MapWorld.Origin.z + _aheadDir.z * 5f;
             var rise = gb > 0f ? 0f : Mathf.Clamp((_terrain.Height(ax, az) - (p.y - _world.transform.position.y)) * 0.32f, -0.9f, 1.3f);
+            if (rise > 0f && !_terrain.LineWalkable(p.x - MapWorld.Origin.x, p.z - MapWorld.Origin.z, ax, az)) rise = 0f;     // önü yar: çıkılacak yol yok, bakış göğe kalkmaz (28 Aralık 2026)
             _rise = Mathf.Lerp(_rise, rise, 1f - Mathf.Exp(-2.2f * dt));
             look += Vector3.up * _rise;
+            // yar dibinde kamera yaklaşınca arkadaş ekranın altından taşıyordu (yalnız başı görünüyordu): ayakları hep karede kalır
+            if (!_overview) look.y = p.y + Logic.Island.FollowCam.KeepFeet(pos.y - p.y, FlatLength(pos - p), look.y - p.y, FlatLength(look - pos), fov);
         }
+        private static float FlatLength(Vector3 v) => Mathf.Sqrt(v.x * v.x + v.z * v.z);
 
         /// <summary>
         /// Kamera (madde 14; kullanıcı 24 Ekim 2026 "önerini uygula" = B: 1,35× uzak, 24° bakış, görüş +4°, bakış noktası +0,4 m —
@@ -458,18 +526,37 @@ namespace Pofi.Screens
 
         /// <summary>Pivot → kamera yönünde görüşü kapatan arazi var mı? Yalnız zemin sayılır: yapılar ve ağaçlar CameraClear ile
         /// solar; pet, adalılar, posta kutusu, parıltı, toplama noktaları sayılmaz.</summary>
+        private static readonly RaycastHit[] _camHits = new RaycastHit[48];
         private static bool CameraBlocked(Vector3 pivot, Vector3 dir, float dist, out float hitDist)
         {
             hitDist = dist;
-            var hits = Physics.SphereCastAll(pivot, 0.35f, dir, dist, ~0, QueryTriggerInteraction.Ignore);
+            var n = Physics.SphereCastNonAlloc(pivot, 0.35f, dir, _camHits, dist, ~0, QueryTriggerInteraction.Ignore);   // her karede: bellek ayırmaz
             var blocked = false;
-            foreach (var h in hits)
+            for (var i = 0; i < n; i++)
             {
+                var h = _camHits[i];
                 if (h.collider.gameObject.name != "ground") continue;
                 if (h.distance <= 0f) continue;                                   // pivot zaten içindeyse (kapı önü) sayma
                 if (h.distance < hitDist) hitDist = h.distance;
                 blocked = true;
             }
+            return blocked;
+        }
+
+        private float _wallYaw, _wallFar; private Vector3 _wallFrom; private System.Func<float, float> _wallRoom;
+
+        /// <summary>Sırtı kayaya dayalı arkadaşta kamera kayanın içine girmez, açık yana kayar (<see cref="Logic.Island.WallCam"/>).</summary>
+        private float WallSide(Vector3 from, float far)
+        {
+            _wallFrom = from; _wallFar = far;
+            _wallRoom ??= turn => { SightBlocked(_wallFrom, Boom(_camPitch, Quaternion.Euler(0f, _camYaw + turn, 0f) * Vector3.forward), _wallFar, out var room); return room; };
+            return Logic.Island.WallCam.Side(_wallRoom, _wallYaw);
+        }
+
+        private static bool SightBlocked(Vector3 from, Vector3 dir, float dist, out float hitDist)
+        {
+            hitDist = dist; var n = Physics.RaycastNonAlloc(from, dir, _camHits, dist, ~0, QueryTriggerInteraction.Ignore); var blocked = false;
+            for (var i = 0; i < n; i++) if (_camHits[i].collider.gameObject.name == "ground" && _camHits[i].distance < hitDist) { hitDist = _camHits[i].distance; blocked = true; }
             return blocked;
         }
 
@@ -495,18 +582,19 @@ namespace Pofi.Screens
         private void Update()
         {
             if (!_built) return;
+            World.ViewCare.Tick();
             // hikâye sahnesi ve sis kalkışı sırasında adanın arayüzü (göstergeler, yer adları, baloncuklar, ipucu) çekilir; bitince geri gelir
             if (_rootGroup == null) { _rootGroup = Root.gameObject.GetComponent<CanvasGroup>(); if (_rootGroup == null) _rootGroup = Root.gameObject.AddComponent<CanvasGroup>(); }
             var hide = StoryPlayer.Playing || _cine;
             _rootGroup.alpha = Mathf.MoveTowards(_rootGroup.alpha, hide ? 0f : 1f, Time.unscaledDeltaTime * 5f);
             _rootGroup.blocksRaycasts = !hide;
-            if (!_cine) HandleInput();
+            if (!hide) HandleInput(); else if (_fingers.Count > 0) DropFingers();      // sahne başlarken basılı joystick Okti'yi yürütmeye devam etmesin
             // dokunma başka ekran açtıysa (ör. pete dokun → Dolap) bu karede kamerayı geri çekme: dolapta pet görünmüyordu
             if (!gameObject.activeInHierarchy) return;
             if (_set != null)
             {
                 // hikâye filmi: Okti başka yere götürülmüş olabilir; toplama, akış, keşif ve göstergeler sahne bitene kadar bakmaz
-                FilmTick(Time.deltaTime); UpdateHaze(1f);
+                if (_path != null) _path.Vanish(); FilmTick(Time.deltaTime); UpdateHaze(1f);
                 TargetCamera(out var fp, out var fl, out var ff); FilmCamera(ref fp, ff);
                 _camPos = Vector3.SmoothDamp(_camPos, fp, ref _camVel, 0.16f); _camLook = Vector3.SmoothDamp(_camLook, fl, ref _lookVel, 0.12f);
                 ApplyCamera(ff); return;
@@ -528,8 +616,9 @@ namespace Pofi.Screens
             ApplyCamera(fov);
 
             var cam = App.Stage.Camera;
-            var scale = Root.rect.width / Mathf.Max(1f, Screen.width);
+            var ui = new UiFrame(Root);
             var petPos = _world.Walker != null ? _world.Walker.transform.position : _camLook;
+            _tags.Clear(); MapRects();
             foreach (var kv in _labels)
             {
                 var t = _world.Regions[kv.Key];
@@ -537,21 +626,46 @@ namespace Pofi.Screens
                 var lh = _world.LabelHeights.TryGetValue(kv.Key, out var hh) ? hh : 1.5f;
                 if (!_overview) lh = Mathf.Min(lh, 3.4f);   // yakın kamerada etiket kadrajda kalsın (kapı üstü)
                 var sp = cam.WorldToScreenPoint(t.position + Vector3.up * lh);
-                kv.Value.gameObject.SetActive(near && sp.z > 0f);
                 // üst şeritteki göstergelerin altında kalmaz: ad (ve üstündeki "Oyna!", "Yeni!") şeridin altına iner
-                var room = 218f + 64f + (kv.Value.Find("New") != null ? 154f : kv.Value.Find("Play") != null ? 100f : 0f);
-                kv.Value.anchoredPosition = new Vector2(sp.x * scale, _overview ? sp.y * scale : Mathf.Min(sp.y * scale, Root.rect.height - room));
+                var room = LabelRoom(ui.X(sp.x), kv.Value.sizeDelta.x * 0.5f) + (kv.Value.Find("New") != null ? 154f : kv.Value.Find("Play") != null ? 100f : 0f);
+                var tag = new Vector2(ui.X(sp.x), _overview ? ui.Y(sp.y) : Mathf.Min(ui.Y(sp.y), Root.rect.height - room)); var fits = !_overview || OnMap(ref tag, kv.Value.sizeDelta.x, 64f + (kv.Value.Find("New") != null ? 154f : kv.Value.Find("Play") != null ? 100f : 0f));
+                if (!_overview)      // kenarda yarısı kesik durmaz: yeri görünüyorsa içeri kayar, görünmüyorsa kalkar
+                {
+                    var wide = Root.rect.width; var half = Mathf.Min(kv.Value.sizeDelta.x * 0.5f + 16f, wide * 0.5f); fits = tag.x > 0f && tag.x < wide; tag.x = Mathf.Clamp(tag.x, half, wide - half);
+                }
+                if (!_overview && fits && near && sp.z > 0f) fits = ClearTag(kv.Key, kv.Value, ref tag); else _tagOff.Remove(kv.Key);
+                kv.Value.anchoredPosition = tag;
+                _tags.Add((kv.Value, sp.z, near && sp.z > 0f && fits));
+            }
+            // iki yerin adı üst üste binerse yakındaki kalır (dükkânın adı arkadaki festivalinkiyle karışıyordu; 26 Aralık 2026)
+            // yakından uzağa: ad yalnız GÖRÜNEN bir adla çakışırsa kalkar (gizlenen ad başkasını gizlemez)
+            if (!_overview) _tags.Sort(TagNear);
+            for (var i = 0; i < _tags.Count; i++)
+            {
+                var (rt, z, on) = _tags[i]; var show = on;
+                if (show && !_overview && UnderBoard(rt)) { show = false; _tags[i] = (rt, z, false); }
+                if (show && !_overview)
+                    for (var j = 0; j < i; j++)
+                        if (_tags[j].on && TagsMeet(rt, _tags[j].rt)) { show = false; _tags[i] = (rt, z, false); break; }
+                if (rt.gameObject.activeSelf != show) rt.gameObject.SetActive(show);
             }
             foreach (var (rt, at) in _places)
             {
                 var sp = cam.WorldToScreenPoint(at);
-                rt.gameObject.SetActive(_overview && sp.z > 0f);
-                rt.anchoredPosition = new Vector2(sp.x * scale, sp.y * scale);
+                var tag = new Vector2(ui.X(sp.x), ui.Y(sp.y)); var on = _overview && sp.z > 0f && OnMap(ref tag, rt.sizeDelta.x, rt.sizeDelta.y);
+                if (rt.gameObject.activeSelf != on) rt.gameObject.SetActive(on);
+                rt.anchoredPosition = tag;
             }
-            UpdateHereMarker(cam, scale);
-            UpdateMapPin(cam, scale);
-            UpdateStoneBeacon(cam, scale, Time.deltaTime);
-            UpdateBoardBalloon(cam, scale, petPos);
+            UpdateHereMarker(cam, ui);
+            UpdateMapPin(cam, ui);
+            if (_mailbox != null)
+            {
+                var sp = cam.WorldToScreenPoint(_mailbox.transform.position + Vector3.up * 2.2f); var over = false;
+                if (sp.z > 0f && _mailWrap != null && _mailWrap.gameObject.activeInHierarchy) { var r = TouchRoom.On(_mailWrap); var room = r.width * (_mailbox.Covered ? 1.3f : 1.05f); over = Mathf.Abs(sp.x - r.center.x) < room && Mathf.Abs(sp.y - r.center.y) < room; }
+                _mailbox.Covered = over;
+            }
+            UpdateStoneBeacon(cam, ui, Time.deltaTime);
+            UpdateBoardBalloon(cam, ui, petPos);
             UpdateMaviNews();
             UpdatePushOffer(Time.deltaTime);   // çocuğa bildirim daveti (K7 B)
             UpdateFriendArrival(Time.deltaTime);   // onaylı maceralarla gelen arkadaş (24 Aralık 2026)
@@ -561,9 +675,17 @@ namespace Pofi.Screens
 
         // ------------------------------------------------------------------ dokunma
 
+#if POFI_SIM
+        /// <summary>Deneme parmağı (<c>parmak</c> komutu): ada dokunuşu arayüz olaylarından değil buradan okur.</summary>
+        public static Vector2? SimPos;
+#endif
+
         private void HandleInput()
         {
             _alive.Clear();
+#if POFI_SIM
+            if (SimPos is { } sim) { const int simId = 77; if (_fingers.ContainsKey(simId)) FingerMove(simId, sim); else FingerDown(simId, sim, false); _alive.Add(simId); }
+#endif
             if (Input.touchCount > 0)
             {
                 _lastTouch = Time.unscaledTime;
@@ -587,17 +709,21 @@ namespace Pofi.Screens
             }
             // iPhone Safari parmak kalkınca "bitti" olayını bazen kaybediyor: ekranda olmayan parmakları bırak
             // (yoksa joystick takılı kalıp pet haritanın sonuna kadar yürüyordu)
-            if (_fingers.Count > _alive.Count)
+            if (_fingers.Count > 0)   // sayılar eşitken de bakılır: kaybolan parmağın yerine yenisi gelmiş olabilir
             {
                 _stale.Clear();
                 foreach (var id in _fingers.Keys) if (!_alive.Contains(id)) _stale.Add(id);
-                foreach (var id in _stale) FingerUp(id, _fingers[id].Last, true);
+                foreach (var id in _stale) if (_fingers.TryGetValue(id, out var gone)) FingerUp(id, gone.Last, true);
             }
             if (_stickFinger == int.MinValue && _world.Walker != null && _world.Walker.Steering) EndStick();
         }
 
+        /// <summary>Basılı parmaklar bırakılmış sayılır (dokunma sayılmaz).</summary>
+        private void DropFingers() { _fingers.Clear(); _stickFinger = int.MinValue; EndStick(); }
+
         private void FingerDown(int id, Vector2 pos, bool overUi)
         {
+            if (_fingers.ContainsKey(id)) FingerUp(id, pos, true);      // bırakma olayı kaybolmuş, aynı numarayla yeni dokunuş gelmiş
             if (overUi) return;
             var role = _overview ? Role.Pan
                 : _world.Walker != null && _stickFinger == int.MinValue ? Role.Stick : Role.Tap;
@@ -613,7 +739,7 @@ namespace Pofi.Screens
                 }
             }
             _fingers[id] = new Finger { Press = pos, Last = pos, Role = role };
-            if (role == Role.Stick) { _stickFinger = id; _press = pos; _moved = false; _stickYaw = _camYaw; _stickStart = Time.unscaledTime; }
+            if (role == Role.Stick) { _stickFinger = id; _press = pos; _moved = false; _stickYaw = _camYaw + _wallYaw; _stickStart = Time.unscaledTime; }
         }
 
         private void FingerMove(int id, Vector2 pos)
@@ -635,7 +761,7 @@ namespace Pofi.Screens
                     else if ((pos - f.Press).magnitude > Screen.height * 0.06f && _stickFinger == int.MinValue)
                     {
                         // Okti'den kaydı: bu parmak joystick olur (yürü)
-                        f.Role = Role.Stick; _stickFinger = id; _press = f.Press; _moved = false; _stickYaw = _camYaw; _stickStart = Time.unscaledTime;
+                        f.Role = Role.Stick; _stickFinger = id; _press = f.Press; _moved = false; _stickYaw = _camYaw + _wallYaw; _stickStart = Time.unscaledTime;
                         HandleStick(pos);
                     }
                     break;
@@ -682,6 +808,7 @@ namespace Pofi.Screens
             // Harita (kuşbakışı) yalnız bakmak için (kullanıcı, 24 Ekim 2026: "dokunduğum yere karakter kendiliğinden gidiyor,
             // bunu kaldır; bir yere gitmek için yürüyecek"): dokunulan yerin adı söylenir, Okti yürümez.
             if (_overview) { TapOverview(ray); return; }
+            if (OnBoat(screen, ray)) { TapVoyage(_boat.parent.gameObject); return; }      // kıyıdaki keşif teknesi: arkadaşın yanından görünen yerine dokunuldu
             // GB21-6: Okti'nin görünen alanına dokunuş her zaman Okti'ye (çarpışma kutusu ıskalasa da menü açılır, Okti yürümez)
             if (OnPetBody(screen))
             {
@@ -711,12 +838,7 @@ namespace Pofi.Screens
             if (go.name == "gather_site") { TapSite(); return; }
             if (go.name.StartsWith("gather_") && int.TryParse(go.name.Substring("gather_".Length), out var gi)) { TapNode(gi); return; }
             if (go.name == "voyage") { TapVoyage(go); return; }
-            if (go.name == "mailbox")
-            {
-                var spot = _world.Local(go.transform.position);
-                GoTo(spot.x, spot.y, () => { Audio.Sfx.Play(Audio.SfxKind.Pop); App.Open(AppPage.Mail); });
-                return;
-            }
+            if (go.name == "mailbox") { TapMailbox(); return; }
             if (go.name.StartsWith("surprise_"))
             {
                 var spot = _world.Local(go.transform.position);
@@ -767,7 +889,7 @@ namespace Pofi.Screens
 
         private string LockedText(RegionView v) =>
             v.Spot != null && v.StonesLeft > 0 ? T("map.locked_stones", v.Region.Name, v.StonesLeft)
-            : v.OnHold ? T("map.soon", v.Region.Name) : T("map.locked", v.Region.Name, v.UnlockLevel);
+            : v.OnHold ? T("map.soon", v.Region.Name) : T("map.locked", v.Region.Name, Logic.Core.TurkishSuffix.Locative(v.UnlockLevel));
 
         // ------------------------------------------------------------------ H4 adalı istekleri (23 Ekim 2026)
         // Günde en çok bir yeni istek, aynı anda en çok iki; süre dolmaz. İstek, adalının yerinin (dükkân, ev, bahçe, iskele) kapısında
@@ -827,7 +949,7 @@ namespace Pofi.Screens
         {
             if (_reqBubbles.Count == 0) return;
             var cam = App.Stage.Camera;
-            var k = Root.rect.width / Mathf.Max(1f, Screen.width);
+            var ui = new UiFrame(Root);
             var pet = _world.Walker != null ? _world.Walker.transform.position : Vector3.zero;
             foreach (var (rid, b, at0) in _reqBubbles)
             {
@@ -835,8 +957,83 @@ namespace Pofi.Screens
                 var at = _reqAnchor.TryGetValue(rid, out var an) && an.T != null ? an.T.position + Vector3.up * an.H : at0;
                 var sp = cam.WorldToScreenPoint(at);
                 var show = !_overview && !_cine && sp.z > 0f && Vector3.Distance(at, pet) < 40f;
+                var p = new Vector2(ui.X(sp.x), ui.Y(sp.y));
+                if (show && p.x > -70f && p.x < Root.rect.width + 70f && p.y > -70f && p.y < Root.rect.height + 70f) show = ClearOfHud(ref p, 80f);      // baloncuk + ünlemi
                 if (b.gameObject.activeSelf != show) b.gameObject.SetActive(show);
-                if (show) ((RectTransform)b.transform).anchoredPosition = new Vector2(sp.x * k, sp.y * k);
+                if (show) ((RectTransform)b.transform).anchoredPosition = p;
+            }
+        }
+
+        private readonly List<HudRect> _hudRects = new List<HudRect>();
+        private float _hudRectsAt = -1f;
+        private static readonly Vector3[] Corners = new Vector3[4];
+
+        /// <summary>Adaya bağlı baloncuk göstergelerin altına girmez, yanına kayar (<see cref="HudClear"/>); yer yoksa false.</summary>
+        private bool ClearOfHud(ref Vector2 p, float half)
+        {
+            HudRects(); float x = p.x, y = p.y; var ok = HudClear.Push(ref x, ref y, half, _hudRects, Root.rect.width, Root.rect.height); p = new Vector2(x, y); return ok;
+        }
+
+        private readonly List<HudRect> _mapRects = new List<HudRect>();
+
+        /// <summary>Haritada göstergeler ve imler: yer adları bunların altında kalmaz (27 Aralık 2026: "Mağara", "Tapınak", "Çam Ormanı" göstergenin, "Maceralar" pano iminin arkasındaydı).</summary>
+        private void MapRects()
+        {
+            _mapRects.Clear(); if (!_overview) return;
+            HudRects(); _mapRects.AddRange(_hudRects);
+            void Mark(RectTransform r, float half, float y0, float y1) { if (r != null && r.gameObject.activeSelf) { var a = r.anchoredPosition; _mapRects.Add(new HudRect(a.x - half, a.y + y0, a.x + half, a.y + y1)); } }
+            Mark(_here, 62f, 0f, 210f); Mark(_pin, 66f, 0f, 230f); Mark(_edge, 62f, -62f, 62f); Mark(_boardBalloon, 66f, -10f, 150f);
+        }
+
+        /// <summary>Haritadaki ad göstergenin ya da imin yanına kayar; yeri belli olmayacak kadar uzağa kayacaksa o an görünmez (harita sürüklenince gelir).</summary>
+        private bool OnMap(ref Vector2 p, float width, float height)
+        {
+            float hw = width * 0.5f, hh = height * 0.5f, x = p.x, y = p.y + hh, w = Root.rect.width, h = Root.rect.height;
+            if (x + hw < 0f || x - hw > w || y + hh < 0f || y - hh > h) return true;
+            x = HudClear.Keep(x, hw, w);      // kenardaki yerin adı kesilmez, kamera adasının altına girmez
+            if (HudClear.Free(x, y, hw, hh, _mapRects)) { p.x = x; return true; }
+            if (!HudClear.Push(ref x, ref y, hw, hh, _mapRects, w, h)) return false;
+            var to = new Vector2(x, y - hh); if ((to - p).sqrMagnitude > 150f * 150f) return false;
+            p = to; return true;
+        }
+
+        /// <summary>Arayüz parçasının tuvaldeki yeri (sol alt köşeden).</summary>
+        private HudRect RectOn(RectTransform r)
+        {
+            r.GetWorldCorners(Corners); var a = Root.InverseTransformPoint(Corners[0]); var b = Root.InverseTransformPoint(Corners[2]); var o = Root.rect.min;
+            return new HudRect(Mathf.Min(a.x, b.x) - o.x, Mathf.Min(a.y, b.y) - o.y, Mathf.Max(a.x, b.x) - o.x, Mathf.Max(a.y, b.y) - o.y);
+        }
+
+        private static readonly Vector2 DotShift = new Vector2(-10f, -22f);
+        private HudRect _petBox; private int _petBoxAt = -1;
+
+        /// <summary>Arkadaşın tuvalde kapladığı yer (karede bir kez; kuyruk ve açık kol payı düşülür).</summary>
+        private HudRect PetBox()
+        {
+            if (_petBoxAt == Time.frameCount) return _petBox;
+            _petBoxAt = Time.frameCount; var r = PetScreenRect(); if (r.width <= 0f) return _petBox = default;
+            var ui = new UiFrame(Root); var cut = r.width * 0.16f; return _petBox = new HudRect(ui.X(r.xMin + cut), ui.Y(r.yMin), ui.X(r.xMax - cut), ui.Y(r.yMax - r.height * 0.07f));
+        }
+
+        /// <summary>Yer adının üstündeki düğmelerle birlikte kapladığı yer.</summary>
+        private HudRect TagBox(RectTransform tag)
+        {
+            var r = RectOn(tag); var up = TagTop(tag) - 32f; if (up <= 0f) return r;
+            var mid = (r.X0 + r.X1) * 0.5f; return new HudRect(Mathf.Min(r.X0, mid - 110f), r.Y0, Mathf.Max(r.X1, mid + 110f), r.Y1 + up);
+        }
+
+        private void HudRects()
+        {
+            if (Time.unscaledTime - _hudRectsAt > 0.25f || _hudRectsAt < 0f)
+            {
+                _hudRectsAt = Time.unscaledTime; _hudRects.Clear();
+                void Add(RectTransform r)
+                {
+                    if (r == null || !r.gameObject.activeInHierarchy) return;
+                    _hudRects.Add(RectOn(r));
+                }
+                if (_prof != null) { Add(_prof.Ring); Add(_prof.XpBar); if (_hideT < 0.5f) Add(_prof.Detail); }
+                Add(_curRow); Add(_hutChip); Add(_needChip); foreach (var w in _hudShrink) if (w != null && w.gameObject.activeInHierarchy) { var b = RectOn(w); _hudRects.Add(new HudRect(b.X0, b.Y0 - 48f, b.X1, b.Y1)); }      // altındaki yazısıyla birlikte ("Görev" yazısı yer adının üstüne biniyordu)
             }
         }
 
@@ -896,7 +1093,7 @@ namespace Pofi.Screens
         private System.Collections.IEnumerator StoryCheck()
         {
             _storyBusy = true;
-            do { _storyAgain = false; yield return StoryCheckRun(); } while (_storyAgain);
+            do { _storyAgain = false; yield return Guarded.Run(StoryCheckRun(), e => { Debug.LogException(e); SceneOff(); }); } while (_storyAgain);
             _storyBusy = false;
         }
 
@@ -911,7 +1108,7 @@ namespace Pofi.Screens
             var quiet = 0;
             for (var n = 0; n < 2; n++)
             {
-                while (_cine || (_world.Walker != null && _world.Walker.Hop.Air) || StoryPlayer.Playing || OysterMoment.Showing || App.Overlay.transform.Find("LevelUp") != null) yield return new WaitForSeconds(0.5f);
+                while (_cine || (_world.Walker != null && _world.Walker.Hop.Air) || StoryPlayer.Playing || OysterMoment.Showing || GrowUpCard.Showing || App.Overlay.transform.Find("LevelUp") != null) yield return new WaitForSeconds(0.5f);
                 var scene = Logic.Story.StoryDirector.Next(book, st, App.Level, spots, StoryCount, Day);
                 if (scene == null) yield break;
                 var finished = !scene.Side && !book.ChapterDone(st, scene.Chapter);
@@ -925,12 +1122,12 @@ namespace Pofi.Screens
                     n = -1; yield return new WaitForSeconds(4.5f); continue;
                 }
                 var done = false;
-                if (_world.Walker != null) _world.Walker.Steer(Vector2.zero);
+                if (_world.Walker != null) { _world.Walker.Steer(Vector2.zero); _world.Walker.Stop(); }   // yoldaki varış işi (kapı, posta) sahnenin ortasında açılmasın
                 // bölüm açılışı (seviye, giriş ya da olayla gelen "_open") sinema; diğerleri adada konuşma
                 var cinema = scene.Trigger == Logic.Story.StoryDirector.Level || scene.Trigger == Logic.Story.StoryDirector.Intro || scene.Id.EndsWith("_open") || scene.Id == Logic.Story.StoryScenes.Rain;
                 var mode = cinema ? StoryPlayer.Mode.Cinema : StoryPlayer.Mode.Island;
                 var script = scene.Side ? null : Film.For(scene.Id);   // ana hikâye film gibi oynar; yer bulunamazsa eski görünüm
-                if (script != null) yield return FilmRun(scene, script, ok => done = ok);
+                if (script != null) yield return SafeFilm(scene, script, ok => done = ok);
                 if (!done)
                 StoryPlayer.Play(App.Overlay.transform, Th, book, scene, mode, Th.Band, App.State.PetName, App.State.PetId, T("story.go"), T("story.skip"), () => done = true);
                 while (!done) yield return null;
@@ -958,13 +1155,15 @@ namespace Pofi.Screens
             return FogLift(v.Region.Id, v.Region.X, v.Region.Z, v.Region.Size, done);
         }
 
+        private System.Collections.IEnumerator FogLift(string fogKey, float cx, float cz, float size, System.Action done) => SafeScene(d => FogLiftScene(fogKey, cx, cz, size, d), done);
+
         private static System.Collections.IEnumerator Empty() { yield break; }
 
         /// <summary>
         /// Sis kalkış sahnesi (GB19: bölge ya da kulübe yeri gibi bölge olmayan nokta). <paramref name="fogKey"/>: MapWorld.Fog anahtarı
         /// (bölge kimliği ya da sun_spots "region"); aynı anahtarda bölge modeli varsa gri renk açılır.
         /// </summary>
-        private System.Collections.IEnumerator FogLift(string fogKey, float cx, float cz, float size, System.Action done)
+        private System.Collections.IEnumerator FogLiftScene(string fogKey, float cx, float cz, float size, System.Action done)
         {
             if (_world.Walker == null) { done?.Invoke(); yield break; }
             _cine = true;
@@ -1028,6 +1227,7 @@ namespace Pofi.Screens
             var clouds = new List<(Transform T, Vector3 P, Vector3 S)>();
             if (fog != null && bank == null) foreach (Transform cl in fog) clouds.Add((cl, cl.localPosition, cl.localScale));
             var region = _world.Regions.TryGetValue(fogKey, out var rt) ? rt : null;
+            var cheered = false;
             var mpb = new MaterialPropertyBlock();
             var rends = region != null ? region.GetComponentsInChildren<Renderer>(true) : new Renderer[0];
             for (var t = 0f; t < 1f; t += Time.deltaTime / 2.2f)
@@ -1058,7 +1258,7 @@ namespace Pofi.Screens
                 // gri bölge renklenir
                 mpb.SetColor("_BaseColor", Color.Lerp(new Color(0.62f, 0.64f, 0.72f), Color.white, e));
                 foreach (var r in rends) if (r != null) r.SetPropertyBlock(mpb);
-                if (t > 0.35f && t - Time.deltaTime / 1.6f <= 0.35f) { _world.Walker.Cheer(); Audio.Sfx.Play(Audio.SfxKind.Success); }
+                if (t > 0.35f && !cheered) { cheered = true; _world.Walker.Cheer(); Audio.Sfx.Play(Audio.SfxKind.Success); }
                 yield return null;
             }
             if (fog != null) Destroy(fog.gameObject);
@@ -1088,7 +1288,7 @@ namespace Pofi.Screens
         public bool PlayGrowUp(Logic.Progression.GrowthStage stage, System.Action done)
         {
             if (!_built || _world == null || _world.Walker == null || !gameObject.activeInHierarchy) return false;
-            StartCoroutine(GrowUp(stage, done));
+            StartCoroutine(SafeScene(d => GrowUp(stage, d), done));
             return true;
         }
 
@@ -1119,11 +1319,11 @@ namespace Pofi.Screens
             // eski Okti döner, altında altın ışık büyür
             if (!w.Show("dance2")) w.Cheer();
             Audio.Sfx.Play(Audio.SfxKind.Chime);
-            var glow = GainFx.Glow(_world.transform, GainFx.StoneColor, 1f, false);
+            var glow = GainFx.Glow(_world.transform, GainFx.StoneColor, 1f, false); _growGlow = glow;
             glow.position = p + Vector3.up * hgt * 0.5f;
             for (var t = 0f; t < 1f; t += Time.deltaTime / 1.3f) { glow.localScale = Vector3.one * Mathf.Lerp(0.3f, hgt * 2.2f, t * t); yield return null; }
             // beyaz parlama; en parlak anda yeni evrenin modeli
-            var flash = Ui.Fill(App.Overlay.transform, "GrowFlash");
+            var flash = Ui.Fill(App.Overlay.transform, "GrowFlash"); OwnedBy.Set(flash, this);
             var fi = flash.gameObject.AddComponent<Image>(); fi.color = new Color(1f, 0.98f, 0.9f, 0f); fi.raycastTarget = true;
             for (var t = 0f; t < 1f; t += Time.deltaTime / 0.25f) { fi.color = new Color(1f, 0.98f, 0.9f, t * 0.95f); yield return null; }
             var pos = w.Hop.Air ? w.SafeSpot : w.Position; var yaw = w.Heading;
@@ -1141,12 +1341,14 @@ namespace Pofi.Screens
             // konfeti + bilgi kartı; kapanana kadar Okti dans etmeye devam eder
             var closed = false;
             GrowUpCard.Show(App, stage, () => closed = true);
-            var again = 0f;
-            while (!closed)
-            {
-                if ((again += Time.deltaTime) > 4.5f && _world.Walker != null) { again = 0f; _world.Walker.Celebrate(); }
-                yield return null;
-            }
+            // kartın ortasında arkadaşın kendisi var: arkasında ikinci bir kopyası görünmesin (27 Aralık 2026)
+            for (var t = 0f; t < 0.6f && !closed; t += Time.deltaTime) yield return null;
+            var hidden = _growHidden; hidden.Clear();
+            if (_world.Walker != null) foreach (var r in _world.Walker.GetComponentsInChildren<Renderer>()) if (r.enabled) { r.enabled = false; hidden.Add(r); }
+            while (!closed) yield return null;
+            foreach (var r in hidden) if (r != null) r.enabled = true;
+            hidden.Clear();
+            if (_world.Walker != null) _world.Walker.Celebrate();
             for (var t = 0f; t < 1f; t += Time.deltaTime / 0.4f)
             {
                 foreach (var b in bars) b.sizeDelta = new Vector2(0f, Mathf.Lerp(96f, 0f, t));
@@ -1164,7 +1366,7 @@ namespace Pofi.Screens
             var b = Ui.Rect(Root, top ? "BarTop" : "BarBottom", new Vector2(0.5f, top ? 1f : 0f), Vector2.zero);
             b.anchorMin = new Vector2(0f, top ? 1f : 0f); b.anchorMax = new Vector2(1f, top ? 1f : 0f);
             b.pivot = new Vector2(0.5f, top ? 1f : 0f); b.anchoredPosition = Vector2.zero; b.sizeDelta = Vector2.zero;
-            var img = b.gameObject.AddComponent<Image>(); img.color = Color.black; img.raycastTarget = true;
+            var img = b.gameObject.AddComponent<Image>(); img.color = Color.black; img.raycastTarget = true; Bleed.Edge(img, top);
             b.gameObject.AddComponent<CanvasGroup>().ignoreParentGroups = true;   // ada arayüzü çekilirken bantlar görünür kalır
             return b;
         }
@@ -1176,6 +1378,8 @@ namespace Pofi.Screens
         private readonly List<(Button B, Vector2 Off)> _careBubbles = new List<(Button, Vector2)>();
         private float _careFor;
         private Button _needBubble;
+        private Vector2 _needOff;
+        private readonly List<HudRect> _needRects = new List<HudRect>();
         private Image _needIcon;
         private Logic.Pet.StatKind? _need;
         private float _needCheck;
@@ -1209,7 +1413,7 @@ namespace Pofi.Screens
             // + seçili gösterge çerçevesi (GoldKit.Icon3D), yeşil kurdele etiket — HUD düğmeleriyle aynı dil
             void Add(string icon, string label, string extrude, Vector2 off, System.Action act)
             {
-                var (b, _, _) = GoldKit.Icon3D(_gLayer, icon, 138f, Vector2.zero, Vector2.zero, Theme.Hex(extrude), () => act(), label, GoldKit.Tone.Green, _careBubbles.Count * 0.4f, "round");
+                var (b, _, _) = GoldKit.Icon3D(_gLayer, icon, 138f, Vector2.zero, Vector2.zero, Theme.Hex(extrude), () => act(), label, GoldKit.Tone.Green, _careBubbles.Count * 0.4f, "act_base");
                 _careBubbles.Add((b, off));
             }
         }
@@ -1226,7 +1430,7 @@ namespace Pofi.Screens
         private void StartPlay(PlayToy? toy, bool moved = false)
         {
             var w = _world.Walker;
-            if (_play != null || _cine || w == null || StoryPlayer.Playing) return;
+            if (_play != null || _cine || _overview || w == null || StoryPlayer.Playing) return;
             if (w.Hop.Air) { if (!_playWait) { _playWait = true; w.Steer(Vector2.zero); StartCoroutine(PlayWhenLanded(toy, moved)); } return; }      // önce insin
             if (!App.PlayRhythm.Ready(App.UtcNow))
             {
@@ -1355,9 +1559,9 @@ namespace Pofi.Screens
             if ((_careFor -= Time.deltaTime) <= 0f || _overview || _cine || _world.Walker == null || _world.Walker.Moving) { HideCare(); return; }
             var sp = App.Stage.Camera.WorldToScreenPoint(PetHeadWorld);
             if (sp.z <= 0f) return;
-            var k = Root.rect.width / Mathf.Max(1f, Screen.width);
-            var low = Mathf.Min(sp.y * k, Root.rect.height - 125f - 330f);      // yamaçta Okti yukarıdayken baloncuklar üst göstergelerin altına girmesin
-            foreach (var (b, off) in _careBubbles) ((RectTransform)b.transform).anchoredPosition = new Vector2(Mathf.Clamp(sp.x * k, 330f, Root.rect.width - 330f), low) + off;
+            var ui = new UiFrame(Root);
+            var low = Mathf.Min(ui.Y(sp.y), Root.rect.height - 125f - 330f);      // yamaçta Okti yukarıdayken baloncuklar üst göstergelerin altına girmesin
+            foreach (var (b, off) in _careBubbles) ((RectTransform)b.transform).anchoredPosition = new Vector2(Mathf.Clamp(ui.X(sp.x), 330f, Root.rect.width - 330f), low) + off;
         }
 
         /// <summary>G1: en düşük bakım göstergesi (tokluk, temizlik) eşiğin altındaysa başının üstünde düşünce baloncuğu.</summary>
@@ -1388,7 +1592,7 @@ namespace Pofi.Screens
                             for (var i = 0; i < 2; i++)
                             {
                                 var dot = Ui.Rect(_needBubble.transform, "Dot", new Vector2(0.2f, 0f), new Vector2(i == 0 ? 30f : 18f, i == 0 ? 30f : 18f), new Vector2(-14f - i * 22f, -12f - i * 26f));
-                                Ui.Panel(dot, Color.white, 15f).raycastTarget = false;
+                                Ui.Panel(dot, new Color(1f, 0.97f, 0.88f), 15f).raycastTarget = false;
                             }
                             _needIcon = _needBubble.transform.Find("Icon food_apple")?.GetComponent<Image>();
                         }
@@ -1399,12 +1603,22 @@ namespace Pofi.Screens
             }
             var show = _need != null && !_overview && !_cine && _tray == null && (_careBubbles.Count == 0 || !_careBubbles[0].B.gameObject.activeSelf);
             if (_needBubble == null) return;
-            if (_needBubble.gameObject.activeSelf != show) _needBubble.gameObject.SetActive(show);
+            var fresh = !_needBubble.gameObject.activeSelf; if (fresh == show) _needBubble.gameObject.SetActive(show);
             if (!show) return;
-            var sp = App.Stage.Camera.WorldToScreenPoint(PetHeadWorld + Vector3.up * 0.35f);
+            var w = _world.Walker.transform; var sp = App.Stage.Camera.WorldToScreenPoint(w.position + Vector3.up * (PetModels.RealHeight * w.localScale.y + 0.1f));
             if (sp.z <= 0f) return;
-            var k = Root.rect.width / Mathf.Max(1f, Screen.width);
-            ((RectTransform)_needBubble.transform).anchoredPosition = new Vector2(sp.x * k + 110f, sp.y * k + 40f);
+            // düşünce baloncuğu başın hemen üstünde durur; sayaçların ve yer adının üstüne binmez, yanına kayar (iPad, 28 Aralık 2026: Güneş Taşı sayacının arkasında kalıyordu)
+            var ui = new UiFrame(Root); var at = new Vector2(ui.X(sp.x) + 104f, ui.Y(sp.y) + 96f); var to = at;
+            HudRects(); _needRects.Clear(); _needRects.AddRange(_hudRects); foreach (var (rt, _, on) in _tags) if (on && rt != null && rt.gameObject.activeInHierarchy) _needRects.Add(TagBox(rt));
+            // panonun, isteğin ve toplanacak şeyin baloncuğunun üstüne de binmez (28 Aralık 2026)
+            void Also(Component b) { if (b != null && b.gameObject.activeInHierarchy) _needRects.Add(RectOn((RectTransform)b.transform)); }
+            Also(_boardBalloon); foreach (var q in _reqBubbles) Also(q.B); foreach (var g in _gBubbles.Values) Also(g);
+            // yukarıda yer yoksa baloncuk aşağı iner ama noktaları arkadaşın yüzüne düşmez, yanına geçer (28 Aralık 2026)
+            var face = PetBox(); if (face.X1 > face.X0) _needRects.Add(new HudRect(face.X0, Mathf.Lerp(face.Y0, face.Y1, 0.45f), face.X1, face.Y1 - 6f));
+            // kutuya düşünce noktaları da girer (sol altta): noktalar "Oyna!" yazısının üstüne düşüyordu (28 Aralık 2026)
+            to += DotShift; var clear = HudClear.Push(ref to.x, ref to.y, 70f, 82f, _needRects, Root.rect.width, Root.rect.height); to -= DotShift;
+            if (clear) _needOff = fresh ? to - at : Vector2.Lerp(_needOff, to - at, 1f - Mathf.Exp(-9f * Time.deltaTime));
+            ((RectTransform)_needBubble.transform).anchoredPosition = at + _needOff;
         }
 
         /// <summary>Dokunma ışınına en yakın süs (ağaç, palmiye, çalı, deniz yıldızı) dürtülür; yakındaki yengeçler kaçar.</summary>
@@ -1448,7 +1662,10 @@ namespace Pofi.Screens
                 arrived?.Invoke();
                 return;
             }
-            if (!walker.WalkTo(x, z, arrived)) arrived?.Invoke();
+            if (walker.WalkTo(x, z, arrived)) return;
+            // yol yok: zaten yanındaysa iş yapılır, uzaktaysa (adacık, açık deniz) kapı uzaktan açılmaz
+            if (Vector2.Distance(walker.Position, new Vector2(x, z)) < 4.5f) arrived?.Invoke();
+            else if (arrived != null) _toast.Say(T("swim.far"));
         }
 
         /// <summary>Bölgeye gir (ör. hata ayıklama: "region region_shop").</summary>
@@ -1495,22 +1712,24 @@ namespace Pofi.Screens
         private const string GateFlag = "stargate_entered", GateToldFlag = "stargate_told";
 
         /// <summary>Okti Yıldız Kapısı'na ilk kez yaklaştı: Mavi tek cümle söyler (bir kez).</summary>
-        private void OnGateNear()
+        private bool OnGateNear()
         {
-            if (App.State.SeenTips.Contains(GateToldFlag)) return;
-            if (MaviNews(T("mavi.stargate"))) { App.State.SeenTips.Add(GateToldFlag); App.Save(); }
+            if (App.State.SeenTips.Contains(GateToldFlag)) return true;
+            if (MaviTelling || !MaviNews(T("mavi.stargate"))) return false;
+            App.State.SeenTips.Add(GateToldFlag); App.Save(); return true;
         }
 
         private void Collect(GameObject go, string id)
         {
-            var idx = int.Parse(id.Substring("sparkle_".Length));
+            // yürürken üstünden geçince kendiliğinden toplandıysa adı değişmiştir: varış haberi ikinci kez toplamaz
+            if (!id.StartsWith("sparkle_") || !int.TryParse(id.Substring("sparkle_".Length), out var idx)) return;
             var sp = _sparkles.FirstOrDefault(s => s.Index == idx);
             if (sp == null) return;
-            Sparkles.Take(App.State.Sparkles, Day, sp);
+            if (_sparkDay == Day) Sparkles.Take(App.State.Sparkles, Day, sp);      // ada gece yarısından önce açıldıysa dünün parıltısı bugünün hakkını yemez
             TipDone(Onboarding.Sparkle);
             // açılma (M5): kristal dönüp patlar, pet zafer hareketi yapar, pırıltı sesi; XP parçaları kristalden pete akar
             _sparkleObjs.Remove(idx);
-            go.name = "sparkle_open";
+            go.name = "opened_sparkle";
             _xpFrom = go.transform.position;
             var fl = go.GetComponent<SparkleFloat>();
             if (fl != null) fl.Open(); else Destroy(go);
@@ -1543,7 +1762,7 @@ namespace Pofi.Screens
         /// <summary>Açık denizdeki adacıkta her gün bir sürpriz daha (22 Aralık 2026): yüzerek gidilir.</summary>
         private void AddIsletSurprise(IEnumerable<Logic.Story.SurpriseDef> todays)
         {
-            var at = _terrain.NearestWalkable(23.5f, -79f, 5f);
+            var at = _terrain.NearestWalkable(Islet.x, Islet.y, 5f);
             if (float.IsNaN(at.x) || _surprises.Any(s => Vector2.Distance(new Vector2(s.X, s.Z), new Vector2(at.x, at.z)) < 9f)) return;
             var today = new HashSet<string>(todays.Select(d => d.Id));
             var rest = App.Data.Story.Surprises.Where(d => d.MinLevel <= App.Level && !today.Contains(d.Id)).ToList();
@@ -1569,7 +1788,7 @@ namespace Pofi.Screens
         private void UpdateDive()
         {
             if (_diveT <= 0f) return; _diveT -= Time.deltaTime; if (_diveT > 0f && !_world.Walker.Under) return; _diveT = 0f; if (!_world.Walker.Swimming && !_world.Walker.Under) return;
-            var id = _diveLake ? "dive_lake" : "dive"; var app = App; WaterCover.Play(app.Overlay.transform, Theme.Hex(_diveLake ? "#2C7A5E" : "#1F7F93"), false, () => app.OpenMiniGame(id));
+            var id = _diveLake ? "dive_lake" : "dive"; var app = App; WaterCover.Play(app.Overlay.transform, Theme.Hex(_diveLake ? "#2C7A5E" : "#1F7F93"), false, () => { if (this != null && isActiveAndEnabled) app.OpenMiniGame(id); });      // arada başka sayfa açıldıysa dalınmaz
         }
 
         public string DebugWind(string arg)
@@ -1611,6 +1830,38 @@ namespace Pofi.Screens
             _toast.Say(T("glide.first"));
         }
 
+        private static readonly Vector2 Islet = new Vector2(23.5f, -79f);
+
+        /// <summary>Henüz bulunmamış en yakın sürpriz; adacıktaki yüzmeyi gerektirir, kıyıda başkası varken seçilmez.</summary>
+        private SurpriseView NearSurprise(Vector2 me, float reach)
+        {
+            SurpriseView best = null; var bd = float.MaxValue;
+            foreach (var s in _world.GetComponentsInChildren<SurpriseView>())
+            {
+                if (s.Taken) continue;
+                var p = _world.Local(s.transform.position); var d = Vector2.Distance(me, p);
+                if (d > reach) continue;
+                if (Vector2.Distance(p, Islet) < 9f && Vector2.Distance(me, Islet) > 14f) d += 1000f;
+                if (d < bd) { bd = d; best = s; }
+            }
+            return best;
+        }
+
+        /// <summary>
+        /// Eylem düğmesi: yakındaki sürprize "Bak" (26 Aralık 2026: yalnız üstüne dokununca açılıyordu, yanına giden çocuğa bir şey olmuyordu).
+        /// Üstüne basınca kendiliğinden bulunur, parıltı gibi.
+        /// </summary>
+        private bool SurpriseAction(Vector2 p, out System.Action act)
+        {
+            act = null;
+            var s = NearSurprise(p, 3.4f);
+            if (s == null) return false;
+            var go = s.gameObject;
+            if (Vector2.Distance(p, _world.Local(go.transform.position)) < 1.2f) { CollectSurprise(go); return false; }
+            act = () => { if (go != null) CollectSurprise(go); };
+            return true;
+        }
+
         private void CollectSurprise(GameObject go)
         {
             if (!int.TryParse(go.name.Substring("surprise_".Length), out var idx) || idx < 0 || idx >= _surprises.Count) return;
@@ -1626,13 +1877,30 @@ namespace Pofi.Screens
             App.GrantXp(def.Xp, Logic.Economy.XpSource.Achievement);
         }
 
-        /// <summary>Test: i. sürprizin yanına ışınlan (kamera ona baksın); liste döner.</summary>
+        /// <summary>Test: listedeki i. sürprizin yanına ışınlan (kamera ona baksın). Bugün adada yoksa ya da alındıysa yakına yeniden konur; bugünün yerleri döner.</summary>
         public string DebugSurprise(int i)
         {
-            if (i >= 0 && i < _surprises.Count && _world.Walker != null)
+            var all = App.Data.Story.Surprises;
+            if (i >= 0 && i < all.Count && _world.Walker != null)
             {
-                var s = _surprises[i];
+                var k = _surprises.FindIndex(q => q.Def.Id == all[i].Id);
+                if (k < 0)
+                {
+                    var me = _world.Walker.transform.localPosition; var at = _terrain.NearestWalkable(me.x + 6f, me.z + 6f); if (float.IsNaN(at.x)) return "yer yok";
+                    k = _surprises.Count; _surprises.Add(new Logic.Story.SurpriseSpot { Def = all[i], X = at.x, Z = at.z });
+                }
+                var s = _surprises[k];
+                if (_world.transform.Find("surprise_" + k) == null)
+                {
+                    App.State.Story.SurprisesTaken?.Remove(s.Def.Id);
+                    SurpriseView.Create(_world.transform, k, s.Def.Kind, new Vector3(s.X, _terrain.Height(s.X, s.Z), s.Z));
+                }
                 var w = _terrain.NearestWalkable(s.X - 3f, s.Z - 3f);
+                for (var q = 0; q < 16; q++)        // önü açık bir yer: kayanın öbür yanına konan oyuncu düz yürüyünce sürprize varamaz
+                {
+                    var a = (225f + q * 22.5f) * Mathf.Deg2Rad; var o = (x: s.X + Mathf.Sin(a) * 4f, z: s.Z + Mathf.Cos(a) * 4f);
+                    if (_terrain.Walkable(o.x, o.z) && _terrain.LineWalkable(o.x, o.z, s.X, s.Z)) { w = o; break; }
+                }
                 if (!float.IsNaN(w.x)) { _world.Walker.Teleport(w.x, w.z, 45f); _camYaw = Mathf.Atan2(s.X - w.x, s.Z - w.z) * Mathf.Rad2Deg; }
             }
             return string.Join(", ", _surprises.Select((s, k) => k + ":" + s.Def.Kind + "@" + s.X.ToString("0") + "," + s.Z.ToString("0")));
@@ -1648,15 +1916,21 @@ namespace Pofi.Screens
             return r;
         }
 
-        /// <summary>Test: posta kutusunun önüne ışınlan.</summary>
-        public void DebugMailbox()
+        private void TapMailbox()
+        {
+            var spot = _mailbox.transform.localPosition + _mailbox.transform.localRotation * Vector3.forward * 1.3f;      // kutunun önü: direğin içine yürüyordu (29 Aralık 2026)
+            GoTo(spot.x, spot.z, () => { Audio.Sfx.Play(Audio.SfxKind.Pop); App.Open(AppPage.Mail); });
+        }
+
+        /// <summary>Test: posta kutusunun önüne ışınlan (tap: kutuya dokunulmuş gibi yürü ve aç).</summary>
+        public void DebugMailbox(bool tap = false)
         {
             if (_mailbox == null || _world.Walker == null) return;
             var p = _world.Local(_mailbox.transform.position);
             var w = _terrain.NearestWalkable(p.x + 2.5f, p.y + 2.5f);
             if (float.IsNaN(w.x)) return;
             _world.Walker.Teleport(w.x, w.z, 0f);
-            _camYaw = Mathf.Atan2(p.x - w.x, p.y - w.z) * Mathf.Rad2Deg;
+            _camYaw = Mathf.Atan2(p.x - w.x, p.y - w.z) * Mathf.Rad2Deg; if (tap) TapMailbox();
         }
 
         /// <summary>Hata ayıklama/test: kamera modunu değiştir, ada üzerinde bir noktaya yürü.</summary>
@@ -1694,15 +1968,18 @@ namespace Pofi.Screens
             // ortak sahnenin ayarları burada geri verilir: OnDestroy yeni ekran kurulduktan SONRA çalışır ve onun ayarını ezer
             Spotlight.Suppress = () => false; if (App != null && App.Stage != null) App.Stage.AllowDrag = true;
             _haze = 0f; Shader.SetGlobalVector(HazeId, Vector4.zero); World.PropCuller.Radius = 95f; QualitySettings.lodBias = 1f;      // haritadan çıkılırsa da
-            Toast.Cheered -= OnCheered;
+            Toast.Cheered -= OnCheered; HudDestroy();      // yeni ekranın verdiği XP eski haritada uçuş başlatmasın
+            if (App != null && _coach != null && _coach.Id == "quest_where" && _questWhereT < 2.5f) App.QuestWherePending = true;      // el görülmeden adadan çıkıldı: dönünce yeniden
             StoryPlayer.Speaker -= OnSpeaker;
             StoryPlayer.Stop();   // sahne yalnız adada oynar
             if (_set != null) Strike(_set);   // film sırasında kapanırsa ışık, gök ve Okti'nin yeri geri gelir
             if (_play != null) _play.Finish(false);
             if (_friendGuest != null) { Audio.Voice.Stop(); PetModels.Release(_friendGuest); _friendGuest = null; }
+            Nature.End(App != null ? App.Stage : null);
             if (App == null || _world == null || _world.Walker == null) return;
             var p = _world.Walker.Hop.Air ? _world.Walker.SafeSpot : _world.Walker.Position;      // havada kapanırsa son sağlam yer
             App.MapSpot = new Core.MapSpot(p.x, p.y, _world.Walker.Heading, _camYaw);
+            _world.Walker.Stop();      // yoldaki varış işi (kapı, posta) açılan sayfanın üstüne başka sayfa açmasın: dünya kare sonunda yok olur
         }
 
         private void OnDestroy()

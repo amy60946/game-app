@@ -8,7 +8,7 @@ namespace Pofi.UI
     /// <summary>
     /// Kutlamaların ortak takımı (23 Aralık 2026, kullanıcının örnek videosu; kare kare çözümlemesi docs/YER_OYUNLARI.md). Kural: önce merak
     /// (kapalı nesne), sonra açılış, sonra ne başarıldığı, en son kazanılanlar; her parça bir öncekinin bitmesine 0,1 sn kala başlar. Nesne tam boyunu
-    /// biraz aşıp oturur (ahşap az, Okti çok). Ekranı kaplayan beyaz patlama ve sarsıntı yoktur. Çizimler art/ui_ada/kutlama.py (Resources/Games/kt_*).
+    /// biraz aşıp oturur (ahşap az, Okti çok). Ekranı kaplayan beyaz patlama ve sarsıntı yoktur. Çizimler art/gercekci/arayuz/kutlama.py (Resources/Games/kt_*).
     /// </summary>
     public static class Party
     {

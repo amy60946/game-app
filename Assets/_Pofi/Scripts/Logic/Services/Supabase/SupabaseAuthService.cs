@@ -12,7 +12,9 @@ namespace Pofi.Logic.Services.Supabase
     public sealed class HttpReply
     {
         public int Status;
-        public string Body;
+        private string _body = "";
+        /// <summary>Hiç null olmaz (gövdesiz yanıt boş yazıdır): okuyanlar tek tek denetlemesin.</summary>
+        public string Body { get => _body; set => _body = value ?? ""; }
     }
 
     /// <summary>HTTP soyutlaması: Unity'de UnityWebRequest, testlerde sahte. Ağ hatasında Status = 0.</summary>
@@ -62,16 +64,32 @@ namespace Pofi.Logic.Services.Supabase
             return h;
         }
 
+        /// <summary>false: yanıt oturum taşımıyor (araya giren sayfa, bozuk yanıt); eldeki oturuma dokunulmaz.</summary>
+        private bool TakeSession(string body)
+        {
+            var s = Read(body); if (s == null || s["access_token"]?.Type != JTokenType.String) return false;
+            TakeSession(s); return true;
+        }
+
         private void TakeSession(JObject s)
         {
             AccessToken = (string)s["access_token"];
-            UserId = (string)s["user"]?["id"];
+            UserId = s["user"] is JObject user ? (string)user["id"] : UserId;
             var expiresAt = (long?)s["expires_at"];
             var expiresIn = (long?)s["expires_in"];
             AccessExpiresUtc = expiresAt.HasValue ? DateTimeOffset.FromUnixTimeSeconds(expiresAt.Value).UtcDateTime
                 : expiresIn.HasValue ? _clock().AddSeconds(expiresIn.Value) : _clock().AddMinutes(50);
             var refresh = (string)s["refresh_token"];
             if (!string.IsNullOrEmpty(refresh)) _store.Set(RefreshKey, refresh);
+        }
+
+        /// <summary>
+        /// iPhone'da Anahtar Zinciri uygulama silinince silinmez: yeniden kurulan oyunda sahibi olmayan eski yenileme anahtarı kalırdı.
+        /// Çocuk bilgisi yoksa o anahtar hiçbir işe yaramaz, silinir (güvenlik turu, 28 Aralık 2026).
+        /// </summary>
+        public void DropOrphan()
+        {
+            if (Current == null && string.IsNullOrEmpty(_store.Get(ChildKey)) && !_store.Exists(ChildKey) && !string.IsNullOrEmpty(_store.Get(RefreshKey))) _store.Delete(RefreshKey);
         }
 
         public async Task<ChildSession> RestoreAsync(CancellationToken ct = default)
@@ -81,10 +99,11 @@ namespace Pofi.Logic.Services.Supabase
             if (string.IsNullOrEmpty(refresh) || string.IsNullOrEmpty(child)) return null;
             var r = await _http.SendAsync("POST", _url + "/auth/v1/token?grant_type=refresh_token", Headers(false),
                 JsonConvert.SerializeObject(new { refresh_token = refresh }), ct);
-            Current = JsonConvert.DeserializeObject<StoredChild>(child)?.ToSession();
-            if (!SessionGone(r.Status)) { if (r.Status < 200 || r.Status >= 300) return Current; }   // çevrimdışı, geçici hata (408/429/5xx): yerel oturumla devam (FR-AUTH-2)
+            try { Current = JsonConvert.DeserializeObject<StoredChild>(child)?.ToSession(); } catch (JsonException) { Current = null; }
+            if (Current == null) return null;      // cihazdaki oturum bilgisi bozuk: açılış durmaz, giriş ekranı gelir
+            if (!SessionGone(r)) { if (r.Status < 200 || r.Status >= 300) return Current; }   // çevrimdışı, geçici hata (408/429/5xx): yerel oturumla devam (FR-AUTH-2)
             else { Current = null; return null; }   // yalnız 400/401/403: yenileme anahtarı geçersiz
-            TakeSession(JObject.Parse(r.Body));
+            TakeSession(r.Body);      // okunamayan yanıt: çevrimdışı gibi sürer, sonraki eşitlemede yenilenir
             return Current;
         }
 
@@ -103,10 +122,10 @@ namespace Pofi.Logic.Services.Supabase
                 JsonConvert.SerializeObject(new { refresh_token = refresh }), ct);
             // Yanıt gelene dek çıkış ya da başka çocuk girişi olduysa sonuç uygulanmaz (yeni oturumun anahtarı ezilmez)
             if (Current != owner || _store.Get(RefreshKey) != refresh) return false;
-            if (SessionGone(r.Status)) { RefreshRejected = true; return false; }   // kalıcı ret: yeniden kodla girilmeli
+            if (SessionGone(r)) { RefreshRejected = true; return false; }   // kalıcı ret: yeniden kodla girilmeli
             if (r.Status < 200 || r.Status >= 300) return false;
+            if (!TakeSession(r.Body)) return false;      // araya giren sayfa (okul, otel ağı): oturum sürer, sonra yeniden denenir
             RefreshRejected = false;
-            TakeSession(JObject.Parse(r.Body));
             return true;
         }
 
@@ -115,6 +134,19 @@ namespace Pofi.Logic.Services.Supabase
 
         /// <summary>Yalnız 400/401/403 oturumu bitirir; 408, 429 ve 5xx geçicidir.</summary>
         public static bool SessionGone(int status) => status == 400 || status == 401 || status == 403;
+
+        /// <summary>
+        /// Ret gerçekten bizim sunucudan mı? Okul, otel ya da ebeveyn filtresi aynı kodlarla kendi sayfasını (HTML) döndürür;
+        /// o yanıt oturumu bitirmez, yoksa çocuk giriş ekranına düşer ve ebeveynden yeni kod gerekir (güvenlik turu, 28 Aralık 2026).
+        /// </summary>
+        public static bool SessionGone(HttpReply r) => SessionGone(r.Status) && Read(r.Body) != null;
+
+        /// <summary>Yanıt okunabilen bir JSON nesnesiyse o, değilse null (hata fırlatmaz).</summary>
+        private static JObject Read(string body)
+        {
+            if (string.IsNullOrWhiteSpace(body)) return null;
+            try { return JToken.Parse(body) as JObject; } catch (JsonException) { return null; }
+        }
 
         public async Task<AuthResult> SignInWithCodeAsync(string code, CancellationToken ct = default)
         {
@@ -128,8 +160,8 @@ namespace Pofi.Logic.Services.Supabase
                 var anon = await _http.SendAsync("POST", _url + "/auth/v1/signup", Headers(false), "{}", ct);
                 if (anon.Status == 0 || anon.Status >= 500 || anon.Status == 408 || anon.Status == 401) return AuthResult.Fail(AuthErrorKind.Network);
                 if (anon.Status == 429) return AuthResult.Fail(AuthErrorKind.Throttled);
-                if (anon.Status >= 400) return AuthResult.Fail(AuthErrorKind.Unknown);
-                TakeSession(JObject.Parse(anon.Body));
+                if (anon.Status >= 400) return AuthResult.Fail(Read(anon.Body) == null ? AuthErrorKind.Network : AuthErrorKind.Unknown);
+                if (!TakeSession(anon.Body)) return AuthResult.Fail(AuthErrorKind.Network);      // araya giren sayfa: kod yanlış sayılmaz
             }
 
             var r = await _http.SendAsync("POST", _url + "/rest/v1/rpc/redeem_child_code", Headers(),
@@ -141,24 +173,24 @@ namespace Pofi.Logic.Services.Supabase
                 AccessToken = null;   // geçici anonim oturum geçersiz: sonraki denemede yenisi alınır; kod yanlış sayılmaz
                 return AuthResult.Fail(AuthErrorKind.Network);
             }
+            var o = Read(r.Body);
             if (r.Status >= 400)
             {
+                if (o == null) return AuthResult.Fail(AuthErrorKind.Network);      // yanıt sunucudan değil: deneme sayılmaz
                 _throttle.RecordFailure(now);
-                string reason = null;
-                try { if (!string.IsNullOrWhiteSpace(r.Body) && JToken.Parse(r.Body) is JObject eo) reason = (string)eo["reason"]; }
-                catch (JsonException) { }
+                var reason = o["reason"]?.Type == JTokenType.String ? (string)o["reason"] : null;
                 return AuthResult.Fail(reason == "expired" ? AuthErrorKind.CodeExpired : reason == "used" ? AuthErrorKind.CodeUsed : AuthErrorKind.InvalidCode);
             }
 
+            if (o == null || string.IsNullOrEmpty((string)o["child_id"])) return AuthResult.Fail(AuthErrorKind.Network);
             _throttle.RecordSuccess();
-            var o = JObject.Parse(r.Body);
             var stored = new StoredChild
             {
                 ChildId = (string)o["child_id"], Name = (string)o["name"], Avatar = (string)o["avatar"],
                 AgeBand = (string)o["age_band"] ?? "A",   // sütun eklenene kadar en güvenli bant
             };
             _store.Set(ChildKey, JsonConvert.SerializeObject(stored));
-            Current = stored.ToSession();
+            Current = stored.ToSession(); _logins++;
             return AuthResult.Success(Current);
         }
 
@@ -171,8 +203,11 @@ namespace Pofi.Logic.Services.Supabase
             if (r.Status == 0) return AuthErrorKind.Network;
             // 401 = erişim anahtarı geçersiz/eskimiş (yenilenince düzelir); bağlantı kaldırma değildir.
             if (r.Status >= 400) return AuthErrorKind.Unknown;
-            return JArray.Parse(r.Body).Count == 0 ? AuthErrorKind.Revoked : AuthErrorKind.None;
+            JArray rows; try { rows = JToken.Parse(r.Body ?? "") as JArray; } catch (JsonException) { rows = null; }
+            return rows == null ? AuthErrorKind.Network : rows.Count == 0 ? AuthErrorKind.Revoked : AuthErrorKind.None;
         }
+
+        private int _logins;   // kaç kez kodla girildi (süren çıkış yeni oturumu silmesin)
 
         /// <summary>
         /// Çıkış sunucuda da yapılır (güvenlik denetimi, 22 Kasım 2026): GoTrue <c>/auth/v1/logout</c> bu kullanıcının yenileme
@@ -181,6 +216,7 @@ namespace Pofi.Logic.Services.Supabase
         /// </summary>
         public async Task SignOutAsync(CancellationToken ct = default)
         {
+            var logins = _logins;
             try
             {
                 using (var cts = CancellationTokenSource.CreateLinkedTokenSource(ct))
@@ -191,6 +227,7 @@ namespace Pofi.Logic.Services.Supabase
                 }
             }
             catch (Exception) { /* ağ hatası ya da süre doldu: yerel çıkış yine yapılır */ }
+            if (logins != _logins) return;   // sunucu yanıtı beklenirken yeni kodla girildi: yeni oturum silinmez
             AccessToken = null; UserId = null; Current = null; AccessExpiresUtc = DateTime.MinValue; RefreshRejected = false;
             _store.Delete(RefreshKey);
             _store.Delete(ChildKey);

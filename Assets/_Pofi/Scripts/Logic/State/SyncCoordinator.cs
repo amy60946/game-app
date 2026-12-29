@@ -1,10 +1,12 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Pofi.Logic.Data;
 using Pofi.Logic.Economy;
+using Pofi.Logic.Progression;
 using Pofi.Logic.Services;
 using Pofi.Logic.Tasks;
 
@@ -64,6 +66,9 @@ namespace Pofi.Logic.State
             _levels = new Progression.LevelTable(data.Levels);
         }
 
+        /// <summary>Yerel saat: eşitleme gece yarısını aşarsa ödül yeni günün sayacına yazılsın (verilmezse başlangıç anı kullanılır).</summary>
+        public Func<DateTime> Clock;
+
         public async Task<SyncReport> SyncAsync(GameState s, DateTime local, DateTime nowUtc, CancellationToken ct = default)
         {
             var report = new SyncReport();
@@ -83,7 +88,7 @@ namespace Pofi.Logic.State
                 {
                     var err = await _tasks.SetDeclineReasonAsync(rc.Key, rc.Reason, ct);
                     if (err == ServiceError.Network || err == ServiceError.Unauthorized) { report.Offline = true; return report; }
-                    s.Tasks.DropReason(rc.Key);   // yazıldı ya da kalıcı ret (kayıt artık "Yapamam" değil, eski sunucu): yeniden denenmez
+                    s.Tasks.DropReason(rc);   // yazıldı ya da kalıcı ret (kayıt artık "Yapamam" değil, eski sunucu): yeniden denenmez
                 }
 
                 // 2) Bekleyen harcamalar. Sunucu seviye kilidini kayıttaki XP'den denetler: önce kayıt yedeklenir
@@ -91,13 +96,14 @@ namespace Pofi.Logic.State
                 //    Ön yedek gitmezse harcamalar gönderilmez, kuyrukta bekler (seviye kilidi eski yedekten yanlış ret vermesin).
                 report.BackupLocked = BackupLocked;
                 var sendSpends = !BackupLocked;
-                if (sendSpends && s.Wallet.Pending.Count > 0)
+                var spends = s.Wallet.Pending.ToList();   // yedekten ÖNCE: yedek sürerken alınan eşya, yedeğe girmemiş seviyeyle denetlenmesin; sonraki turda gider
+                if (sendSpends && spends.Count > 0)
                 {
                     var pre = await Backup(s, nowUtc, report, ct);
                     if (pre == ServiceError.Network || pre == ServiceError.Unauthorized) { report.Offline = true; return report; }
                     if (pre != ServiceError.None) sendSpends = false;
                 }
-                if (sendSpends) foreach (var p in s.Wallet.Pending.ToList())
+                if (sendSpends) foreach (var p in spends)
                 {
                     var r = await _wallet.SpendAsync(p.TxId, p.ItemId, p.Quantity, ct);
                     // 401: satın alma geri alınmaz (eşya kaybolmasın); oturum yenilenince tekrar denenir
@@ -109,17 +115,21 @@ namespace Pofi.Logic.State
                         var item = _data.Item(back.ItemId);
                         // Ebeveyn hediyesiyle de gelmiş kalıcı eşya geri alınmaz (yalnız satın alınan adet düşer)
                         var gifted = item != null && !item.IsConsumable && (s.Gifts?.Items?.Contains(item.Id) ?? false);
-                        if (item != null && !gifted) s.Inventory.Remove(item, back.Quantity);
+                        if (item != null && !gifted)
+                        {
+                            s.Inventory.Remove(item, back.Quantity);
+                            if (!item.IsConsumable) s.Home?.RemoveAll(h => h.ItemId == item.Id);   // evde yerleştirildiyse oradan da kalkar
+                        }
                         report.RejectedSpends.Add(back);
                     }
                 }
 
                 // 3) Görevler: son başarılı senkronun bir gün öncesinden (en çok 21 gün geri, en az dün) bir hafta sonrasına.
                 //    Uzun aradan sonra onaylanan görevin XP'si ve yıldızı kaybolmasın; aynı görev iki kez ödüllenmez (RewardedKeys).
-                var fromDay = FetchFrom(s.LastSyncUtcTicks, local, nowUtc);
-                var usual = local.Date.AddDays(-1).ToString("yyyy-MM-dd");
-                var from = fromDay.ToString("yyyy-MM-dd");
-                var to = local.Date.AddDays(7).ToString("yyyy-MM-dd");
+                var fromDay = FetchFrom(s.LastSyncUtcTicks, local, nowUtc, s.Tasks.Tasks);
+                var usual = local.Date.AddDays(-1).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+                var from = fromDay.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+                var to = local.Date.AddDays(7).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
                 var server = await _tasks.FetchAsync(from, to, ct);
                 var events = s.Tasks.Merge(server);
                 // Geniş aralıktan gelen eski günler: yalnız henüz ödüllenmemiş onaylar haber olur (eski ret/yeni görev yeniden duyurulmaz)
@@ -128,6 +138,7 @@ namespace Pofi.Logic.State
                 events.RemoveAll(e => e.Kind == TaskEventKind.Approved && e.Task != null && s.Skills.RewardedKeys.Contains(e.Task.Key));
                 report.TaskEvents = events;
                 var xpBefore = s.Xp.TotalXp;
+                if (Clock != null && Clock() > local) local = Clock();      // yanıt gece yarısından sonra geldiyse ödül yeni günün sayacına yazılır
                 foreach (var ev in report.TaskEvents.Where(e => e.Kind == TaskEventKind.Approved))
                 {
                     var reward = RealTaskRewards.Apply(s.Skills, ev.Task);
@@ -141,10 +152,13 @@ namespace Pofi.Logic.State
                     report.RealTaskRewards.Add(reward);
                 }
                 report.LevelUp = _levels.Check(s.Xp, xpBefore);
+                if (report.LevelUp != null) report.LevelUp.Gifts = LevelGifts.Claim(s, _data, report.LevelUp);   // hediye XP ile aynı kayıtta: kutlama ertelenip oyun kapansa da kaybolmaz
                 TaskBoosts.RecordOutcomes(s.Boosts ?? (s.Boosts = new BoostState()), s.Tasks.Tasks, local);
 
                 // 4) Bakiye ve Güneş Taşı (sunucu esastır)
+                var changes = s.Wallet.Changes;
                 var balances = await _wallet.GetBalancesAsync(ct);
+                if (s.Wallet.Changes != changes) balances = await _wallet.GetBalancesAsync(ct);      // beklerken hoş geldin incisi geldi: eski bakiye onu geri alıp sonra yeniden kutlatırdı
                 report.CoinsEarned = s.Wallet.ApplyServerSnapshot(balances.Coins, Array.Empty<string>());
                 report.SunStonesEarned = Island.SunStoneBook.ApplyServerTotal(s.SunStones, balances.SunStones);
                 (s.Rewards ?? (s.Rewards = new Rewards.RewardBook())).SetSpendable(balances.SunStonesSpendable);   // üst sayaç (Moyo Oyun 4, karar A)
@@ -188,10 +202,21 @@ namespace Pofi.Logic.State
         {
             // Yedeğe bu senkronun zamanı yazılır (yeni cihaz doğru aralığı çeker); canlı kayıtta zaman yedek gidince ilerler
             var prev = s.LastSyncUtcTicks;
-            if (stampSync) s.LastSyncUtcTicks = nowUtc.Ticks;
-            string json;
-            try { json = SaveCodec.Serialize(s, nowUtc); }
-            finally { s.LastSyncUtcTicks = prev; }
+            string Copy()
+            {
+                // bildirim anahtarı ve izin geçmişi bu cihazındır: yedeğe girmez
+                var push = s.Push; if (stampSync) s.LastSyncUtcTicks = nowUtc.Ticks; s.Push = new App.ChildPushState();
+                try { return SaveCodec.Serialize(s, nowUtc); }
+                finally { s.LastSyncUtcTicks = prev; s.Push = push; }
+            }
+            var json = Copy();
+            if (_save is ISaveServerClock clock)
+                clock.MergeConflict = theirs =>
+                {
+                    var other = SaveCodec.Deserialize(theirs);
+                    if (other == null || !other.IsComplete()) { BackupLocked = report.BackupLocked = true; return null; }      // daha yeni sürümün kaydı: üstüne yazılmaz
+                    SaveMend.Carry(other, s, false); return Copy();
+                };
             if (System.Text.Encoding.UTF8.GetByteCount(json) > MaxSaveBytes)
             {
                 report.BackupTooLarge = true;
@@ -205,6 +230,15 @@ namespace Pofi.Logic.State
         }
 
         /// <summary>Görev çekme aralığının başı: son başarılı senkron gününden bir gün önce; en az dün, en çok 21 gün geri.</summary>
+        /// <remarks>Ebeveyninin yanıtını bekleyen "Yaptım" hangi gündeyse o gün de sorulur: pazartesi yapılıp çarşamba onaylanan maceranın XP'si ve yıldızı kaçıyordu (27 Aralık 2026).</remarks>
+        public static DateTime FetchFrom(long lastSyncUtcTicks, DateTime local, DateTime nowUtc, IEnumerable<ChildTask> known)
+        {
+            var from = FetchFrom(lastSyncUtcTicks, local, nowUtc); var floor = local.Date.AddDays(-MaxBackDays);
+            foreach (var t in known)
+                if (t.Status == ChildTaskStatus.ChildDone && DateTime.TryParseExact(t.Date, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var d) && d >= floor && d < from) from = d;
+            return from;
+        }
+
         public static DateTime FetchFrom(long lastSyncUtcTicks, DateTime local, DateTime nowUtc)
         {
             var usual = local.Date.AddDays(-1);

@@ -48,11 +48,39 @@ public final class PofiNative {
 
     // ---- Güvenli saklama ----
 
+    private static final int READ_RETRIES = 3;
+    private static final String SPARE = ".okunamayan";      // GameBootstrap.SpareSave ile aynı
+
     public static synchronized boolean hasRecord(Context ctx, String key) {
         return prefs(ctx).contains(key);
     }
 
     public static synchronized String get(Context ctx, String key) {
+        for (int attempt = 0; ; attempt++) {
+            String value = read(ctx, key);
+            // Anahtar deposu kısa süre yanıt vermeyebilir (güncelleme, açılış anı): kayıt duruyorsa birkaç kez daha denenir.
+            if (value != null || attempt >= READ_RETRIES || !prefs(ctx).contains(key)) {
+                if (value == null) keepUnread(ctx, key);
+                return value;
+            }
+            try {
+                Thread.sleep(80L);
+            } catch (InterruptedException stop) {
+                Thread.currentThread().interrupt();
+                return null;
+            }
+        }
+    }
+
+    /** Okunamayan oyun kaydının şifreli hâli kopyalanır: üstüne yeni kayıt yazılsa da okunabildiği gün geri gelir (SaveMend.Open). */
+    private static void keepUnread(Context ctx, String key) {
+        String stored = prefs(ctx).getString(key, null);
+        String spare = key + SPARE;
+        if (stored == null || !key.startsWith("pofi.save.") || key.endsWith(SPARE) || prefs(ctx).contains(spare)) return;
+        prefs(ctx).edit().putString(spare, stored).commit();
+    }
+
+    private static String read(Context ctx, String key) {
         String stored = prefs(ctx).getString(key, null);
         if (stored == null) return null;
         try {

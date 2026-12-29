@@ -41,7 +41,7 @@ namespace Pofi.Screens
             if (def == null) { FriendArrivals.MarkGreeted(App.State, id); App.Save(); return false; }
             if (!_built || _cine || _world == null || _world.Walker == null || !gameObject.activeInHierarchy) return false;
             _friendWait = 0f;
-            StartCoroutine(FriendArrival(def));
+            StartCoroutine(SafeScene(_ => FriendArrival(def), () => { FriendArrivals.MarkGreeted(App.State, id); App.Save(); }));      // sahne hata verirse arkadaş yine geldi sayılır, aynı sahne durmadan yeniden denenmez
             return true;
         }
 
@@ -126,6 +126,7 @@ namespace Pofi.Screens
             foreach (var b in bars) Destroy(b.gameObject);
             if (_hudGroup != null) { _hudGroup.alpha = 1f; _hudGroup.blocksRaycasts = true; }
             _cine = false;
+            if (_mavi != null) _mavi.GuestLeft();
         }
 
         /// <summary>

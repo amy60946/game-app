@@ -44,8 +44,9 @@ namespace Pofi.Screens
             Choice(T("settings.camera_slow"), new[] { T("settings.on"), T("settings.off") }, st.SlowCamera ? 0 : 1, i => st.SlowCamera = i == 0);
 
             // arkadaşını değiştirme burada değil: adadaki avatar menüsünde (AppPage.Friend), çocuk kendisi yapar
-            // çocuğa anlık bildirim (K7 B): yalnız ebeveyn Moyo'da açtıysa ve bu derlemede bildirim varsa; bu ekran zaten kapının arkasında
-            if (App.PushAvailable && App.PushEnabledByParent)
+            // çocuğa anlık bildirim (K7 B): bu ekran zaten kapının arkasında. Ebeveynin Moyo'daki anahtarı kapalıyken de görünür: izin önceden
+            // verilebilir, bildirim yine yalnız anahtar açılınca başlar (26 Aralık 2026: "Şimdi değil" diyenin izni açacak yeri yoktu)
+            if (App.PushAvailable)
                 Action(T("settings.push"), T(App.State.Push != null && App.State.Push.Allowed ? "settings.push_on" : "settings.push_hint"), ChildPushExplain);
             Action(T("settings.sign_out"), T("settings.sign_out_hint"), App.SignOut);
             // hukuk (ortak hukuk/50-uygulama-ici-metinler.md §10; taslak, avukat onayı bekler): çocuğa kısa not + veliye bilgi + belgeler
@@ -74,8 +75,8 @@ namespace Pofi.Screens
         private string LegalUrl(string doc) =>
             App.Server != null && App.Server.IsConfigured ? App.Server.Url.TrimEnd('/') + "/functions/v1/legal?doc=" + doc : null;
 
-        /// <summary>Destek sayfası (moyoapp.com.tr/destek, herkese açık; 10 Kasım 2026). Form oradan ekibin Destek kuyruğuna gider.</summary>
-        private const string SupportUrl = "https://moyoapp.com.tr/destek";
+        /// <summary>Destek sayfası (leikki.com.tr/destek, herkese açık; 28 Aralık 2026'ya kadar moyoapp.com.tr). Form oradan ekibin Destek kuyruğuna gider.</summary>
+        private const string SupportUrl = "https://leikki.com.tr/destek";
 
         private static readonly (string doc, string key)[] LegalDocs =
         {
@@ -138,10 +139,13 @@ namespace Pofi.Screens
                 () => OpenLegal(SupportUrl), false, default, 28, false);
             Ui.Label(Ui.Row(list, "Version", 60f), T("info.version", App.BuildLabel), Th.Font(26), Th.SubtleText, new Vector2(0.5f, 0.5f), new Vector2(w, 56f));
             // sesli okuma atfı (seslerin yapay olduğu belirtilir): Ayarlar'ın altından buraya taşındı
-            var credits = T("settings.voice_credits");
-            var crh = TextHeight(credits, Th.Font(24), w - 40f) + 16f;
-            Ui.Label(Ui.Row(list, "Credits", crh), credits, Th.Font(24), Th.SubtleText, new Vector2(0.5f, 0.5f), new Vector2(w - 40f, crh),
-                FontStyle.Normal, TextAnchor.UpperLeft);
+            // ve bahçe modellerini üreten aracın lisans metni (MIT: metin ürünle birlikte verilir; docs/lisans/TreeGen-MIT.txt)
+            foreach (var credits in new[] { T("settings.voice_credits"), T("settings.model_credits") })
+            {
+                var crh = TextHeight(credits, Th.Font(24), w - 40f) + 16f;
+                Ui.Label(Ui.Row(list, "Credits", crh), credits, Th.Font(24), Th.SubtleText, new Vector2(0.5f, 0.5f), new Vector2(w - 40f, crh),
+                    FontStyle.Normal, TextAnchor.UpperLeft);
+            }
         }
 
         /// <summary>Bağlantı tarayıcıda açılır; önce haber verilir (hukuk/50 §10).</summary>

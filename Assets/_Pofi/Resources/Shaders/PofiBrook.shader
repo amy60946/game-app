@@ -22,12 +22,14 @@ Shader "Pofi/Brook"
             HLSLPROGRAM
             #pragma vertex vert
             #pragma fragment frag
+            #pragma multi_compile_fragment _ _POFI_OZEL
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
             #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
             #pragma multi_compile_fog
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             #include "PofiHaze.hlsl"
+            #include "PofiDoga.hlsl"
             CBUFFER_START(UnityPerMaterial)
                 half4 _Shallow;
                 half4 _Deep;
@@ -78,6 +80,8 @@ Shader "Pofi/Brook"
                 float3 V = normalize(GetWorldSpaceViewDir(i.positionWS)); half water = smoothstep(-0.015, 0.03, d);
                 half3 fl = Flow(i.uv.xy, float2(1.0, 0.42) / 2.6, v, 0.0), ff = Flow(i.uv.xy + 3.7, float2(1.0, 0.50) / 1.1, v * 1.15, 0.3);
                 float2 slope = float2(fl.g - 0.5 + (ff.g - 0.5) * 0.7, fl.r - 0.5 + (ff.b - 0.5) * 0.6);
+                // yeni görünüm: uzakta ince dalga yatışır (benek benek titremesin)
+                float uzak = _PofiSky.w > 0.5 ? saturate((length(_WorldSpaceCameraPos - i.positionWS) - 6.0) / 20.0) : 0.0; slope *= lerp(1.0, 0.30, uzak);
                 // Okti'nin çevresinde açılan halkalar
                 float2 pd = i.positionWS.xz - _BrookPet.xz; float pr = length(pd), ring = sin(pr * 17.0 - _Time.y * 9.0) * smoothstep(1.5, 0.15, pr) * _BrookPet.w; slope += normalize(pd + 1e-4) * ring * 0.55;
                 // yatak: kırılma + su altında ışık ağı
@@ -101,8 +105,18 @@ Shader "Pofi/Brook"
                 half lace = ff.g * 0.62 + fl.b * 0.38; half foam = smoothstep(0.10, 0.0, abs(d - 0.012)) * 0.40 + smoothstep(0.20, 0.02, stone) * 0.62 + fall * 0.68 + smoothstep(0.55, 1.0, i.color.g) * 0.12 + ring * 0.14;
                 foam = smoothstep(0.44, 0.66, foam * 0.62 + lace * 0.62 - 0.10) * water * saturate(foam * 3.5);
                 col = lerp(col, half3(0.88, 0.96, 0.97) * (lightc * 0.66 + 0.14), foam * 0.88);
-                half a = max(water, smoothstep(-0.34, -0.10, d + (q.b - 0.5) * 0.16) * lerp(1.0, 0.75, sand)); a *= smoothstep(0.0, 1.0, saturate(i.uv.w * 1.35 - (1.0 - i.uv.w) * (ff.g - 0.15) * 0.9));      // ağızda parça parça denize karışır
-                col = PofiHaze(col, i.positionWS);
+                [branch] if (_PofiSky.w > 0.5)
+                {
+                    float3 sun = l.color * _PofiSky.z, up = PofiAmbient(float3(0.0, 1.0, 0.0)), light1 = sun * l.direction.y / 3.14159 * l.shadowAttenuation + up; float dd = max(d, 0.0) * 0.8, dense = 1.0 - exp(-dd * 2.6 / max(0.35, V.y));
+                    float3 c = bed * light1 * exp(-float3(1.5, 0.35, 0.30) * dd * 2.0) + bed * web * sun * 0.16 * l.shadowAttenuation; c = lerp(c, lerp(float3(0.10, 0.30, 0.24), float3(0.035, 0.16, 0.15), saturate(d * 1.6)) * light1, dense * 0.75 * water);
+                    float3 N = normalize(float3(slope.x * 0.62, 1.0, slope.y * 0.62)), R = reflect(-V, N), H = normalize(l.direction + V); float F = 0.02 + 0.98 * pow(1.0 - saturate(dot(N, V)), 5.0);
+                    c = lerp(c, PofiSkyColor(normalize(float3(R.x, abs(R.y) + 0.03, R.z)), 2.5) * lerp(0.45, 1.0, l.shadowAttenuation), F * water * (1.0 - fall * 0.5));
+                    c += sun * min(PofiGGX(saturate(dot(N, H)), lerp(0.14, 0.36, uzak)) * 0.012, 1.6) * water * l.shadowAttenuation; c = lerp(c, float3(0.80, 0.84, 0.84) * light1, foam * 0.90);
+                    col = PofiTon(min(c, 14.0));
+                }
+                float kar = _PofiSky.w > 0.5 ? min(i.uv.w, smoothstep(0.1, 2.6, i.uv.y)) : i.uv.w;      // yeni görünümde göl ucu da aynı parça parça geçişle
+                half a = max(water, smoothstep(-0.34, -0.10, d + (q.b - 0.5) * 0.16) * lerp(1.0, 0.75, sand)); a *= smoothstep(0.0, 1.0, saturate(kar * 1.35 - (1.0 - kar) * (ff.g - 0.15) * 0.9));      // ağızda parça parça denize karışır
+                if (_PofiSky.w < 0.5) col = PofiHaze(col, i.positionWS);
                 return half4(MixFog(col, i.fogCoord), a);
             }
             ENDHLSL

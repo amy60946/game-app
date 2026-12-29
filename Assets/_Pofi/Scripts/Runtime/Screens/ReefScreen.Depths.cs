@@ -35,7 +35,7 @@ namespace Pofi.Screens
             if (grass.Count > 0) Shape("Meadow", _set, Own(SeaDepths.Kelp(grass, 23, 0.26f, 4)), _weed, Vector3.zero);
             for (var i = 0; i < 16; i++) { float x = -10.5f + 21f * Rnd01(), z = len * (i + 0.5f) / 16f; if (Busy(x, z, 1.8f)) continue; for (var k = 0; k < 3; k++) Rock(k == 0 ? RockKind.Boulder : RockKind.Slab, (i + k) % 5, new Vector3(x + (k - 1) * 0.75f, -0.10f, z + 0.5f * Rnd01()), k == 1 ? 0.62f : 0.22f + 0.2f * Rnd01(), 360f * Rnd01()); }
             var wreck = Model("fn_boat_b", _set, new Vector3(-9.6f, 0.15f, len * 0.55f), 1.5f, 0f, true, Theme.Hex("#6A5A48"), 2f); wreck.localRotation = Quaternion.Euler(8f, 40f, -34f);
-            var sh = new List<(Vector3, float, float)>(); for (var i = 0; i < 13; i++) sh.Add((new Vector3(-13f + 26f * Rnd01(), 0.2f, len * (i + 0.5f) / 13f), 9f + 4f * Rnd01(), 0.7f + 0.9f * Rnd01())); Beams(sh, new Color(0.72f, 1f, 0.94f), 0.30f);
+            var sh = new List<(Vector3, float, float)>(); for (var i = 0; i < 13; i++) sh.Add((new Vector3(-13f + 26f * Rnd01(), 0.2f, len * (i + 0.5f) / 13f), 9f + 4f * Rnd01(), 0.7f + 0.9f * Rnd01())); Beams(sh, new Color(0.72f, 1f, 0.94f), Nature.On ? 0.18f : 0.30f);
             _school = FishSchool.Create(_set, _weed, "#2F7FB8", "#F4E9C8", 5); _school.Diver = () => new Vector3(_dive.X, 1.1f, _dive.Z); _school.Path = () => { var t = Time.time * 0.16f; return new Vector3(Mathf.Sin(t * 1.7f) * 6.5f, 2.0f + 0.5f * Mathf.Sin(t * 3.1f), _dive.Z + 6.5f + 4.0f * Mathf.Cos(t * 1.1f)); };
             _whale = Model("sf_whale", _set, new Vector3(-60f, 7f, 0f), 5.2f, 90f, false, Theme.Hex("#3F6FA8"), 2f); _whale.gameObject.SetActive(false); _whaleT = -11f; _plunge = 1f; _snapped = false;
         }

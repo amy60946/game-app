@@ -23,7 +23,7 @@ namespace Pofi.Screens
         /// <summary>Defter "Nasıl oynanır" sekmesiyle açılsın (K6 A).</summary>
         public static void ShowHowTo() => _tab = TabHowTo;
         private RectTransform _list;
-        private readonly Button[] _tabs = new Button[6];
+        private readonly Button[] _tabs = new Button[6]; private float _pitch = 98f;
         private static readonly string[] Cats = { "bug", "shell", "resident", "fish" };
 
         protected override void Build()
@@ -31,13 +31,15 @@ namespace Pofi.Screens
             App.Stage.SetPetVisible(false);
             Page.Desk(Root); Header(T("album.title"));
             var names = new[] { "album.tab.collection", "album.tab.badges", "album.tab.diary", "album.tab.story", "album.tab.howto", "album.tab.curio" };
+            _pitch = Mathf.Clamp((Ui.CanvasHeight(Root) - HeaderHeight - 60f) / _tabs.Length, 98f, 124f);      // parmak boyu: sayfanın altındaki boş yer sekmelere verilir
             for (var i = 0; i < _tabs.Length; i++)
             {
                 var k = i;
-                _tabs[i] = Ui.Button(Root, Th, T(names[i]), new Vector2(0f, 1f), new Vector2(300f, 88f), () => { _tab = k; Fill(); }, false, default, 36, false);   // hepsi aynı gövde; seçili olanı Tab() boyar
+                _tabs[i] = Ui.Button(Root, Th, T(names[i]), new Vector2(0f, 1f), new Vector2(300f, _pitch - 10f), () => { _tab = k; Fill(); }, false, default, 36, false);   // hepsi aynı gövde; seçili olanı Tab() boyar
                 var rt = (RectTransform)_tabs[i].transform;
                 rt.pivot = new Vector2(0f, 1f);
-                rt.anchoredPosition = new Vector2(36f, -(HeaderHeight + 10f) - i * 98f);
+                rt.anchoredPosition = new Vector2(36f, -(HeaderHeight + 10f) - i * _pitch);
+                if (Skin.Plain("tab_off") != null) Divider(rt, i);
             }
             _list = Ui.ScrollList(Leaf(), Vector2.zero, Vector2.one, 18f);
             NavBar(AppPage.Home);
@@ -51,8 +53,23 @@ namespace Pofi.Screens
             var inside = Ui.Fill(rt, "Inside"); var pad = Mathf.Max(30f, (Ui.CanvasWidth(Root) - 402f - 1360f) * 0.5f); inside.offsetMin = new Vector2(pad, 30f); inside.offsetMax = new Vector2(-pad, -30f); return inside;
         }
 
+        private static readonly string[] TabIcons = { "shell_scallop", "ui_trophy", "ui_date", "ui_album", "ui_hand", "cu_compass" };
+
+        /// <summary>Defter ayracı (26 Aralık 2026): deri parça, seçilince sayfayla aynı kâğıt; sağ ucu sayfanın altına girer. Solunda bölümün simgesi.</summary>
+        private void Divider(RectTransform rt, int i)
+        {
+            rt.sizeDelta = new Vector2(344f, _pitch - 6f);
+            foreach (var g in rt.GetComponentsInChildren<Graphic>()) if (g.gameObject != rt.gameObject && g != _tabs[i].targetGraphic && !(g is Text)) g.gameObject.SetActive(false);
+            var img = _tabs[i].targetGraphic as Image; if (img != null) { img.sprite = Skin.Plain("tab_off"); img.type = Image.Type.Simple; img.color = Color.white; }
+            Ui.IconImage(rt, TabIcons[i], new Vector2(0f, 0.5f), 62f, new Vector2(58f, 1f));
+            var t = rt.GetComponentInChildren<Text>(); var l = t.rectTransform; l.anchorMin = Vector2.zero; l.anchorMax = Vector2.one; l.offsetMin = new Vector2(100f, 4f); l.offsetMax = new Vector2(-26f, -2f);
+            t.alignment = TextAnchor.MiddleLeft; t.resizeTextForBestFit = true; t.resizeTextMinSize = 24; t.resizeTextMaxSize = 34;
+        }
+
         private void Tab(Button b, bool on)
         {
+            var skin = Skin.Plain(on ? "tab_on" : "tab_off");
+            if (skin != null && b.targetGraphic is Image img) { img.sprite = skin; img.color = Color.white; b.GetComponentInChildren<Text>().color = on ? Page.Ink : Theme.Hex("#FFF0D0"); return; }
             b.targetGraphic.color = on ? Th.Primary : Th.Secondary;
             b.GetComponentInChildren<Text>().color = on ? Th.PrimaryText : Th.SecondaryText;
         }
@@ -76,7 +93,7 @@ namespace Pofi.Screens
             {
                 var row = Ui.Row(_list, "Locked", 200f);
                 Page.Note(row, Page.Plain);
-                Ui.Stretch(Ui.Label(row, T("album.locked", need), Th.Font(42), Th.SubtleText, new Vector2(0.5f, 0.5f), Vector2.zero).rectTransform);
+                Ui.Stretch(Ui.Label(row, T("album.locked", TurkishSuffix.Locative(need)), Th.Font(42), Th.SubtleText, new Vector2(0.5f, 0.5f), Vector2.zero).rectTransform);
                 return;
             }
             foreach (var cat in Cats)
@@ -95,7 +112,7 @@ namespace Pofi.Screens
                     if (have) Ui.Panel(dot, new Color(RarityColor(e.Rarity).r, RarityColor(e.Rarity).g, RarityColor(e.Rarity).b, 0.32f), 56f).raycastTarget = false;      // nadirlik: arkadaki yumuşak leke
                     var pic = Ui.IconImage(dot, e.Id, new Vector2(0.5f, 0.5f), 132f, default, have ? (Color?)null : Page.Shade);   // bulunmayan: siluet
                     if (!have && pic == null) Ui.Label(dot, T("album.unknown"), Th.Font(60), Color.white, new Vector2(0.5f, 0.5f), new Vector2(110f, 110f), FontStyle.Bold);
-                    Ui.Label(cell, have ? e.Name : "Sv " + e.Level, Th.Font(27), have ? Page.Ink : Page.InkSoft, new Vector2(0.5f, 0.19f), new Vector2(220f, 70f), FontStyle.Bold);
+                    Ui.Label(cell, have ? e.Name : App.Level >= e.Level ? T("album.not_yet") : T("album.at_level", e.Level), Th.Font(27), have ? Page.Ink : Page.InkSoft, new Vector2(0.5f, 0.19f), new Vector2(220f, 70f), FontStyle.Bold);
                 }
             }
         }
@@ -126,7 +143,7 @@ namespace Pofi.Screens
         private void CurioCard(Logic.Story.CurioDef c)
         {
             Audio.Sfx.Play(Audio.SfxKind.Pop);
-            Modal(700f, out var box); ModalTitle(box, c.Name);
+            RectTransform root = null; root = Modal(700f, out var box, true, () => { Audio.Voice.StopIf(c.Fact); if (root != null) Destroy(root.gameObject); }); ModalTitle(box, c.Name);
             var pic = Ui.IconImage(box, c.Id, new Vector2(0.5f, 0.56f), 270f); if (pic != null) pic.gameObject.AddComponent<SpinPop>().Pop = true;
             var fact = Ui.Label(box, c.Fact, Th.Font(40), Th.Text, new Vector2(0.5f, 0.2f), new Vector2(840f, 150f), FontStyle.Bold);
             VoiceButton.Attach(fact.rectTransform, new Vector2(30f, 0f)).SetText(c.Fact); Audio.Voice.Say(c.Fact);
@@ -140,18 +157,19 @@ namespace Pofi.Screens
             if (days.Count == 0) { Note(T("diary.empty", App.State.PetName)); return; }
             for (var i = days.Count - 1; i >= 0; i--)
             {
-                var e = days[i];
+                var e = days[i]; if (e == null || e.Lines == null || e.Day <= 0 || e.Day > System.DateTime.MaxValue.Ticks / System.TimeSpan.TicksPerDay) continue;      // bozuk satır bütün günlüğü kapatmasın
                 var date = new System.DateTime(e.Day * System.TimeSpan.TicksPerDay);
-                var h = 96f + e.Lines.Count * 66f;
+                var lines = e.Lines.FindAll(l => App.Loc.Has(l.Key)); if (lines.Count == 0) continue;      // kaldırılan bir oyunun eski satırı "[anahtar]" diye görünmesin
+                var h = 96f + lines.Count * 66f;
                 var row = Ui.Row(_list, "Day" + e.Day, h);
                 Page.Note(row, Page.Plain);
-                Ui.Label(row, date.ToString("d MMMM", new System.Globalization.CultureInfo("tr-TR")), Th.Font(40), Theme.Hex("#8A5A22"),
-                    new Vector2(0.5f, 1f), new Vector2(1180f, 80f), FontStyle.Bold, TextAnchor.MiddleLeft).rectTransform.anchoredPosition = new Vector2(0f, -44f);
-                for (var j = 0; j < e.Lines.Count; j++)
+                var head = Ui.Label(row, date.ToString("d MMMM", new System.Globalization.CultureInfo("tr-TR")), Th.Font(40), Theme.Hex("#8A5A22"), new Vector2(0.5f, 1f), new Vector2(1180f, 80f), FontStyle.Bold, TextAnchor.MiddleLeft, new Vector2(0f, -44f));
+                Span(head, 44f, 44f);
+                for (var j = 0; j < lines.Count; j++)
                 {
-                    var l = e.Lines[j];
-                    var t = Ui.Label(row, "• " + T(l.Key, l.Args), Th.Font(38), Theme.Hex("#4A2C0A"), new Vector2(0.5f, 1f), new Vector2(1180f, 64f), FontStyle.Normal, TextAnchor.MiddleLeft);
-                    t.rectTransform.anchoredPosition = new Vector2(0f, -110f - j * 66f);
+                    var l = lines[j];
+                    var t = Ui.Label(row, "• " + T(l.Key, l.Args), Th.Font(38), Theme.Hex("#4A2C0A"), new Vector2(0.5f, 1f), new Vector2(1180f, 64f), FontStyle.Normal, TextAnchor.MiddleLeft, new Vector2(0f, -110f - j * 66f));
+                    Span(t, 44f, 44f); Ui.FitDown(t);      // kâğıt dar da olsa kartın içinde
                 }
             }
         }
@@ -213,7 +231,10 @@ namespace Pofi.Screens
                     if (!st.Seen.Contains(sc.Id)) continue;
                     var r = Ui.Row(_list, sc.Id, 110f);
                     Page.Note(r, Page.Plain);
-                    Span(Ui.Label(r, Logic.Story.StoryHero.Text(sc.Summary, App.State.PetName), Th.Font(36), Th.Text, new Vector2(0.45f, 0.5f), new Vector2(1000f, 100f), FontStyle.Normal, TextAnchor.MiddleLeft), 44f, 250f);
+                    var sum = Ui.Label(r, Logic.Story.StoryHero.Text(sc.Summary, App.State.PetName), Th.Font(36), Th.Text, new Vector2(0.45f, 0.5f), new Vector2(1000f, 100f), FontStyle.Normal, TextAnchor.MiddleLeft);
+                    var two = _list.rect.width > 400f && sum.preferredWidth > _list.rect.width - 300f;      // dar ekranda (iPad) iki satıra taşan özet kartın kenarına değmesin
+                    if (two) { var le = r.GetComponent<LayoutElement>(); le.preferredHeight = le.minHeight = 144f; r.sizeDelta = new Vector2(r.sizeDelta.x, 144f); sum.rectTransform.sizeDelta = new Vector2(1000f, 124f); }
+                    Span(sum, 44f, 250f);
                     var scene = sc;
                     Ui.Button(r, Th, T("story.replay"), new Vector2(0.9f, 0.5f), new Vector2(200f, 80f), () => Replay(scene), true, default, 32, false);
                 }
@@ -240,9 +261,9 @@ namespace Pofi.Screens
         /// <summary>Yazıyı satırın soluna ve sağdaki düğmenin önüne yaslar: dar ekranda (iPad) taşmaz, sığmazsa küçülür.</summary>
         private static void Span(Text label, float left, float right)
         {
-            var rt = label.rectTransform; var y = rt.anchorMin.y; var h = rt.sizeDelta.y;
+            var rt = label.rectTransform; var y = rt.anchorMin.y; var h = rt.sizeDelta.y; var at = rt.anchoredPosition.y;      // alttaki satırlar yerinde kalsın (Günlük'te hepsi üst üste biniyordu)
             rt.anchorMin = new Vector2(0f, y); rt.anchorMax = new Vector2(1f, y);
-            rt.offsetMin = new Vector2(left, -h * 0.5f); rt.offsetMax = new Vector2(-right, h * 0.5f);
+            rt.offsetMin = new Vector2(left, at - h * 0.5f); rt.offsetMax = new Vector2(-right, at + h * 0.5f);
             label.resizeTextMaxSize = label.fontSize; label.resizeTextMinSize = 22; label.resizeTextForBestFit = true;
         }
 
@@ -264,12 +285,12 @@ namespace Pofi.Screens
             var top = Ui.Row(_list, "Hints", 150f);
             Page.Note(top, Page.Plain);
             var info = Ui.Label(top, T(on ? "howto.hints_on" : "howto.hints_off"), Th.Font(36), Th.Text, new Vector2(0.38f, 0.5f), new Vector2(860f, 130f), FontStyle.Bold, TextAnchor.MiddleLeft);
-            info.horizontalOverflow = HorizontalWrapMode.Wrap;
-            Ui.Button(top, Th, T(on ? "howto.turn_off" : "howto.turn_on"), new Vector2(0.85f, 0.5f), new Vector2(330f, 90f), () =>
+            info.horizontalOverflow = HorizontalWrapMode.Wrap; Span(info, 44f, 400f);
+            Ui.Button(top, Th, T(on ? "howto.turn_off" : "howto.turn_on"), new Vector2(1f, 0.5f), new Vector2(330f, 90f), () =>
             {
                 if (Hints.On(App.State)) App.TurnHintsOff(); else App.TurnHintsOn();
                 Fill();
-            }, !on, default, 32, false);
+            }, !on, new Vector2(-205f, 0f), 32, false);
             foreach (var c in Hints.Cards)
             {
                 var r = Ui.Row(_list, "HowTo " + c.Id, 170f);
@@ -277,12 +298,12 @@ namespace Pofi.Screens
                 var icon = Ui.Icon(c.Icon);
                 if (icon != null)
                 {
-                    var pic = Ui.Rect(r, "Pic", new Vector2(0.07f, 0.5f), new Vector2(120f, 120f)).gameObject.AddComponent<Image>();
+                    var pic = Ui.Rect(r, "Pic", new Vector2(0f, 0.5f), new Vector2(120f, 120f), new Vector2(100f, 0f)).gameObject.AddComponent<Image>();
                     pic.sprite = icon; pic.preserveAspect = true; pic.raycastTarget = false;
                 }
-                Ui.Label(r, T("howto." + c.Id + ".title"), Th.Font(40), Theme.Hex("#8A5A22"), new Vector2(0.55f, 0.74f), new Vector2(1080f, 60f), FontStyle.Bold, TextAnchor.MiddleLeft);
+                Span(Ui.Label(r, T("howto." + c.Id + ".title"), Th.Font(40), Theme.Hex("#8A5A22"), new Vector2(0.55f, 0.74f), new Vector2(1080f, 60f), FontStyle.Bold, TextAnchor.MiddleLeft), 184f, 120f);
                 var t = Ui.Label(r, T("howto." + c.Id + ".text"), Th.Font(34), Theme.Hex("#4A2C0A"), new Vector2(0.55f, 0.32f), new Vector2(1080f, 96f), FontStyle.Normal, TextAnchor.MiddleLeft);
-                t.horizontalOverflow = HorizontalWrapMode.Wrap;
+                t.horizontalOverflow = HorizontalWrapMode.Wrap; Span(t, 184f, 44f); Ui.FitDown(t);      // iPad'in dar kâğıdında simgenin üstüne binmesin (27 Aralık 2026)
                 // kartın sesli okunuşu (yalnız kaydı varsa hoparlör görünür; başlık + metin tek kayıt)
                 VoiceButton.Attach(r).SetText(T("howto." + c.Id + ".title") + ". " + T("howto." + c.Id + ".text"));
             }

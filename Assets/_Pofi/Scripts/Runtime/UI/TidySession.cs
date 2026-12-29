@@ -37,7 +37,7 @@ namespace Pofi.UI
         private void Build()
         {
             _root = Ui.Fill(_app.Overlay.transform, "TidySession"); _root.SetAsFirstSibling(); var img = _root.gameObject.AddComponent<Image>(); img.color = new Color(0f, 0f, 0f, 0f);
-            var pad = _root.gameObject.AddComponent<TouchPad>(); pad.Down = Down; pad.Move = Move; pad.Up = Up; Screens.ScreenBase.CloseButton(_root, () => Finish(false));
+            var pad = _root.gameObject.AddComponent<TouchPad>(); pad.Down = Down; pad.Move = Move; pad.Up = Up; Screens.ScreenBase.CloseButton(_root, () => Finish(_round != null && _round.Done));      // kutlama sürerken kapatılan toplama da sayılır
             var band = _app.Theme.Band; var level = band == Logic.Profile.AgeBand.K ? 0 : band == Logic.Profile.AgeBand.A ? 1 : band == Logic.Profile.AgeBand.B ? 2 : 3;
             var seed = _app.State.Counters.Totals.TryGetValue("home_tidied", out var n) ? (int)(n * 13 + 5) : 5; _round = new TidyRound(seed, level); _gaps = TidyRound.Gaps(seed, _round.Books);
             _set = new GameObject("Tidy").transform; _set.SetParent(_app.Stage.transform, false);
@@ -66,7 +66,7 @@ namespace Pofi.UI
             for (var t = 0f; t < 0.75f; t += Time.deltaTime) { var i = 0; foreach (var h in _homes) h.localScale = Vector3.one * Ease(t * 2f - 0.1f * i++); i = 0; foreach (var p in _pieces) p.Tr.localScale = Vector3.one * Ease(t * 2.4f - 0.3f - 0.07f * i++); yield return null; }
             foreach (var h in _homes) h.localScale = Vector3.one; foreach (var p in _pieces) p.Tr.localScale = Vector3.one; if (_app.State.SeenTips.Add("tidy_drag")) { _app.Save(); Hint(); }
         }
-        private static float Ease(float k) { k = Mathf.Clamp01(k); return k <= 0f ? 0.001f : 1f + 1.70158f * 1.6f * Mathf.Pow(k - 1f, 3f) + 1.70158f * 0.6f * (k - 1f) * (k - 1f) + (k - 1f) * 0f; }
+        private static float Ease(float k) { k = Mathf.Clamp01(k); return k <= 0f ? 0.001f : 1f + 2.02f * Mathf.Pow(k - 1f, 3f) + 1.02f * (k - 1f) * (k - 1f); }
 
         private Vector2 Screen01(Vector3 world) => _cam.WorldToScreenPoint(world);
         private Vector3 Goal(TidyThing t) => t.Kind == TidyKind.Book ? GapAt(Array.IndexOf(_gaps, t.Size)) : _homes[(int)t.Kind].position + Vector3.up * 0.48f;

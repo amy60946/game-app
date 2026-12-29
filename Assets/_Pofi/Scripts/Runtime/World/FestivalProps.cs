@@ -52,10 +52,16 @@ namespace Pofi.World
         /// <summary>Kâğıt fener: kaburgalı balon, bambu ağızlık, püskül; içi ışıklı.</summary>
         public static Transform Lantern(Transform parent, int lane, float light = 0.42f) => Craft.Put(parent, "lantern" + lane + (light > 0.2f ? "" : "_off"), c =>
         {
-            var hex = Lane[lane % 4]; var prof = new List<Vector2>(); for (var i = 0; i <= 14; i++) { var k = i / 14f; var y = Mathf.Lerp(-0.26f, 0.26f, k); prof.Add(new Vector2(Mathf.Lerp(0.10f, 0.285f, Mathf.Sqrt(Mathf.Max(0f, 1f - Mathf.Pow(y / 0.275f, 2f)))) + (i % 2 == 0 ? 0.008f : -0.004f), y)); }
+            float R(float y) => Mathf.Lerp(0.10f, 0.285f, Mathf.Sqrt(Mathf.Max(0f, 1f - Mathf.Pow(y / 0.275f, 2f))));      // uçlar bambu ağızlığa kapanır
+            var hex = Lane[lane % 4]; var prof = new List<Vector2>(); for (var i = 0; i <= 14; i++) { var k = i / 14f; var y = 0.274f * Mathf.Sin(Mathf.Lerp(-0.5f, 0.5f, k) * Mathf.PI * 0.98f); prof.Add(new Vector2(R(y) + (i % 2 == 0 ? 0.008f : -0.004f), y)); }
             c.With(hex, Craft.Cloth, 1f, light).Lathe(prof, 26, false, null, k => 0.78f + 0.3f * Mathf.Sin(k * Mathf.PI));
-            // dört yüzünde açık renk ada motifi: yaprak
-            for (var i = 0; i < 4; i++) { var a = i * Mathf.PI * 0.5f; var o = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)); var side = Vector3.Cross(Vector3.up, o); for (var q = -1; q <= 1; q++) c.With("#FFF3D0", Craft.Cloth, 1f, light * 1.2f).Leaf(o * 0.283f + Vector3.down * 0.09f, Vector3.up + side * (q * 0.75f), o, 0.19f, 0.075f, 0.35f, 4); }
+            // dört yüzünde açık renk ada motifi: üç yaprak, balonun eğrisine yapışık (düz yaprağın ortası balonun içinde kalıyordu)
+            for (var i = 0; i < 4; i++) for (var q = -1; q <= 1; q++)
+            {
+                var a = i * Mathf.PI * 0.5f; var d = new Vector2(q * 0.75f, 1f).normalized;
+                Vector3 P(float u, float w) { var x = (u * 2f - 1f) * 0.036f * Mathf.Sin(Mathf.Pow(Mathf.Clamp01(w), 0.75f) * Mathf.PI); var at = new Vector2(0f, -0.09f) + d * (0.18f * w) + new Vector2(d.y, -d.x) * x; var r = R(at.y) + 0.013f; var b = a + at.x / 0.28f; return new Vector3(Mathf.Cos(b) * r, at.y, Mathf.Sin(b) * r); }
+                c.With("#FFF3D0", Craft.Cloth, 1f, light * 1.2f).Sheet(4, 9, P, new Vector2(0.075f, 0.18f));
+            }
             c.With("#A8743F", Craft.Wood).Push(Vector3.up * 0.275f, Quaternion.Euler(90f, 0f, 0f)).Ring(0.105f, 0.022f, 20, 7).Pop().Push(Vector3.down * 0.275f, Quaternion.Euler(90f, 0f, 0f)).Ring(0.105f, 0.022f, 20, 7).Pop();
             c.With("#D9B27A", Craft.Weave).Tube(new[] { new Vector3(-0.10f, 0.29f, 0f), new Vector3(0f, 0.40f, 0f), new Vector3(0.10f, 0.29f, 0f) }, _ => 0.010f, 5); c.With("#E8B24A", Craft.Shine).Push(Vector3.down * 0.33f).Ball(Vector3.one * 0.034f, 10, 7).Pop();
             for (var i = 0; i < 7; i++) { var a = i * 0.9f; c.With(i % 2 == 0 ? hex : "#FFF1D2", Craft.Cloth).Tube(new Vector3(Mathf.Cos(a) * 0.012f, -0.35f, Mathf.Sin(a) * 0.012f), new Vector3(Mathf.Cos(a) * 0.035f, -0.52f, Mathf.Sin(a) * 0.035f), 0.009f, 0.006f, 4); }
@@ -84,6 +90,55 @@ namespace Pofi.World
             c.With("#E8B24A", Craft.Shine).Push(Vector3.up * (h + 0.08f)).Ball(Vector3.one * 0.12f, 16, 11).Pop(); c.With("#F2654A", Craft.Cloth).Push(Vector3.up * (h - 0.10f), Quaternion.Euler(90f, 0f, 0f)).Ring(0.075f, 0.030f, 16, 6).Pop();
             for (var i = 0; i < 5; i++) { var a = i * 1.26f; c.With(i % 2 == 0 ? "#CDBE9E" : "#A9A296", Craft.Stone).Push(new Vector3(Mathf.Cos(a) * 0.2f, 0.03f, Mathf.Sin(a) * 0.2f), Quaternion.Euler(0f, i * 47f, 0f), new Vector3(0.14f, 0.10f, 0.12f)).Ball(Vector3.one, 10, 7).Pop(); }
         });
+
+        /// <summary>Yılbaşı direği: oturmuş ahşap, sarmal kurdele, tepesinde çam çelengi ve fiyonk, dibinde taşlar.</summary>
+        public static Transform WinterPost(Transform parent, float h) => Craft.Put(parent, "winter_post" + Mathf.RoundToInt(h * 10f), c =>
+        {
+            Vector3 Mid(float y) => new Vector3(0.018f * Mathf.Sin(y * 2.1f), y, 0.014f * Mathf.Cos(y * 1.7f)); float Rad(float y) => Mathf.Lerp(0.072f, 0.052f, y / h);
+            var core = new List<Vector3>(); for (var i = 0; i <= 7; i++) core.Add(Mid(Mathf.Lerp(-0.3f, h, i / 7f))); c.With("#8A6240", Craft.Wood).Tube(core, k => Rad(Mathf.Lerp(-0.3f, h, k)), 10);
+            // kurdele: dipten çelenge kadar dört tur
+            c.With("#C8382F", Craft.Cloth).Sheet(44, 2, (u, v) => { var y = Mathf.Lerp(0.22f, h - 0.50f, u) + (v - 0.5f) * 0.085f; var a = u * Mathf.PI * 8f; var r = Rad(y) + 0.007f + 0.004f * Mathf.Sin(v * Mathf.PI); return Mid(y) + new Vector3(Mathf.Cos(a) * r, 0f, Mathf.Sin(a) * r); }, new Vector2(1.9f, 0.085f), true);
+            // çelenk: iki sıra çam iğnesi, arada kızıl meyveler
+            var w = Mid(h - 0.30f); var rnd = new System.Random(5); float Rn() => (float)rnd.NextDouble();
+            c.With("#5B4632", Craft.Weave).Push(w, Quaternion.Euler(90f, 0f, 0f)).Ring(0.105f, 0.020f, 16, 5).Pop();
+            for (var i = 0; i < 84; i++) { var a = i * Mathf.PI * 2f / 42f; var o = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)); var side = new Vector3(-o.z, 0f, o.x); c.With(i % 3 == 0 ? "#3F7A45" : i % 3 == 1 ? "#2F6238" : "#5A9350", Craft.Paint, 0.8f + 0.2f * Rn()).Leaf(w + o * 0.10f + Vector3.up * ((Rn() - 0.5f) * 0.05f), (o * 0.8f + side * 0.8f + Vector3.up * (Rn() * 2f - 1f)).normalized, i % 2 == 0 ? Vector3.up : o, 0.15f + 0.06f * Rn(), 0.034f, 0.15f, 2); }
+            for (var i = 0; i < 7; i++) { var a = i * 0.9f + 0.4f; c.With(i % 3 == 2 ? "#E8B24A" : "#D3352C", Craft.Shine).Push(w + new Vector3(Mathf.Cos(a) * 0.185f, 0.03f * Mathf.Sin(i * 2.3f), Mathf.Sin(a) * 0.185f)).Ball(Vector3.one * 0.028f, 8, 5).Pop(); }
+            // fiyonk (+Z yüzünde): iki ilmek, iki uç, düğüm
+            var b = w + new Vector3(0f, -0.05f, 0.20f);
+            for (var q = -1; q <= 1; q += 2)
+            {
+                var g = (float)q; c.With("#D8433A", Craft.Cloth).Sheet(10, 3, (u, v) => { var a = u * Mathf.PI * 2f; return b + new Vector3(g * (0.085f - 0.085f * Mathf.Cos(a)), 0.050f * Mathf.Sin(a) + 0.024f * (1f - Mathf.Cos(a)), (v - 0.5f) * 0.070f + 0.012f); }, new Vector2(0.25f, 0.05f), q > 0);
+                c.With("#C8382F", Craft.Cloth).Sheet(5, 2, (u, v) => b + new Vector3(g * (0.012f + u * 0.075f) + (v - 0.5f) * 0.062f, -u * 0.24f + (u > 0.9f ? 0.02f * Mathf.Abs(v - 0.5f) : 0f), 0.022f + 0.014f * Mathf.Sin(u * 3f)), new Vector2(0.17f, 0.045f));
+            }
+            c.With("#B72F28", Craft.Cloth).Push(b + Vector3.forward * 0.015f).Ball(new Vector3(0.030f, 0.036f, 0.032f), 9, 6).Pop();
+            // tepe: tornalı başlık ve kablonun geçtiği pirinç halka
+            c.With("#A9794B", Craft.Wood).Push(Mid(h)).Lathe(new[] { new Vector2(0.001f, 0.17f), new Vector2(0.040f, 0.155f), new Vector2(0.060f, 0.115f), new Vector2(0.044f, 0.070f), new Vector2(0.034f, 0.050f), new Vector2(0.072f, 0.030f), new Vector2(0.074f, 0.000f), new Vector2(0.052f, -0.015f) }, 12).Pop();
+            c.With("#D9A544", Craft.Shine).Push(Mid(h - 0.05f), Quaternion.Euler(90f, 0f, 0f)).Ring(0.060f, 0.012f, 14, 5).Pop();
+            for (var i = 0; i < 5; i++) { var a = i * 1.26f; c.With(i % 2 == 0 ? "#CDBE9E" : "#A9A296", Craft.Stone).Push(new Vector3(Mathf.Cos(a) * 0.17f, 0.02f, Mathf.Sin(a) * 0.17f), Quaternion.Euler(0f, i * 47f, 0f), new Vector3(0.13f, 0.09f, 0.11f)).Ball(Vector3.one, 8, 6).Pop(); }
+        }, Craft.TwoSided);
+
+        /// <summary>Yılbaşı ışık dizisi: kablo ve duylar <paramref name="wire"/>'a, cam ampuller yanma sırasına göre <paramref name="bulbs"/>'a örülür (bütün meydan dört ağ).</summary>
+        public static void LightString(Craft wire, Craft[] bulbs, Vector3 a, Vector3 b, float sag, int n, ref int k)
+        {
+            Vector3 At(float t) => Vector3.Lerp(a, b, t) + Vector3.down * (sag * 4f * t * (1f - t)); var line = new List<Vector3>(); for (var i = 0; i <= 14; i++) line.Add(At(i / 14f)); wire.With("#2C3B33", Craft.Weave).Tube(line, _ => 0.012f, 4);
+            for (var j = 1; j <= n; j++, k++)
+            {
+                var p = At(j / (n + 1f)); var q = Quaternion.Euler(9f * Mathf.Sin(k * 2.3f), k * 40f, 9f * Mathf.Cos(k * 1.7f)); var hex = Bulb[k % Bulb.Length];
+                wire.With("#26302B", Craft.Paint).Push(p, q).Lathe(new[] { new Vector2(0.001f, 0.020f), new Vector2(0.020f, 0.014f), new Vector2(0.024f, -0.004f), new Vector2(0.022f, -0.030f) }, 8); wire.With("#D9A544", Craft.Shine).Lathe(new[] { new Vector2(0.026f, -0.028f), new Vector2(0.027f, -0.036f), new Vector2(0.023f, -0.046f) }, 8).Pop();
+                // armut biçimli renkli cam: içi dibine doğru aydınlanır
+                bulbs[k % bulbs.Length].With(hex, Craft.Shine, 1f, 0.55f).Push(p, q).Lathe(new[] { new Vector2(0.022f, -0.044f), new Vector2(0.034f, -0.062f), new Vector2(0.056f, -0.092f), new Vector2(0.066f, -0.126f), new Vector2(0.060f, -0.160f), new Vector2(0.040f, -0.186f), new Vector2(0.001f, -0.198f) }, 10, false, null, v => 0.82f + 0.25f * v).Pop();
+            }
+        }
+        private static readonly string[] Bulb = { "#F0483E", "#FFC247", "#45B86B", "#4F9BE8" };
+
+        internal static void Preview_winter(Transform t)
+        {
+            var wire = new Craft(); var bulbs = new[] { new Craft(), new Craft(), new Craft() }; var k = 0; var tops = new Vector3[3];
+            for (var i = 0; i < 3; i++) { var at = new Vector3(i * 1.6f - 1.6f, 0f, 0f); WinterPost(t, 2.7f).localPosition = at; tops[i] = at + Vector3.up * 2.65f; }
+            for (var i = 0; i < 2; i++) LightString(wire, bulbs, tops[i], tops[i + 1], 0.35f, 7, ref k);
+            void Show(Craft c, string n) { var go = new GameObject(n); go.transform.SetParent(t, false); go.AddComponent<MeshFilter>().sharedMesh = c.Mesh(n); go.AddComponent<MeshRenderer>().sharedMaterial = Craft.Solid; }
+            Show(wire, "tel"); for (var i = 0; i < 3; i++) Show(bulbs[i], "ampul" + i);
+        }
 
         /// <summary>Çizgili gölgelikli tezgâh: 0 meyve · 1 fırıldak · 2 deniz kabuğu.</summary>
         public static Transform Stall(Transform parent, int kind) => Craft.Put(parent, "stall" + kind, c =>
