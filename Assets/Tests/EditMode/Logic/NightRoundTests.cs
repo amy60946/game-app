@@ -3,6 +3,7 @@ using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
 using NUnit.Framework;
+using Pofi.Logic.App;
 using Pofi.Logic.Rewards;
 using Pofi.Logic.Tasks;
 
@@ -45,6 +46,43 @@ namespace Pofi.Tests
             var dir = Path.Combine(Repo(), "Assets/_Pofi/Scripts/Runtime"); Assert.IsTrue(Directory.Exists(dir));
             foreach (var f in Directory.GetFiles(dir, "*.cs", SearchOption.AllDirectories))
                 Assert.IsFalse(Regex.IsMatch(File.ReadAllText(f), @"\(\) => (\(Vector2\))?RectTransformUtility\.WorldToScreenPoint\(null, \w+(\[\w+\])?\.position\)"), Path.GetFileName(f) + ": Ui.ScreenOf kullan");
+        }
+
+        /// <summary>Rehberin ceviz ve malzeme adımı, toplama kaydından önce biter: toplama kaydı koşulu sağlanmış görünce adımı ödülsüz geçiyordu.</summary>
+        [Test]
+        public void Toplayinca_biten_rehber_adimi_odulunu_verir()
+        {
+            var src = Runtime("Screens/MapScreen.Gather.cs");
+            Before(src, "App.RecordActivity(\"hut_ready\")", "App.RecordActivity(\"gathered\"");
+            Before(src, "= CheckCoconuts()", "App.RecordActivity(\"coconut_picked\"");
+            foreach (var id in new[] { "coconut", "gather" }) Assert.AreEqual(20, Guide.Get(id).Xp, id);
+        }
+
+        /// <summary>Bağlantısı kaldırılan çocuğun geç biten çıkışı, o arada giren çocuğun oturumunu kapatmaz; ada kurulurken gelen geçiş isteği kaybolmaz.</summary>
+        [Test]
+        public void Gec_biten_cikis_ve_ada_kurulurken_gelen_gecis()
+        {
+            var src = Runtime("Core/GameBootstrap.cs");
+            var forget = src.Substring(src.IndexOf("async void ForgetDevice()", System.StringComparison.Ordinal));
+            Before(forget, "if (epoch != _sessionEpoch) return;", "await Auth.SignOutAsync()");
+            StringAssert.Contains("if (_routeMissed) Route();", src);
+            StringAssert.Contains("_routeMissed = true;", src.Substring(src.IndexOf("public void Route()", System.StringComparison.Ordinal), 400));
+        }
+
+        /// <summary>Kamp ateşinde odun, günlük hak ve XP tek kayıtta yazılır.</summary>
+        [Test]
+        public void Kamp_atesi_tek_kayitta()
+        {
+            var src = Runtime("Screens/MapScreen.Camp.cs");
+            Before(src, "App.SaveTogether(", "CampfireRules.Stoke(st.Campfire"); Before(src, "CampfireRules.Stoke(st.Campfire", "App.GrantXp(CampfireRules.Xp");
+        }
+
+        private static string Runtime(string file) => File.ReadAllText(Path.Combine(Repo(), "Assets/_Pofi/Scripts/Runtime", file));
+
+        private static void Before(string src, string first, string second)
+        {
+            var a = src.IndexOf(first, System.StringComparison.Ordinal); var b = src.IndexOf(second, System.StringComparison.Ordinal);
+            Assert.GreaterOrEqual(a, 0, first); Assert.Greater(b, a, first + " önce gelmeli: " + second);
         }
 
         private static string Repo()

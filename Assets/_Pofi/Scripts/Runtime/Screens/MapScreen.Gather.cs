@@ -392,6 +392,7 @@ namespace Pofi.Screens
                 return;
             }
             _gHits.Remove(i);
+            var could = Gathering.CanBuild(st);
             var got = Gathering.Harvest(st, n, App.UtcNow);
             spot.Vanish();
             if (got > 0 && rule.Material == Gathering.Coconut) { PickCoconut(got, spot); return; }
@@ -401,11 +402,12 @@ namespace Pofi.Screens
                 var from = App.Stage.Camera.WorldToScreenPoint(spot.transform.position + Vector3.up * (spot.Top * 0.6f));
                 RewardFlight.Fly(App.Overlay.transform, rule.Material, MatIcon(rule.Material), got, from);
                 Audio.Sfx.Play(Audio.SfxKind.Pop);
+                // rehberin adımı "gathered" kaydından ÖNCE biter: o kayıt hazır tarifi görünce adımı ödülsüz geçiyordu (29 Aralık 2026)
+                if (!could && Gathering.CanBuild(st)) { _toast.Say(T("gather.ready")); App.RecordActivity("hut_ready"); }
                 App.RecordActivity("gathered", got);
                 CalmBubbles();
                 App.Save();
                 RefreshTracker();
-                if (Gathering.CanBuild(st)) { _toast.Say(T("gather.ready")); App.RecordActivity("hut_ready"); }
             }
         }
 
@@ -418,9 +420,10 @@ namespace Pofi.Screens
             var from = App.Stage.Camera.WorldToScreenPoint(spot.transform.position + Vector3.up * 0.4f);
             RewardFlight.Fly(App.Overlay.transform, Gathering.Coconut, Gathering.CoconutItem, got, from);
             Audio.Sfx.Play(Audio.SfxKind.Pop);
+            var ready = CheckCoconuts();      // önce: "coconut_picked" kaydı iki cevizi görünce adımı ödülsüz geçiyordu (29 Aralık 2026)
             App.RecordActivity("coconut_picked", got);
             App.Save();
-            if (!CheckCoconuts()) _toast.Say(T("gather.coconut_got"));
+            if (!ready) _toast.Say(T("gather.coconut_got"));
         }
 
         /// <summary>Elde Kıskaç'ın istediği kadar ceviz var mı? Varsa (rehberde sırası geldiyse) adım biter, çocuğa söylenir.</summary>
@@ -505,6 +508,14 @@ namespace Pofi.Screens
         {
             var st = App.State.Gather;
             if (arg == "give") { foreach (var (m, n) in Gathering.HutRecipe) st.Materials[m] = Gathering.Count(st, m) + n; RefreshTracker(); return "verildi"; }
+            if (arg == "eksik")        // tarif tamam, yalnız en yakın nesneden çıkan malzemeden bir tane eksik
+            {
+                var q = _world.Walker.Position;
+                var k = _gNodes.Where(x => x.Kind != GatherKind.Coconut && _gSpots[x.Index].gameObject.activeSelf).OrderBy(x => Vector2.Distance(q, new Vector2(x.X, x.Z))).FirstOrDefault();
+                if (k == null) return "yok"; var need = Gathering.Rule(k.Kind).Material;
+                foreach (var (m, n) in Gathering.HutRecipe) st.Materials[m] = m == need ? n - 1 : n;
+                RefreshTracker(); var w = _terrain.NearestWalkable(k.X + 2f, k.Z); if (!float.IsNaN(w.x)) _world.Walker.Teleport(w.x, w.z, 0f); return "eksik " + need;
+            }
             if (arg == "near")
             {
                 var p = _world.Walker.Position;

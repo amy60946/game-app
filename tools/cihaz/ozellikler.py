@@ -31,6 +31,9 @@ def satirlar():
     for n in (1, 25, 90): e("emniyet", f"Film {n}. adımda kırılır", ADA + [f"break {n}", "story film ch3_sheep", 6, "story", 1.5, "break state"], "/kilit sahne False düğmeler True film False perde 0/")
     e("emniyet", "Büyüme sahnesi kırılır", ADA + ["break 20", "grow genc", 4, "break state"], "/kilit sahne False düğmeler True film False perde 0/")
     # --- ada işleri
+    # rehber: yerden toplanan ikinci ceviz ve son malzeme adımı ÖDÜLLÜ bitirir (29 Aralık 2026: toplama kaydı adımı ödülsüz geçiyordu)
+    e("ada", "Rehber: ikinci cevizle adım ödüllü biter", ["guide coconut", 5] + ADA + ["gather nut", 1.2, "gather near", 4, "gather", 3] * 3, "+" + S("coconuts_ready"), "+Xp.TotalXp", "+" + S("coconut_picked"))
+    e("ada", "Rehber: son malzemeyle adım ödüllü biter", ["guide gather", 5] + ADA + ["gather eksik", 1, "gather near", 8] + ["gather", 1.6] * 7 + [3], "+" + S("hut_ready"), "+Xp.TotalXp", "+" + S("gathered"))
     for ad, m in (("Kütük, çalı ya da taş topla", "gathered"),): e("ada", ad, ["guide hut", 2] + ADA + (["gather near", 13] + ["gather", 1.6] * 7) * 3, "+" + S(m))
     e("ada", "Hindistan cevizi al", ADA + ["gather nut", 1.2, "gather near", 4, "gather", 2], "+" + S("coconut_picked"))
     e("ada", "Kulübe yap", ["guide hut", 5, "dismiss", "story", "gather give", 0.5, "gather site", 20, "gather", 8], "!Gather.HutBuilt")

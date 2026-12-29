@@ -103,7 +103,7 @@ namespace Pofi.Core
 
         private System.Collections.Generic.List<Logic.Mail.MailMessage> _mailNow;
         /// <summary>Gösterilen en yeni mektuba kadar okundu; yanıt beklenirken gelen daha yeni mektup okunmamış kalır.</summary>
-        public void MailRead(DateTime? until) { if (until != null && (_mailRead == null || until > _mailRead)) _mailRead = until; MailUnread = until == null || _mailNow == null ? 0 : Logic.Mail.MailBox.UnreadCount(_mailNow.Where(m => m.CreatedAt > until.Value)); }
+        public void MailRead(DateTime? until) { if (until != null && (_mailRead == null || until > _mailRead)) _mailRead = until; MailUnread = until == null || _mailNow == null ? 0 : Logic.Mail.MailBox.UnreadCount(_mailNow.Where(m => m.CreatedAt > _mailRead.Value)); }
         private int _mailAsk, _mailGot; private DateTime? _mailRead;
 
         public Logic.Mail.IGiftService Gifts => (Logic.Mail.IGiftService)_remote ?? Backend;
@@ -672,8 +672,10 @@ namespace Pofi.Core
             });
             Route();
             // bu cihaza artık bildirim gelmesin (en iyi çaba: oturum iptal edildiyse sunucu reddeder; anahtarı sunucu da siler)
+            var epoch = _sessionEpoch;
             try { await dropped; }
             catch (Exception e) { Debug.LogException(e); }
+            if (epoch != _sessionEpoch) return;      // beklerken başka çocuk girdi: onun oturumu kapatılmaz (eski belirtecin yerine yenisi yazıldı)
             try { await Auth.SignOutAsync(); }   // oturum belirteci ve çocuk kaydı (Keychain)
             catch (Exception e) { Debug.LogException(e); }
         }
@@ -984,7 +986,7 @@ namespace Pofi.Core
         /// kurulur ve telefonda birkaç saniye sürer. Önce yükleme görseli çizilir, seçim ekranı bellekten bırakılır, ada onun arkasında kurulur.
         /// </summary>
         public void EnterIsland() { if (!_entering) StartCoroutine(Enter()); }
-        private bool _entering, _building;
+        private bool _entering, _building, _routeMissed;
 
         private System.Collections.IEnumerator Enter()
         {
@@ -993,10 +995,11 @@ namespace Pofi.Core
             yield return null; yield return null;      // görsel ekrana gelsin
             if (_screen != null) { _screen.gameObject.SetActive(false); Destroy(_screen.gameObject); _screen = null; }
             if (_memory != null) yield return _memory.SweepNow();
-            Page = AppPage.Map; _building = true; Route(); _building = false;
+            Page = AppPage.Map; _building = true; Route(); _building = false; _routeMissed = false;
             yield return null; yield return null;
             if (cover != null) cover.Close();
             _entering = false;
+            if (_routeMissed) Route();      // ada kurulurken oturum kapandı ya da kayıt değişti: istek kaybolmaz
         }
 
         private bool _signingOut;
@@ -1082,7 +1085,7 @@ namespace Pofi.Core
 
         public void Route()
         {
-            if (_entering && !_building) return;      // ada yükleme kapağı arkasında kurulmak üzere: arada gelen eşitleme ikinci kez kurmasın
+            if (_entering && !_building) { _routeMissed = true; if (State == null && _screen != null) _screen.gameObject.SetActive(false); return; }      // ada yükleme kapağı arkasında kurulmak üzere: arada gelen eşitleme ikinci kez kurmasın
             var next = AppFlow.Decide(Session, State);
             CurrentScreen = next;
             BottomStack.PillX = 0.5f; BottomStack.Floor = BottomStack.RightRoom = 0f;   // alt kenardaki yazılar: her ekran kendi alt düğmesi varsa yükseltir
@@ -1162,6 +1165,8 @@ namespace Pofi.Core
                 _autosync += Time.unscaledDeltaTime;
                 if (_autosync > 20f && !_syncing) { _autosync = 0f; _ = SyncNow(); }   // eşitleme sürerken her karede "bir tur daha" istenmez
                 if (Notices.Count > 0 && CalmMoment && Foreground.Ready)
+                {
+                    var told = false; System.Collections.Generic.List<Logic.App.Notice> wait = null;
                     foreach (var n in Notices.Drain(CalmMoment))
                     {
                         // yeni ev görevi, ebeveynin "Tekrar dene"si, hediye: adadaysa haberi postacı Mavi getirir (kullanıcı, 24 Ekim 2026)
@@ -1169,13 +1174,17 @@ namespace Pofi.Core
                         if (mavi != null && Page == AppPage.Map)
                         {
                             var map = FindAnyObjectByType<Screens.MapScreen>();
+                            // Mavi haberleri tek tek söyler: aynı eşitlemede gelen ikinci haber birincinin üstüne yazılmaz, şerit kapanınca gelir
+                            if (map != null && (told || map.MaviTelling)) { (wait ??= new System.Collections.Generic.List<Logic.App.Notice>()).Add(n); continue; }
                             // mektup ve hediye haberine dokununca Posta açılır (Moyo Oyun 5); macera haberine dokununca Görevler
                             var toMail = n.Key.StartsWith("notice.mail_") || n.Key.StartsWith("notice.gift_");
-                            if (map != null && map.MaviNews(Loc.Get(mavi, n.Args), toMail ? () => Open(AppPage.Mail) : (System.Action)null)) continue;
+                            if (map != null && map.MaviNews(Loc.Get(mavi, n.Args), toMail ? () => Open(AppPage.Mail) : (System.Action)null)) { told = true; continue; }
                         }
                         if (n.Happy) { Toast.Cheer(Overlay.transform, Theme, Loc.Get(n.Key, n.Args), true); Audio.Sfx.Play(Audio.SfxKind.Success); }
                         else Toast.Post(Overlay.transform, Theme, Loc.Get(n.Key, n.Args));
                     }
+                    if (wait != null) Notices.Add(wait);
+                }
             }
         }
 

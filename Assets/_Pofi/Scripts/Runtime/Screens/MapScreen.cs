@@ -588,7 +588,7 @@ namespace Pofi.Screens
             var hide = StoryPlayer.Playing || _cine;
             _rootGroup.alpha = Mathf.MoveTowards(_rootGroup.alpha, hide ? 0f : 1f, Time.unscaledDeltaTime * 5f);
             _rootGroup.blocksRaycasts = !hide;
-            if (!_cine) HandleInput();
+            if (!hide) HandleInput(); else if (_fingers.Count > 0) DropFingers();      // sahne başlarken basılı joystick Okti'yi yürütmeye devam etmesin
             // dokunma başka ekran açtıysa (ör. pete dokun → Dolap) bu karede kamerayı geri çekme: dolapta pet görünmüyordu
             if (!gameObject.activeInHierarchy) return;
             if (_set != null)
@@ -718,8 +718,12 @@ namespace Pofi.Screens
             if (_stickFinger == int.MinValue && _world.Walker != null && _world.Walker.Steering) EndStick();
         }
 
+        /// <summary>Basılı parmaklar bırakılmış sayılır (dokunma sayılmaz).</summary>
+        private void DropFingers() { _fingers.Clear(); _stickFinger = int.MinValue; EndStick(); }
+
         private void FingerDown(int id, Vector2 pos, bool overUi)
         {
+            if (_fingers.ContainsKey(id)) FingerUp(id, pos, true);      // bırakma olayı kaybolmuş, aynı numarayla yeni dokunuş gelmiş
             if (overUi) return;
             var role = _overview ? Role.Pan
                 : _world.Walker != null && _stickFinger == int.MinValue ? Role.Stick : Role.Tap;
@@ -1708,10 +1712,11 @@ namespace Pofi.Screens
         private const string GateFlag = "stargate_entered", GateToldFlag = "stargate_told";
 
         /// <summary>Okti Yıldız Kapısı'na ilk kez yaklaştı: Mavi tek cümle söyler (bir kez).</summary>
-        private void OnGateNear()
+        private bool OnGateNear()
         {
-            if (App.State.SeenTips.Contains(GateToldFlag)) return;
-            if (MaviNews(T("mavi.stargate"))) { App.State.SeenTips.Add(GateToldFlag); App.Save(); }
+            if (App.State.SeenTips.Contains(GateToldFlag)) return true;
+            if (MaviTelling || !MaviNews(T("mavi.stargate"))) return false;
+            App.State.SeenTips.Add(GateToldFlag); App.Save(); return true;
         }
 
         private void Collect(GameObject go, string id)
@@ -1963,7 +1968,7 @@ namespace Pofi.Screens
             // ortak sahnenin ayarları burada geri verilir: OnDestroy yeni ekran kurulduktan SONRA çalışır ve onun ayarını ezer
             Spotlight.Suppress = () => false; if (App != null && App.Stage != null) App.Stage.AllowDrag = true;
             _haze = 0f; Shader.SetGlobalVector(HazeId, Vector4.zero); World.PropCuller.Radius = 95f; QualitySettings.lodBias = 1f;      // haritadan çıkılırsa da
-            Toast.Cheered -= OnCheered;
+            Toast.Cheered -= OnCheered; HudDestroy();      // yeni ekranın verdiği XP eski haritada uçuş başlatmasın
             if (App != null && _coach != null && _coach.Id == "quest_where" && _questWhereT < 2.5f) App.QuestWherePending = true;      // el görülmeden adadan çıkıldı: dönünce yeniden
             StoryPlayer.Speaker -= OnSpeaker;
             StoryPlayer.Stop();   // sahne yalnız adada oynar
@@ -1974,6 +1979,7 @@ namespace Pofi.Screens
             if (App == null || _world == null || _world.Walker == null) return;
             var p = _world.Walker.Hop.Air ? _world.Walker.SafeSpot : _world.Walker.Position;      // havada kapanırsa son sağlam yer
             App.MapSpot = new Core.MapSpot(p.x, p.y, _world.Walker.Heading, _camYaw);
+            _world.Walker.Stop();      // yoldaki varış işi (kapı, posta) açılan sayfanın üstüne başka sayfa açmasın: dünya kare sonunda yok olur
         }
 
         private void OnDestroy()

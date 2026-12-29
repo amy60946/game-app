@@ -233,7 +233,7 @@ namespace Pofi.Core
                             if (arg != "state")
                                 foreach (var g in Logic.App.Guide.Steps)
                                 {
-                                    if (g.Id == arg) break;
+                                    if (g.Id == arg) { st.SeenTips.Remove(Logic.App.Guide.Prefix + g.Id); st.SeenTips.Remove(Logic.App.Guide.DidPrefix + g.Counter); break; }
                                     st.SeenTips.Add(Logic.App.Guide.Prefix + g.Id); st.SeenTips.Add(Logic.App.Guide.DidPrefix + g.Counter);
                                     if (g.Id == "gift") Logic.Island.SunStoneBook.GiveGift(st.SunStones);   // GB19: hediye taş
                                     if (g.Id == "clear") app.Data.SunBook.PlaceOne(st.SunStones, Logic.Island.SunStoneBook.HutSpot);   // kulübe sisi kalktı

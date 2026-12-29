@@ -53,7 +53,7 @@ Shader "Pofi/Daylight"
             {
                 float2 a = float2(atan2(d.x, d.z + 0.00001), asin(clamp(d.y, -1.0, 1.0))); a.x *= max(0.30, 1.0 - a.y * a.y * 0.42);
                 float3 kutup = normalize(float3(0.62, 0.62, -0.42)); float en = dot(d, kutup), g1 = PofiG(d.xy * 5.0 + d.z * 4.0), g2 = PofiG(d.zy * 13.0 - d.x * 11.0), g3 = PofiG(d.xz * 31.0 + d.y * 27.0);
-                float kus = exp(-pow(en * 3.3 + (g1 - 0.5) * 0.35, 2.0)), toz = smoothstep(0.30, 0.72, g1 * 0.45 + g2 * 0.38 + g3 * 0.20 + 0.20 * exp(-pow(en * 13.0 + (g2 - 0.5) * 1.6, 2.0))); float isik = kus * (0.35 + 0.65 * g2) * (1.0 - 0.78 * toz);
+                float ka = en * 3.3 + (g1 - 0.5) * 0.35, kb = en * 13.0 + (g2 - 0.5) * 1.6; float kus = exp(-ka * ka), toz = smoothstep(0.30, 0.72, g1 * 0.45 + g2 * 0.38 + g3 * 0.20 + 0.20 * exp(-kb * kb)); float isik = kus * (0.35 + 0.65 * g2) * (1.0 - 0.78 * toz);
                 float3 c = float3(0.0012, 0.0014, 0.0024) + lerp(float3(0.058, 0.066, 0.096), float3(0.125, 0.098, 0.078), kus * g1) * isik;
                 c += Nokta(a * 15.0, 0.93, 0.040) * 1.7 + Nokta(a * 44.0 + 5.0, 0.86, 0.082) * 0.50 + Nokta(a * 118.0 + 9.0, lerp(0.90, 0.45, kus * (1.0 - 0.8 * toz)), 0.21) * lerp(0.13, 0.26, kus);
                 return c;

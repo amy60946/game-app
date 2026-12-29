@@ -32,7 +32,7 @@ namespace Pofi.World
         {
             if (_q == null || !Nature.On || !Application.isFocused) return;
             if (!_q.Tick(Time.unscaledDeltaTime)) return;
-            PlayerPrefs.SetInt(Key, _q.Level); Apply();
+            Apply(); Core.PrefsStore.TryWrite(() => PlayerPrefs.SetInt(Key, _q.Level));      // dolu tarayıcı deposu ayarın uygulanmasını engellemesin
             Debug.Log("[Pofi] görüntü kademesi " + _q.Level);
         }
 

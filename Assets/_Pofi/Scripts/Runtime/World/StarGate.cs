@@ -26,7 +26,7 @@ namespace Pofi.World
         private bool _told, _open = true;
 
         /// <summary>Okti kapıya ilk kez yaklaştı (bu oturumda bir kez; MapScreen Mavi'ye tek cümle söyletir).</summary>
-        public System.Action Approached;
+        public System.Func<bool> Approached;      // true: haber gösterildi (hikâye ya da başka haber sürerken yeniden denenir)
 
         /// <summary>Kapıyı bölgenin ortasına kurar; ön yüzü bölge açısına (0 = güney) bakar.</summary>
         /// <param name="open">Bölge açık mı (Sv3): kilitliyken kapı görünür ama uyur, Mavi konuşmaz (GB21-7).</param>
@@ -185,7 +185,7 @@ namespace Pofi.World
             var w = _world != null ? _world.Walker : null; var d = w != null ? Vector3.Distance(w.transform.position, transform.position) : 99f;
             if (d > 70f) return;                                       // uzaktayken yalnız duruş
             var near = _open && d < NearDist;
-            if (near && !_told) { _told = true; Approached?.Invoke(); }
+            if (near && !_told && Approached != null) _told = Approached();
             _lit = Mathf.MoveTowards(_lit, near ? 1f : 0f, dt / 1.6f);
             _spin += dt * (_open ? Mathf.Lerp(9f, 34f, _lit) : 2f) * (UI.Theme.ReduceMotion ? 0.3f : 1f);
             if (_ringA != null) _ringA.localRotation = Quaternion.Euler(16f * Mathf.Sin(_t * 0.23f), 24f + 10f * Mathf.Sin(_t * 0.17f), _spin);

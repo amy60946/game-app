@@ -1246,12 +1246,13 @@ namespace Pofi.World
         public bool WalkTo(float x, float z, System.Action arrived = null)
         {
             var sx = _x; var sz = _z;
+            var moving = _route.Count > 0;
             _route.Clear();
             if (Hop.Gliding && !Free(_x, _z))
             {
                 // yarın üstündeyken yere dokunuldu: önce inilecek yere süzülür
                 var n = _world.Terrain.NearestLandable(_x, _z);
-                if (float.IsNaN(n.x)) { Arrived = null; return false; }      // DriftToLand indirir
+                if (float.IsNaN(n.x)) return NoWay(moving);      // DriftToLand indirir
                 sx = n.x; sz = n.z; _route.Add(new Vector2(sx, sz));
                 if (!_world.Terrain.Walkable(sx, sz)) foreach (var p in _world.Terrain.PathAshore(sx, sz)) { _route.Add(new Vector2(p.x, p.z)); sx = p.x; sz = p.z; }
             }
@@ -1259,13 +1260,13 @@ namespace Pofi.World
             {
                 // sudan çıkış: önce sudan geçen yolla kıyıya yüzer, oradan yürür
                 var swim = _world.Terrain.PathAshore(_x, _z);
-                if (swim.Count == 0) { Arrived = null; return false; }
+                if (swim.Count == 0) return NoWay(moving);
                 foreach (var p in swim) _route.Add(new Vector2(p.x, p.z));
                 sx = swim[swim.Count - 1].x; sz = swim[swim.Count - 1].z;
             }
             var path = _world.Terrain.FindPath(sx, sz, x, z);
             Arrived = arrived;
-            if (path.Count == 0) { _route.Clear(); return false; }
+            if (path.Count == 0) return NoWay(moving);
             foreach (var p in path) _route.Add(new Vector2(p.x, p.z));
             var total = 0f; var from = Position;
             foreach (var p in _route) { total += Vector2.Distance(from, p); from = p; }
@@ -1279,6 +1280,14 @@ namespace Pofi.World
             _route.Clear();
             Arrived = null;
             Play("idle");
+        }
+
+        /// <summary>Yeni hedefe yol yok: önceki yürüyüş biter, klibi de (yoksa olduğu yerde yürüyordu).</summary>
+        private bool NoWay(bool moving)
+        {
+            _route.Clear(); Arrived = null;
+            if (moving && _hold <= 0f) Play("idle");
+            return false;
         }
 
         private void Update()
@@ -1349,6 +1358,7 @@ namespace Pofi.World
                 var want = Mathf.Atan2(dir.x, dir.y) * Mathf.Rad2Deg;
                 _yaw = Mathf.MoveTowardsAngle(_yaw, want, 540f * Time.deltaTime);
             }
+            if (_hold <= 0f && _clip == null) Play(_speed > WalkSpeed ? "run" : "walk", "walk");      // yolda zıpladı ya da sevindi: klip bitince yürüyüş sürer
             Apply();
             Footsteps();
         }

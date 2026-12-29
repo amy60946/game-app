@@ -370,7 +370,7 @@ namespace Pofi.Screens
             {
                 TipDone(null);
                 Tip(Onboarding.Xp, TipGesture.Tap, () => UiScreen(_levelBadge));
-                _xpTipT = 6f;
+                if (_coach != null && _coach.Id == Onboarding.Xp) _xpTipT = 6f;      // ilk gün gösterilmeyen ipucu görülmüş sayılmaz
             }
         }
 
@@ -697,7 +697,8 @@ namespace Pofi.Screens
                     {
                         var tr = kv.Value;
                         Tip(Onboarding.Sparkle, TipGesture.Tap, () => tr != null ? TipScreen(tr.position) : PetScreen());
-                        return;
+                        if (_coach != null) return;
+                        break;      // ilk gün bu ipucu gösterilmez: sıradaki ipuçları beklemesin
                     }
                 }
             }

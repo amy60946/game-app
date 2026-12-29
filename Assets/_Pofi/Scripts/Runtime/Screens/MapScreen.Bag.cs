@@ -522,6 +522,9 @@ namespace Pofi.Screens
 
         /// <summary>Haberi Mavi verir (adadaysa ve sakin bir andaysa). Olmazsa false: çağıran düz bildirim gösterir.
         /// Şeride dokununca <paramref name="onTap"/> (mektup / hediye: Posta), yoksa Görevler penceresi.</summary>
+        /// <summary>Mavi'nin haber şeridi açık: sıradaki haber bekler.</summary>
+        public bool MaviTelling => _news != null && _news.Showing;
+
         public bool MaviNews(string text, System.Action onTap = null)
         {
             if (!_built || _world == null || _world.Walker == null || _cine || _overview || StoryPlayer.Playing || !gameObject.activeInHierarchy) return false;

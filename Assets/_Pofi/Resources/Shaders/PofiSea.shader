@@ -116,7 +116,7 @@ Shader "Pofi/Sea"
                 // yansıma
                 float3 R = reflect(-V, N); R.y = sqrt(R.y * R.y + 0.022) - 0.05 + 0.20 * smoothstep(12.0, 140.0, far); float rough = lerp(0.035, 0.20, smoothstep(10.0, 400.0, far));
                 float3 sky = PofiSkyColor(normalize(R), min(lerp(1.5, 5.5, smoothstep(8.0, 140.0, far)) + 6.8 * smoothstep(0.01, 0.14, length(eg)), 8.2));     // eğimli yüzde görünmeyen kırışıklar göğü dağıtır: bulutun kenarı suda keskin leke olmaz // dalganın kameradan kaçan yüzünü tepe gizler: düz sudan çok ayna olmaz (kıyıda mavi çizgi yapıyordu)
-                float low = 1.0 - smoothstep(0.6, 2.6, _WorldSpaceCameraPos.y); float nb0 = V.y * 0.92, nf = 0.5 * (ndv + nb0 + sqrt((ndv - nb0) * (ndv - nb0) + 0.020)); float F = lerp(0.02 + 0.98 * pow(1.0 - nf, 5.0), 0.02 + 0.98 * pow(1.0 - max(nf, 0.10), 3.8) / 1.9, low) * lerp(1.0, 0.62, smoothstep(60.0, 900.0, far));
+                float low = 1.0 - smoothstep(0.6, 2.6, _WorldSpaceCameraPos.y); float nb0 = V.y * 0.92, nf = saturate(0.5 * (ndv + nb0 + sqrt((ndv - nb0) * (ndv - nb0) + 0.020))); float F = lerp(0.02 + 0.98 * pow(1.0 - nf, 5.0), 0.02 + 0.98 * pow(1.0 - max(nf, 0.10), 3.8) / 1.9, low) * lerp(1.0, 0.62, smoothstep(60.0, 900.0, far));
                 inner *= clamp(1.0 - dot(e0, normalize(L.xz)) * 0.9 * du, 0.62, 1.5);
                 float3 H = normalize(V + L); float vh = saturate(dot(V, H));
                 float glint = min(GGX(saturate(dot(N, H)), max(rough, 0.055) * 1.25 + 0.02) * 0.25 / max(ndv, 0.12) * (0.02 + 0.98 * pow(1.0 - vh, 5.0)), 22.0) * saturate(dot(N, L));
