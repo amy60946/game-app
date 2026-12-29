@@ -239,7 +239,10 @@ namespace Pofi.Screens
         {
             var w = _oyContentW;
             const float textX = 18f + 57f + 14f, rightW = 100f;
-            var textW = w - textX - 16f - rightW - 6f;
+            var goes = !done && prog < q.Target && Logic.Meta.QuestGo.For(q.Counter, App.Map.Regions).Kind != Logic.Meta.QuestGo.Kind.None;
+            var ready = !done && prog >= q.Target; var tall = goes || ready;
+            var low = _narrow && tall;      // iPad'in dar sütununda XP düğmenin soluna iner, görevin adı bütün satırı kullanır (üç satıra bölünüp küçülüyordu)
+            var barW = w - textX - 16f - rightW - 6f; var textW = low ? w - textX - 16f : barW;
             var rt = Ui.Rect(parent, "Quest " + q.Id, Vector2.zero, Vector2.zero);
             rt.anchorMin = new Vector2(0f, 1f); rt.anchorMax = new Vector2(1f, 1f); rt.pivot = new Vector2(0.5f, 1f);
             rt.anchoredPosition = new Vector2(0f, -y);
@@ -250,8 +253,6 @@ namespace Pofi.Screens
             var line = PrefH(txt, textW, "Ag");
             var th = Mathf.Min(PrefH(txt, textW, ad), line * 2.05f);
             if (PrefH(txt, textW, ad) > th + 1f) Fit(txt, F(27));
-            var goes = !done && prog < q.Target && Logic.Meta.QuestGo.For(q.Counter, App.Map.Regions).Kind != Logic.Meta.QuestGo.Kind.None;
-            var ready = !done && prog >= q.Target; var tall = goes || ready;
             var h = Mathf.Max(tall ? 112f : 96f, 14f + th + (tall ? 68f : 44f));      // "Git" ve n/hedef altta kendi yerinde (iki satırlık görevde yazıya biniyordu)
             rt.sizeDelta = new Vector2(0f, h);
 
@@ -262,7 +263,8 @@ namespace Pofi.Screens
 
             var xp = Ui.Label(rt, T("xp.gain", Logic.App.Activity.QuestXp(App.State, App.Levels, q)), F(25), Theme.Hex("#B8751A"), new Vector2(1f, 1f), new Vector2(rightW, 38f), FontStyle.Bold, TextAnchor.MiddleRight, new Vector2(-16f, -12f));
             xp.rectTransform.pivot = new Vector2(1f, 1f);
-            var bar = Ui.Bar(rt, new Vector2(0f, 0f), new Vector2(ready ? textW - 36f : goes ? textW - 20f : textW, 16f), Theme.Hex("#D9E5F5"), Color.white, 8f);
+            if (low) { var x = xp.rectTransform; x.anchorMin = x.anchorMax = x.pivot = new Vector2(1f, 0f); x.sizeDelta = new Vector2(rightW, 34f); x.anchoredPosition = new Vector2(goes ? -128f : -144f, 34f); }
+            var bar = Ui.Bar(rt, new Vector2(0f, 0f), new Vector2(ready ? barW - 36f : goes ? barW - 20f : barW, 16f), Theme.Hex("#D9E5F5"), Color.white, 8f);
             var brt = (RectTransform)bar.transform.parent;
             brt.pivot = new Vector2(0f, 0f); brt.anchoredPosition = new Vector2(textX, 18f);
             var grad = bar.gameObject.AddComponent<VGradient>();
