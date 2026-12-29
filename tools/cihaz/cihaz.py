@@ -45,9 +45,12 @@ def ac(ek=""):
         adb("shell", f"am start -n {p}" + (f" -e unity '{ek}'" if ek else ""))
     else:
         f = gunluk(); subprocess.Popen(["xcrun", "simctl", "launch", "--console-pty", "--terminate-running-process", C, IOS_ID], stdout=f, stderr=f, start_new_session=True)
-    t = time.time()
+    t = time.time(); n = 0
     while time.time() - t < 180:
-        if "[PofiSim] hazır" in oku(0)[0]: return True
+        y = oku(0)[0]
+        if "[PofiSim] hazır" in y: return True
+        if not ANDROID and "failed to launch" in y and n < 5:      # Mac yüklüyken yeni açılan benzetim ilk istekleri geri çevirir: oyunun suçu değil, yeniden denenir
+            n += 1; time.sleep(12); f = gunluk(); subprocess.Popen(["xcrun", "simctl", "launch", "--console-pty", "--terminate-running-process", C, IOS_ID], stdout=f, stderr=f, start_new_session=True)
         time.sleep(1)
     return False
 
