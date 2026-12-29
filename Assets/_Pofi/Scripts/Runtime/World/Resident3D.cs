@@ -166,7 +166,11 @@ namespace Pofi.World
         {
             var a = petYaw * Mathf.Deg2Rad;
             _along.Side = side.x * Mathf.Cos(a) - side.y * Mathf.Sin(a);
+            var g = -side.normalized; _along.Guest = (g.x, g.y);
         }
+
+        /// <summary>Konuk gitti: Mavi yine iki yanda da durabilir.</summary>
+        public void GuestLeft() => _along.Guest = (0f, 0f);
 
         /// <summary>Uzaktaysa Okti'nin yanına "pof" diye gelir (yerel konum).</summary>
         public void Teleport(Vector3 local) { transform.localPosition = local; _hop = 0f; }

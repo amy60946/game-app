@@ -65,6 +65,16 @@ namespace Pofi.Tests.Logic
             Assert.That(c.Z - l.Z, Is.InRange(-0.6f, 1.2f)); Assert.That(Dist(c, l), Is.LessThan(2.2f));
         }
 
+        /// <summary>Konuk sağda, sol yan dolu (ev, posta kutusu): Mavi konuğun yanına değil arkaya geçer; konuk gidince yine serbest (29 Aralık 2026).</summary>
+        [Test]
+        public void Konugun_yanina_gecmez([Values(0f, 90f, 180f)] float yaw)
+        {
+            bool Porch(float x, float z) => x > -0.5f; var c = Beside(); c.Side = -1f; c.Guest = (1f, 0f); var l = new Companion.Leader { Yaw = yaw };
+            for (var i = 0; i < 900; i++) c.Tick(Dt, l, Flat, Porch);
+            Assert.That(c.X, Is.LessThan(0.35f)); Assert.That(c.Flying, Is.False); Assert.That(Dist(c, l), Is.InRange(0.6f, 2f));
+            c.Guest = (0f, 0f); l.Yaw = 0f; for (var i = 0; i < 900; i++) c.Tick(Dt, l, Flat, Porch); Assert.That(c.X, Is.GreaterThan(0.6f));
+        }
+
         [Test]
         public void Hedef_yani_kapaliysa_Oktinin_icine_girmez()
         {

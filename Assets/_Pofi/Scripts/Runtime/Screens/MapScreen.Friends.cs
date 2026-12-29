@@ -126,6 +126,7 @@ namespace Pofi.Screens
             foreach (var b in bars) Destroy(b.gameObject);
             if (_hudGroup != null) { _hudGroup.alpha = 1f; _hudGroup.blocksRaycasts = true; }
             _cine = false;
+            if (_mavi != null) _mavi.GuestLeft();
         }
 
         /// <summary>
