@@ -60,7 +60,7 @@ namespace Pofi.World
     /// </summary>
     public sealed class CameraClear : MonoBehaviour
     {
-        private sealed class Entry { public Renderer[] R; public Vector2 C, Foot; public float Rad, Y0, Y1, Fade = 1f, Target = 1f, Min; public bool Rooted, Tinted; public Vector4[] Parts; }
+        private sealed class Entry { public Renderer[] R; public Vector2 C, Foot; public float Rad, Y0, Y1, Fade = 1f, Target = 1f, Min; public bool Rooted, Tinted, Film; public Vector4[] Parts; }
         private const float Cell = 8f;
         private readonly Dictionary<long, List<Entry>> _grid = new Dictionary<long, List<Entry>>();
         private readonly List<Entry> _active = new List<Entry>();
@@ -92,14 +92,15 @@ namespace Pofi.World
         public void Init(MapWorld world) { _world = world; _mpb = new MaterialPropertyBlock(); }
 
         /// <summary>Kamera önüne girince solacak nesne. <paramref name="min"/>: en az görünürlük (ağaç 0 = tam kaybolur;
-        /// yapı 0,3 = yarı saydam kalır, GB20-4: kamera eve girmek yerine ev solar, Diablo/Roblox Invisicam yöntemi).</summary>
-        public void Add(Transform t, float min = 0f, bool rooted = false)
+        /// yapı 0,3 = yarı saydam kalır, GB20-4: kamera eve girmek yerine ev solar, Diablo/Roblox Invisicam yöntemi).
+        /// <paramref name="film"/>: yalnız filmde solar (alçak kaya: oyunda kamera üstünden bakar, filmde göz hizasındaki kameranın önünü kapatır).</summary>
+        public void Add(Transform t, float min = 0f, bool rooted = false, bool film = false)
         {
             var rs = t.GetComponentsInChildren<Renderer>(true);
             if (rs.Length == 0) return;
             var b = rs[0].bounds;
             for (var i = 1; i < rs.Length; i++) b.Encapsulate(rs[i].bounds);
-            var e = new Entry { R = rs, Rooted = rooted, Foot = new Vector2(t.position.x, t.position.z), C = new Vector2(b.center.x, b.center.z), Rad = Mathf.Max(b.extents.x, b.extents.z) * 0.8f, Y0 = b.min.y, Y1 = b.max.y, Min = min };
+            var e = new Entry { R = rs, Rooted = rooted, Film = film, Foot = new Vector2(t.position.x, t.position.z), C = new Vector2(b.center.x, b.center.z), Rad = Mathf.Max(b.extents.x, b.extents.z) * 0.8f, Y0 = b.min.y, Y1 = b.max.y, Min = min };
             var key = Key(Mathf.FloorToInt(e.C.x / Cell), Mathf.FloorToInt(e.C.y / Cell));
             if (!_grid.TryGetValue(key, out var l)) _grid[key] = l = new List<Entry>();
             l.Add(e);
@@ -141,7 +142,7 @@ namespace Pofi.World
                 foreach (var e in l)
                 {
                     if (e.R[0] == null || !e.R[0].gameObject.activeInHierarchy) continue;   // yeniden kurulan bölgenin eski parçası
-                    if (Focus.HasValue && e.Min > 0f || !Blocks(e, a, b) && !HidesFace(e, a)) continue;
+                    if (e.Film && !Focus.HasValue || Focus.HasValue && e.Min > 0f || !Blocks(e, a, b) && !HidesFace(e, a)) continue;
                     e.Target = e.Min > 0f && Inside(e, a) ? 0f : e.Min;   // ağaç tam kaybolur (0,15 bırakınca yaprak kartları noktalı karo gibi kalıyordu); kamera yapının içindeyse yapı da (28 Aralık 2026)
                     if (!_active.Contains(e)) { e.Tinted = e.R[0].HasPropertyBlock(); _active.Add(e); }      // kilitli yapının sönük rengi de bu blokta durur
                 }

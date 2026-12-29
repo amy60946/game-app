@@ -643,6 +643,7 @@ namespace Pofi.World
                 RealAssets.AddLod(t, p.Asset, p.Asset == "t_bush" || p.Asset.StartsWith("r_"));
                 t.localPosition = new Vector3(p.X, (float.IsNaN(p.Y) ? Terrain.Height(p.X, p.Z) : p.Y) - (p.Asset.StartsWith("r_boulder") ? Terrain.Bury(p.X, p.Z, p.Size) : 0f), p.Z) - cell.localPosition;
                 if (clear != null && (p.Asset.StartsWith("t_") || p.Asset == "palm" || (p.Asset.StartsWith("r_boulder") && p.Size > 1.6f))) clear.Add(t, 0f, TreeRoots.Has(p.Asset));
+                else if (clear != null && p.Asset.StartsWith("r_boulder") && p.Size > 0.6f) clear.Add(t, 0f, false, true);      // 29 Aralık 2026: "koyun" sahnesinde kameranın dibindeki kaya Pus'un yarısını örtüyordu
                 if (clear != null && p.Asset == "b_temple")
                 {
                     Vector4 Part(float x, float z, float r, float h) { var q = transform.TransformPoint(new Vector3(p.X + x, 0f, p.Z + z)); return new Vector4(q.x, q.z, r, h); }
