@@ -71,7 +71,26 @@ def gozluk(i, B, Q):
         for z in zs:
             t = b[(np.abs(b[:, 2] - z) < .03 * H) & (np.abs(b[:, 0]) < (.30 if i == 'glasses_nose' else .5) * W)]; az.append((t[:, 1] - k * t[:, 0] ** 2).min() if len(t) else a)
         az = np.minimum(yumusat(np.array(az), 1.3), 9); az[-1] = a; A = np.where(p[:, 2] < ez, np.interp(p[:, 2], zs, az), a); A = np.maximum(A, a - .10 * H)
-    p[:, 1] = A + k * p[:, 0] ** 2 - pay + (p[:, 1] - arka); return p, f, uv, None
+    p[:, 1] = A + k * p[:, 0] ** 2 - pay + (p[:, 1] - arka)
+    if i not in ('glasses_nose', 'glasses_snorkel', 'glasses_swim'): saplar(i, v, p, b, arka / W, xc + hl * .4, H)
+    return p, f, uv, None
+
+
+def saplar(i, v, p, b, arka, yan0, H):
+    """Gözlüğün sapları başın yanına yaslanır ve başın arkasından taşmaz (29 Aralık 2026: Seki'nin başı gözlerinin arkasında daralıyor, sap havada kalıyordu)."""
+    m = (v[:, 1] - arka > .06) & (np.abs(v[:, 0]) > yan0)
+    for yan in (-1, 1):
+        q = m & (np.sign(v[:, 0]) == yan)
+        if q.sum() < 12: continue
+        y, x = p[q, 1].copy(), p[q, 0] * yan; y0, y1 = y.min(), y.max(); zc = np.percentile(p[q, 2], 80); yk = b[np.abs(b[:, 2] - zc) < .03 * H]; son = yk[:, 1].max()
+        oran = min(1., .80 * (son - y0) / (y1 - y0)); y = y0 + (y - y0) * oran; ys = np.linspace(y.min(), y.max(), 12); ic, dis = [], []
+        for t in ys:
+            a = np.abs(y - t) < (ys[1] - ys[0]) * 1.2; h = yk[(np.abs(yk[:, 1] - t) < .04 * H) & (np.sign(yk[:, 0]) == yan)]; ic.append(np.median(x[a]) if a.any() else np.nan); dis.append(np.abs(h[:, 0]).max() if len(h) else np.nan)
+        ic, dis = np.array(ic), np.array(dis); ok = ~np.isnan(ic) & ~np.isnan(dis); bos = np.interp(ys, ys[ok], (ic - dis)[ok]) if ok.sum() > 2 else np.zeros(12)
+        print('  sap', i, yan, 'uzunluk oranı %.2f' % oran, 'başa boşluk', np.round(bos[::3] / H, 3))
+        it = -np.maximum(0, bos + .012 * H); it = np.convolve(np.pad(it, 1, mode='edge'), [.25, .5, .25], 'valid') * np.clip(np.linspace(0, 3, 12), 0, 1); p[q, 0] = (x + np.interp(y, ys, it)) * yan; p[q, 1] = y
+
+
 
 
 def maske(B, Q):
@@ -161,4 +180,4 @@ for vk in SV:
             wd = bpy.data.worlds.new('w'); sc.world = wd; wd.use_nodes = True; wd.node_tree.nodes['Background'].inputs[0].default_value = (.8, .85, .9, 1); wd.node_tree.nodes['Background'].inputs[1].default_value = .75
             l = bpy.data.objects.new('l', bpy.data.lights.new('l', 'SUN')); l.data.energy = 2.2; l.rotation_euler = (.8, 0, -.5); sc.collection.objects.link(l); c = bpy.data.objects.new('c', bpy.data.cameras.new('c')); sc.collection.objects.link(c); sc.camera = c; c.data.type = 'ORTHO'
             z = .55 if i == 'outfit_hula' else Q['goz'][2]; c.data.ortho_scale = 1.35; ac = math.radians(32); os.makedirs(ON, exist_ok=True)
-            for y, (kon, rot) in enumerate((((0, -5, z), 0), ((5 * math.sin(ac), -5 * math.cos(ac), z), ac))): c.location = kon; c.rotation_euler = (math.pi / 2, 0, rot); sc.render.filepath = os.path.abspath(f'{ON}/{vk}_{i}_{y}.png'); bpy.ops.render.render(write_still=True)
+            for y, ac in enumerate((0, ac) if i in ('mask_hero', 'outfit_hula') else (0, ac, math.radians(90), math.radians(150))): kon, rot = (5 * math.sin(ac), -5 * math.cos(ac), z), ac; c.location = kon; c.rotation_euler = (math.pi / 2, 0, rot); sc.render.filepath = os.path.abspath(f'{ON}/{vk}_{i}_{y}.png'); bpy.ops.render.render(write_still=True)

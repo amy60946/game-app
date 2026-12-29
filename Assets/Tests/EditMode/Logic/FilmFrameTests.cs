@@ -70,5 +70,16 @@ namespace Pofi.Tests.Logic
             Assert.That(FilmFrame.Fit(float.NaN, 0f, Tan, out var tilt, out _), Is.False); Assert.That(tilt, Is.EqualTo(0f));
             Assert.That(FilmFrame.Fit(1f, 0f, 0f, out _, out _), Is.False);
         }
+
+        /// <summary>Kum tepesi kamerayla oyuncunun arasında: kamera tepeyi aşacak kadar yükselir; düz yerde yerinden oynamaz (29 Aralık 2026).</summary>
+        [Test]
+        public void Yer_oyuncuyu_ortmez()
+        {
+            var body = new[] { (0f, 0.5f, 0f) }; Assert.AreEqual(1.1f, FilmFrame.Clear((x, z) => 0f, 6f, 1.1f, 0f, body), 1e-4f, "düz yerde kadraj aynı kalır");
+            float Hill(float x, float z) => 1.6f * (float)System.Math.Exp(-(x - 3.5f) * (x - 3.5f)); var y = FilmFrame.Clear(Hill, 6f, 0.8f, 0f, body); Assert.Greater(y, 0.8f);
+            for (var t = 0f; t < 0.8f; t += 0.05f) Assert.Greater(y + (0.5f - y) * t, Hill(6f - 6f * t, 0f), "bakış tepenin üstünden geçer");
+            Assert.LessOrEqual(FilmFrame.Clear((x, z) => x > 2f && x < 5f ? 30f : 0f, 6f, 1f, 0f, body), 1f + FilmFrame.MaxRise + 1e-4f, "duvarın üstüne çıkmaya çalışmaz");
+            Assert.GreaterOrEqual(FilmFrame.Clear((x, z) => x * 0.9f, 6f, 1f, 0f, body), 5.4f + 0.25f, "kamera yamacın içinde kalmaz");
+        }
     }
 }

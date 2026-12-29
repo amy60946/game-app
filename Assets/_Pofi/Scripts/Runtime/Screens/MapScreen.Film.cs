@@ -505,10 +505,14 @@ namespace Pofi.Screens
                 case "at": fov = x.F(7, 40f); pos = Spot(x.F(1), x.F(2)); pos.y = Spot(0f, 0f).y + x.F(3, 1.2f); look = Spot(x.F(4), x.F(5)); look.y = Spot(0f, 0f).y + x.F(6, 0.8f); break;
                 default: fov = 40f; named.AddRange(s.Cast.Values.Where(a => !a.Off && (!a.Prop || a.Height > 0.6f && a.Height < 1.05f || a.Id == "tabela"))); if (named.Count == 0) named.Add(s.Okti); Group(named, 0.75f * x.F(1, 1f), x.F(2, 0f), 0.55f, out pos, out look); break;
             }
-            pos.y = Mathf.Max(pos.y, Floor(pos.x, pos.z) + 0.3f);
             s.Moves.Clear(); s.Keep.Clear(); s.Wide = false;
             if (kind != "sea" && kind != "up" && kind != "top" && kind != "show" && kind != "vista" && kind != "land" && kind != "high" && kind != "at")
                 for (var i = 0; i < named.Count; i++) if (!named[i].Prop) { var who = named[i]; s.Ahead.TryGetValue(who.Id, out var ahead); s.Keep.Add(new Kept { A = who, Feet = !s.Tight && !(kind == "over" && i == 0), Face = !s.Tight ? -1f : who.Id == "pus" ? 0.18f : who.Id == "okti" ? 0.58f : 0.45f, Rise = Mathf.Max(ahead.x * (s.Tight ? 0.35f : 1f), ahead.y) }); }
+            var top = Mathf.Max(Floor(pos.x, pos.z) + 0.3f, Above(s, pos));
+#if POFI_SIM
+            if (top > pos.y + 0.05f) Debug.Log($"[film] kamera {top - pos.y:0.00} m yükseldi, yer örtüyordu ({kind})");
+#endif
+            pos.y = top;
             _cinePos = _world.transform.TransformPoint(pos); _cineLook = _world.transform.TransformPoint(look); _cineFov = fov; World.CameraClear.Focus = _cineLook;
             if (cut) { _cineCut = true; World.CameraClear.Cuts = 3; s.CutFrame = Time.frameCount; foreach (var a in s.Cast.Values) if (a != null && a.TurnFrame == s.CutFrame) a.SnapYaw(); }
             // kadrajın kenarında kesik duran ya da önü kapatan oyuncu bu planda çizilmez (kullanıcı, 23 Aralık: "kesilmemiş")
@@ -537,7 +541,8 @@ namespace Pofi.Screens
             foreach (var a in s.Cast.Values)
             {
                 if (a == null || a.Prop || !a.Shown) continue; var f = _world.transform.TransformPoint(a.At + Vector3.up * (a.Float + a.Height * a.Puff * 0.72f));
-                if (Vector3.Angle(f - _cinePos, _cineLook - _cinePos) < _cineFov * 1.05f) l.Add(f);      // kadrajın dışındaki için ağaç kaldırılmaz
+                if (Vector3.Angle(f - _cinePos, _cineLook - _cinePos) >= _cineFov * 1.05f) continue; l.Add(f);      // kadrajın dışındaki için ağaç kaldırılmaz
+                var side = Vector3.Cross(Vector3.up, f - _cinePos).normalized * (a.Height * a.Puff * Girth(a) * 0.8f); l.Add(f - side); l.Add(f + side);      // yüzün yarısını kapatan gövde de solar (29 Aralık 2026, Pus)
             }
         }
 
@@ -576,7 +581,15 @@ namespace Pofi.Screens
                 else if (m.Kind == "slide") { _cinePos += flat * step; _cineLook += flat * step; }
                 else if (m.Kind == "orbit") _cinePos = _cineLook + Quaternion.AngleAxis(step, Vector3.up) * -view;
             }
-            var at = _world.transform.InverseTransformPoint(_cinePos); var low = Floor(at.x, at.z) + 0.25f; if (at.y < low) _cinePos += Vector3.up * (low - at.y);
+            var at = _world.transform.InverseTransformPoint(_cinePos); var top = Above(s, at); if (at.y < top) _cinePos += Vector3.up * (top - at.y);
+        }
+
+        private readonly List<(float, float, float)> _bodies = new List<(float, float, float)>();
+        /// <summary>Kameranın yerin üstünde kaldığı ve kadrajdaki oyuncuları yerin örtmediği yükseklik (ada düzleminde).</summary>
+        private float Above(FilmSet s, Vector3 pos)
+        {
+            _bodies.Clear(); foreach (var k in s.Keep) if (k.A != null && k.A.Shown) { var p = k.A.At; _bodies.Add((p.x, p.y + k.A.Float + k.A.Height * k.A.Puff * 0.3f, p.z)); }
+            return Logic.Story.FilmFrame.Clear(Floor, pos.x, pos.y, pos.z, _bodies);
         }
 
         /// <summary>Plan kurulduktan sonra yokuşa yürüyen, yükselen ya da kabaran oyuncunun başı kadrajda kalır (Logic/Story/FilmFrame).</summary>

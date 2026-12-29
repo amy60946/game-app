@@ -12,6 +12,25 @@ namespace Pofi.Logic.Story
         /// <summary>Üst ve alt film bandının iç kenarı (yarım yüksekliğe oran) ve görüşün en çok açılması.</summary>
         public const float Top = 0.82f, Bottom = 0.70f, MaxWiden = 1.4f;
 
+        /// <summary>Kamera yerin üstünde kalır ve yer oyuncuyu örtmez (29 Aralık 2026: "koyun" sahnesinde kamera kum tepesinin dibindeydi, tepe kesilip altı görünüyordu).</summary>
+        /// <param name="floor">Yerin yüksekliği (x, z).</param>
+        /// <param name="bodies">Kadrajdaki oyuncuların gövdesinde görünmesi gereken nokta.</param>
+        /// <returns>Kameranın yeni yüksekliği; yer engel değilse <paramref name="y"/> aynen döner, en çok <see cref="MaxRise"/> yükselir.</returns>
+        public static float Clear(Func<float, float, float> floor, float x, float y, float z, System.Collections.Generic.IReadOnlyList<(float X, float Y, float Z)> bodies)
+        {
+            var top = Math.Max(y, floor(x, z) + 0.25f);
+            for (var i = 0; i < 8; i++) { var q = i * Math.PI / 4.0; top = Math.Max(top, floor(x + (float)Math.Cos(q) * 0.55f, z + (float)Math.Sin(q) * 0.55f) + 0.2f); }      // hemen yanındaki yamaç kadrajın kenarını keser
+            foreach (var b in bodies)
+            {
+                var dx = b.X - x; var dz = b.Z - z; var d = (float)Math.Sqrt(dx * dx + dz * dz);
+                for (var s = 0.3f; s < d - 0.45f; s += 0.3f) { var t = s / d; if (t > 0.8f) break; top = Math.Max(top, (floor(x + dx * t, z + dz * t) + 0.1f - b.Y * t) / (1f - t)); }
+            }
+            return Math.Min(top, Math.Max(y, floor(x, z) + 0.25f) + MaxRise);
+        }
+
+        /// <summary>Kameranın engel yüzünden en çok yükselmesi (m).</summary>
+        public const float MaxRise = 2.2f;
+
         /// <param name="hi">En yüksek başın bakış ekseninden açısı (radyan, yukarı artı).</param>
         /// <param name="lo">En alçak ayağın (yakın planda çenenin) açısı; aranmıyorsa <paramref name="hi"/> verilir.</param>
         /// <param name="tan">Yarım dikey görüşün tanjantı.</param>
