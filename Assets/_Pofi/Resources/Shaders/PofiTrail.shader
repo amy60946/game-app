@@ -21,7 +21,8 @@ Shader "Pofi/Trail"
             CBUFFER_END
             struct Attributes { float4 positionOS : POSITION; float2 uv : TEXCOORD0; half4 color : COLOR; };
             struct Varyings { float4 positionCS : SV_POSITION; float2 uv : TEXCOORD0; half4 color : TEXCOORD1; };
-            Varyings vert(Attributes v) { Varyings o; o.positionCS = TransformWorldToHClip(TransformObjectToWorld(v.positionOS.xyz)); o.uv = v.uv; o.color = v.color; return o; }
+            // iz kameranın yanından geçerken söner: 29 Aralık 2026, Halkalı Süzülüş'te kanat izi bir an ekranın yarısını kaplıyordu
+            Varyings vert(Attributes v) { Varyings o; float3 w = TransformObjectToWorld(v.positionOS.xyz); o.positionCS = TransformWorldToHClip(w); o.uv = v.uv; o.color = v.color; o.color.a *= smoothstep(1.5, 5.0, distance(w, _WorldSpaceCameraPos)); return o; }
             half4 frag(Varyings i) : SV_Target
             {
                 float y = abs(i.uv.y * 2.0 - 1.0); half s = smoothstep(1.0, 0.25, y) * (0.80 + 0.20 * sin(i.uv.y * 19.0 + i.uv.x * 9.0 - _Time.y * 5.0)); half4 c = i.color * _Color;
