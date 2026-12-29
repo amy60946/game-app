@@ -40,6 +40,7 @@ namespace Pofi.Core
                 if (c == "save") { Dump(); continue; }
                 if (c == "acik") { Debug.Log("[açık] " + Showing()); continue; }
                 if (c.StartsWith("parmak ")) { StartCoroutine(ButtonTour.Finger(c.Substring(7))); continue; }
+                if (SimStudio.Run(c, gameObject)) continue;      // mağaza çekimi: foto, kamera, oklar
                 SendMessage("PofiDebug", c);
             }
         }
