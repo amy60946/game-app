@@ -160,6 +160,21 @@ namespace Pofi.Tests.Logic
             Assert.IsTrue(http.Urls.Any(u => u.EndsWith("/rpc/redeem_child_code")), "kod sunucuya gitti");
         }
 
+        /// <summary>Denemeden mağaza sürümüne geçen telefonda deneme oturumu açılmaz; saklı gerçek aile oturumu varsa o açılır (29 Aralık 2026).</summary>
+        [Test]
+        public async Task Magaza_surumu_denemeden_kalan_oturumu_acmaz()
+        {
+            RoutedAuthService New(ISecureStore st, bool demo) => new RoutedAuthService(new MockAuthService(st, () => _now), new SupabaseAuthService("https://p.supabase.co", "K", ServerOk(), st, () => _now), st, demo);
+            var store = new MemorySecureStore(); Assert.IsTrue((await New(store, true).SignInWithCodeAsync("B2B2B2")).Ok);
+            Assert.IsNotNull(await New(store, true).RestoreAsync(), "deneme sürümünde deneme oturumu sürer");
+            var shop = New(store, false); Assert.IsNull(await shop.RestoreAsync(), "mağaza sürümünde giriş ekranı açılır");
+            Assert.IsFalse(shop.IsMock); Assert.IsNull(store.Get(MockAuthService.SessionKey), "deneme oturumu kapandı");
+            Assert.IsTrue((await shop.SignInWithCodeAsync("XK7P2Q")).Ok); Assert.IsTrue(shop.IsServer, "gerçek kodla girilir");
+
+            store = new MemorySecureStore(); var family = New(store, true); Assert.IsTrue((await family.SignInWithCodeAsync("XK7P2Q")).Ok); Assert.IsTrue((await family.SignInWithCodeAsync("A1A1A1")).Ok);
+            shop = New(store, false); var back = await shop.RestoreAsync(); Assert.IsNotNull(back, "aile bağlantısı durur, kod yeniden sorulmaz"); Assert.AreEqual("c-real", back.ChildId); Assert.IsTrue(shop.IsServer);
+        }
+
         [Test]
         public async Task Sign_out_forgets_side_but_keeps_nothing_dangling()
         {
