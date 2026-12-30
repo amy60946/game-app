@@ -210,6 +210,10 @@ namespace Pofi.Core
                     case "game":        // yer oyunları (fener, mağara, koy): game start | auto 1 | state | finish | hint | room N
                         Debug.Log("[PofiDebug] game " + (Screens.GameScreen3D.Current?.Debug(arg) ?? "oyun ekranı yok"));
                         break;
+                    case "cover":       // yükleme ekranı: cover load_beach (açık kalır) | cover (bulutlar açılır)
+                        if (arg.Length > 0) { var kapak = UI.Ui.Art("Art/" + arg); UI.LoadingCover.Show(app.Overlay.transform, app.Theme, kapak, "Arkadaşına dokun, sana bir hareket yapsın."); }
+                        else Object.FindAnyObjectByType<UI.LoadingCover>()?.Close();
+                        break;
                     case "moment":      // ödül anları: moment chest|oyster|path [0-4]|level
                         Moment(arg);
                         break;

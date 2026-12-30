@@ -11,7 +11,7 @@ namespace Pofi.UI
     /// </summary>
     public sealed class LoadingCover : MonoBehaviour
     {
-        private const float MinShow = 1.2f, Gather = 0.45f, Part = 1f, BarW = 560f;
+        private const float MinShow = 1.2f, Gather = 0.45f, Part = 1f;
         private float _t, _closeAt = -1f;
 
         /// <summary>Açılış kapağı ekranda: ödül kutlamaları ada görünene kadar bekler (<see cref="StageView.Hidden"/>).</summary>
@@ -37,13 +37,20 @@ namespace Pofi.UI
                 fit.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent; fit.aspectRatio = art.rect.width / art.rect.height;
             }
             Shade(root, true); Shade(root, false);
-            // oyunun logosu (Resources/Art/logo, 23 Aralık 2026); dosya yoksa yazı
-            if (!Screens.LoginScreen.Logo(root, new Vector2(0.5f, 0.80f), 330f)) Candy.Caption(root, "Leikki Oyun", 96, new Vector2(0.5f, 0.9f), new Vector2(1200f, 130f), Vector2.zero, Candy.Deep(Candy.Orange));
+            // logo ve ilerleme çubuğu görselin boş köşesinde: kimsenin yüzünü kapatmaz (Oguz, 30 Aralık 2026). Genişlik ekrana göre, iPad'de küçülür
+            var low = art != null && art.texture.name.Contains("residents");      // bütün adalılar üstte: köşe çimende
+            var logo = Ui.Rect(root, "LogoSpot", new Vector2(0f, 0f), Vector2.zero);
+            logo.anchorMin = new Vector2(low ? 0.04f : 0.63f, low ? 0.15f : 0.96f); logo.anchorMax = new Vector2(low ? 0.25f : 0.96f, logo.anchorMin.y); logo.pivot = new Vector2(0.5f, low ? 0f : 1f);
+            var tex = Resources.Load<Texture2D>("Art/logo");              // dosya yoksa yazı
+            var size = logo.gameObject.AddComponent<AspectRatioFitter>(); size.aspectMode = AspectRatioFitter.AspectMode.WidthControlsHeight; size.aspectRatio = tex != null ? (float)tex.width / tex.height : 2.26f;
+            if (tex != null) { var im = logo.gameObject.AddComponent<RawImage>(); im.texture = tex; im.raycastTarget = false; }
+            else Candy.Caption(logo, "Leikki Oyun", 64, new Vector2(0.5f, 0.5f), new Vector2(800f, 130f), Vector2.zero, Candy.Deep(Candy.Orange));
             // ilerleme: ahşap olukta dolan bal (açılış süresince)
-            var bar = Ui.Rect(root, "Bar", new Vector2(0.5f, 0.60f), new Vector2(BarW + 36f, 58f));
-            var trough = bar.gameObject.AddComponent<Image>(); trough.raycastTarget = false; trough.type = Image.Type.Sliced; trough.sprite = Skin.Track ?? Ui.Rounded; if (Skin.Track == null) trough.color = new Color(0.30f, 0.18f, 0.08f, 0.85f); trough.pixelsPerUnitMultiplier = 5.4f;
-            var fill = Ui.Rect(bar, "Fill", new Vector2(0f, 0.5f), new Vector2(0f, 24f), new Vector2(18f, 0f));
-            fill.pivot = new Vector2(0f, 0.5f);
+            var bar = Ui.Rect(logo, "Bar", Vector2.zero, new Vector2(0f, 58f), new Vector2(0f, -36f));
+            bar.anchorMin = new Vector2(0.1f, 0f); bar.anchorMax = new Vector2(0.9f, 0f);
+            var trough = bar.gameObject.AddComponent<Image>(); trough.raycastTarget = false; trough.type = Image.Type.Sliced; trough.sprite = Skin.Track ?? Ui.Rounded; if (Skin.Track == null) trough.color = new Color(0.30f, 0.18f, 0.08f, 0.85f);
+            var slot = Ui.Fill(bar, "Slot"); slot.offsetMin = new Vector2(18f, 17f); slot.offsetMax = new Vector2(-18f, -17f);
+            var fill = Ui.Fill(slot, "Fill"); fill.anchorMax = new Vector2(0f, 1f);
             c._fill = Ui.Panel(fill, Theme.Hex("#F6B032"), 12f); c._fill.raycastTarget = false;
             if (!string.IsNullOrEmpty(tip))
             {
@@ -62,23 +69,23 @@ namespace Pofi.UI
             _t += Time.unscaledDeltaTime;
             var fillTarget = _closeAt < 0f ? Mathf.Min(0.9f, _t / 2.5f) : 1f;
             var ft = (RectTransform)_fill.transform;
-            var w = Mathf.MoveTowards(ft.sizeDelta.x / BarW, fillTarget, Time.unscaledDeltaTime * 1.5f);
-            ft.sizeDelta = new Vector2(BarW * w, 24f);
+            ft.anchorMax = new Vector2(Mathf.MoveTowards(ft.anchorMax.x, fillTarget, Time.unscaledDeltaTime * 1.5f), 1f);
             if (_closeAt < 0f || _t < _closeAt) return;
             var k = _t - _closeAt;
             var W = ((RectTransform)transform).rect.width;
+            if (!_left.gameObject.activeSelf) { _left.gameObject.SetActive(true); _right.gameObject.SetActive(true); }
             if (k < Gather)
             {
                 // bulutlar ortaya toplanır
                 var e = Mathf.SmoothStep(0f, 1f, k / Gather);
-                _left.anchoredPosition = new Vector2(Mathf.Lerp(0f, W * 0.56f, e), 0f);     // sağ kenarı ortaya gelir
-                _right.anchoredPosition = new Vector2(Mathf.Lerp(0f, -W * 0.56f, e), 0f);
+                _left.anchoredPosition = new Vector2(Mathf.Lerp(0f, W * 0.6f, e), 0f);     // sağ kenarı ortaya gelir
+                _right.anchoredPosition = new Vector2(Mathf.Lerp(0f, -W * 0.6f, e), 0f);
                 return;
             }
             var p = Mathf.Clamp01((k - Gather) / Part);
             var q = 1f - Mathf.Pow(1f - p, 3f);
-            _left.anchoredPosition = new Vector2(Mathf.Lerp(W * 0.56f, -W * 0.1f, q), 0f);   // iki yana aralanır
-            _right.anchoredPosition = new Vector2(Mathf.Lerp(-W * 0.56f, W * 0.1f, q), 0f);
+            _left.anchoredPosition = new Vector2(Mathf.Lerp(W * 0.6f, -W * 0.1f, q), 0f);   // iki yana aralanır
+            _right.anchoredPosition = new Vector2(Mathf.Lerp(-W * 0.6f, W * 0.1f, q), 0f);
             _group.alpha = 1f - Mathf.Clamp01((k - Gather - 0.15f) / 0.5f);
             _group.blocksRaycasts = _group.alpha > 0.5f;
             if (p >= 1f) Destroy(gameObject);
@@ -103,21 +110,43 @@ namespace Pofi.UI
             return Grads[top] = t;
         }
 
-        /// <summary>Yumuşak bulut kümesi: üst üste binen beyaz daireler (ekranın yarısından geniş).</summary>
+        /// <summary>
+        /// Bulut perdesi: gövdesi ekranın yarısını örten beyaz alan, ön kenarı yumuşak yuvarlak öbekler. Perde yalnız geçişte görünür: beklerken kapalıdır,
+        /// yoksa ön kenarı ekranın iki yanından taşıyordu (Oguz, 30 Aralık 2026: "sağda ve solda beyaz kareler").
+        /// </summary>
         private static RectTransform Cloud(RectTransform root, bool left)
         {
             // dış kenara yaslı, ekranın dışında başlar (anchoredPosition 0 = tam dışarıda)
-            var c = Ui.Rect(root, left ? "CloudL" : "CloudR", new Vector2(left ? 0f : 1f, 0.5f), new Vector2(1500f, 1400f));
-            c.pivot = new Vector2(left ? 1f : 0f, 0.5f);
-            c.anchoredPosition = Vector2.zero;
-            var puffs = new[] { (0.35f, 0.15f, 620f), (0.7f, 0.35f, 760f), (0.45f, 0.55f, 700f), (0.75f, 0.75f, 640f), (0.4f, 0.9f, 560f), (0.9f, 0.55f, 600f) };
-            foreach (var (x, y, d) in puffs)
+            var c = Ui.Rect(root, left ? "CloudL" : "CloudR", new Vector2(left ? 0f : 1f, 0.5f), Vector2.zero);
+            c.anchorMin = new Vector2(left ? -0.75f : 1f, 0f); c.anchorMax = new Vector2(left ? 0f : 1.75f, 1f); c.pivot = new Vector2(left ? 1f : 0f, 0.5f); c.anchoredPosition = Vector2.zero;
+            var body = Ui.Fill(c, "Body"); if (left) body.offsetMax = new Vector2(-230f, 0f); else body.offsetMin = new Vector2(230f, 0f);
+            var fill = body.gameObject.AddComponent<Image>(); fill.color = Puffs; fill.raycastTarget = false;
+            // ön kenardan içeri uzaklık, yükseklik, çap
+            foreach (var (x, y, d) in new[] { (250f, 0.02f, 520f), (330f, 0.98f, 560f), (190f, 0.24f, 420f), (260f, 0.44f, 560f), (180f, 0.66f, 440f), (270f, 0.82f, 480f) })
             {
-                var p = Ui.Rect(c, "Puff", new Vector2(left ? x : 1f - x, y), new Vector2(d, d));
-                var img = p.gameObject.AddComponent<Image>(); img.sprite = Ui.Rounded; img.type = Image.Type.Sliced;
-                img.pixelsPerUnitMultiplier = 0.48f; img.color = new Color(1f, 1f, 1f, 0.97f); img.raycastTarget = false;
+                var p = Ui.Rect(c, "Puff", new Vector2(left ? 1f : 0f, y), new Vector2(d, d), new Vector2(left ? -x : x, 0f));
+                var img = p.gameObject.AddComponent<RawImage>(); img.texture = Puff(); img.color = Puffs; img.raycastTarget = false;
             }
+            c.gameObject.SetActive(false);
             return c;
+        }
+
+        private static readonly Color Puffs = new Color(0.97f, 0.985f, 1f, 1f);
+        private static Texture2D _puff;
+
+        /// <summary>Kenarı yumuşayan beyaz daire.</summary>
+        private static Texture2D Puff()
+        {
+            if (_puff != null) return _puff;
+            const int n = 128; var px = new Color32[n * n];
+            for (var y = 0; y < n; y++)
+            for (var x = 0; x < n; x++)
+            {
+                var r = Mathf.Sqrt((x + 0.5f - n / 2) * (x + 0.5f - n / 2) + (y + 0.5f - n / 2) * (y + 0.5f - n / 2)) / (n / 2f);
+                px[y * n + x] = new Color32(255, 255, 255, (byte)(255f * Mathf.SmoothStep(1f, 0f, Mathf.InverseLerp(0.72f, 0.99f, r))));
+            }
+            _puff = new Texture2D(n, n, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp }; _puff.SetPixels32(px); _puff.Apply(false, true);
+            return _puff;
         }
     }
 }
