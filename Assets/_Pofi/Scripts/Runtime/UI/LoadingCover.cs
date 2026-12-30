@@ -40,7 +40,7 @@ namespace Pofi.UI
             // logo ve ilerleme çubuğu görselin boş köşesinde: kimsenin yüzünü kapatmaz (Oguz, 30 Aralık 2026). Genişlik ekrana göre, iPad'de küçülür
             var low = art != null && art.texture.name.Contains("residents");      // bütün adalılar üstte: köşe çimende
             var logo = Ui.Rect(root, "LogoSpot", new Vector2(0f, 0f), Vector2.zero);
-            logo.anchorMin = new Vector2(low ? 0.04f : 0.63f, low ? 0.15f : 0.96f); logo.anchorMax = new Vector2(low ? 0.25f : 0.96f, logo.anchorMin.y); logo.pivot = new Vector2(0.5f, low ? 0f : 1f);
+            logo.anchorMin = new Vector2(low ? 0.03f : 0.63f, low ? 0.15f : 0.96f); logo.anchorMax = new Vector2(low ? 0.205f : 0.96f, logo.anchorMin.y); logo.pivot = new Vector2(0.5f, low ? 0f : 1f);
             var tex = Resources.Load<Texture2D>("Art/logo");              // dosya yoksa yazı
             var size = logo.gameObject.AddComponent<AspectRatioFitter>(); size.aspectMode = AspectRatioFitter.AspectMode.WidthControlsHeight; size.aspectRatio = tex != null ? (float)tex.width / tex.height : 2.26f;
             if (tex != null) { var im = logo.gameObject.AddComponent<RawImage>(); im.texture = tex; im.raycastTarget = false; }
@@ -48,7 +48,7 @@ namespace Pofi.UI
             // ilerleme: ahşap olukta dolan bal (açılış süresince)
             var bar = Ui.Rect(logo, "Bar", Vector2.zero, new Vector2(0f, 58f), new Vector2(0f, -36f));
             bar.anchorMin = new Vector2(0.1f, 0f); bar.anchorMax = new Vector2(0.9f, 0f);
-            var trough = bar.gameObject.AddComponent<Image>(); trough.raycastTarget = false; trough.type = Image.Type.Sliced; trough.sprite = Skin.Track ?? Ui.Rounded; if (Skin.Track == null) trough.color = new Color(0.30f, 0.18f, 0.08f, 0.85f);
+            var trough = bar.gameObject.AddComponent<Image>(); trough.raycastTarget = false; trough.type = Image.Type.Sliced; trough.sprite = Skin.Track ?? Ui.Rounded; if (Skin.Track == null) trough.color = new Color(0.30f, 0.18f, 0.08f, 0.85f); trough.pixelsPerUnitMultiplier = 5.4f;
             var slot = Ui.Fill(bar, "Slot"); slot.offsetMin = new Vector2(18f, 17f); slot.offsetMax = new Vector2(-18f, -17f);
             var fill = Ui.Fill(slot, "Fill"); fill.anchorMax = new Vector2(0f, 1f);
             c._fill = Ui.Panel(fill, Theme.Hex("#F6B032"), 12f); c._fill.raycastTarget = false;
